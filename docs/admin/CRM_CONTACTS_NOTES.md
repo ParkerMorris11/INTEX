@@ -1,6 +1,6 @@
 # Inquiry contacts and note corrections
 
-IS 403 � CL-C05. This is the first slice of the admin completion handoff.
+IS 403 · CL-C05. This is the first slice of the admin completion handoff.
 
 ## Staff workflow
 
@@ -45,9 +45,9 @@ Run `TEST_DATABASE_URL=<approved throwaway database> npm run check` in `app/`.
 
 Local npm dependency installation is blocked by DNS/network restrictions.
 The branch includes an isolated GitHub Actions check with PostgreSQL 16,
-Node 22, no cloud credentials, no deploy step, and a pinned baseline run.
-Its full-gate result is pending. No UI, mobile, Slow 3G or live email result
-is claimed. The staff walkthrough remains pending.
+Node 22, no cloud credentials, and no deploy step. Full `npm run check`
+passes in CI and against a disposable Neon test branch. No UI, mobile,
+Slow 3G or live email result is claimed; the staff walkthrough remains open.
 
 One Codex Sol medium review identified five concurrency issues. The changes
 now protect recreated links with unique tokens, share canonical-contact

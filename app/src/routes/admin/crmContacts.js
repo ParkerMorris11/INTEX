@@ -145,6 +145,8 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
     await db.withTransaction(async (client) => {
       const old = await note(client, req, true);
       if (!version || version !== old.version_number) throw new Problem(409, 'This note changed. Reload before editing.');
+      await client.query(`INSERT INTO inquiry_note_revisions(note_id,version_number,previous_body,edited_by)
+        VALUES ($1,$2,$3,$4)`, [old.id, old.version_number, old.note_body, req.user.id]);
       await client.query(`UPDATE inquiry_notes SET note_body=$2,edited_at=NOW(),version_number=version_number+1
         WHERE id=$1`, [old.id, body]);
       await logAudit(req, 'CRM_NOTE_EDITED', 'inquiry_notes', old.id, { inquiry_id: Number(req.params.id) }, client);

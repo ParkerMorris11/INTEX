@@ -5,14 +5,22 @@
  * On Elastic Beanstalk, `npm start` runs this file and nginx forwards port 80 to PORT (8080).
  *
  * Boot order matters: secrets are loaded from AWS Secrets Manager FIRST (only
- * when DB_SECRET_ARN / APP_SECRET_ARN are set), because env.js checks
- * SESSION_SECRET and db.js builds the pool the moment they are required.
+ * when APP_SECRET_ARN / DB_HOST are set), because env.js checks SESSION_SECRET
+ * and db.js builds the pool the moment they are required. The app signs in as
+ * srca_app; the database is prepared beforehand by npm run db:bootstrap.
  */
+const path = require('path');
+// Local .env first, so loadSecrets sees the same settings env.js will.
+try {
+  require('dotenv').config({ path: path.join(__dirname, '.env') });
+} catch (err) {
+  /* dotenv not installed: use the real environment */
+}
 const { loadSecrets } = require('./src/config/loadSecrets');
 
 async function start() {
-  const loaded = await loadSecrets({ mode: 'app' });
-  if (loaded.length) console.log(`[srca] loaded from Secrets Manager: ${loaded.join(', ')}`);
+  const loaded = await loadSecrets();
+  if (loaded.length) console.log(`[srca] configured from secrets/DB_HOST: ${loaded.join(', ')}`);
 
   const env = require('./src/config/env');
   const app = require('./src/app');

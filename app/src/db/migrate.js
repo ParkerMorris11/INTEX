@@ -5,7 +5,7 @@
  *   node src/db/migrate.js            apply any migrations not yet applied
  *   node src/db/migrate.js --status   list applied / pending migrations
  *
- * How it stays safe to run on every deploy (Beanstalk postdeploy hook):
+ * How it stays safe to run on every deploy (Beanstalk predeploy hook):
  *   1. It records each applied file in the schema_migrations table, so a file
  *      only ever runs ONCE. Running the script again is a no-op (idempotent).
  *   2. Each file runs inside its own transaction: if any statement fails, the
@@ -18,9 +18,9 @@
  *   5. It never runs the seed. Seeding is a separate, deliberate step
  *      (node src/db/seeds/seed.js).
  *
- * Connection: uses MIGRATE_DATABASE_URL if set (B02: a separate migration login
- * that is allowed to change tables), otherwise the shared pool from
- * src/config/db (DATABASE_URL or PGHOST/PGUSER/... + PGSSL=true in AWS).
+ * Connection (command line): the master login when DB_SECRET_ARN (AWS) or
+ * BOOTSTRAP_DATABASE_URL / MIGRATE_DATABASE_URL is set, otherwise the shared
+ * pool from src/config/db. In AWS, deploys run this through bootstrap.js.
  */
 'use strict';
 
@@ -32,16 +32,15 @@ const MIGRATIONS_DIR = path.join(__dirname, 'migrations');
 // Any fixed number works; it just has to be the same for every instance.
 const ADVISORY_LOCK_KEY = 4030402;
 
-/** Pick the connection pool. Returns { pool, ownsPool }. */
-function getPool() {
-  if (process.env.MIGRATE_DATABASE_URL) {
+/** The master connection if one is configured, otherwise the shared pool. */
+async function getPool() {
+  const master = await require('../config/loadSecrets').masterConfig();
+  if (master) {
     const { Pool } = require('pg');
-    const ssl = require('../config/ssl').buildSslConfig(); // same TLS rule as the app pool
-    return { pool: new Pool({ connectionString: process.env.MIGRATE_DATABASE_URL, ssl }), ownsPool: true };
+    return new Pool(master);
   }
   // Shared contract: src/config/db exports { query, pool }.
-  const db = require('../config/db');
-  return { pool: db.pool, ownsPool: false };
+  return require('../config/db').pool;
 }
 
 /** The .sql files, sorted by name (001_..., 002_..., ...). */
@@ -121,14 +120,8 @@ async function migrate({ pool, log = console.log, statusOnly = false } = {}) {
 // Run from the command line (npm run db:migrate).
 if (require.main === module) {
   const statusOnly = process.argv.includes('--status');
-  // In AWS, MIGRATE_SECRET_ARN (srca_migrator) is loaded first so the runtime
-  // srca_app login never needs DDL rights. No-op locally.
-  require('../config/loadSecrets')
-    .loadSecrets({ mode: 'migrate' })
-    .then(() => {
-      const { pool } = getPool();
-      return migrate({ pool, statusOnly }).finally(() => pool.end());
-    })
+  getPool()
+    .then((pool) => migrate({ pool, statusOnly }).finally(() => pool.end()))
     .then(() => process.exit(0))
     .catch((err) => {
       console.error(err.message);

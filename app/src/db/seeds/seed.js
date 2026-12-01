@@ -13,7 +13,10 @@
  * Both .sql files run inside ONE transaction: either all the seed data lands
  * or none of it does.
  *
- * Demo password: the five demo logins share SEED_DEMO_PASSWORD. There is no
+ * In AWS the seed runs as part of npm run db:bootstrap (src/db/bootstrap.js).
+ *
+ * Demo password: the five demo logins share SEED_PASSWORD (alias
+ * SEED_DEMO_PASSWORD). There is no
  * default in code any more (the repo is public): in production seeding refuses
  * to run without it; locally a random one is generated and printed once. We
  * hash it with bcrypt and hand the hash to the SQL through a transaction-local
@@ -27,13 +30,16 @@ const path = require('path');
 const SEED_FILES = ['01_reference.sql', '02_demo_data.sql'];
 const BCRYPT_ROUNDS = 12;
 
-/** Same connection rule as migrate.js: SEED/MIGRATE URL if given, else the shared pool. */
-function getPool() {
-  const url = process.env.SEED_DATABASE_URL || process.env.MIGRATE_DATABASE_URL;
-  if (url) {
+/** SEED_DATABASE_URL, else the master connection (as migrate.js), else the shared pool. */
+async function getPool() {
+  const { masterConfig } = require('../../config/loadSecrets');
+  const url = process.env.SEED_DATABASE_URL;
+  const config = url
+    ? { connectionString: url, ssl: require('../../config/ssl').buildSslConfig() }
+    : await masterConfig();
+  if (config) {
     const { Pool } = require('pg');
-    const ssl = require('../../config/ssl').buildSslConfig(); // same TLS rule as the app pool
-    return new Pool({ connectionString: url, ssl });
+    return new Pool(config);
   }
   return require('../../config/db').pool;
 }
@@ -55,25 +61,25 @@ async function hashDemoPassword(password) {
   throw new Error('bcrypt is not installed; run npm install before seeding.');
 }
 
-/** SEED_DEMO_PASSWORD, or (outside production) a random one shown once. */
+/** SEED_PASSWORD (or SEED_DEMO_PASSWORD), or outside production a random one shown once. */
 function demoPassword({ log = console.log } = {}) {
-  const fromEnv = process.env.SEED_DEMO_PASSWORD;
+  const fromEnv = process.env.SEED_PASSWORD || process.env.SEED_DEMO_PASSWORD;
   if (fromEnv) {
-    if (fromEnv.length < 12) throw new Error('SEED_DEMO_PASSWORD must be at least 12 characters.');
+    if (fromEnv.length < 12) throw new Error('SEED_PASSWORD must be at least 12 characters.');
     return fromEnv;
   }
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('Set SEED_DEMO_PASSWORD (12+ characters, from the team password manager) before seeding production.');
+    throw new Error('Set SEED_PASSWORD (12+ characters, from the team password manager) before seeding production.');
   }
   const generated = `Dev-${require('crypto').randomBytes(9).toString('base64url')}`;
   if (process.env.NODE_ENV !== 'test') {
-    log(`SEED_DEMO_PASSWORD not set: new demo users get this local-only password: ${generated}`);
+    log(`SEED_PASSWORD not set: new demo users get this local-only password: ${generated}`);
   }
   return generated;
 }
 
-async function seed({ pool, log = console.log } = {}) {
-  const hash = await hashDemoPassword(demoPassword({ log }));
+async function seed({ pool, log = console.log, password } = {}) {
+  const hash = await hashDemoPassword(password || demoPassword({ log }));
 
   const client = await pool.connect();
   try {
@@ -105,10 +111,9 @@ if (require.main === module) {
     process.exit(1);
   }
   let pool;
-  require('../../config/loadSecrets')
-    .loadSecrets({ mode: 'migrate' })
-    .then(() => {
-      pool = getPool();
+  getPool()
+    .then((p) => {
+      pool = p;
       return seed({ pool });
     })
     .then(() => pool.end())

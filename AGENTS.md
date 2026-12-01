@@ -73,7 +73,7 @@ New route? Put it in the matching `src/routes/<surface>/`, its view in `src/view
 ## 3. Branches, PRs and review
 
 - **Branch names:** `feat/<thing>`, `fix/<thing>`, `docs/<thing>`, `chore/<thing>`. Lowercase, hyphens.
-- **Base:** `main` is the integration branch (since Dec 1; `feature/app-scaffold` is retired). Create new branches **off `main`** (`git fetch origin && git switch -c feat/x origin/main`) and open PRs **into `main`**. Merged `feature` → `main` PRs are IS 404 evidence (`404-15`, `404-21`).
+- **Base:** `main` is the integration branch (since Dec 1; `feature/app-scaffold` is retired). Create new branches **off `main`** (`git fetch origin && git switch -c feat/x origin/main`) and open PRs **into `main`**. Only exception: a stacked slice branches from, and targets, the previous slice's branch (see below). Merged `feature` → `main` PRs are IS 404 evidence (`404-15`, `404-21`).
 - **Never commit directly** on `main`. Always a branch + PR. To catch up with `main`, merge it into your branch (`git merge origin/main`); don't rebase published branches.
 - **Small PR slices (Parker, Dec 1).** Keep it clean:
   - **One PR = one plan slice = one concern.** A bug fix, a route, a doc: not all three.
@@ -93,7 +93,7 @@ New route? Put it in the matching `src/routes/<surface>/`, its view in `src/view
 - No secrets in code, commits, logs, test output, screenshots, PR text or chat: passwords, `.env` values, DB connection strings, ARNs with account IDs, API keys, TOTP seeds, session secrets.
 - **Never print `.env`** or `env`/`printenv` output. To check a value is set, test for it (`[ -n "$DATABASE_URL" ] && echo set`).
 - Real values live in AWS Secrets Manager (`APP_SECRET_ARN`) or Beanstalk environment properties. `app/.env.example` has names only.
-- `npm run scrub` (part of `npm run check`) scans the repo and prints only `file:line kind`, never the match. A FAIL blocks the PR.
+- `npm run scrub` (part of `npm run check`) scans working-tree files **and staged copies** and prints only `file:line kind [worktree|staged]`, never the match. A FAIL blocks the PR. A false positive gets an `ALLOWED_LINES` entry with a reason (`node scripts/scrub-check.js --key FILE:LINE`), never a weaker pattern.
 - Beneficiary data (names, faces, children) never goes to an AI service or a public page without recorded consent. See `docs/guidelines/EVALS.md`.
 - Never point tests at RDS or the demo database. Tests refuse an RDS host unless `ALLOW_REMOTE_TEST_DB=1`; don't set it.
 
@@ -133,8 +133,9 @@ export LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8           # this Mac's Postgres needs
 TEST_DATABASE_URL=postgres://postgres@127.0.0.1:54329/srca_test npm run check
 ```
 
-- `npm run check` = syntax + EJS compile + secret scrub + AI eval gate + rubric JSON + `npm test`. It must end with **`check: PASS`**. `PARTIAL` means tests were skipped (no test DB): not enough to merge.
-- `npm run check -- --no-tests` for a quick pass without a DB.
+- `npm run check` = syntax + EJS compile + secret scrub + AI eval gate + rubric JSON + `npm test`. It must end with **`check: PASS`**.
+- Tests only run against an explicit, approved **`TEST_DATABASE_URL`** (a local DB whose name contains `test`, or a Neon test host you name in `CHECK_TEST_DB_HOST`). `DATABASE_URL` is ignored. No approved test DB, any failed/skipped/todo test, or `ALLOW_REMOTE_TEST_DB` set = **FAIL**.
+- `npm run check -- --no-tests` for a quick pass without a DB. It can only reach `check: PARTIAL`, which is not enough to merge.
 - Details, single-file runs, smoke and the PWA airplane test: [`docs/guidelines/TESTING.md`](docs/guidelines/TESTING.md).
 - What "done" means: [`docs/guidelines/DEFINITION_OF_DONE.md`](docs/guidelines/DEFINITION_OF_DONE.md). AI evals: [`docs/guidelines/EVALS.md`](docs/guidelines/EVALS.md).
 

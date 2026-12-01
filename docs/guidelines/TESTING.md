@@ -54,7 +54,7 @@ host  all all      ::1/128      scram-sha-256
 
 **Never:** RDS (`srca-db`) or the demo DB graders see. The suite refuses any `amazonaws.com` / `.rds.` URL unless `ALLOW_REMOTE_TEST_DB=1`. Don't set that.
 
-`TEST_DATABASE_URL` wins over `DATABASE_URL`. The suite migrates the DB and seeds it if it has no roles. You don't have to.
+`npm test` alone accepts `TEST_DATABASE_URL` or `DATABASE_URL` (`TEST_DATABASE_URL` wins). **`npm run check` is stricter**: it only uses `TEST_DATABASE_URL`, strips `DATABASE_URL` from the test run, and accepts only (a) a local host (`127.0.0.1`, `localhost`, `::1`) with `test` in the database name, or (b) the one remote host named exactly in `CHECK_TEST_DB_HOST` (your Neon test branch), not a prod/demo-looking DB name. It refuses RDS/AWS hosts, `ALLOW_REMOTE_TEST_DB`, and `NODE_ENV=production`, and never prints the URL. The suite migrates the DB and seeds it if it has no roles. You don't have to.
 
 ## 3. Running tests
 
@@ -78,12 +78,12 @@ Failure decoder: `Set DATABASE_URL ...` → export the URL · `ECONNREFUSED` →
 |---|---|---|
 | `syntax` | `node --check` on every `.js` in `app/` (git-tracked + new) | any parse error |
 | `templates` | compiles every `.ejs` with the installed `ejs` | broken `<% %>` tags |
-| `scrub` | `scripts/scrub-check.js` (prints `file:line kind`, **never** the match) | any secret anywhere; personal data in `app/` (docs only WARN) |
+| `scrub` | `scripts/scrub-check.js`: working tree **and** staged copies (prints `file:line kind [worktree/staged]`, **never** the match) | any secret anywhere; personal data in `app/` (docs only WARN). Only whole placeholders (`<...>`, `${VAR}`, `changeme`...) are exempt; synthetic test values are exact line-hash exceptions in `ALLOWED_LINES` |
 | `ai-eval` | `evaluate_ai_triage.js` rules engine, no AWS | PII hits > 0, or accuracy below the floors in [EVALS.md](EVALS.md) |
 | `rubric` | `eval_rubric.js --validate` | scorecard JSON broken, weights ≠ 100, unknown rubric ID |
-| `tests` | `npm test` | any test fails. **SKIP** (result `PARTIAL`) if no DB URL is set |
+| `tests` | `npm test` against an approved `TEST_DATABASE_URL` (above) | no approved test DB; any test fails, is cancelled or todo; any skip not in `EXPECTED_SKIPS` (empty today); counts unreadable. **SKIP** only with `--no-tests` |
 
-`check: PASS` = everything ran and passed. `check: PARTIAL` = no tests ran; **not** enough for a PR. Exit code is 1 only on FAIL.
+`check: PASS` = everything ran and passed, 0 skips. `check: PARTIAL` = only with `--no-tests`; **not** enough for a PR. `check: FAIL` (exit 1) = anything else, including no test DB. Syntax and template errors print only `file:line ErrorClass`; open the file to see the cause.
 
 ## 5. Field PWA (offline)
 

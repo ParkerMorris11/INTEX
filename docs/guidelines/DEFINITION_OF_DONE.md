@@ -6,7 +6,7 @@ Copy the boxes you need into the PR (the [PR template](../../.github/pull_reques
 
 ## 1. Tests and checks
 
-- [ ] `cd app && TEST_DATABASE_URL=<throwaway db> npm run check` ends with **`check: PASS`** (not `PARTIAL`). It runs syntax, EJS compile, secret scrub, AI eval gate, rubric JSON and `npm test`. See [TESTING.md](TESTING.md).
+- [ ] `cd app && TEST_DATABASE_URL=<throwaway db> npm run check` ends with **`check: PASS`** (not `PARTIAL`, and with 0 skipped tests). It runs syntax, EJS compile, secret scrub, AI eval gate, rubric JSON and `npm test`. See [TESTING.md](TESTING.md).
 - [ ] New behavior has a test in `app/tests/`, or the PR says why not (e.g. needs a real phone, needs AWS).
 - [ ] No existing test was deleted, skipped or weakened to make the suite pass.
 - [ ] If the change is live-facing: `BASE_URL=http://localhost:3000 npm run smoke` passes locally.
@@ -69,6 +69,6 @@ Copy the boxes you need into the PR (the [PR template](../../.github/pull_reques
 ## 8. Merge and deploy
 
 - [ ] Branch was created off `main` (or off the previous stacked slice) and the PR targets `main` (or that slice). `feature/app-scaffold` is retired.
-- [ ] **Merge to `main` or any deploy to `srca-prod`: Parker's explicit OK is written in the PR or chat.** No OK, no merge, no deploy.
+- [ ] **Any deploy (to any environment) and any merge to `main` need Parker's explicit OK, written in the PR or chat.** No OK, no merge, no deploy. Merging a stacked slice into the slice below it is the only merge that doesn't.
 - [ ] After a deploy (Parker's call): `BASE_URL=https://srca.life npm run smoke` passes.
 - [ ] After merge: the branch is deleted (remote and local) and its worktree removed.

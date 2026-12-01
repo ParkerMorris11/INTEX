@@ -47,4 +47,11 @@
   - **Tests:** `npm run check` on Neon; replay the same test batch and assert only 10 rows persist.
   - **Acceptance:** Replay does not create duplicates; real-device evidence remains separately recorded in Slice 2.
 
+- **Slice 5 — `/field` Slow 3G Miss (added Tue Dec 1)**
+  - **Goal:** `docs/field/PERF_RESULTS.md` records `/field` first paint at 6.244 s, over the 5 s target. Find the cause, fix it, re-measure.
+  - **Known so far:** the manifest `start_url` is already `/field/`, so an installed app skips the `/field` → `/field/` redirect. The redirect is the suspected cause for typed or linked URLs; it is not confirmed.
+  - **Files:** depends on the cause (a link, the QR/demo URL, or the `/field` mount in `app/src/app.js`); `docs/field/PERF_RESULTS.md`.
+  - **Tests:** re-run the cold-cache Slow 3G measurement for `/field` and `/field/`; add a warm (service worker) load.
+  - **Acceptance:** `/field` readable in under 5 s, or the miss stays recorded with the reason. Add one paragraph: no in-country page needs video or large downloads (`CL-D05`).
+
 Follow [Neon-only verification](BUILD_ORDER.md#neon-only-verification) for every run. No changes to deployment, live data, or the application stack.

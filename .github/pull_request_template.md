@@ -37,8 +37,8 @@
 
 - [ ] Title starts with the bucket tag, e.g. `[IS 403] …` or `[Presentation] …`
 - [ ] **One concern** (one plan slice)
-- [ ] **Under ~300 changed lines** excluding lockfiles/generated files (actual: __). If not, why, or link the stacked slices:
-- [ ] Stacked slice? Based on: `__` (previous slice's branch, or `feature/app-scaffold`)
+- [ ] Aim: **under ~300 changed lines** excluding lockfiles/generated files (actual: __). Bigger is OK if it's one concern; say why, or link the stacked slices:
+- [ ] Stacked slice? Based on: `__` (previous slice's branch, or `main`)
 - [ ] Small, focused commits (one idea each); no drive-by refactors or formatting
 - [ ] Everything in this diff is **in the plan**
 - [ ] No UI polish (or the plan explicitly asks for UI)
@@ -54,6 +54,6 @@
 
 ## Merge / deploy
 
-- Base branch: `feature/app-scaffold` (not `main`)
+- Base branch: `main` (branch created off `main`), or the previous stacked slice
 - [ ] **Parker's explicit OK** for merge to `main` or any deploy (link or quote it). Without it: do not merge to `main`, do not deploy.
 - [ ] After merge: delete this branch (and its worktree)

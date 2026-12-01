@@ -53,7 +53,7 @@ Copy the boxes you need into the PR (the [PR template](../../.github/pull_reques
 - [ ] PR names the **rubric ID(s)** from `docs/rubric/` (e.g. `CL-C10`, `404-11`, `PRES-07`).
 - [ ] PR title starts with the bucket tag: `[IS 401]`, `[IS 402]`, `[IS 403]`, `[IS 404]` or `[Presentation]`.
 - [ ] **One concern** in this PR (one plan slice). Two concerns = two PRs.
-- [ ] **Under ~300 changed lines**, excluding lockfiles and generated files (`git diff --stat feature/app-scaffold...HEAD -- . ':!**/package-lock.json'`). Bigger work is split into stacked slices, each its own branch and PR based on the previous slice, each passing `npm run check` alone.
+- [ ] **Aim for under ~300 changed lines**, excluding lockfiles and generated files (`git diff --stat origin/main...HEAD -- . ':!**/package-lock.json'`). Bigger is OK if it's still one concern; the PR says why. Mixed concerns get split into stacked slices, each its own branch and PR based on the previous slice, each passing `npm run check` alone.
 - [ ] No drive-by refactors or unrelated formatting.
 - [ ] Commits are small and focused: one idea per commit.
 - [ ] Everything in the diff is **in the plan**. Anything else is listed under "Out of scope / follow-ups", not fixed here.
@@ -68,7 +68,7 @@ Copy the boxes you need into the PR (the [PR template](../../.github/pull_reques
 
 ## 8. Merge and deploy
 
-- [ ] PR targets `feature/app-scaffold` (not `main`) unless Parker said otherwise.
+- [ ] Branch was created off `main` (or off the previous stacked slice) and the PR targets `main` (or that slice). `feature/app-scaffold` is retired.
 - [ ] **Merge to `main` or any deploy to `srca-prod`: Parker's explicit OK is written in the PR or chat.** No OK, no merge, no deploy.
 - [ ] After a deploy (Parker's call): `BASE_URL=https://srca.life npm run smoke` passes.
 - [ ] After merge: the branch is deleted (remote and local) and its worktree removed.

@@ -7,7 +7,7 @@ This file is the source of truth. `CLAUDE.md` only points here. If a plan, promp
 ## TL;DR (read this if nothing else)
 
 1. **Stay on the stack**: Express 4, plain JavaScript, EJS, PostgreSQL, Node 22. No new frameworks, TypeScript, ORMs or client frameworks.
-2. **Stay in scope, in small slices**: one concern per PR, under ~300 changed lines, title tagged `[IS 403]` etc. Bigger work = stacked PRs. Not in the plan? Stop and ask.
+2. **Stay in scope, in small slices**: branch off `main`, one concern per PR into `main`, aim for under ~300 changed lines (bigger is OK if it's still one concern; say why), title tagged `[IS 403]` etc. Not in the plan? Stop and ask.
 3. **Tag every change** with a rubric ID and a grade bucket (IS 401 / 402 / 403 / 404 / Presentation).
 4. **Run `npm run check` in `app/`** before you open a PR. It must say `check: PASS`.
 5. **Never print or commit secrets.** Never merge to `main` and never deploy without Parker's explicit OK.
@@ -73,19 +73,20 @@ New route? Put it in the matching `src/routes/<surface>/`, its view in `src/view
 ## 3. Branches, PRs and review
 
 - **Branch names:** `feat/<thing>`, `fix/<thing>`, `docs/<thing>`, `chore/<thing>`. Lowercase, hyphens.
-- **Base:** during stacked work, branch from **`feature/app-scaffold`** and open the PR **into `feature/app-scaffold`**. The final `feature/app-scaffold` → `main` PR is the one IS 404 grades (`404-15`, `404-21`).
-- **Never commit directly** on `main` or on `feature/app-scaffold`. Always a branch + PR.
+- **Base:** `main` is the integration branch (since Dec 1; `feature/app-scaffold` is retired). Create new branches **off `main`** (`git fetch origin && git switch -c feat/x origin/main`) and open PRs **into `main`**. Merged `feature` → `main` PRs are IS 404 evidence (`404-15`, `404-21`).
+- **Never commit directly** on `main`. Always a branch + PR. To catch up with `main`, merge it into your branch (`git merge origin/main`); don't rebase published branches.
 - **Small PR slices (Parker, Dec 1).** Keep it clean:
   - **One PR = one plan slice = one concern.** A bug fix, a route, a doc: not all three.
-  - **Under ~300 changed lines**, not counting lockfiles and generated files (e.g. `docs/ai/AI_ACCURACY_REPORT.md`). Check with `git diff --stat feature/app-scaffold...HEAD -- . ':!**/package-lock.json'`.
-  - **Bigger than that? Stack it.** Slice 1 branches from `feature/app-scaffold`; slice 2 branches from slice 1 and its PR targets slice 1's branch; and so on. Each slice passes `npm run check` on its own. Merge bottom-up.
+  - **Aim for under ~300 changed lines**, not counting lockfiles and generated files (e.g. `docs/ai/AI_ACCURACY_REPORT.md`). Check with `git diff --stat origin/main...HEAD -- . ':!**/package-lock.json'`.
+  - **Bigger is OK** when it's still one concern and splitting would make it messier (Parker, Dec 1). Say why in the PR. If it's bigger *because* it mixes concerns, split it.
+  - **Stacking, when you split:** slice 1 branches from `main`; slice 2 branches from slice 1 and its PR targets slice 1's branch; and so on. Each slice passes `npm run check` on its own. Merge bottom-up.
   - **No drive-by refactors or unrelated formatting.** Not even "while I was there".
   - **PR title starts with the bucket tag:** `[IS 401]`, `[IS 402]`, `[IS 403]`, `[IS 404]` or `[Presentation]` (two tags if it truly serves two). E.g. `[IS 403] Rate-limit the public inquiry form (CL-C10)`.
   - **Small, focused commits:** one idea per commit, message says what and why.
   - **Delete the branch after merge** (GitHub "Delete branch", or `git push origin --delete <branch>`), and remove its worktree.
 - **PR description:** fill in [`.github/pull_request_template.md`](.github/pull_request_template.md). Every box.
 - **Review:** exactly **one** Codex Sol review per PR: model `codex/gpt-6.2-sol`, `reasoningEffort=medium`. **High and medium findings must be fixed before merge.** Low findings can be left if the PR says why. After fixes, re-run `npm run check`; do not start a second review round unless Parker asks.
-- **Merging:** PRs into `feature/app-scaffold` merge after review + green check. **Nothing merges to `main` and nothing deploys without Parker's explicit OK** (written in the PR or chat). No force-push to shared branches. No `--no-verify`.
+- **Merging:** a PR is ready after review + `check: PASS`. **Nothing merges to `main` and nothing deploys without Parker's explicit OK** (written in the PR or chat). No force-push to shared branches. No `--no-verify`.
 
 ## 4. Secrets and privacy
 

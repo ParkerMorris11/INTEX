@@ -1,5 +1,7 @@
 # Master Action Plan: Team 4-07 (SR&C)
 
+> **Replaced as the working plan (Tue Dec 1).** The one build order is now [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md). Read this file for background and reasoning, not for status.
+
 Written Mon Nov 30, ~11:30 PM MT. Everything due **Thu Dec 3, 11:59 PM** (our target: **9:00 PM**). Present **Fri Dec 4, 3:00 PM, TNRB 1216**.
 Merges `archive/FABLE_WIN_PLAN.md`, all 11 files in `archive/neon-review/`, `context/STUDENT_TIPS.md`, `archive/grading/BOARDS_REVIEW_MON_NIGHT_2.md`, `COMMAND_CENTER.md`, `REQUIREMENTS_PROGRESS.md`, `AWS_STATUS_AND_NEXT_STEPS.md` and the official brief. **This is the last plan document.** From here on we only write deliverables.
 

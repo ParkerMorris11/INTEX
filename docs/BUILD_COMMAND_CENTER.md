@@ -1,5 +1,7 @@
 # Build Command Center: Team 4-07
 
+> **Status here is old (Mon Nov 30).** This board was written before the app was built. For what to build next use [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md). The decision log (D1–D8) is still useful.
+
 Last updated: **Mon Nov 30, evening.** Nothing is built yet, so every bar starts at 0.
 - Team tracker (screenshots, PNGs, daily checklist): [`COMMAND_CENTER.md`](COMMAND_CENTER.md)
 - Big picture: [`WHOLE_PROJECT_ON_A_PAGE.md`](WHOLE_PROJECT_ON_A_PAGE.md)

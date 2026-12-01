@@ -1,5 +1,7 @@
 # INTEX Command Center — Team 4-07
 
+> **Status here is old (last updated Tue Dec 1, about 8:15 AM).** For what to build next use [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md). For requirement status use [`REQUIREMENTS_PROGRESS.md`](REQUIREMENTS_PROGRESS.md). The decision log below is still useful.
+
 Last updated: **Tue Dec 1, ~8:15 AM (pre-deploy fixes pushed to a branch)**. Update the percentages and checkboxes whenever something lands. Self-grades come from our own rubric, not official scores.
 
 ## ✅ Tue Dec 1, ~8:15 AM — pre-deploy fixes on `feat/eb-runtime-config` (not merged, not deployed)

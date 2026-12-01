@@ -1,0 +1,29 @@
+Elastic Beanstalk environment srca-prod — checked 2026-12-01 11:42 MST (America/Denver)
+Source: aws elasticbeanstalk describe-environments / describe-environment-resources / describe-platform-version (profile srca, ap-southeast-2). Account <ACCOUNT_ID>.
+
+Application            srca
+Environment            srca-prod (e-ihvmpju23u), Tier WebServer/Standard
+Status                 Ready
+Health / HealthStatus  Green / Ok
+AbortableOperation     false
+VersionLabel           srca-82bc9d3-20261201094639   (git SHA 82bc9d3 = merge of PR #9)
+CNAME                  srca-prod.ap-southeast-2.elasticbeanstalk.com
+EndpointURL            awseb--AWSEB-TnEwgCChMLjK-693708762.ap-southeast-2.elb.amazonaws.com (ALB)
+DateCreated            2026-12-01 00:01 MST (07:01 UTC)
+DateUpdated            2026-12-01 09:48 MST (16:48 UTC)
+Solution stack         64bit Amazon Linux 2023 v6.12.4 running Node.js 22
+Platform               Node.js 22 on AL2023 6.12.4 — PlatformStatus Ready, Lifecycle "Recommended", branch "Supported" (NOT deprecated)
+EnvironmentType        LoadBalanced, LoadBalancerType application (dedicated, not shared)
+Deployment policy      AllAtOnce
+Managed platform updates  disabled
+
+Instances / scaling
+  Running instances    1: i-08af7bab8cdcd645a  t3.micro  ap-southeast-2b  running  (subnet srca-public-b)
+  Auto Scaling group   Min 1 / Max 2 / Desired 1, AZs ap-southeast-2a + ap-southeast-2b
+                       subnets srca-public-a (10.20.1.0/24) + srca-public-b (10.20.2.0/24); ASG health-check type EC2
+  Instance profile     aws-elasticbeanstalk-ec2-role
+  IMDS                 IMDSv2 required (HttpTokens=required); DisableIMDSv1=true
+  SSH                  no EC2 key pair on launch template or instance; no port 22 rule on any env SG
+  Public IP            yes (by design: public subnets, no NAT; inbound limited to ALB SG)
+  Security groups      sg-0c927f707bf655a39 (srca-network AppSg), sg-08c2a84f86b53a4b6 (EB-managed SG) — both: tcp 80 from ALB SG only
+Target group           HTTP:80, health check "/" — target i-08af7bab8cdcd645a healthy

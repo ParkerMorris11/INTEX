@@ -1,0 +1,35 @@
+CloudFormation stack srca-network — 2026-12-01 (checked ~12:10 MST, America/Denver); read-only, profile srca, region ap-southeast-2
+StackId            arn:aws:cloudformation:ap-southeast-2:<ACCOUNT_ID>:stack/srca-network/d3302210-ed11-11f1-ab39-02ffef0814c7
+StackStatus        CREATE_COMPLETE
+CreationTime       2026-11-30T23:00:23.930000+00:00 (UTC) = 2026-11-30 16:00 MST
+LastUpdatedTime    none (never updated)
+Description        SRCA foundational network (VPC, subnets, routing, security groups)
+Parameters         none (template declares no Parameters)
+Capabilities       none
+TerminationProtection False   DisableRollback False
+Drift (stack)      IN_SYNC (see cfn-drift.txt)
+
+Outputs (no Exports):
+  AlbSgId            sg-0a9ee7698337a4d61
+  AppSgId            sg-0c927f707bf655a39
+  DbSgId             sg-0aea5f6db16840eb8
+  DbSubnetGroupName  srca-network-dbsubnetgroup-rkr4u3pozcy2
+  PublicSubnets      subnet-0bc4dd43f9447baaa,subnet-05768f4f818acdc36
+  VpcId              vpc-077ce199d817f3709
+
+Network facts (from template + resources):
+  VPC CIDR           10.20.0.0/16 (not the IS 404 lab range 10.10.0.0/16)
+  Public subnets     PublicA 10.20.1.0/24 (AZ index 0 = ap-southeast-2a), PublicB 10.20.2.0/24 (index 1 = 2b), MapPublicIpOnLaunch true
+  Private subnets    DbA 10.20.11.0/24 (2a), DbB 10.20.12.0/24 (2b), no public IPs
+  Routing            PublicRt 0.0.0.0/0 -> Igw; PrivateRt local route only; NO NAT gateway (by design)
+  Security groups    AlbSg 80/443 from 0.0.0.0/0 -> AppSg 80 from AlbSg only -> DbSg 5432 from AppSg only
+
+How the outputs are consumed (EB describe-configuration-settings, read-only):
+  srca-prod aws:ec2:vpc VPCId                    = VpcId
+  srca-prod aws:ec2:vpc Subnets + ELBSubnets     = PublicSubnets
+  srca-prod aws:elbv2:loadbalancer SecurityGroups = AlbSgId
+  srca-prod launchconfiguration SecurityGroups   = AppSgId + EB-managed SG
+  RDS srca-db DBSubnetGroup                      = DbSubnetGroupName; VPC SG = DbSgId
+
+Template summary: 18 resources, Parameters: none, Transforms: none.
+Deployed template saved as cfn-deployed-template.yaml (Original == Processed stage, no transforms).

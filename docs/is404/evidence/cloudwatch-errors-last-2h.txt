@@ -1,0 +1,15 @@
+CloudWatch Logs, srca-prod, last 2 hours (window ending 18:40 UTC = 11:40 MST) — checked 2026-12-01 11:42 MST (America/Denver)
+Log groups (retention 7 days): /aws/elasticbeanstalk/srca-prod/var/log/{web.stdout.log, nginx/access.log, nginx/error.log,
+  httpd/access_log, httpd/error_log, eb-engine.log, eb-hooks.log}. Streaming started at the 16:46 UTC deploy.
+Filter: error|exception|fatal|FAILED|" 500 "|" 502 "|" 503 "|" 504 " (case variants).
+
+Result: NO application errors, exceptions, fatals or 5xx.
+  web.stdout.log   8 events, 0 errors. Boot: "configured from secrets/DB_HOST", "[db] connected to srca as srca_app", "listening on port 8080 (production)". 2 log-only email notices (recipients redacted).
+  nginx/access.log 6,702 events: 200=6621, 404=48, 304=15, 302=9, 303=4, 301=4, 403=1, 5xx=0.
+                   Top UAs: ELB-HealthChecker (5,566), leakix l9scan scanners (~186), curl (118), browsers.
+                   Only keyword hit: GET /contact?error=missing -> 200 (a form query string, not an error).
+  nginx/error.log  6 events, all [warn] "could not build optimal types_hash" (benign nginx config warning).
+  httpd/error_log  0 events. eb-engine.log: 0 error hits.
+  eb-hooks.log     23 events, 0 errors: predeploy 01_bootstrap.sh at 16:47 UTC applied 11 migrations, seeded reference + demo data,
+                   created role srca_app, reset 5 seed accounts (seed password redacted), "database bootstrap done".
+request-environment-info / bundle logs: NOT used.

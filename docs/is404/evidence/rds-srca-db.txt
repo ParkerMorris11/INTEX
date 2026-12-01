@@ -1,0 +1,20 @@
+RDS srca-db — checked 2026-12-01 11:42 MST (America/Denver)
+Status                 available
+Engine                 postgres 16.13, db.t4g.micro, gp3 20 GiB
+Endpoint               srca-db.cjm8cok4k7jn.ap-southeast-2.rds.amazonaws.com:5432
+PubliclyAccessible     false
+StorageEncrypted       true (KMS key set)
+CA certificate         rds-ca-rsa2048-g1 ; parameter group default.postgres16 (in-sync)
+Backups                retention 7 days, window 14:54-15:24 UTC; latest restorable 18:35 UTC today
+Automated snapshots    rds:srca-db-2026-12-01-07-03 and -15-02, both encrypted, available
+Maintenance window     mon:19:30-mon:20:00 UTC
+MultiAZ                false (single-AZ, ap-southeast-2b) — subnet group spans 2a + 2b, so Multi-AZ CAPABLE
+AutoMinorVersionUpgrade true
+DeletionProtection     true
+CopyTagsToSnapshot     true
+IAM DB auth            false ; Performance Insights off
+Master credentials     RDS-managed secret (MasterUserSecret active, rotation enabled)
+DB subnet group        srca-network-dbsubnetgroup-rkr4u3pozcy2 (VPC vpc-077ce199d817f3709)
+                       subnet-01fde570403d3238d srca-db-a 10.20.11.0/24 ap-southeast-2a Active
+                       subnet-06c7bce7599e88797 srca-db-b 10.20.12.0/24 ap-southeast-2b Active
+VPC security groups    sg-0aea5f6db16840eb8 (srca-network-DbSg) active

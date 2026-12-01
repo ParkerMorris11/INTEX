@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), { Parser } = require('@dbml/core'), ELK = require('elkjs');
 
 const ROOT = path.resolve(__dirname, '../../..'), DBML = path.join(ROOT, 'docs/is402/SRCA_ERD.dbml'), SVG_OUT = path.join(ROOT, 'docs/is402/SRCA_ERD.svg');
-const DRAFT_HTML = process.argv[2] || '/tmp/srca-erd-tools/out/SRCA_ERD.draft.html', ICON_SVG = '/tmp/srca-erd-tools/icons/postgresql.svg';
+const DRAFT_HTML = process.argv[2] || '/tmp/srca-erd-tools/out/SRCA_ERD.draft.html', ICON_SVG = process.env.PG_ICON_SVG || '/tmp/srca-erd-tools/icons/postgresql.svg'; // fetch_icons.py <dir> postgresql
 const SKILL = process.env.STACK_DIAGRAM_SKILL || path.join(require('os').homedir(), '.claude/skills/stack-diagram'); // stack-diagram skill dir
 
 // Single hex token table mirroring stack-diagram/assets/template.html light oklch tokens (FigJam SVG)
@@ -25,7 +25,7 @@ const ROLES = {
   user_roles: 'user–role join', user_sessions: 'active login sessions', trusted_devices: 'mfa trusted devices', audit_logs: 'security audit trail',
   session: 'express session store', pillars: 'program pillar lookup', projects_businesses: 'programs & enterprises', currency_rates: 'fx rates to usd',
   field_entries: 'offline field record', field_entry_conflicts: 'sync conflict queue', media_assets: 's3 / db media files',
-  field_entry_photos: 'entry photo link (1:1)', consent_records: 'photo & story consent', cms_sections: 'page draft & live copy',
+  field_entry_photos: 'entry photo link', consent_records: 'photo & story consent', cms_sections: 'page draft & live copy',
   cms_revisions: 'cms version snapshots', team_and_partners: 'staff & partner bios', accountability_documents: 'public reports & audits',
   contacts: 'donor & partner crm', inquiries: 'inbound crm & ai triage', support_types: 'ways to support lookup', inquiry_pillars: 'inquiry–pillar join',
   inquiry_support_types: 'inquiry–support join', inquiry_notes: 'staff inquiry notes', email_templates: 'auto-reply templates',

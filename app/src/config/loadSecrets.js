@@ -89,6 +89,10 @@ function verifiedTlsEnv(env) {
  */
 async function loadSecrets({ env = process.env, clientFactory = defaultClientFactory } = {}) {
   requireDbHost(env);
+  // The running app has no use for the master secret's ARN: drop it from this
+  // process's environment so no app code (or a dependency) can even locate it.
+  // Known limit: the instance role could still read it (see README, IS 404 §6).
+  delete env.DB_SECRET_ARN;
   if (env.NODE_ENV === 'production' && !env.APP_SECRET_ARN && !env.DATABASE_URL) {
     throw new Error('APP_SECRET_ARN is not set. Production needs it (or DATABASE_URL) before it can start.');
   }

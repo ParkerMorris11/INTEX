@@ -92,10 +92,10 @@
 - **`PUBLIC`:** `CREATE` revoked on schema `public`.
 - **`srca_ops` schema (bootstrap bookkeeping):** bcrypt fingerprints of the last applied `DB_APP_PASSWORD` / `SEED_PASSWORD`, so redeploys only change them when the secret changed. No grants: `srca_app` cannot see it.
 
-### Known risk (accepted for the class deployment): the instance role can read the master secret
+### Known risk — ACCEPTED-RISK (needs Parker sign-off): the instance role can read the master secret
 The predeploy hook runs `npm run db:bootstrap` on the web instance, so the EC2 instance role has `secretsmanager:GetSecretValue` on the RDS master secret as well as the app secret. The app's own startup never requests the master secret, but that is a code rule, not an IAM boundary: anyone who gets code execution on the instance could read it and gain full control of the database.
 - **Why accepted now:** one-week project on a single `t3.micro`; a separate deploy pipeline (CodeBuild/CodePipeline in the VPC) is out of scope.
-- **Mitigations in place:** the app signs in as least-privilege `srca_app`; the master secret is RDS-managed (rotatable without code changes, bootstrap reads it fresh each run); no secret is in EB properties or the repo; RDS is not publicly accessible (only `web-sg` can reach 5432).
+- **Mitigations in place:** at boot the app removes `DB_SECRET_ARN` from its own environment and never requests the master secret (tested); the app signs in as least-privilege `srca_app`; the master secret is RDS-managed (rotatable without code changes, bootstrap reads it fresh each run); no secret is in EB properties or the repo; RDS is not publicly accessible (only `web-sg` can reach 5432).
 - **Plan to close it:** run migrations/role provisioning from a separate job with its own IAM role (e.g. CodeBuild in the VPC), remove the master-secret ARN and its `GetSecretValue` permission from the instance profile, then confirm with `aws secretsmanager get-secret-value` from the instance that access is denied. Split `SEED_PASSWORD` out of the runtime app secret at the same time.
 
 ---

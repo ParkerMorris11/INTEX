@@ -62,6 +62,9 @@ test('app runtime in AWS: signs in as srca_app over verified TLS and never reads
   assert.equal(env.SESSION_SECRET.length, 64);
   assert.equal(env.TOTP_ENCRYPTION_KEY.length, 64);
   assert.deepEqual(s.calls.map((c) => c.arn), [APP_ARN], 'DB_SECRET_ARN is not touched by the app');
+  assert.equal(env.DB_SECRET_ARN, undefined, 'the master ARN is removed from the running app\'s environment');
+  assert.equal(await masterConfig({ env, clientFactory: s.factory }), null, 'so the app cannot build a master login');
+  assert.deepEqual(s.calls.map((c) => c.arn), [APP_ARN]);
   assert.ok(s.calls.every((c) => c.region === 'ap-southeast-2'));
   assert.ok(!names.join().includes('app-pw'), 'names, never values');
 

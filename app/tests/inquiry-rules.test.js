@@ -792,3 +792,35 @@ test('/contact serves conditional field markup, external inquiry-form.js, and st
   assert.match(js.text, /data-conditional="giving_range"/);
   assert.match(js.text, /data-conditional="university_program"/);
 });
+
+// ===========================================================================
+// (g) /privacy retention and AI-boundary disclosures
+// ===========================================================================
+
+test('/privacy includes honest retention and AI-boundary disclosures with strict CSP', async () => {
+  const page = await anon.get('/privacy');
+  assert.equal(page.status, 200);
+
+  // Retention section: states schedule is pending confirmation and documents deletion contact.
+  assert.match(page.text, /<h2>How long we keep your information<\/h2>/);
+  assert.match(page.text, /pending confirmation with SR&amp;C leadership/i);
+  assert.match(page.text, /href="\/contact"/);
+  assert.match(page.text, /mailto:hello@srca\.life/);
+
+  // AI-boundary section: rules default, Bedrock off by default, categories/counts only, no beneficiary/child/photo data.
+  assert.match(page.text, /<h2>Automated helpers \(AI\)<\/h2>/);
+  assert.match(page.text, /Simple rules sort incoming inquiries by default/i);
+  assert.match(page.text, /Amazon Bedrock/i);
+  assert.match(page.text, /off by default/i);
+  assert.match(page.text, /categories and counts/i);
+  assert.match(page.text, /never sent/i);
+  assert.match(page.text, /Beneficiary personal details, child names, field notes/i);
+  assert.match(page.text, /never assigns an owner, sends email, or publishes/i);
+
+  // CSP-safe: no inline event handlers or inline scripts.
+  assert.doesNotMatch(page.text, /\bon(change|click|submit|input)=/i);
+  assert.doesNotMatch(page.text, /<script(?![^>]*\bsrc=)[^>]*>/i);
+  const csp = page.headers.get('content-security-policy') || '';
+  assert.match(csp, /script-src[^;]*'self'/);
+  assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/);
+});

@@ -17,6 +17,7 @@
 const express = require('express');
 const db = require('../../config/db');
 const stats = require('../../services/stats');
+const { getPublishedStories } = require('../../services/storiesAndCorrections');
 
 const router = express.Router();
 
@@ -304,9 +305,11 @@ router.get('/our-work/:pillar', wrap(async (req, res, next) => {
   const copy = PILLAR_COPY[slug];
   if (!copy) return next(); // unknown pillar -> the app's normal 404 page
 
-  const [pillarStats, projects] = await Promise.all([
+  const dbSlugs = (stats.PILLARS[slug] && stats.PILLARS[slug].dbSlugs) || [slug];
+  const [pillarStats, projects, stories] = await Promise.all([
     safely(() => stats.getPillarStats(slug), null),
     safely(() => publicProjects({ pillarSlug: slug }), []),
+    safely(() => getPublishedStories(dbSlugs), []),
   ]);
 
   res.render('public/pillar', {
@@ -319,6 +322,7 @@ router.get('/our-work/:pillar', wrap(async (req, res, next) => {
     stats: pillarStats,
     projectCount: projects.length,
     projects,
+    stories,
   });
 }));
 

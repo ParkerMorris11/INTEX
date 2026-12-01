@@ -2,73 +2,99 @@
 
 **Team 4-07 · INTEX Fall 2026 · Region: `ap-southeast-2` (Sydney) · Live URL: <https://srca.life>**
 
-> All live AWS facts below come from read-only verification on Tue Dec 1, 2026 (baseline 11:42 MST; Immutable deploy of `srca-30efa09-20261201120737` at 13:45 MST; post-deploy hardening S1/S2 verified 14:03 MST). Sanitized evidence files live in [`docs/is404/evidence/`](evidence/README.md) with account IDs masked and zero secret values.
+> All live AWS facts below come from read-only verification on Tue Dec 1, 2026 (baseline 11:42 MST; Immutable deploy `srca-30efa09-20261201120737` at 13:45 MST; post-deploy hardening S1/S2 verified 14:03 MST). Sanitized evidence files live in [`docs/is404/evidence/`](evidence/README.md) with account IDs masked and zero secret values.
+
+---
+
+## 0. IS 404 Rubric Coverage Table (`404-01`–`404-31`)
+
+| ID | Requirement | Evidence | Status |
+|---|---|---|---|
+| `404-01` | Team owns AWS charges / billing alert | §6 cost breakdown (~$65–75/mo list, $0 net credits); budget `aws-course-cost-budget` ($100/mo) | **Done** |
+| `404-02` | Least privilege (IAM, SGs, Secrets Manager, DB) | §2 Security, §5 DB Grants; [`eb-instance-role.txt`](evidence/eb-instance-role.txt), [`rds-sg-ingress.txt`](evidence/rds-sg-ingress.txt), [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt) (only `WebTier` + `srca/app-*`) | **Done** *(demo/MFA lockdown scheduled Thu)* |
+| `404-03` | Justify AWS Region (Solomon Islands vs. US) | §2 Region & AZ Selection (`ap-southeast-2` Sydney) | **Done** |
+| `404-04` | Justify AZ selection & count (2+ AZs) | §2 Region & AZ Selection (`ap-southeast-2a` & `2b`); [`vpc-subnets.txt`](evidence/vpc-subnets.txt) | **Done** |
+| `404-05` | Custom VPC, CIDR non-overlapping `10.10.0.0/16` | `srca-vpc` (`10.20.0.0/16`, `IsDefault: false`); [`vpc-subnets.txt`](evidence/vpc-subnets.txt) | **Done** *(CloudShell capture in §1.2)* |
+| `404-06` | Subnets across 2+ AZs (public + private DB) | `srca-public-a/b`, `srca-db-a/b` across `2a`/`2b`; [`vpc-subnets.txt`](evidence/vpc-subnets.txt) | **Done** *(CloudShell capture in §1.2)* |
+| `404-07` | Live web app deployed to EB in custom VPC | <https://srca.life>, EB `srca-prod` Ready/Green; [`eb-environment.txt`](evidence/eb-environment.txt), [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt) | **Done** |
+| `404-08` | Load-balanced EB across 2+ AZs (Min ≥ 1) | ALB in `2a`+`2b`, ASG Min 1 / Max 2 in `2a`+`2b`; [`lb-listeners.txt`](evidence/lb-listeners.txt), [`eb-environment.txt`](evidence/eb-environment.txt) | **Done** |
+| `404-09` | Custom DNS domain (not `*.elasticbeanstalk.com`) | Route 53 `srca.life` + `www.srca.life` → ALB | **Done** |
+| `404-10` | HTTPS with valid TLS certificate | ACM cert (`srca.life` + `www`), TLS 1.3/1.2 on ALB 443; [`lb-listeners.txt`](evidence/lb-listeners.txt) | **Done** |
+| `404-11` | Automatic HTTP → HTTPS redirect | ALB port 80 → 301 HTTPS; verified live 14:03 MST ([`lb-listeners.txt`](evidence/lb-listeners.txt)) | **Done** |
+| `404-12` | Managed PostgreSQL on RDS in custom VPC | `srca-db` PG 16.13 `db.t4g.micro`, private, encrypted; [`rds-srca-db.txt`](evidence/rds-srca-db.txt) | **Done** *(screenshot in §1.3)* |
+| `404-13` | DB credentials in Secrets Manager (zero plaintext) | `srca/app` + RDS master in Secrets Manager; `npm run scrub` 0 FAIL | **Done** |
+| `404-14` | EB env properties reference Secrets Manager | `APP_SECRET_ARN` only (`DB_SECRET_ARN` removed in S1); [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt) | **Done** |
+| `404-15` | Merged `feature` → `main` GitHub PR | PR #1 (`67c656c`), plus #18, #19, #21, #24, #26, #31, #32 | **Done** |
+| `404-16` | PDF: clickable live custom URL | §1 (<https://srca.life>) | **Done** |
+| `404-17` | PDF: full EB Saved Configuration text | §1.1 + Appendix A (Parker capture) | **Pending capture** |
+| `404-18` | PDF: complete CloudShell `describe-subnets` output | §1.2 + Appendix A (Parker capture) | **Pending capture** |
+| `404-19` | PDF: complete CloudShell `describe-vpcs` output | §1.2 + Appendix A (Parker capture) | **Pending capture** |
+| `404-20` | PDF: RDS Databases table screenshot (5 columns) | §1.3 + Appendix A (Parker capture) | **Pending capture** |
+| `404-21` | PDF: clickable merged PR URL | §1 (<https://github.com/ParkerMorris11/INTEX/pull/1>) | **Done** |
+| `404-22` | PDF: 2–4 sentence customer trust summary | §2 Trust Summary | **Done** |
+| `404-23` | PDF: Security bulleted list | §2 Security | **Done** |
+| `404-24` | PDF: Reliability bulleted list | §2 Reliability | **Done** |
+| `404-25` | PDF: Scalability bulleted list | §2 Scalability | **Done** |
+| `404-26` | PDF: labeled architecture diagram | §3 (`docs/is404/diagrams/architecture.png` + `data-flow.png`) | **Done** |
+| `404-27` | PDF: end-to-end traffic flow explanation | §3 Traffic Flow Explanation | **Done** |
+| `404-28` | PDF: health check & troubleshooting runbook | §4 Health Check, Monitoring & Troubleshooting | **Done** |
+| `404-29` | PDF: all DB roles & all grants per role | §5 DB Roles & Grants (incl. CRM migrations `013`–`015`) | **Done** |
+| `404-30` | PDF: monthly cost range + assumptions | §6 Monthly Cost Estimate & Assumptions | **Done** |
+| `404-31` | Extra credit (+1 pt): CloudFormation VPC IaC | §7 (`app/infra/cloudformation/srca-vpc.yaml`, `srca-network` `IN_SYNC` 13/13) | **Done** |
 
 ---
 
 ## 1. Required Submission Links & Captures (`404-16`–`404-21`)
 
 - **Live Production URL (`404-07`, `404-09`, `404-10`, `404-11`, `404-16`):** <https://srca.life> — deployed on AWS Elastic Beanstalk (`srca-prod`, Node.js 22 on Amazon Linux 2023, release `srca-30efa09-20261201120737`), HTTPS via ACM certificate for `srca.life` + `www.srca.life`, TLS 1.3/1.2 `ELBSecurityPolicy-TLS13-1-2-2021-06`, ALB port 80 → 301 HTTPS redirect (evidence: [`eb-environment.txt`](evidence/eb-environment.txt), [`lb-listeners.txt`](evidence/lb-listeners.txt), [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt)).
-- **Merged Feature → Main Pull Request (`404-15`, `404-21`):** <https://github.com/ParkerMorris11/INTEX/pull/1> (merged `67c656c`). Additional IS 404 infrastructure/ops PRs merged to `main`: #18 (bootstrap + deploy runbook), #21 (canonical CloudFormation VPC), #24 (AWS review + cost plan), #26 (live architecture & data-flow diagrams).
+- **Merged Feature → Main Pull Request (`404-15`, `404-21`):** <https://github.com/ParkerMorris11/INTEX/pull/1> (merged `67c656c`). Additional IS 404 PRs merged to `main`: #18 (bootstrap + deploy runbook), #21 (canonical CloudFormation VPC), #24 (AWS review + cost plan), #26 (live architecture & data-flow diagrams), #31 (sanitized evidence), #32 (PDF source).
 
 ### 1.1 Saved Elastic Beanstalk Configuration (`404-17`)
-*Placeholder — Parker runs after S1/S2 hardening (already verified live: `HealthCheckPath=/health`, `DB_SECRET_ARN` removed) and pastes the full saved config with account IDs masked as `[redacted]` (zero plaintext secrets):*
-
-```bash
-eb config save srca-prod --cfg srca-prod-final
-```
+*Placeholder — paste full saved config from **Appendix A.2** (account IDs masked as `[redacted]`; zero plaintext secrets; shows `HealthCheckPath=/health` and `APP_SECRET_ARN` only, with `DB_SECRET_ARN` removed):*
 
 ```text
 [PASTE FULL SAVED EB CONFIGURATION TEXT HERE — ACCOUNT IDS REDACTED, ZERO PLAINTEXT SECRETS]
 ```
 
 ### 1.2 AWS CloudShell Subnet & VPC Outputs (`404-18`, `404-19`, `404-05`, `404-06`)
-*Placeholder — Parker runs these exact rubric commands in AWS CloudShell (`ap-southeast-2`) and pastes the unedited output (verified baseline in [`vpc-subnets.txt`](evidence/vpc-subnets.txt)):*
+*Placeholder — paste complete CloudShell outputs/screenshots from **Appendix A.1** (verified baseline in [`vpc-subnets.txt`](evidence/vpc-subnets.txt)):*
 
-```bash
-VPC_ID="vpc-077ce199d817f3709"
-aws ec2 describe-subnets --filters "Name=vpc-id,Values=$VPC_ID" \
-  --query "Subnets[*].{Name:Tags[?Key=='Name']|[0].Value,SubnetId:SubnetId,AZ:AvailabilityZone,CIDR:CidrBlock,State:State}" --output table
-aws ec2 describe-vpcs --vpc-ids "$VPC_ID" \
-  --query 'Vpcs[0].{VpcId:VpcId,IsDefault:IsDefault,PrimaryIPv4:CidrBlock,AssociatedIPv4CIDRs:CidrBlockAssociationSet[?CidrBlockState.State==`associated`].CidrBlock}' --output json
+```text
+[PASTE COMPLETE CLOUDSHELL DESCRIBE-SUBNETS TABLE OUTPUT / SCREENSHOT HERE]
 ```
 
 ```text
-[PASTE EXACT CLOUDSHELL SUBNETS TABLE OUTPUT HERE]
+[PASTE COMPLETE CLOUDSHELL DESCRIBE-VPCS OUTPUT / SCREENSHOT HERE]
 ```
 
-```json
-[PASTE EXACT CLOUDSHELL VPC JSON OUTPUT HERE]
-```
+### 1.3 AWS Aurora & RDS Console Screenshots (`404-20`, `404-12`)
+*Placeholder — insert uncropped screenshots from **Appendix A.3** (`srca-db`, `Available`, `PostgreSQL 16.13`, `ap-southeast-2b`; verified in [`rds-srca-db.txt`](evidence/rds-srca-db.txt)):*
 
-### 1.3 AWS Aurora & RDS Databases Table Screenshot (`404-20`, `404-12`)
-*Placeholder — Parker inserts an uncropped screenshot of **Aurora and RDS → Databases** showing `DB identifier (srca-db) | Status (Available) | Role (Instance) | Engine (PostgreSQL 16.13) | Region & AZ (ap-southeast-2b)` (verified in [`rds-srca-db.txt`](evidence/rds-srca-db.txt)):*
-
-`[INSERT UNCROPPED AWS AURORA & RDS DATABASES TABLE SCREENSHOT HERE]`
+`[INSERT UNCROPPED RDS DATABASES TABLE + CONNECTIVITY & SECURITY + CONFIGURATION SCREENSHOTS HERE]`
 
 ---
 
 ## 2. Executive Trust Summary & Architecture Qualities (`404-22`–`404-25`, `404-02`–`404-08`)
 
 ### Trust Summary (`404-22`)
-Solomon Rise & Care (`srca.life`) runs on AWS Elastic Beanstalk (Node.js 22 on Amazon Linux 2023) and Amazon RDS PostgreSQL 16.13 in Sydney (`ap-southeast-2`), chosen for low latency to Solomon Islands users (~2,900 km vs. >10,000 km to US regions). Every public request is encrypted with TLS 1.3/1.2 at an Application Load Balancer spanning two Availability Zones, while the database sits in private subnets with no internet route, encrypted at rest, and reachable only from the application security group. Runtime credentials are loaded at boot from AWS Secrets Manager under a least-privilege IAM role that cannot read the RDS master secret, and database migrations run out of band rather than on the web instance.
-
-### Security (`404-23`, `404-02`, `404-13`, `404-14`)
-- **Network isolation & 3-tier security-group chain:** Custom VPC `srca-vpc` (`10.20.0.0/16`, non-overlapping with `10.10.0.0/16`) with 2 public subnets (`srca-public-a/b`) and 2 private subnets (`srca-db-a/b`, local-only route table, zero internet route). `AlbSg` accepts 80/443 from the internet → `AppSg` accepts port 80 only from `AlbSg` (no SSH) → `DbSg` accepts PostgreSQL 5432 only from `AppSg` ([`rds-sg-ingress.txt`](evidence/rds-sg-ingress.txt)).
-- **Compute hardening:** IMDSv2 required (`HttpTokens=required`, hop limit 1) and no EC2 SSH key pair attached ([`eb-environment.txt`](evidence/eb-environment.txt)).
-- **Least-privilege IAM & Secrets Manager:** `aws-elasticbeanstalk-ec2-role` holds only `AWSElasticBeanstalkWebTier` (unneeded `WorkerTier` and `MulticontainerDocker` policies detached in S2) plus inline policy `srca-read-secrets` allowing `secretsmanager:GetSecretValue` on `srca/app-*` only. The RDS master secret is `implicitDeny`, and the unused `DB_SECRET_ARN` EB env property was removed in S1 ([`eb-instance-role.txt`](evidence/eb-instance-role.txt), [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt)). Zero plaintext secrets exist in EB environment properties.
-- **Data & transport security:** RDS `srca-db` has `PubliclyAccessible=false`, KMS encryption at rest, and TLS required (`PGSSL=true`). ALB enforces HTTP→HTTPS 301 and ACM TLS 1.3/1.2; Express sets Helmet CSP, HSTS, `HttpOnly`/`Secure`/`SameSite=Lax` cookies, CSRF tokens, rate limiting, and `MFA_ENFORCED=true` (TOTP).
-- **TODO (post-deploy S3, queued for Thu Dec 3 AM):** Rotate/clean up demo seed accounts and verify admin MFA enrollment on all active staff accounts before final grading.
+Solomon Rise & Care (`srca.life`) runs on AWS Elastic Beanstalk (Node.js 22 on Amazon Linux 2023) and Amazon RDS PostgreSQL 16.13 in Sydney (`ap-southeast-2`), chosen for low latency to Solomon Islands users (~2,900 km vs. >10,000 km to US regions). Every public request is encrypted with TLS 1.3/1.2 at an Application Load Balancer spanning two Availability Zones, while the database sits in private subnets with no internet route, encrypted at rest, and reachable only from the application security group. Runtime credentials are loaded at boot from AWS Secrets Manager under a least-privilege IAM role (`AWSElasticBeanstalkWebTier` + `srca/app-*` read only) that cannot read the RDS master secret, and database migrations run out of band rather than on the web instance.
 
 ### Region & Availability Zone Selection (`404-03`, `404-04`)
 - **Region (`ap-southeast-2`, Sydney):** Chosen over US regions (`us-west-2` / `us-east-1`) because SR&C's field workers operate in the Solomon Islands (~2,900 km from Sydney vs. >10,000 km to the US) over high-latency, constrained mobile links. US donors and board members have fast broadband and absorb ~160–200 ms cross-Pacific RTT easily on lightweight server-rendered HTML, whereas Solomon Islands field syncs and low-bandwidth visitors benefit directly from the nearest AWS region.
 - **Availability Zones (`ap-southeast-2a` and `ap-southeast-2b`):** Two AZs satisfy ALB and RDS DB subnet group multi-AZ requirements and allow the Auto Scaling group (Min 1 / Max 2) and RDS (Multi-AZ capable) to spread across independent fault domains without paying for a third AZ's subnets or cross-AZ overhead.
 
+### Security (`404-23`, `404-02`, `404-13`, `404-14`)
+- **Network isolation & 3-tier security-group chain:** Custom VPC `srca-vpc` (`10.20.0.0/16`, non-overlapping with `10.10.0.0/16`) with 2 public subnets (`srca-public-a/b`) and 2 private subnets (`srca-db-a/b`, local-only route table, zero internet route). `AlbSg` accepts 80/443 from the internet → `AppSg` accepts port 80 only from `AlbSg` (no SSH) → `DbSg` accepts PostgreSQL 5432 only from `AppSg` ([`rds-sg-ingress.txt`](evidence/rds-sg-ingress.txt)).
+- **Compute hardening:** IMDSv2 required (`HttpTokens=required`, hop limit 1) and no EC2 SSH key pair attached ([`eb-environment.txt`](evidence/eb-environment.txt)).
+- **Least-privilege IAM & Secrets Manager:** `aws-elasticbeanstalk-ec2-role` holds **only** `AWSElasticBeanstalkWebTier` (`AWSElasticBeanstalkWorkerTier` and `AWSElasticBeanstalkMulticontainerDocker` detached in S2) plus inline policy `srca-read-secrets` allowing `secretsmanager:GetSecretValue` on `srca/app-*` only. The RDS master secret is `implicitDeny`, and `DB_SECRET_ARN` was **removed** from EB environment properties in S1 (`APP_SECRET_ARN` only; [`eb-instance-role.txt`](evidence/eb-instance-role.txt), [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt)). Zero plaintext secrets exist in EB environment properties.
+- **Data & transport security:** RDS `srca-db` has `PubliclyAccessible=false`, KMS encryption at rest, and TLS required (`PGSSL`). ALB enforces HTTP→HTTPS 301 and ACM TLS 1.3/1.2; Express sets Helmet CSP, HSTS, `HttpOnly`/`Secure`/`SameSite=Lax` cookies, CSRF tokens, rate limiting, and TOTP MFA.
+- **Scheduled before submission (Thu Dec 3 AM):** Demo seed account password rotation/cleanup and admin MFA enforcement verification are scheduled before final submission (not yet completed).
+
 ### Reliability (`404-24`)
 - **Automated backups & deletion protection:** RDS has 7-day automated backups (point-in-time recovery) and `DeletionProtection=true` ([`rds-srca-db.txt`](evidence/rds-srca-db.txt)).
 - **Safe deployments & recovery:** Production releases are deployed with a per-deploy `DeploymentPolicy=Immutable` override (verified 13:45 MST on `srca-30efa09-20261201120737`: new instance passes health checks before cutover, 0 ALB 5xx during deploy), while the environment default remains `AllAtOnce` (reverted at 13:50 MST, matching the saved EB config). A master-free recovery version (`srca-82bc9d3-recovery-202612011330`) is registered and `PROCESSED` (not deployed) in EB ([`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt)).
 - **Health monitoring & logs:** ALB target group checks `/health` (200 JSON, updated in S1) and EB streams 7 log groups to CloudWatch with 7-day retention ([`cloudwatch-errors-last-2h.txt`](evidence/cloudwatch-errors-last-2h.txt)).
-- **Honest tradeoff:** Production runs **1 EC2 instance (`t3.micro` in `2b`) and Single-AZ RDS (`db.t4g.micro` in `2b`)** to keep costs within student credits. An instance hardware/EC2 status-check failure triggers Auto Scaling replacement (minutes; ASG health-check type is `EC2`), and an AZ failure requires restoring RDS from backup (minutes to ~1 hour, up to ~5 min RPO).
+- **Honest tradeoff:** Production runs **1 EC2 instance (`t3.micro` in `2b`) and Single-AZ RDS (`db.t4g.micro` in `2b`)** to keep costs within student credits. An EC2 hardware/status-check failure triggers Auto Scaling replacement (minutes; ASG health-check type is `EC2`), and an AZ failure requires restoring RDS from backup (minutes to ~1 hour, up to ~5 min RPO).
 
 ### Scalability (`404-25`, `404-08`)
 - **Multi-AZ ready:** ALB operates in both `ap-southeast-2a` and `ap-southeast-2b`; the Auto Scaling group spans both AZs (`Min 1 / Max 2`), and the RDS DB subnet group spans both private subnets (`srca-db-a`, `srca-db-b`), enabling Multi-AZ promotion without network changes.
@@ -81,11 +107,11 @@ Solomon Rise & Care (`srca.life`) runs on AWS Elastic Beanstalk (Node.js 22 on A
 
 ![SR&C AWS Architecture Diagram](diagrams/architecture.png)
 
-*Data-flow companion diagram: [`docs/is404/diagrams/data-flow.png`](diagrams/data-flow.png).*
+![SR&C Data Flow Diagram](diagrams/data-flow.png)
 
 ### Traffic Flow Explanation (`404-27`)
 1. **DNS & TLS edge:** A visitor or field worker requests `https://srca.life` (or `http://`, which the ALB immediately 301-redirects to HTTPS). Route 53 resolves `srca.life` / `www.srca.life` to the internet-facing ALB in public subnets `srca-public-a` and `srca-public-b`.
-2. **Load balancing & reverse proxy:** The ALB terminates TLS 1.3/1.2 (`AlbSg`) and forwards HTTP traffic over port 80 to the healthy EC2 instance (`AppSg`, `t3.micro` in `srca-public-b`). On the instance, nginx proxies port 80 to Node.js 22 / Express on port 8080 (`TRUST_PROXY=2` for ALB + nginx).
+2. **Load balancing & reverse proxy:** The ALB terminates TLS 1.3/1.2 (`AlbSg`) and forwards HTTP traffic over port 80 to the healthy EC2 instance (`AppSg`, `t3.micro` in `srca-public-b`). On the instance, nginx proxies port 80 to Node.js 22 / Express on port 8080 (`TRUST_PROXY` = 2 hops: ALB + nginx).
 3. **Secrets & database access:** At boot, `app/src/config/loadSecrets.js` fetches `srca/app` from AWS Secrets Manager over HTTPS (using the instance's public IP—no NAT Gateway is needed, while `AppSg` blocks all non-ALB inbound traffic). Express connects over TLS port 5432 as `srca_app` to RDS `srca-db` (`DbSg`) in private subnet `srca-db-b`.
 4. **Observability:** EB streams nginx, Node stdout, and hook logs to 7 CloudWatch log groups (7-day retention).
 
@@ -93,10 +119,10 @@ Solomon Rise & Care (`srca.life`) runs on AWS Elastic Beanstalk (Node.js 22 on A
 
 ## 4. Health Check, Monitoring & Troubleshooting (`404-28`)
 
-- **Health endpoint:** `GET /health` returns HTTP `200` JSON (`{ ok: true, ... }`) without requiring authentication or redirects. The ALB target group polls `/health` (updated in S1; [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt)), and EB Enhanced Health (`eb health`) reports environment status (`Ready / Green / Ok`).
+- **Health endpoint:** `GET /health` returns HTTP `200` JSON (`{ ok: true, ... }`) without authentication or redirects. The ALB target group polls `/health` (updated in S1; [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt)), and EB Enhanced Health (`eb health`) reports environment status (`Ready / Green / Ok`).
 - **Log inspection:** Check CloudWatch log groups `/aws/elasticbeanstalk/srca-prod/var/log/web.stdout.log` (app boot, DB connection, errors), `/var/log/eb-hooks.log` (predeploy preflight), and `/var/log/nginx/error.log`.
-- **Preflight-fail troubleshooting path:** Every deploy and config change runs `.platform/hooks/predeploy/01_db_preflight.sh` (`npm run db:preflight` as `srca_app`, calling `public.applied_migrations()`). If a new migration has not been applied yet, preflight exits non-zero and **aborts the deploy cleanly before restarting the app**. Remediation: read `/var/log/eb-hooks.log`, run the out-of-band bootstrap runbook ([`RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`](RUNBOOK_BOOTSTRAP_AND_DEPLOY.md) / `bootstrap-012.sh` via a short-lived SSM-only EC2 runner), verify `schema up to date`, and redeploy.
-- **Rollback procedure:** Never redeploy pre-PR #13 bundles (their hooks required the denied master secret). Roll back to the prior healthy release or the verified master-free recovery version (`srca-82bc9d3-recovery-202612011330`) using `DeploymentPolicy=Immutable`:
+- **Preflight-fail troubleshooting path:** Every deploy and config change runs `.platform/hooks/predeploy/01_db_preflight.sh` (`npm run db:preflight` as `srca_app`, calling `public.applied_migrations()`). If a new migration has not been applied yet, preflight exits non-zero and **aborts the deploy cleanly before restarting the app**. Remediation: read `/var/log/eb-hooks.log`, run the out-of-band bootstrap runbook ([`RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`](RUNBOOK_BOOTSTRAP_AND_DEPLOY.md) via a short-lived SSM-only EC2 runner), verify `schema up to date`, and redeploy.
+- **Rollback procedure:** Never redeploy pre-PR #13 bundles (their hooks required the denied master secret). Roll back to the prior healthy release or the registered master-free recovery version (`srca-82bc9d3-recovery-202612011330`) using `DeploymentPolicy=Immutable`:
 
 ```bash
 aws elasticbeanstalk update-environment --region ap-southeast-2 \
@@ -109,12 +135,12 @@ aws elasticbeanstalk update-environment --region ap-southeast-2 \
 
 ## 5. Database Roles & Least-Privilege Grants (`404-29`)
 
-Provisioned by `app/src/db/bootstrap.js` (`applyGrants`) and migrations `001`–`012` (no passwords recorded; passwords live only in Secrets Manager):
+Provisioned by `app/src/db/bootstrap.js` (`applyGrants`) and migrations `001`–`015` (no passwords recorded; passwords live only in Secrets Manager). Migrations `013`–`015` (`013_crm_contacts_notes.sql`, `014_email_outbox.sql`, `015_crm_followups.sql`) add CRM tables **`inquiry_contacts`**, **`inquiry_note_revisions`**, **`email_outbox`**, and **`crm_followups`** (applying to production today via the out-of-band CRM deploy); `applyGrants` and `ALTER DEFAULT PRIVILEGES` grant `srca_app` the same DML + sequence privileges (and revoke `TRUNCATE`) on all four new tables automatically:
 
 | Role | Purpose & Where Used | Privileges Granted | Explicitly Revoked / Restricted |
 |---|---|---|---|
-| RDS master (`rds!db-…` secret) | Out-of-band schema migrations & bootstrap only (temporary SSM runner; **denied** to EB web role) | Owns schema `public`, `schema_migrations`, `srca_ops`; creates/alters tables, functions, and roles | Never used by Express or EB hooks; `DB_SECRET_ARN` removed from EB; `implicitDeny` on web IAM role |
-| `srca_app` (`srca/app` secret) | Express web app & `db:preflight` hook | `CONNECT` on `srca`; `USAGE` on `public`; `SELECT, INSERT, UPDATE, DELETE` on `public` tables (including default privileges); `USAGE, SELECT` on `public` sequences; `EXECUTE` on `SECURITY DEFINER` function `public.applied_migrations()` (migration `012`) | `REVOKE CREATE ON SCHEMA public`; `REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_logs` (append-only); `REVOKE TRUNCATE` on all `public` tables; `REVOKE ALL` on `schema_migrations` and `srca_ops` |
+| RDS master (`rds!db-…` secret) | Out-of-band schema migrations & bootstrap only (temporary SSM runner; **denied** to EB web role) | Owns schema `public`, `schema_migrations`, `srca_ops`; creates/alters tables (`001`–`015`, incl. `inquiry_contacts`, `inquiry_note_revisions`, `email_outbox`, `crm_followups`), functions, and roles | Never used by Express or EB hooks; `DB_SECRET_ARN` removed from EB; `implicitDeny` on web IAM role |
+| `srca_app` (`srca/app` secret) | Express web app & `db:preflight` hook | `CONNECT` on `srca`; `USAGE` on `public`; `SELECT, INSERT, UPDATE, DELETE` on all `public` tables (including `inquiry_contacts`, `inquiry_note_revisions`, `email_outbox`, `crm_followups`, plus `ALTER DEFAULT PRIVILEGES` for future tables); `USAGE, SELECT` on all `public` sequences; `EXECUTE` on `SECURITY DEFINER` function `public.applied_migrations()` (migration `012`) | `REVOKE CREATE ON SCHEMA public`; `REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_logs` (append-only); `REVOKE TRUNCATE` on all `public` tables (incl. CRM `013`–`015` tables); `REVOKE ALL` on `schema_migrations` and `srca_ops` |
 | `PUBLIC` | Default Postgres pseudo-role | None beyond defaults | `REVOKE CREATE ON SCHEMA public FROM PUBLIC`; `REVOKE ALL ON SCHEMA srca_ops FROM PUBLIC`; `REVOKE ALL ON FUNCTION public.applied_migrations() FROM PUBLIC` |
 
 ---
@@ -147,4 +173,47 @@ Actuals (Cost Explorer): Nov 2026 usage $18.33 (partial month), credits −$18.3
 - **Stack:** `srca-network` in `ap-southeast-2` (`CREATE_COMPLETE` 2026-11-30 23:00 UTC, 18 resources: VPC `10.20.0.0/16`, 2 public + 2 private subnets across 2 AZs, IGW, route tables, `AlbSg`/`AppSg`/`DbSg`, and RDS DB subnet group; [`cfn-stack.txt`](evidence/cfn-stack.txt)).
 - **Canonical repo template:** [`app/infra/cloudformation/srca-vpc.yaml`](../../app/infra/cloudformation/srca-vpc.yaml) — body is byte-identical to the deployed stack (`get-template --template-stage Original`), with only a 5-line comment header added. Both `aws cloudformation validate-template` and `cfn-lint` pass with 0 findings.
 - **Live drift detection (2026-12-01):** **`IN_SYNC`** — 13 of 13 supported resources in sync, 0 drifted ([`cfn-drift.txt`](evidence/cfn-drift.txt)).
-- *(Appendix: attach full text of `app/infra/cloudformation/srca-vpc.yaml` when exporting to PDF.)*
+- *(Appendix: attach full text of `app/infra/cloudformation/srca-vpc.yaml` when exporting the final submission PDF.)*
+
+---
+
+## Appendix A: Captures Parker Must Do Before Final Submission
+
+### A.1 CloudShell VPC & Subnet Outputs (`404-18`, `404-19`) → Paste into **Section 1.2**
+1. Open **AWS CloudShell** and confirm the top-right Region selector is **`ap-southeast-2` (Sydney)**.
+2. Run both commands below (screenshot both outputs AND copy the full text into **Section 1.2**):
+
+```bash
+VPC_ID="vpc-077ce199d817f3709"
+
+# VPC verification (table + rubric JSON format)
+aws ec2 describe-vpcs --filters Name=tag:Name,Values=srca-vpc \
+  --query 'Vpcs[].[VpcId,CidrBlock,IsDefault]' --output table
+
+aws ec2 describe-vpcs --vpc-ids "$VPC_ID" \
+  --query 'Vpcs[0].{VpcId:VpcId,IsDefault:IsDefault,PrimaryIPv4:CidrBlock,AssociatedIPv4CIDRs:CidrBlockAssociationSet[?CidrBlockState.State==`associated`].CidrBlock}' \
+  --output json
+
+# Subnets verification (table)
+aws ec2 describe-subnets --filters Name=vpc-id,Values="$VPC_ID" \
+  --query 'Subnets[].[SubnetId,CidrBlock,AvailabilityZone,MapPublicIpOnLaunch,Tags[?Key==`Name`]|[0].Value]' \
+  --output table
+```
+
+### A.2 Elastic Beanstalk Saved Configuration (`404-17`) → Paste into **Section 1.1**
+1. **Console:** Go to **Elastic Beanstalk → Environments → `srca-prod` → Actions → Save configuration**, save as `is404`, then open **Saved configurations**, download/view the full file, and paste its complete text into **Section 1.1**.
+2. **CLI alternatives:**
+   ```bash
+   eb config save srca-prod --cfg is404
+   # or read-only JSON/YAML export:
+   aws elasticbeanstalk describe-configuration-settings \
+     --application-name srca --environment-name srca-prod --region ap-southeast-2
+   ```
+3. **Audit before pasting:** Confirm `APP_SECRET_ARN` is present, `DB_SECRET_ARN` is absent, `HealthCheckPath` is `/health`, zero plaintext passwords appear, and mask 12-digit AWS account IDs as `[redacted]`.
+
+### A.3 AWS RDS Console Screenshots (`404-20`) → Paste into **Section 1.3**
+1. Open **Amazon RDS → Databases** (`ap-southeast-2`) and take an uncropped screenshot of the Databases table showing all 5 required columns: **DB identifier (`srca-db`), Status (`Available`), Role, Engine (`PostgreSQL 16.13`), and Region & AZ (`ap-southeast-2b`)**.
+2. Click **`srca-db`** and capture:
+   - **Connectivity & security** tab — showing `Publicly accessible: No`, VPC (`srca-vpc`), subnets (`srca-db-a`, `srca-db-b`), and VPC security group (`DbSg`).
+   - **Configuration** tab — showing DB engine/version (`16.13`), instance class (`db.t4g.micro`), Multi-AZ (`No`), encryption (`Enabled`), backup retention (`7 days`), and deletion protection (`Enabled`).
+3. Paste all screenshots into **Section 1.3**.

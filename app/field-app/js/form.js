@@ -256,14 +256,22 @@ export function renderForm(root, opts) {
         : `${p.consent.person_name}${p.consent.is_minor ? ' (child — guardian agreed)' : ''} · ${useLabel(p.consent.permitted_uses)}`;
       const status = p.status === 'uploaded' ? 'Uploaded' : p.status === 'error' ? `Problem: ${p.last_error || 'upload failed'}` : 'Waiting to upload';
       const canRemove = !readOnly && p.status !== 'uploaded';
+      const canRetry = !readOnly && p.status === 'error' && typeof opts.onRetryPhoto === 'function';
       photoList.append(h('li', { class: 'photo-item' },
         h('img', { src: p.thumb, alt: '', width: '64', height: '64' }),
         h('div', {}, h('strong', {}, who), h('span', {}, `${formatBytes(p.size)} · ${status}`)),
-        canRemove ? h('button', { type: 'button', class: 'btn link', onclick: () => {
-          if (state.newPhotos.includes(p)) state.newPhotos = state.newPhotos.filter((x) => x !== p);
-          else state.removed.add(p.photo_uuid);
-          drawPhotos();
-        } }, 'Remove') : null));
+        canRemove || canRetry ? h('div', {},
+          canRetry ? h('button', { type: 'button', class: 'btn link', onclick: async (ev) => {
+            ev.currentTarget.disabled = true;
+            await opts.onRetryPhoto(p.photo_uuid);
+            p.status = 'waiting';
+            drawPhotos();
+          } }, 'Retry') : null,
+          canRemove ? h('button', { type: 'button', class: 'btn link', onclick: () => {
+            if (state.newPhotos.includes(p)) state.newPhotos = state.newPhotos.filter((x) => x !== p);
+            else state.removed.add(p.photo_uuid);
+            drawPhotos();
+          } }, 'Remove') : null) : null));
     }
     addBtn.hidden = readOnly || all.length >= MAX_PHOTOS;
   }

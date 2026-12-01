@@ -32,8 +32,11 @@ let ref = null;  // cached reference data (projects, pillars)
 // ---------------------------------------------------------------------------
 function syncBadge(e) {
   if (e.sync_state === 'conflict') return ['Conflict', 'conflict'];
-  if (e.review_status === 'returned' && !e.dirty) return ['Needs review', 'review'];
-  if (e.sync_state === 'needs_fix') return ['Needs review', 'review'];
+  if (e.sync_state === 'locked') return ['Approved — edit not applied', 'review'];
+  if (e.sync_state === 'error') return ['Needs attention', 'conflict'];
+  if (e.review_status === 'returned' && !e.dirty) return ['Needs attention', 'review'];
+  if (e.sync_state === 'needs_fix') return ['Needs attention', 'review'];
+  if (e.sync_state === 'photos_waiting') return ['Entry sent · photos waiting', 'syncing'];
   if (e.sync_state === 'syncing') return ['Syncing', 'syncing'];
   if (e.server_id && !e.dirty && e.sync_state === 'synced') return ['Synced', 'synced'];
   return ['Saved on phone', 'saved'];
@@ -54,10 +57,18 @@ function projectName(id) {
 // Header: offline banner, sign-in banner, pending count + upload size
 // ---------------------------------------------------------------------------
 async function renderHeader(s = sync.getState()) {
-  const { count, photoCount, bytes } = await sync.pendingSummary();
-  pendingEl.textContent = count || photoCount
-    ? `${count} ${count === 1 ? 'entry' : 'entries'}${photoCount ? ` + ${photoCount} photo${photoCount === 1 ? '' : 's'}` : ''} waiting · ${formatBytes(bytes)} to upload`
-    : 'Everything is sent';
+  const { count, photoCount, failedPhotoCount, bytes } = await sync.pendingSummary();
+  const parts = [];
+  if (count) parts.push(`${count} ${count === 1 ? 'entry' : 'entries'}`);
+  if (photoCount) parts.push(`${photoCount} photo${photoCount === 1 ? '' : 's'}`);
+  if (parts.length) {
+    pendingEl.textContent = `${parts.join(' + ')} waiting · ${formatBytes(bytes)} to upload` +
+      (failedPhotoCount ? ` (${failedPhotoCount} photo${failedPhotoCount === 1 ? '' : 's'} need attention)` : '');
+  } else if (failedPhotoCount) {
+    pendingEl.textContent = `${failedPhotoCount} photo${failedPhotoCount === 1 ? '' : 's'} need attention`;
+  } else {
+    pendingEl.textContent = 'Everything is sent';
+  }
 
   banner.className = 'banner';
   banner.replaceChildren();
@@ -131,6 +142,7 @@ async function showForm(localId) {
   main.replaceChildren(h('h2', {}, entry ? (readOnly ? 'Entry (view only)' : 'Edit entry') : 'New entry'), wrap);
   renderForm(wrap, {
     ref, entry, existingPhotos, readOnly,
+    onRetryPhoto: (photoUuid) => sync.retryPhoto(photoUuid),
     onCancel: () => { location.hash = '#/'; },
     onSave: async (data, newPhotos, removed) => {
       const now = new Date().toISOString();

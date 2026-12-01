@@ -1,13 +1,13 @@
 'use strict';
 
 /**
- * canonicalRedirect.js — HTTP -> HTTPS and www -> apex 301 redirects (AWS-11).
+ * canonicalRedirect.js — HTTP -> HTTPS and www -> apex redirects (AWS-11).
  *
- *   - Uses the configured canonical origin (e.g. https://srca.life) when set,
+ *   - Uses the configured https:// canonical origin (APP_BASE_URL) when set,
  *     never trusting an arbitrary Host header for HTTP -> HTTPS redirects and
  *     never emitting an explicit :443 port.
- *   - Redirects www.<canonical-host> -> <canonical-host> with 301 over both
- *     HTTP and HTTPS in a single hop, preserving path and query string.
+ *   - Redirects www.<canonical-host> -> <canonical-host> preserving path and
+ *     query string (301 for GET/HEAD, 308 for other methods to preserve body).
  *   - Falls back safely to the validated Host header (with :80/:443 stripped)
  *     only when FORCE_HTTPS is on and no https:// canonical origin is set.
  *   - Skips /health so ALB target health checks over plain HTTP always succeed.
@@ -40,22 +40,15 @@ function parseHostHeader(rawHost) {
     const hostname = parsed.hostname.toLowerCase();
     if (!hostname) return null;
     const port = parsed.port && parsed.port !== '80' && parsed.port !== '443' ? parsed.port : '';
-    const host = port ? `${hostname}:${port}` : hostname;
-    return { hostname, port, host };
+    return { hostname, port, host: port ? `${hostname}:${port}` : hostname };
   } catch (err) {
     return null;
   }
 }
 
-/**
- * Normalize req.originalUrl into a safe origin-relative path + query string.
- * Collapses leading slashes/backslashes so //evil.com or /\evil.com cannot
- * become an open redirect, while preserving the query string verbatim.
- */
 function safeRedirectPath(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return '/';
-  const cleaned = rawUrl.replace(/[\r\n]/g, '');
-  let relative = cleaned;
+  let relative = rawUrl.replace(/[\r\n]/g, '');
   if (!relative.startsWith('/')) {
     try {
       const parsed = new URL(relative);
@@ -67,8 +60,7 @@ function safeRedirectPath(rawUrl) {
   const qIndex = relative.indexOf('?');
   const rawPath = qIndex === -1 ? relative : relative.slice(0, qIndex);
   const search = qIndex === -1 ? '' : relative.slice(qIndex);
-  const safePath = rawPath.replace(/^[/\\]+/, '/') || '/';
-  return `${safePath}${search}`;
+  return `${rawPath.replace(/^[/\\]+/, '/') || '/'}${search}`;
 }
 
 function createCanonicalRedirect({ forceHttps = false, canonicalOrigin = '' } = {}) {
@@ -78,10 +70,7 @@ function createCanonicalRedirect({ forceHttps = false, canonicalOrigin = '' } = 
   return function canonicalRedirect(req, res, next) {
     if (req.path === '/health') return next();
 
-    const forwardedProto = String(req.get('x-forwarded-proto') || '')
-      .split(',')[0]
-      .trim()
-      .toLowerCase();
+    const forwardedProto = String(req.get('x-forwarded-proto') || '').split(',')[0].trim().toLowerCase();
     const isHttp = forwardedProto === 'http';
     const reqHost = parseHostHeader(req.get('host'));
     const isWww = Boolean(wwwHost && reqHost && reqHost.hostname === wwwHost);
@@ -94,16 +83,15 @@ function createCanonicalRedirect({ forceHttps = false, canonicalOrigin = '' } = 
       targetOrigin = `https://${reqHost.host}`;
     }
 
+    const status = req.method === 'GET' || req.method === 'HEAD' ? 301 : 308;
     const location = `${targetOrigin}${safeRedirectPath(req.originalUrl)}`;
+    // Defense-in-depth: guarantee the redirect never leaves targetOrigin.
     try {
-      if (new URL(location).origin !== targetOrigin) {
-        return res.redirect(301, `${targetOrigin}/`);
-      }
+      if (new URL(location).origin !== targetOrigin) return res.redirect(status, `${targetOrigin}/`);
     } catch (err) {
-      return res.redirect(301, `${targetOrigin}/`);
+      return res.redirect(status, `${targetOrigin}/`);
     }
-
-    return res.redirect(301, location);
+    return res.redirect(status, location);
   };
 }
 

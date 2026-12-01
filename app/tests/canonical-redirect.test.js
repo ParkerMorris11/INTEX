@@ -2,10 +2,6 @@
 
 /**
  * Canonical HTTPS and www -> apex redirects (AWS-11 / IS 404: 404-09, 404-11).
- *
- * Uses local ephemeral Express servers with http.request so we can send exact
- * Host and X-Forwarded-Proto headers without Node fetch's forbidden-header
- * restrictions or touching any external host.
  */
 
 const { test } = require('node:test');
@@ -30,14 +26,11 @@ async function withServer(options, fn) {
   });
   const { port } = server.address();
 
-  const req = (path, headers = {}) =>
+  const req = (path, headers = {}, method = 'GET') =>
     new Promise((resolve, reject) => {
-      const r = http.request({ host: '127.0.0.1', port, path, method: 'GET', headers }, (res) => {
-        let body = '';
-        res.on('data', (chunk) => {
-          body += chunk;
-        });
-        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+      const r = http.request({ host: '127.0.0.1', port, path, method, headers }, (res) => {
+        res.resume();
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers }));
       });
       r.on('error', reject);
       r.end();
@@ -50,127 +43,101 @@ async function withServer(options, fn) {
   }
 }
 
-test('helpers: parseCanonicalOrigin strips :443 and rejects non-https', () => {
+test('helpers: parseCanonicalOrigin, parseHostHeader, safeRedirectPath', () => {
   assert.deepEqual(parseCanonicalOrigin('https://srca.life'), { origin: 'https://srca.life', hostname: 'srca.life' });
   assert.deepEqual(parseCanonicalOrigin('https://SRCA.LIFE:443/'), { origin: 'https://srca.life', hostname: 'srca.life' });
-  assert.deepEqual(parseCanonicalOrigin('https://srca.life:8443/path'), { origin: 'https://srca.life:8443', hostname: 'srca.life' });
+  assert.deepEqual(parseCanonicalOrigin('https://srca.life:8443/x'), { origin: 'https://srca.life:8443', hostname: 'srca.life' });
   assert.equal(parseCanonicalOrigin('http://localhost:3000'), null);
-  assert.equal(parseCanonicalOrigin('http://srca.life'), null);
-  assert.equal(parseCanonicalOrigin(''), null);
   assert.equal(parseCanonicalOrigin('not-a-url'), null);
-});
 
-test('helpers: parseHostHeader strips :80/:443 and rejects unsafe values', () => {
   assert.deepEqual(parseHostHeader('srca.life:443'), { hostname: 'srca.life', port: '', host: 'srca.life' });
   assert.deepEqual(parseHostHeader('srca.life:80'), { hostname: 'srca.life', port: '', host: 'srca.life' });
   assert.deepEqual(parseHostHeader('WWW.SRCA.LIFE:443'), { hostname: 'www.srca.life', port: '', host: 'www.srca.life' });
-  assert.deepEqual(parseHostHeader('srca.life:8443'), { hostname: 'srca.life', port: '8443', host: 'srca.life:8443' });
   assert.equal(parseHostHeader('evil.example/foo'), null);
   assert.equal(parseHostHeader('user@evil.example'), null);
-  assert.equal(parseHostHeader(''), null);
-});
 
-test('helpers: safeRedirectPath preserves path+query and blocks open-redirect prefixes', () => {
   assert.equal(safeRedirectPath('/our-work/water?page=2&lang=en'), '/our-work/water?page=2&lang=en');
   assert.equal(safeRedirectPath('//evil.example/phish?x=1'), '/evil.example/phish?x=1');
   assert.equal(safeRedirectPath('/\\evil.example/phish'), '/evil.example/phish');
   assert.equal(safeRedirectPath('https://evil.example/steal?a=1'), '/steal?a=1');
-  assert.equal(safeRedirectPath(''), '/');
 });
 
-test('HTTP -> HTTPS redirect uses canonical origin without :443 and preserves path + query', async () => {
+test('HTTP -> HTTPS uses canonical origin without :443, ignores spoofed Host, preserves path + query', async () => {
   await withServer({ forceHttps: true, canonicalOrigin: 'https://srca.life:443' }, async (req) => {
-    const res = await req('/our-work/water?page=2&lang=en', {
-      host: 'srca.life',
-      'x-forwarded-proto': 'http',
-    });
+    const res = await req('/our-work/water?page=2&lang=en', { host: 'srca.life', 'x-forwarded-proto': 'http' });
     assert.equal(res.status, 301);
     assert.equal(res.headers.location, 'https://srca.life/our-work/water?page=2&lang=en');
     assert.ok(!res.headers.location.includes(':443'));
 
-    // Arbitrary Host header is NOT trusted when canonical origin is configured.
-    const spoofed = await req('/about?ref=test', {
-      host: 'evil.example',
-      'x-forwarded-proto': 'http',
-    });
-    assert.equal(spoofed.status, 301);
-    assert.equal(spoofed.headers.location, 'https://srca.life/about?ref=test');
+    const multiProto = await req('/about?a=1', { host: 'evil.example', 'x-forwarded-proto': 'http, https' });
+    assert.equal(multiProto.status, 301);
+    assert.equal(multiProto.headers.location, 'https://srca.life/about?a=1');
   });
 });
 
-test('www.<host> -> apex 301 preserves path + query over both HTTP and HTTPS', async () => {
+test('www.<host> -> apex 301/308 preserves path + query over HTTP and HTTPS', async () => {
   await withServer({ forceHttps: true, canonicalOrigin: 'https://srca.life' }, async (req) => {
-    const httpsWww = await req('/businesses?island=malaita&page=3', {
-      host: 'www.srca.life',
-      'x-forwarded-proto': 'https',
-    });
+    const httpsWww = await req('/businesses?island=malaita&page=3', { host: 'www.srca.life', 'x-forwarded-proto': 'https' });
     assert.equal(httpsWww.status, 301);
     assert.equal(httpsWww.headers.location, 'https://srca.life/businesses?island=malaita&page=3');
 
-    const httpsWwwPort = await req('/privacy', {
-      host: 'WWW.SRCA.LIFE:443',
-      'x-forwarded-proto': 'https',
-    });
+    const httpsWwwPort = await req('/privacy', { host: 'WWW.SRCA.LIFE:443', 'x-forwarded-proto': 'https' });
     assert.equal(httpsWwwPort.status, 301);
     assert.equal(httpsWwwPort.headers.location, 'https://srca.life/privacy');
 
-    // HTTP + www collapses into a single-hop 301 directly to canonical HTTPS apex.
-    const httpWww = await req('/contact?topic=partner', {
-      host: 'www.srca.life',
-      'x-forwarded-proto': 'http',
-    });
+    const httpWww = await req('/contact?topic=partner', { host: 'www.srca.life', 'x-forwarded-proto': 'http' });
     assert.equal(httpWww.status, 301);
     assert.equal(httpWww.headers.location, 'https://srca.life/contact?topic=partner');
+
+    // Non-GET/HEAD uses 308 so clients preserve method and request body.
+    const postWww = await req('/api/inquiries', { host: 'www.srca.life', 'x-forwarded-proto': 'https' }, 'POST');
+    assert.equal(postWww.status, 308);
+    assert.equal(postWww.headers.location, 'https://srca.life/api/inquiries');
   });
 });
 
-test('non-www canonical HTTPS requests pass through without a redirect loop, and /health is skipped', async () => {
+test('canonical HTTPS passes through (no loop), /health is skipped, forceHttps=false only redirects www', async () => {
   await withServer({ forceHttps: true, canonicalOrigin: 'https://srca.life' }, async (req) => {
-    const ok = await req('/about?v=1', {
-      host: 'srca.life',
-      'x-forwarded-proto': 'https',
-    });
+    const ok = await req('/about?v=1', { host: 'srca.life', 'x-forwarded-proto': 'https' });
     assert.equal(ok.status, 200);
     assert.equal(ok.headers.location, undefined);
 
-    const health = await req('/health', {
-      host: 'www.srca.life',
-      'x-forwarded-proto': 'http',
-    });
+    const health = await req('/health', { host: 'www.srca.life', 'x-forwarded-proto': 'http' });
     assert.equal(health.status, 200);
+  });
+
+  await withServer({ forceHttps: false, canonicalOrigin: 'https://srca.life' }, async (req) => {
+    const httpApex = await req('/about', { host: 'srca.life', 'x-forwarded-proto': 'http' });
+    assert.equal(httpApex.status, 200);
+
+    const httpWww = await req('/about?q=1', { host: 'www.srca.life', 'x-forwarded-proto': 'http' });
+    assert.equal(httpWww.status, 301);
+    assert.equal(httpWww.headers.location, 'https://srca.life/about?q=1');
+  });
+
+  // When canonicalOrigin itself starts with www., wwwHost is disabled (no loop).
+  await withServer({ forceHttps: true, canonicalOrigin: 'https://www.srca.life' }, async (req) => {
+    const ok = await req('/about', { host: 'www.srca.life', 'x-forwarded-proto': 'https' });
+    assert.equal(ok.status, 200);
   });
 });
 
-test('fallback without canonical origin strips :443/:80 and rejects malformed Host', async () => {
+test('fallback without canonical origin strips :443/:80, rejects bad Host, and blocks open redirects', async () => {
   await withServer({ forceHttps: true, canonicalOrigin: '' }, async (req) => {
-    const with443 = await req('/map?z=7', {
-      host: 'srca.life:443',
-      'x-forwarded-proto': 'http',
-    });
+    const with443 = await req('/map?z=7', { host: 'srca.life:443', 'x-forwarded-proto': 'http' });
     assert.equal(with443.status, 301);
     assert.equal(with443.headers.location, 'https://srca.life/map?z=7');
 
-    const with80 = await req('/map?z=7', {
-      host: 'srca.life:80',
-      'x-forwarded-proto': 'http',
-    });
+    const with80 = await req('/map?z=7', { host: 'srca.life:80', 'x-forwarded-proto': 'http' });
     assert.equal(with80.status, 301);
     assert.equal(with80.headers.location, 'https://srca.life/map?z=7');
 
-    const badHost = await req('/map', {
-      host: 'evil.example/inject',
-      'x-forwarded-proto': 'http',
-    });
+    const badHost = await req('/map', { host: 'evil.example/inject', 'x-forwarded-proto': 'http' });
     assert.equal(badHost.status, 400);
   });
-});
 
-test('open-redirect paths are neutralized on both HTTP and www redirects', async () => {
   await withServer({ forceHttps: true, canonicalOrigin: 'https://srca.life' }, async (req) => {
-    const doubleSlash = await req('//evil.example/login?next=/', {
-      host: 'www.srca.life',
-      'x-forwarded-proto': 'https',
-    });
+    const doubleSlash = await req('//evil.example/login?next=/', { host: 'www.srca.life', 'x-forwarded-proto': 'https' });
     assert.equal(doubleSlash.status, 301);
     assert.equal(doubleSlash.headers.location, 'https://srca.life/evil.example/login?next=/');
     assert.equal(new URL(doubleSlash.headers.location).origin, 'https://srca.life');

@@ -51,9 +51,9 @@ if (env.TRUST_PROXY > 0) app.set('trust proxy', env.TRUST_PROXY);
 // HTTP -> HTTPS and www -> apex canonical redirects (behind the ALB)
 // ---------------------------------------------------------------------------
 // The ALB terminates TLS and tells us the original scheme in X-Forwarded-Proto.
-// Uses env.CANONICAL_ORIGIN (without :443) and redirects www.<host> -> apex.
+// Uses env.APP_BASE_URL (when https://, without :443) and redirects www.<host> -> apex.
 // /health is skipped because the ALB's own health checks arrive over plain HTTP.
-app.use(createCanonicalRedirect({ forceHttps: env.FORCE_HTTPS, canonicalOrigin: env.CANONICAL_ORIGIN }));
+app.use(createCanonicalRedirect({ forceHttps: env.FORCE_HTTPS, canonicalOrigin: env.APP_BASE_URL }));
 
 // ---------------------------------------------------------------------------
 // Security headers (helmet) with a Content-Security-Policy

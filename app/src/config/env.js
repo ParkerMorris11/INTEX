@@ -37,19 +37,6 @@ function list(value) {
     .filter(Boolean);
 }
 
-/** Extract a normalized https:// origin (no trailing slash, no :443), or '' if not https. */
-function canonicalOrigin(value) {
-  if (!value) return '';
-  try {
-    const parsed = new URL(String(value).trim());
-    if (parsed.protocol !== 'https:' || !parsed.hostname) return '';
-    const port = parsed.port && parsed.port !== '443' ? `:${parsed.port}` : '';
-    return `https://${parsed.hostname.toLowerCase()}${port}`;
-  } catch (err) {
-    return '';
-  }
-}
-
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const isProduction = NODE_ENV === 'production';
 
@@ -60,7 +47,6 @@ const env = {
   // Beanstalk's Node platform sets PORT=8080 and nginx forwards to it.
   PORT: int(process.env.PORT, 3000),
   APP_BASE_URL: process.env.APP_BASE_URL || 'http://localhost:3000',
-  CANONICAL_ORIGIN: canonicalOrigin(process.env.APP_BASE_URL),
 
   // Sessions
   SESSION_SECRET: process.env.SESSION_SECRET || '',

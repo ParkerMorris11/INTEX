@@ -16,6 +16,8 @@
 
 ## 2. Five-Page Review Table (`401-60`…`401-64`)
 
+Screen flow of the 5 pages: [diagrams/wed-review-pages-flow.png](diagrams/wed-review-pages-flow.png) (paste beside the table).
+
 Liam assembles this table for the Wed PNG; column owners `TODO(human)`. Desktop shots must circle working features and X non-functional ones (`401-60`). Never fill a Lighthouse score without running Lighthouse (`401-62`). Heuristic notes below are prompts to verify on screen, not confirmed findings (`401-64`).
 
 | Page | Desktop Annotated (`401-60`) | Mobile (`401-61`) | Lighthouse A11y (`401-62`) | Error Handling: Caught vs. NOT Caught (`401-63`) | Heuristic Notes: Principle · User Impact · Suggested Fix (`401-64`) |

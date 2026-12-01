@@ -1,0 +1,567 @@
+// Solomon Rise & Care Association (SR&C) — Complete 33-Table PostgreSQL 16 ERD
+// Paste directly into https://dbdiagram.io to export high-res Crow's Foot PNG & PDF
+// Generated directly from verified PostgreSQL 16 information_schema (migrations 001-010)
+
+Project SRCA_INTEX_F26 {
+  database_type: "PostgreSQL"
+  Note: "Team 4-07 — IS 402 & IS 401 Tuesday ERD (33 tables, 5 domain clusters)"
+}
+
+Table accountability_documents {
+  id integer [pk]
+  doc_category varchar(40) [not null]
+  title varchar(180) [not null]
+  reporting_period varchar(80) [not null]
+  summary text
+  media_id integer
+  external_url varchar(255)
+  is_public boolean [not null]
+  display_order integer [not null]
+  uploaded_by integer [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table ai_call_logs {
+  id bigint [pk]
+  workflow_type varchar(40) [not null]
+  inquiry_id integer
+  cms_revision_id integer
+  model_id varchar(120) [not null]
+  status varchar(20) [not null]
+  payload_field_names jsonb [not null]
+  input_tokens integer [not null]
+  output_tokens integer [not null]
+  latency_ms integer [not null]
+  error_message varchar(500)
+  triggered_by integer
+  created_at timestamptz [not null]
+}
+
+Table ai_settings {
+  id smallint [pk]
+  ai_enabled boolean [not null]
+  provider varchar(20) [not null]
+  model_id varchar(120) [not null]
+  aws_region varchar(30) [not null]
+  triage_enabled boolean [not null]
+  reply_drafts_enabled boolean [not null]
+  donor_updates_enabled boolean [not null]
+  monthly_call_limit integer [not null]
+  triage_timeout_ms integer [not null]
+  draft_timeout_ms integer [not null]
+  updated_by integer
+  updated_at timestamptz [not null]
+}
+
+Table audit_logs {
+  id bigint [pk]
+  actor_user_id integer
+  action_type varchar(80) [not null]
+  target_table varchar(80) [not null]
+  target_id varchar(80) [not null]
+  metadata_json jsonb
+  ip_address varchar(64)
+  created_at timestamptz [not null]
+}
+
+Table cms_revisions {
+  id integer [pk]
+  section_id integer [not null]
+  revision_kind varchar(20) [not null]
+  snapshot_json jsonb [not null]
+  saved_by integer
+  revision_note varchar(255)
+  created_at timestamptz [not null]
+}
+
+Table cms_sections {
+  id integer [pk]
+  page_slug varchar(60) [unique, not null]
+  section_key varchar(80) [unique, not null]
+  display_order integer [not null]
+  is_visible boolean [not null]
+  draft_title varchar(200) [not null]
+  draft_body text [not null]
+  draft_cta_label varchar(80)
+  draft_cta_url varchar(255)
+  draft_media_id integer
+  published_title varchar(200)
+  published_body text
+  published_cta_label varchar(80)
+  published_cta_url varchar(255)
+  published_media_id integer
+  published_at timestamptz
+  published_by integer
+  updated_by integer
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  has_unpublished_changes boolean
+}
+
+Table consent_records {
+  id integer [pk]
+  field_entry_id integer
+  media_id integer
+  person_name varchar(150) [not null]
+  is_minor boolean [not null]
+  guardian_name varchar(150)
+  guardian_relationship varchar(80)
+  permitted_uses varchar(150) [not null]
+  recorded_by integer [not null]
+  recorded_at timestamptz [not null]
+  withdrawn_at timestamptz
+  withdrawn_by integer
+  withdrawal_reason text
+  updated_at timestamptz [not null]
+}
+
+Table contacts {
+  id integer [pk]
+  email varchar(255) [unique, not null]
+  full_name varchar(150) [not null]
+  phone varchar(50)
+  organization_name varchar(150)
+  organization_role varchar(100)
+  country_state varchar(100)
+  newsletter_opt_in boolean [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table currency_rates {
+  currency_code char(3) [pk]
+  usd_per_unit numeric(12,6) [not null]
+  as_of_date date [not null]
+  source_note text [not null]
+  updated_at timestamptz [not null]
+}
+
+Table email_templates {
+  id integer [pk]
+  template_key varchar(60) [unique, not null]
+  inquiry_type varchar(40)
+  subject varchar(200) [not null]
+  body_text text [not null]
+  updated_by integer
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table field_entries {
+  id integer [pk]
+  client_submission_id uuid [unique, not null]
+  pillar_id integer [not null]
+  project_id integer
+  entry_type varchar(32) [not null]
+  entry_date date [not null]
+  units_count integer
+  people_served integer
+  encounter_type varchar(30)
+  active_employees integer
+  hours_worked numeric(8,2)
+  monthly_revenue numeric(12,2)
+  receipt_amount numeric(12,2)
+  currency_code char(3) [not null]
+  latitude numeric(9,6)
+  longitude numeric(9,6)
+  location_note text
+  notes text
+  recorded_by integer [not null]
+  recorded_at timestamptz [not null]
+  sync_status varchar(20) [not null]
+  review_status varchar(20) [not null]
+  approved_at timestamptz
+  approved_by integer
+  returned_at timestamptz
+  returned_by integer
+  reviewer_note text
+  is_public boolean [not null]
+  version_number integer [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table field_entry_conflicts {
+  id bigint [pk]
+  entry_id integer [not null]
+  client_submission_id uuid
+  server_version integer
+  phone_payload jsonb [not null]
+  server_payload jsonb [not null]
+  submitted_by integer
+  created_at timestamptz [not null]
+  resolved_at timestamptz
+  resolved_by integer
+  resolution text
+}
+
+Table field_entry_photos {
+  id integer [pk]
+  photo_uuid uuid [unique, not null]
+  entry_id integer [not null]
+  media_id integer [unique, not null]
+  photo_kind varchar(20) [not null]
+  caption text
+  created_at timestamptz [not null]
+}
+
+Table inquiries {
+  id integer [pk]
+  contact_id integer [not null]
+  inquiry_type varchar(40) [not null]
+  pillar_id integer
+  giving_range varchar(80)
+  university_program varchar(150)
+  message text [not null]
+  consent_to_contact boolean [not null, note: 'No default; CHECK (consent_to_contact IS TRUE) via inquiries_consent_required (migration 010).']
+  source_page varchar(120) [not null]
+  status varchar(30) [not null]
+  owner_user_id integer
+  triage_source varchar(10) [not null]
+  partnership_fit varchar(25)
+  is_spam_suspected boolean [not null]
+  spam_reason varchar(200)
+  triaged_at timestamptz
+  auto_reply_sent_at timestamptz
+  last_human_response_at timestamptz
+  closed_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  triage_rule_id integer
+  ai_triage_status varchar(20) [not null]
+  ai_triage_json jsonb
+  ai_is_spam_suspected boolean
+  ai_draft_reply text
+  ai_draft_status varchar(25) [not null]
+  ai_model_used varchar(80)
+  ai_processed_at timestamptz
+}
+
+Table inquiry_notes {
+  id integer [pk]
+  inquiry_id integer [not null]
+  author_user_id integer [not null]
+  note_kind varchar(20) [not null]
+  note_body text [not null]
+  is_financial boolean [not null]
+  created_at timestamptz [not null]
+}
+
+Table inquiry_pillars {
+  inquiry_id integer [pk]
+  pillar_id integer [pk]
+}
+
+Table inquiry_support_types {
+  inquiry_id integer [pk]
+  support_type_id integer [pk]
+}
+
+Table media_assets {
+  id integer [pk]
+  storage_kind varchar(5) [not null]
+  s3_key text [unique]
+  file_bytes bytea
+  public_url text
+  alt_text text [not null]
+  file_size_bytes integer [not null]
+  mime_type varchar(60) [not null]
+  width_px integer
+  height_px integer
+  requires_consent boolean [not null]
+  uploaded_by integer [not null]
+  is_public boolean [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table permissions {
+  id integer [pk]
+  permission_key varchar(64) [unique, not null]
+  category varchar(50) [not null]
+  label varchar(100) [not null]
+  description text [not null]
+}
+
+Table pillars {
+  id integer [pk]
+  slug varchar(50) [unique, not null]
+  name varchar(100) [unique, not null]
+  icon_key varchar(50) [not null]
+  short_description text [not null]
+  display_order integer [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table projects_businesses {
+  id integer [pk]
+  pillar_id integer [unique, not null]
+  record_kind varchar(20) [not null]
+  slug varchar(80) [unique, not null]
+  name varchar(150) [not null]
+  province_or_area varchar(120) [not null]
+  summary text [not null]
+  start_date date
+  sustainability_status varchar(80)
+  sustainability_notes text
+  public_latitude numeric(8,5)
+  public_longitude numeric(8,5)
+  is_active boolean [not null]
+  is_public boolean [not null]
+  display_order integer [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table role_permissions {
+  role_id integer [pk]
+  permission_id integer [pk]
+}
+
+Table roles {
+  id integer [pk]
+  role_name varchar(100) [unique, not null]
+  description text [not null]
+  is_system_role boolean [not null]
+  brief_alias varchar(20) [unique]
+  created_by integer
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table session {
+  sid character_varying [pk]
+  sess json [not null]
+  expire timestamp [not null]
+}
+
+Table support_types {
+  id integer [pk]
+  support_key varchar(40) [unique, not null]
+  label varchar(100) [not null]
+  display_order integer [not null]
+}
+
+Table team_and_partners {
+  id integer [pk]
+  entity_type varchar(30) [not null]
+  name varchar(150) [not null]
+  role_or_category varchar(120)
+  bio_or_description text
+  website_url varchar(255)
+  media_id integer
+  display_order integer [not null]
+  is_public boolean [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table triage_rules {
+  id integer [pk]
+  inquiry_type varchar(40) [unique]
+  pillar_id integer [unique]
+  owner_user_id integer [not null]
+  partnership_fit varchar(25)
+  priority integer [not null]
+  is_active boolean [not null]
+  notes text
+  updated_by integer
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table trusted_devices {
+  id integer [pk]
+  user_id integer [not null]
+  token_hash varchar(128) [unique, not null]
+  device_label varchar(150)
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  last_used_at timestamptz
+  revoked_at timestamptz
+  revoked_by integer
+}
+
+Table university_applications {
+  id integer [pk]
+  challenge_id integer [unique, not null]
+  contact_id integer [unique, not null]
+  inquiry_id integer
+  university_name varchar(150) [not null]
+  team_summary text [not null]
+  proposal_text text [not null]
+  status varchar(30) [not null]
+  reviewer_notes text
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table university_challenges {
+  id integer [pk]
+  pillar_id integer [not null]
+  title varchar(180) [not null]
+  problem_statement text [not null]
+  desired_outcome text [not null]
+  eligibility text [not null]
+  funding_info varchar(150)
+  status varchar(30) [not null]
+  is_public boolean [not null]
+  created_by integer
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table user_roles {
+  user_id integer [pk]
+  role_id integer [pk]
+  assigned_by integer
+  assigned_at timestamptz [not null]
+}
+
+Table user_sessions {
+  id integer [pk]
+  user_id integer [not null]
+  sid varchar(255) [unique, not null]
+  login_surface varchar(10) [not null]
+  user_agent varchar(400)
+  ip_address varchar(64)
+  created_at timestamptz [not null]
+  last_seen_at timestamptz [not null]
+  ended_at timestamptz
+  ended_by integer
+}
+
+Table users {
+  id integer [pk]
+  email varchar(255) [unique, not null]
+  full_name varchar(150) [not null]
+  password_hash text [not null]
+  totp_secret text [note: 'AES-256-GCM encrypted TOTP seed (enc:v1:<iv>:<tag>:<ct>); NULL when MFA is not enrolled.']
+  totp_last_used_step bigint [note: 'Last accepted 30-second TOTP step; blocks replay of a code inside its window.']
+  mfa_enabled boolean [not null]
+  mfa_enrolled_at timestamptz
+  is_active boolean [not null]
+  last_login_at timestamptz
+  failed_login_count integer [not null]
+  locked_until timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  credential_version integer [not null, note: 'Bumped on every password change/reset; sessions signed in with an older value are ended.']
+  must_change_password boolean [not null, note: 'TRUE after an admin sets a temporary password; cleared when the user picks their own.']
+  password_changed_at timestamptz
+}
+
+TableGroup Auth_RBAC_Audit {
+  users
+  roles
+  permissions
+  role_permissions
+  user_roles
+  user_sessions
+  trusted_devices
+  audit_logs
+  session
+}
+
+TableGroup Programs_Field_Conflicts {
+  pillars
+  projects_businesses
+  currency_rates
+  field_entries
+  field_entry_conflicts
+}
+
+TableGroup Media_Consent {
+  media_assets
+  field_entry_photos
+  consent_records
+}
+
+TableGroup Website_CMS {
+  cms_sections
+  cms_revisions
+  team_and_partners
+  accountability_documents
+}
+
+TableGroup CRM_AI_University {
+  contacts
+  inquiries
+  support_types
+  inquiry_pillars
+  inquiry_support_types
+  inquiry_notes
+  email_templates
+  triage_rules
+  ai_settings
+  ai_call_logs
+  university_challenges
+  university_applications
+}
+
+// Foreign Key Relationships (Mandatory vs Optional noted)
+Ref: accountability_documents.media_id > media_assets.id // optional (0..1)
+Ref: accountability_documents.uploaded_by > users.id // mandatory (1..1)
+Ref: ai_call_logs.cms_revision_id > cms_revisions.id // optional (0..1)
+Ref: ai_call_logs.inquiry_id > inquiries.id // optional (0..1)
+Ref: ai_call_logs.triggered_by > users.id // optional (0..1)
+Ref: ai_settings.updated_by > users.id // optional (0..1)
+Ref: audit_logs.actor_user_id > users.id // optional (0..1)
+Ref: cms_revisions.saved_by > users.id // optional (0..1)
+Ref: cms_revisions.section_id > cms_sections.id // mandatory (1..1)
+Ref: cms_sections.draft_media_id > media_assets.id // optional (0..1)
+Ref: cms_sections.published_by > users.id // optional (0..1)
+Ref: cms_sections.published_media_id > media_assets.id // optional (0..1)
+Ref: cms_sections.updated_by > users.id // optional (0..1)
+Ref: consent_records.field_entry_id > field_entries.id // optional (0..1)
+Ref: consent_records.media_id > media_assets.id // optional (0..1)
+Ref: consent_records.recorded_by > users.id // mandatory (1..1)
+Ref: consent_records.withdrawn_by > users.id // optional (0..1)
+Ref: email_templates.updated_by > users.id // optional (0..1)
+Ref: field_entries.approved_by > users.id // optional (0..1)
+Ref: field_entries.currency_code > currency_rates.currency_code // mandatory (1..1)
+Ref: field_entries.pillar_id > pillars.id // mandatory (1..1)
+Ref: field_entries.pillar_id > projects_businesses.pillar_id // mandatory (1..1)
+Ref: field_entries.pillar_id > projects_businesses.id // mandatory (1..1)
+Ref: field_entries.project_id > projects_businesses.pillar_id // optional (0..1)
+Ref: field_entries.project_id > projects_businesses.id // optional (0..1)
+Ref: field_entries.recorded_by > users.id // mandatory (1..1)
+Ref: field_entries.returned_by > users.id // optional (0..1)
+Ref: field_entry_conflicts.entry_id > field_entries.id // mandatory (1..1)
+Ref: field_entry_conflicts.resolved_by > users.id // optional (0..1)
+Ref: field_entry_conflicts.submitted_by > users.id // optional (0..1)
+Ref: field_entry_photos.entry_id > field_entries.id // mandatory (1..1)
+Ref: field_entry_photos.media_id > media_assets.id // mandatory (1..1)
+Ref: inquiries.contact_id > contacts.id // mandatory (1..1)
+Ref: inquiries.owner_user_id > users.id // optional (0..1)
+Ref: inquiries.pillar_id > pillars.id // optional (0..1)
+Ref: inquiries.triage_rule_id > triage_rules.id // optional (0..1)
+Ref: inquiry_notes.author_user_id > users.id // mandatory (1..1)
+Ref: inquiry_notes.inquiry_id > inquiries.id // mandatory (1..1)
+Ref: inquiry_pillars.inquiry_id > inquiries.id // mandatory (1..1)
+Ref: inquiry_pillars.pillar_id > pillars.id // mandatory (1..1)
+Ref: inquiry_support_types.inquiry_id > inquiries.id // mandatory (1..1)
+Ref: inquiry_support_types.support_type_id > support_types.id // mandatory (1..1)
+Ref: media_assets.uploaded_by > users.id // mandatory (1..1)
+Ref: projects_businesses.pillar_id > pillars.id // mandatory (1..1)
+Ref: role_permissions.permission_id > permissions.id // mandatory (1..1)
+Ref: role_permissions.role_id > roles.id // mandatory (1..1)
+Ref: roles.created_by > users.id // optional (0..1)
+Ref: team_and_partners.media_id > media_assets.id // optional (0..1)
+Ref: triage_rules.owner_user_id > users.id // mandatory (1..1)
+Ref: triage_rules.pillar_id > pillars.id // optional (0..1)
+Ref: triage_rules.updated_by > users.id // optional (0..1)
+Ref: trusted_devices.revoked_by > users.id // optional (0..1)
+Ref: trusted_devices.user_id > users.id // mandatory (1..1)
+Ref: university_applications.challenge_id > university_challenges.id // mandatory (1..1)
+Ref: university_applications.contact_id > contacts.id // mandatory (1..1)
+Ref: university_applications.inquiry_id > inquiries.id // optional (0..1)
+Ref: university_challenges.created_by > users.id // optional (0..1)
+Ref: university_challenges.pillar_id > pillars.id // mandatory (1..1)
+Ref: user_roles.assigned_by > users.id // optional (0..1)
+Ref: user_roles.role_id > roles.id // mandatory (1..1)
+Ref: user_roles.user_id > users.id // mandatory (1..1)
+Ref: user_sessions.ended_by > users.id // optional (0..1)
+Ref: user_sessions.user_id > users.id // mandatory (1..1)

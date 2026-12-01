@@ -1,0 +1,141 @@
+/*
+  SR&C Field styles.
+  Built for outdoor use on low-cost Android phones:
+  - system fonts only (no font downloads on prepaid data)
+  - 18px body text, high contrast, single column
+  - every tap target at least 48px tall
+  Brand colours match public/css/tokens.css (copied, not imported, so the
+  field app never downloads the public site's CSS).
+*/
+:root {
+  --navy: #0B3A7E;
+  --blue: #0051BA;
+  --green: #1B6B33;
+  --lagoon: #0A8FC7;
+  --sun: #FCD116;   /* accent only — never text on white */
+  --ink: #14181F;
+  --slate: #4A5361; /* a touch darker than brand slate for outdoor contrast */
+  --mist: #F4F6F8;
+  --paper: #FAF9F6;
+  --red: #B42318;
+  --amber-bg: #FFF4CC;
+  --tap: 48px;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: 18px/1.45 system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+[hidden] { display: none !important; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+
+/* Header */
+.top { background: var(--navy); color: #fff; padding: 12px 16px; position: sticky; top: 0; z-index: 2; }
+.top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 640px; margin: 0 auto; }
+.top h1 { font-size: 22px; margin: 0; }
+.pending { margin: 4px auto 0; font-size: 16px; max-width: 640px; }
+
+/* Banners */
+.banner { padding: 12px 16px; font-weight: 600; }
+.banner.offline { background: var(--ink); color: #fff; }
+.banner.warn { background: var(--amber-bg); color: var(--ink); border-bottom: 4px solid var(--sun); }
+.banner.info { background: var(--mist); color: var(--ink); }
+.banner a { color: var(--blue); }
+
+h2 { font-size: 22px; color: var(--navy); margin: 20px 0 12px; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--tap); padding: 10px 18px; border-radius: 10px;
+  font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+  border: 2px solid transparent;
+}
+.btn.primary { background: var(--green); color: #fff; }
+.btn.secondary { background: #fff; color: var(--navy); border-color: var(--navy); }
+.btn.link { background: none; color: var(--blue); text-decoration: underline; padding-left: 0; }
+.btn.sync { background: #fff; color: var(--navy); min-width: 120px; }
+.btn.big { width: 100%; min-height: 56px; font-size: 20px; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--lagoon); outline-offset: 2px;
+}
+.new-btn { margin-top: 4px; }
+
+/* Entry list */
+.entry-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.entry-card {
+  display: block; padding: 14px; background: #fff; border: 2px solid #D5DAE1; border-radius: 12px;
+  color: var(--ink); text-decoration: none; min-height: var(--tap);
+}
+.entry-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.entry-meta { color: var(--slate); font-size: 16px; margin-top: 4px; }
+.note { margin: 8px 0 0; font-size: 16px; background: var(--mist); padding: 8px; border-radius: 8px; }
+.empty { color: var(--slate); }
+
+/* Status badges: colour + words, never colour alone */
+.badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.badge.small { margin-top: 8px; font-size: 14px; }
+.badge.saved { background: #E3E7ED; color: var(--ink); }
+.badge.syncing { background: #D7EEF8; color: #064E6E; }
+.badge.synced { background: #DCEFE2; color: var(--green); }
+.badge.review { background: var(--sun); color: var(--ink); }
+.badge.conflict { background: var(--red); color: #fff; }
+.badge.pending { background: var(--mist); color: var(--slate); }
+.badge.approved { background: #DCEFE2; color: var(--green); }
+.badge.returned { background: var(--amber-bg); color: var(--ink); }
+
+/* Form */
+fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+legend { font-weight: 700; font-size: 20px; color: var(--navy); margin-bottom: 8px; }
+.field { margin-bottom: 16px; }
+.field label { display: block; font-weight: 600; margin-bottom: 6px; }
+input[type=text], input[type=number], input[type=date], select, textarea {
+  width: 100%; min-height: var(--tap); padding: 10px 12px; font: inherit; color: var(--ink);
+  background: #fff; border: 2px solid #8A94A3; border-radius: 10px;
+}
+textarea { min-height: 96px; }
+.help { color: var(--slate); font-size: 16px; margin: 6px 0; }
+.check { display: flex; align-items: center; gap: 12px; min-height: var(--tap); margin: 4px 0; font-weight: 600; }
+.check input { width: 28px; height: 28px; flex: none; accent-color: var(--green); }
+
+.type-grid { display: grid; gap: 10px; }
+.type-tile {
+  display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; align-items: center;
+  padding: 12px; background: #fff; border: 2px solid #8A94A3; border-radius: 12px; min-height: 64px; cursor: pointer;
+}
+.type-tile input { width: 24px; height: 24px; grid-row: span 2; accent-color: var(--green); }
+.type-tile span { color: var(--slate); font-size: 15px; }
+.type-tile:has(input:checked) { border-color: var(--green); background: #EEF7F1; }
+
+.gps-status { font-weight: 600; margin: 0 0 8px; }
+.errors { background: #FDECEA; border: 2px solid var(--red); border-radius: 10px; padding: 12px; margin-bottom: 16px; }
+.errors ul { margin: 6px 0 0; padding-left: 20px; }
+.actions { display: grid; gap: 10px; margin-top: 8px; }
+
+/* Photos + consent */
+.photo-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.photo-item { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; background: #fff; padding: 8px; border-radius: 10px; border: 1px solid #D5DAE1; }
+.photo-item img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; background: var(--mist); }
+.photo-item span { display: block; color: var(--slate); font-size: 15px; }
+.consent-panel { margin-top: 12px; padding: 14px; background: #fff; border: 2px solid var(--navy); border-radius: 12px; display: grid; gap: 4px; }
+.consent-panel .btn { margin-top: 8px; }
+.consent-q { font-weight: 700; margin: 0; }
+.guardian { margin: 8px 0 0 12px; padding-left: 12px; border-left: 4px solid var(--sun); }
+/* "Where may SR&C use this photo?" sits inside the consent card, so a smaller heading. */
+.consent-panel .uses { margin: 12px 0 0; }
+.consent-panel .uses legend { font-size: 17px; }
+
+/* Conflict comparison: stacked on small phones, side by side when there's room */
+.compare { display: grid; gap: 6px; margin-bottom: 16px; }
+.compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #D5DAE1; }
+.compare-row > span:first-child { grid-column: 1 / -1; font-weight: 700; }
+.compare-row.head { background: none; border: 0; font-weight: 700; color: var(--navy); }
+.compare-row.differs { border: 2px solid var(--red); background: #FDF3F2; }
+.compare-row em { color: var(--red); font-style: normal; font-size: 15px; }
+
+.foot { border-top: 1px solid #D5DAE1; margin-top: 24px; padding-bottom: 40px; }

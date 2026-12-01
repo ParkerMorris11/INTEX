@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SR&amp;C Typography</title>
+<meta name="description" content="SR&amp;C brand kit v2 foundations: type families, weights, fluid type scale, numerals, font loading and field-app fonts.">
+<link rel="icon" href="../assets/favicon/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,36,600&family=League+Spartan:wght@700&family=Montserrat:wght@400..700&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="foundations.css">
+<style>
+/* page-specific */
+.families{display:grid;gap:0;border-top:1px solid var(--rule)}
+@media (min-width:768px){.families{grid-template-columns:1.15fr 1fr 1fr}}
+.fam{padding:var(--space-32) 0 var(--space-24);border-bottom:1px solid var(--rule)}
+@media (min-width:768px){.fam{padding:var(--space-32) var(--space-32) var(--space-24) 0;border-bottom:0}.fam + .fam{padding-left:var(--space-32);border-left:1px solid var(--rule)}}
+.fam .glyph{font-size:clamp(5rem,3rem + 6vw,8.5rem);line-height:.9;color:var(--navy);margin:var(--space-8) 0 var(--space-24);letter-spacing:-.03em}
+.fam.sp .glyph{font-family:var(--font-display);font-weight:700}
+.fam.fr .glyph{font-family:var(--font-quote);font-style:italic;font-weight:600;color:var(--lagoon-text)}
+.fam.mo .glyph{font-family:var(--font-body);font-weight:400;color:var(--ink)}
+.fam .role{font:var(--weight-bold) var(--text-eyebrow)/1.2 var(--font-body);letter-spacing:var(--tracking-eyebrow);text-transform:uppercase;color:var(--text-muted)}
+.fam h3{margin:var(--space-4) 0 var(--space-8)}
+.fam p{font-size:var(--text-small);line-height:var(--leading-small)}
+.fam .chars{font-size:15px;color:var(--text-muted);letter-spacing:.02em;overflow-wrap:anywhere;margin-bottom:var(--space-16)}
+.fam.sp .chars{font-family:var(--font-display);font-weight:700}
+.fam.fr .chars{font-family:var(--font-quote);font-style:italic;font-weight:600}
+.tag{display:inline-block;font:var(--weight-semibold) 12px/1 var(--font-body);padding:6px 10px;border-radius:var(--radius-pill);background:var(--navy-50);color:var(--navy);margin:0 6px 6px 0}
+.tag.x{background:var(--warning-surface);color:var(--warning)}
+
+/* in-context specimen */
+.spec{background:var(--navy);color:#fff;overflow:hidden}
+.spec-hero{padding:var(--space-64) var(--page-margin) calc(var(--space-64) + 3vw);position:relative;clip-path:polygon(0 0,100% 0,100% calc(100% - 3vw),0 100%)}
+.spec-hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(3vw + 6px);background:var(--sun);clip-path:polygon(0 calc(100% - 6px),100% 0,100% 6px,0 100%)}
+.spec-hero .eyebrow{color:var(--text-on-dark-muted)}
+.spec-hero .h{font:700 var(--text-display)/var(--leading-display) var(--font-display);letter-spacing:var(--tracking-display);max-width:var(--measure-hero);margin:0 0 var(--space-24)}
+.spec-hero .h em{font-style:normal;color:var(--sun)}
+.spec-hero .lead{color:var(--text-on-dark-muted);margin:0}
+.stats{background:var(--navy-deep);padding:var(--space-48) var(--page-margin) var(--space-32)}
+.stats .row{display:grid;gap:var(--space-32)}
+@media (min-width:768px){.stats .row{grid-template-columns:repeat(3,1fr);gap:0}.stats .row > div{padding:0 var(--space-32);border-left:1px solid var(--rule-on-dark)}.stats .row > div:first-child{padding-left:0;border-left:0}}
+.stats dt{font:var(--weight-medium) var(--text-small)/1.3 var(--font-body);color:var(--text-on-dark-muted);display:flex;align-items:center;gap:var(--space-8)}
+.stats dt i{width:8px;height:8px;border-radius:50%;flex:none}
+.stats dd{margin:var(--space-8) 0 0}
+.stats .n{display:inline-block;font:700 var(--text-stat)/var(--leading-stat) var(--font-display);letter-spacing:var(--tracking-stat);position:relative;padding-bottom:var(--space-16)}
+.stats .n::after{content:"";position:absolute;left:0;bottom:0;width:48px;height:var(--border-underline);background:var(--sun);transform:skewY(calc(-1 * var(--rise-angle)));transform-origin:left}
+.stats .s{display:block;font-size:var(--text-small);line-height:1.45;color:var(--text-on-dark-muted);margin-top:var(--space-12);max-width:28ch}
+.stats .src{margin-top:var(--space-32);color:var(--text-on-dark-muted)}
+.mission{background:var(--sand);color:var(--ink);padding:var(--space-80) var(--page-margin);text-align:center}
+.mission .eyebrow{justify-content:center}
+.mission blockquote{margin:0 auto}
+.mission blockquote p{font:600 var(--text-quote)/var(--leading-quote) var(--font-quote);font-style:italic;letter-spacing:var(--tracking-quote);color:var(--navy);max-width:var(--measure-quote);margin:0 auto var(--space-24);font-variant-ligatures:no-common-ligatures}
+.mission .rule{width:48px;height:var(--border-underline);background:var(--sun);margin:0 auto var(--space-16);transform:skewY(calc(-1 * var(--rise-angle)))}
+.mission cite{font:var(--weight-semibold) var(--text-label)/1.3 var(--font-body);font-style:normal;color:var(--text-muted)}
+.pillar-demo{background:#fff;color:var(--ink);padding:var(--space-64) var(--page-margin)}
+.pillar-demo .eyebrow{color:var(--pillar-jobs-text)}
+.pillar-demo .eyebrow .n{color:var(--pillar-jobs-text)}
+.pillar-demo h3{font-size:var(--text-h2);line-height:var(--leading-h2);letter-spacing:var(--tracking-h2);max-width:18ch}
+.pillar-demo a.tl{font:var(--weight-semibold) var(--text-body)/1 var(--font-body);color:var(--navy)}
+.spec-cap{display:flex;justify-content:space-between;gap:var(--space-16);flex-wrap:wrap;margin-top:var(--space-12)}
+
+/* scale table */
+.scale{border-top:1.5px solid var(--navy)}
+.srow{display:grid;gap:var(--space-8) var(--space-24);padding:var(--space-24) 0;border-bottom:1px solid var(--rule);grid-template-columns:1fr}
+@media (min-width:1024px){.srow{grid-template-columns:150px minmax(0,1fr) 260px;align-items:baseline}}
+.srow .meta1 code{font-size:13px;background:none;padding:0;color:var(--navy);font-weight:600}
+.srow .meta1 span{display:block;font-size:13px;color:var(--text-muted);margin-top:2px}
+.srow .sample{overflow-wrap:anywhere;color:var(--navy)}
+.srow .meta2{font-size:12.5px;line-height:1.55;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.srow .meta2 code{font-size:11.5px;background:none;padding:0;color:var(--ink)}
+.t-display{font:700 var(--text-display)/var(--leading-display) var(--font-display);letter-spacing:var(--tracking-display)}
+.t-h1{font:700 var(--text-h1)/var(--leading-h1) var(--font-display);letter-spacing:var(--tracking-h1)}
+.t-h2{font:700 var(--text-h2)/var(--leading-h2) var(--font-display);letter-spacing:var(--tracking-h2)}
+.t-h3{font:700 var(--text-h3)/var(--leading-h3) var(--font-display);letter-spacing:var(--tracking-h3)}
+.t-h4{font:700 var(--text-h4)/var(--leading-h4) var(--font-display);letter-spacing:var(--tracking-h4)}
+.t-h5{font:700 var(--text-h5)/var(--leading-h5) var(--font-display);letter-spacing:var(--tracking-h5)}
+.t-h6{font:700 var(--text-h6)/var(--leading-h6) var(--font-display);letter-spacing:var(--tracking-h6)}
+.t-stat{font:700 var(--text-stat)/var(--leading-stat) var(--font-display);letter-spacing:var(--tracking-stat)}
+.t-quote{font:italic 600 var(--text-quote)/var(--leading-quote) var(--font-quote);letter-spacing:var(--tracking-quote);font-variant-ligatures:no-common-ligatures}
+.t-lead{font:400 var(--text-lead)/var(--leading-lead) var(--font-body);color:var(--ink)!important}
+.t-body{font:400 var(--text-body)/var(--leading-body) var(--font-body);color:var(--ink)!important}
+.t-small{font:500 var(--text-small)/var(--leading-small) var(--font-body);letter-spacing:var(--tracking-small);color:var(--ink)!important}
+.t-caption{font:500 var(--text-caption)/var(--leading-caption) var(--font-body);letter-spacing:var(--tracking-caption);color:var(--slate)!important}
+.t-micro{font:500 var(--text-micro)/var(--leading-micro) var(--font-body);letter-spacing:var(--tracking-micro);color:var(--slate)!important}
+.t-eyebrow{font:700 var(--text-eyebrow)/var(--leading-eyebrow) var(--font-body);letter-spacing:var(--tracking-eyebrow);text-transform:uppercase;color:var(--slate)!important}
+.t-label{font:600 var(--text-label)/var(--leading-label) var(--font-body);letter-spacing:var(--tracking-label);color:var(--ink)!important}
+.t-button{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:14px 28px;border-radius:var(--radius-sm);background:var(--sun);color:var(--navy)!important;font:700 var(--text-button)/var(--leading-button) var(--font-body);letter-spacing:var(--tracking-button)}
+
+/* numerals */
+.numdemo{display:grid;gap:var(--space-24)}
+@media (min-width:768px){.numdemo{grid-template-columns:1fr 1fr}}
+.numdemo table td.n{font-size:20px;font-weight:600;text-align:right}
+.pn td.n{font-variant-numeric:proportional-nums}
+.tn td.n{font-variant-numeric:tabular-nums lining-nums}
+.kb{display:grid;gap:0;border-top:1.5px solid var(--navy);margin-bottom:var(--space-24)}
+.kb div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-16);padding:12px 0;border-bottom:1px solid var(--rule);font-size:var(--text-small)}
+.kb div b{font-variant-numeric:tabular-nums}
+.kb .bar{grid-column:1/-1;height:6px;background:var(--navy-50);border-radius:3px;overflow:hidden}
+.kb .bar i{display:block;height:100%;background:var(--navy)}
+.kb .tot{font-weight:600;border-bottom:1.5px solid var(--navy)}
+
+/* field */
+.phone{width:min(100%,340px);border:10px solid var(--ink);border-radius:32px;background:#fff;overflow:hidden;font-family:var(--font-field);margin:0 auto}
+.phone .bar{background:var(--navy);color:#fff;padding:14px 16px;font-weight:700;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.phone .bar small{font-weight:600;font-size:13px;background:var(--success-surface);color:var(--success);padding:4px 8px;border-radius:999px}
+.phone .body{padding:16px}
+.phone h5{font-family:var(--font-field);font-size:18px;color:var(--ink);margin:0 0 4px}
+.phone p{font-size:16px;line-height:1.5;margin:0 0 14px;color:var(--slate)}
+.phone label{display:block;font-weight:600;font-size:15px;margin:0 0 6px;color:var(--ink)}
+.phone .in{border:1.5px solid var(--border-strong);border-radius:8px;min-height:48px;padding:12px;font-size:17px;margin-bottom:14px;font-variant-numeric:tabular-nums}
+.phone .btn{background:var(--navy);color:#fff;border-radius:8px;min-height:52px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="in">
+    <a class="brand" href="./typography.html"><img src="../assets/logo/svg/srandc-short-horizontal-solomon-flag-reverse.svg" alt="SR&amp;C" width="100" height="48"><span>Brand kit v2 · Foundations</span></a>
+    <nav aria-label="Foundations">
+      <a href="typography.html" aria-current="page">Typography</a>
+      <a href="color.html">Color</a>
+      <a href="spacing-grid.html">Spacing &amp; grid</a>
+      <a href="tokens.css">tokens.css</a>
+      <a href="tokens.json">tokens.json</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <p class="eyebrow"><span class="n">01</span> Foundations · Typography</p>
+    <h1>One voice, with one warm accent.</h1>
+    <p class="lead">League Spartan carries every heading and number, the same letters as our logo. Montserrat carries everything you read. Fraunces italic appears only when we quote our mission or a person.</p>
+    <div class="tldr">
+      <div><b>League Spartan 700</b>All headings h1 to h6, the hero, big numbers (977 · 105 · 110) and any typeset “SR&amp;C”.</div>
+      <div><b>Montserrat 400–700</b>Body, lead, labels, buttons, eyebrows, tables, forms. Everything else.</div>
+      <div><b>Fraunces italic 600</b>Mission and story pull quotes only. Never headings, UI or numbers.</div>
+      <div><b>Field app: system fonts</b>0 KB of downloads. Public site fonts total about 72 KB.</div>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="toc" aria-label="On this page">
+    <p>On this page</p>
+    <ol>
+      <li><a href="#families">Families and why</a></li>
+      <li><a href="#exception">Approved exception</a></li>
+      <li><a href="#context">In context</a></li>
+      <li><a href="#weights">Weights</a></li>
+      <li><a href="#scale">Type scale</a></li>
+      <li><a href="#measure">Measure and rhythm</a></li>
+      <li><a href="#numerals">Numerals</a></li>
+      <li><a href="#loading">Loading the fonts</a></li>
+      <li><a href="#fallbacks">Fallback stacks</a></li>
+      <li><a href="#field">Field app</a></li>
+      <li><a href="#dodont">Do and don’t</a></li>
+    </ol>
+  </aside>
+
+<main id="main">
+
+<!-- 1 -->
+<section class="sec" id="families" aria-labelledby="families-h">
+  <p class="eyebrow"><span class="n">1.1</span> Families</p>
+  <h2 id="families-h">Three families, each with one job</h2>
+  <p class="lead">All three are free on Google Fonts under the SIL Open Font License, so SR&amp;C can use, self-host and print them without fees.</p>
+
+  <div class="families">
+    <div class="fam sp">
+      <p class="role">Display · headings · numbers</p>
+      <div class="glyph" aria-hidden="true">Aa 977</div>
+      <h3>League Spartan</h3>
+      <p class="chars" aria-hidden="true">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 &amp; $ %</p>
+      <p><strong>Why:</strong> it is the lettering in the SR&amp;C logo. Setting headlines, stats and the typeset “SR&amp;C” in the same face makes the page and the mark read as one family.</p>
+      <span class="tag">Weight 700 only</span><span class="tag">12.9 KB</span>
+    </div>
+    <div class="fam mo">
+      <p class="role">Body · UI · everything else</p>
+      <div class="glyph" aria-hidden="true">Aa</div>
+      <h3>Montserrat</h3>
+      <p class="chars" aria-hidden="true">ABCDEFGHIJKLM NOPQRSTUVWXYZ abcdefghijklm nopqrstuvwxyz 0123456789</p>
+      <p><strong>Why:</strong> open, wide letters that stay clear for Grade 5–7 and second-language readers. It has true tabular figures for tables and dashboards.</p>
+      <span class="tag">400 · 500 · 600 · 700</span><span class="tag">35.5 KB</span>
+    </div>
+    <div class="fam fr">
+      <p class="role">Pull quotes only</p>
+      <div class="glyph" aria-hidden="true">Aa</div>
+      <h3>Fraunces <em style="font-family:var(--font-quote);font-weight:600">italic</em></h3>
+      <p class="chars" aria-hidden="true">ABCDEFGHIJKLM NOPQRSTUVWXYZ abcdefghijklm nopqrstuvwxyz</p>
+      <p><strong>Why:</strong> one warm, human voice for the mission and for people’s own words. Used in one place per page, it reads as a deliberate accent.</p>
+      <span class="tag">Italic 600 · opsz 36</span><span class="tag">23.2 KB</span>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="sec" id="exception" aria-labelledby="exception-h">
+  <p class="eyebrow"><span class="n">1.2</span> Decision record</p>
+  <h2 id="exception-h">Approved exception to spec v2’s two-family rule</h2>
+  <div class="cols c75">
+    <div>
+      <p>Design spec v2 asked for two families (Fraunces + Montserrat) and kept League Spartan inside the logo only. The team tested three pairings on the same hero, stat band, pillar and quote (the side-by-side test is kept in the team working folder <code>_decide/</code>, which is left out of the download zip) and chose <strong>pairing C</strong>.</p>
+      <ul>
+        <li><strong>Logo match.</strong> Everything that sits near or stands for the logo (hero headline, 977 / 105 / 110, pillar titles, typeset “SR&amp;C”) uses the logo’s own letters. A serif headline next to the geometric mark gives the identity two voices.</li>
+        <li><strong>Warmth only where it helps.</strong> A bold sans mission quote reads heavy and shouty. One Fraunces italic quote gives the editorial feel that sets us apart, without making the whole page a serif.</li>
+        <li><strong>Cost kept small.</strong> We load one static Fraunces style (italic 600 at a fixed optical size, 23.2 KB), not the full variable family (about 82 KB). On Home it can be cut to about 6 KB with <code>&amp;text=</code>.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="note warn">
+        <p class="t"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 1 21h22L12 2Zm1 15h-2v-2h2v2Zm0-4h-2V9h2v4Z"/></svg>Guardrails (non-negotiable)</p>
+        <ul class="small" style="margin:0">
+          <li>League Spartan for <strong>all</strong> headings, numbers and the wordmark. Weight 700 only.</li>
+          <li>Fraunces italic for mission and story pull quotes <strong>only</strong>. Never headings, buttons, nav, labels or numbers.</li>
+          <li>At most one Fraunces quote per screen.</li>
+          <li>Montserrat for everything else.</li>
+          <li>The logo is always the SVG file. Typeset “SR&amp;C” in Spartan only where a file cannot go (Docs, email text).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="sec" id="context" aria-labelledby="context-h">
+  <p class="eyebrow"><span class="n">1.3</span> In context</p>
+  <h2 id="context-h">How the three voices sit together</h2>
+  <p class="lead">This is a type specimen, not a page design. On the live site, numbers come from the approved-entries query with an “as of” date.</p>
+
+  <div class="spec" role="group" aria-label="Type specimen: hero, stats, mission, pillar">
+    <div class="spec-hero">
+      <p class="eyebrow">Solomon Rise &amp; Care · Since 2025</p>
+      <p class="h">In school. Safe water. <em>Steady work.</em></p>
+      <p class="lead">Local teams in the Solomon Islands keep children in school, build water stations and create jobs.</p>
+    </div>
+    <div class="stats">
+      <p class="eyebrow" style="color:var(--text-on-dark-muted)">Our work so far</p>
+      <dl class="row">
+        <div><dt><i style="background:var(--pillar-education-on-dark)"></i>Children in school</dt><dd><span class="n">977</span><span class="s">School fees paid so children can stay in class this year.</span></dd></div>
+        <div><dt><i style="background:var(--pillar-water-on-dark)"></i>WASH stations</dt><dd><span class="n">105</span><span class="s">Tank, toilet, shower and sink, serving 450+ people.</span></dd></div>
+        <div><dt><i style="background:var(--pillar-jobs-on-dark)"></i>Local staff</dt><dd><span class="n">110</span><span class="s">Solomon Islanders employed by SR&amp;C.</span></dd></div>
+      </dl>
+      <p class="micro src">Updated Nov 2026 · Source: SR&amp;C program data</p>
+    </div>
+    <div class="mission">
+      <p class="eyebrow">Our mission</p>
+      <blockquote>
+        <p>“Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.”</p>
+        <div class="rule" aria-hidden="true"></div>
+        <cite>Solomon Rise &amp; Care Association</cite>
+      </blockquote>
+    </div>
+    <div class="pillar-demo">
+      <p class="eyebrow"><span class="n">03</span> Job Creation</p>
+      <h3>A job first, then a business.</h3>
+      <p class="lead" style="margin-bottom:var(--space-24)">We hire and train people first. Savings and skills come before a business of their own.</p>
+      <a class="tl" href="#context">How the job path works →</a>
+    </div>
+  </div>
+  <div class="spec-cap micro"><span>Spartan: eyebrow numbers, headline, numerals, pillar title · Fraunces italic: mission only · Montserrat: everything else</span><span>Rise line = 6px sun stripe + 4px slanted underline</span></div>
+</section>
+
+<!-- 4 -->
+<section class="sec" id="weights" aria-labelledby="weights-h">
+  <p class="eyebrow"><span class="n">1.4</span> Weights</p>
+  <h2 id="weights-h">Load few weights, use them the same way every time</h2>
+  <div class="tscroll">
+  <table>
+    <thead><tr><th scope="col">Family</th><th scope="col">Weight</th><th scope="col">Token</th><th scope="col">Use</th><th scope="col">Never</th></tr></thead>
+    <tbody>
+      <tr><td><b>League Spartan</b></td><td style="font:700 18px var(--font-display)">700 Bold</td><td><code>--weight-bold</code></td><td>Every heading, display, stat numerals, typeset SR&amp;C</td><td>Body text, buttons, anything under 16px</td></tr>
+      <tr><td><b>Montserrat</b></td><td style="font:400 18px var(--font-body)">400 Regular</td><td><code>--weight-regular</code></td><td>Body, lead</td><td>Weights under 400 (thin strokes fail on cheap screens)</td></tr>
+      <tr><td></td><td style="font:500 18px var(--font-body)">500 Medium</td><td><code>--weight-medium</code></td><td>Small, caption, micro (helps small text hold up)</td><td>Headings</td></tr>
+      <tr><td></td><td style="font:600 18px var(--font-body)">600 SemiBold</td><td><code>--weight-semibold</code></td><td>Labels, nav, table heads, text links, inline <b>bold</b></td><td></td></tr>
+      <tr><td></td><td style="font:700 18px var(--font-body)">700 Bold</td><td><code>--weight-bold</code></td><td>Eyebrows, buttons</td><td>Headings (headings are Spartan)</td></tr>
+      <tr><td><b>Fraunces</b></td><td style="font:italic 600 18px var(--font-quote)">600 Italic</td><td><code>--weight-semibold</code></td><td>Mission and story pull quotes</td><td>Roman (upright) Fraunces, other weights, anything that is not a quote</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="small muted">Google serves Montserrat as one variable file (35.5 KB latin). Asking for 400;600 or 400..700 returns the same file, so 500 and 700 cost nothing extra.</p>
+</section>
+
+<!-- 5 -->
+<section class="sec" id="scale" aria-labelledby="scale-h">
+  <p class="eyebrow"><span class="n">1.5</span> Type scale</p>
+  <h2 id="scale-h">A steep, fluid scale</h2>
+  <p class="lead">Sizes grow smoothly from a 390px phone to a 1280px desktop, then stop. Resize this window to see it. Body text is never under 17px.</p>
+
+  <div class="scale">
+    <div class="srow"><div class="meta1"><code>display</code><span>Home hero only</span></div><div class="sample t-display">Steady work.</div><div class="meta2">44 → 96px · Spartan 700<br>LH 1.0 · LS −0.025em · max 14ch<br><code>clamp(2.75rem, 1.3258rem + 5.8427vw, 6rem)</code></div></div>
+    <div class="srow"><div class="meta1"><code>h1</code><span>Page titles</span></div><div class="sample t-h1">Clean Water &amp; Shelter</div><div class="meta2">38 → 72px · Spartan 700<br>LH 1.04 · LS −0.02em<br><code>clamp(2.375rem, 1.4438rem + 3.8202vw, 4.5rem)</code></div></div>
+    <div class="srow"><div class="meta1"><code>h2</code><span>Section headings</span></div><div class="sample t-h2">Built by local crews</div><div class="meta2">30 → 52px · Spartan 700<br>LH 1.08 · LS −0.015em<br><code>clamp(1.875rem, 1.2725rem + 2.4719vw, 3.25rem)</code></div></div>
+    <div class="srow"><div class="meta1"><code>h3</code><span>Panel, story titles</span></div><div class="sample t-h3">A job first, then a business</div><div class="meta2">24 → 34px · Spartan 700<br>LH 1.15 · LS −0.01em<br><code>clamp(1.5rem, 1.2261rem + 1.1236vw, 2.125rem)</code></div></div>
+    <div class="srow"><div class="meta1"><code>h4</code><span>Sub-heads, card titles</span></div><div class="sample t-h4">What each station has</div><div class="meta2">20 → 24px · Spartan 700<br>LH 1.25 · LS −0.005em<br><code>clamp(1.25rem, 1.1404rem + 0.4494vw, 1.5rem)</code></div></div>
+    <div class="srow"><div class="meta1"><code>h5</code><span>Form groups, footer</span></div><div class="sample t-h5">Get involved</div><div class="meta2">18 → 20px · Spartan 700<br>LH 1.3 · LS 0<br><code>clamp(1.125rem, 1.0702rem + 0.2247vw, 1.25rem)</code></div></div>
+    <div class="srow"><div class="meta1"><code>h6</code><span>Minor heads</span></div><div class="sample t-h6">How we count</div><div class="meta2">16px · Spartan 700<br>LH 1.35 · LS +0.01em<br><code>1rem</code></div></div>
+    <div class="srow"><div class="meta1"><code>stat</code><span>Impact numerals</span></div><div class="sample t-stat">977</div><div class="meta2">56 → 120px · Spartan 700<br>LH 0.95 · LS −0.03em<br><code>clamp(3.5rem, 1.7472rem + 7.191vw, 7.5rem)</code></div></div>
+    <div class="srow"><div class="meta1"><code>quote</code><span>Mission, story quotes</span></div><div class="sample t-quote" style="color:var(--navy)">“With dignity, faith and self-reliance.”</div><div class="meta2">24 → 44px · Fraunces italic 600<br>LH 1.25 · LS −0.01em · max 36ch<br><code>clamp(1.5rem, 0.9522rem + 2.2472vw, 2.75rem)</code></div></div>
+    <div class="srow"><div class="meta1"><code>lead</code><span>Intro under h1/h2</span></div><div class="sample t-lead">Each station has a tank, toilet, shower and sink. Together they serve 450+ people.</div><div class="meta2">19 → 24px · Montserrat 400<br>LH 1.5 · max 52ch<br><code>clamp(1.1875rem, 1.0506rem + 0.5618vw, 1.5rem)</code></div></div>
+    <div class="srow"><div class="meta1"><code>body</code><span>Running text</span></div><div class="sample t-body">Our crews are local. They build each station, and they come back when something breaks. Short sentences. Plain words.</div><div class="meta2">17 → 18px · Montserrat 400<br>LH 1.65 · max 68ch<br><code>clamp(1.0625rem, 1.0351rem + 0.1124vw, 1.125rem)</code></div></div>
+    <div class="srow"><div class="meta1"><code>small</code><span>Footnotes</span></div><div class="sample t-small">We count a child once per school year, after fees are paid.</div><div class="meta2">15px · Montserrat 500<br>LH 1.5 · LS +0.005em<br><code>0.9375rem</code></div></div>
+    <div class="srow"><div class="meta1"><code>caption</code><span>Photo captions</span></div><div class="sample t-caption">First name, role · Place, Province — Month Year · Photo: SR&amp;C staff, shared with permission</div><div class="meta2">14px · Montserrat 500<br>LH 1.45 · LS +0.01em · max 48ch<br><code>0.875rem</code></div></div>
+    <div class="srow"><div class="meta1"><code>micro</code><span>Source lines, legal</span></div><div class="sample t-micro">Updated Nov 2026 · Source: SR&amp;C program data</div><div class="meta2">13px · Montserrat 500 · <b>the minimum</b><br>LH 1.45 · LS +0.01em<br><code>0.8125rem</code></div></div>
+    <div class="srow"><div class="meta1"><code>eyebrow</code><span>Above every h2</span></div><div class="sample t-eyebrow">Pillar 02 · Clean Water &amp; Shelter</div><div class="meta2">13px · Montserrat 700 · UPPERCASE<br>LH 1.2 · LS +0.14em<br><code>0.8125rem</code></div></div>
+    <div class="srow"><div class="meta1"><code>label</code><span>Forms, nav, chips</span></div><div class="sample t-label">Email address</div><div class="meta2">15px · Montserrat 600<br>LH 1.3 · LS +0.005em<br><code>0.9375rem</code></div></div>
+    <div class="srow"><div class="meta1"><code>button</code><span>Buttons</span></div><div class="sample"><span class="t-button">Donate <span aria-hidden="true">→</span></span></div><div class="meta2">16px · Montserrat 700 · sentence case<br>LH 1 · LS +0.01em · min-height 48px<br><code>1rem</code></div></div>
+  </div>
+  <p class="small muted" style="margin-top:var(--space-24)">Formula: <code>clamp(min, min − slope × 390px + slope × 100vw, max)</code>, where <code>slope = (max − min) ÷ (1280 − 390)</code>. Using <code>rem</code> keeps it zoomable (WCAG 1.4.4). Tokens: <code>--text-{name}</code>, <code>--leading-{name}</code>, <code>--tracking-{name}</code>.</p>
+</section>
+
+<!-- 6 -->
+<section class="sec" id="measure" aria-labelledby="measure-h">
+  <p class="eyebrow"><span class="n">1.6</span> Measure and rhythm</p>
+  <h2 id="measure-h">Short lines, fixed gaps</h2>
+  <div class="cols c2">
+    <div>
+      <div class="tscroll"><table>
+        <thead><tr><th scope="col">Text</th><th scope="col">Max line</th><th scope="col">Token</th></tr></thead>
+        <tbody>
+          <tr><td>Body</td><td class="num">68ch</td><td><code>--measure-body</code></td></tr>
+          <tr><td>Lead</td><td class="num">52ch</td><td><code>--measure-lead</code></td></tr>
+          <tr><td>Caption</td><td class="num">48ch</td><td><code>--measure-caption</code></td></tr>
+          <tr><td>Pull quote</td><td class="num">36ch</td><td><code>--measure-quote</code></td></tr>
+          <tr><td>Hero headline</td><td class="num">14ch</td><td><code>--measure-hero</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <div class="tscroll"><table>
+        <thead><tr><th scope="col">Gap</th><th scope="col">Size</th><th scope="col">Token</th></tr></thead>
+        <tbody>
+          <tr><td>Eyebrow → heading</td><td class="num">12px</td><td><code>--space-12</code></td></tr>
+          <tr><td>h2 → lead</td><td class="num">24px</td><td><code>--space-24</code></td></tr>
+          <tr><td>Lead → body or button</td><td class="num">32px</td><td><code>--space-32</code></td></tr>
+          <tr><td>Paragraph → paragraph</td><td class="num">16px</td><td><code>--space-16</code></td></tr>
+          <tr><td>Stacked items in a section</td><td class="num">48–64px</td><td><code>--space-48</code> / <code>--space-64</code></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <ul class="small">
+    <li><strong>Sentence case</strong> for every heading and button. Uppercase is for eyebrows only.</li>
+    <li><strong>Left-aligned</strong> body text. Center only the mission quote and short one-line headings.</li>
+    <li><strong>One emphasis per headline</strong>, shown in color (sun yellow on navy, navy on white), not a fourth font.</li>
+    <li><strong>Grade 5–7 copy:</strong> about 15 words per sentence. Type does not fix long sentences.</li>
+  </ul>
+</section>
+
+<!-- 7 -->
+<section class="sec" id="numerals" aria-labelledby="numerals-h">
+  <p class="eyebrow"><span class="n">1.7</span> Numerals</p>
+  <h2 id="numerals-h">Big numbers in Spartan, columns in Montserrat</h2>
+  <div class="note">
+    <p class="t i"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-6h2v6Zm0-8h-2V7h2v2Z"/></svg>Checked in the font files</p>
+    <p class="small">League Spartan (Google Fonts build) has <strong>no tabular-figures feature</strong>: its “1” is about 40% narrower than other digits, and <code>font-variant-numeric: tabular-nums</code> does nothing. Montserrat does have <code>tnum</code>. So:</p>
+  </div>
+  <ul class="small">
+    <li><strong>Stat band</strong> (977 / 105 / 110): League Spartan 700, <code>--text-stat</code>. Each number sits alone in its column, so proportional figures are fine. Numbers are rendered on the server, with no count-up animation, so widths never jump.</li>
+    <li><strong>Tables, dashboards, money, dates, the field app</strong>: Montserrat (or system font) with <code>font-variant-numeric: tabular-nums lining-nums</code>, right-aligned.</li>
+    <li><strong>Money:</strong> USD only. Write “$” and say “USD” once per page or table. Use real costs from SR&amp;C finance only.</li>
+    <li><strong>Exact numbers:</strong> “977”, not “1K”. Add “+” only when the count is truly open-ended (“450+ people”).</li>
+  </ul>
+  <div class="numdemo">
+    <div>
+      <p class="eyebrow">Proportional (default) — avoid in columns</p>
+      <table class="pn"><tbody>
+        <tr><td>Children in school</td><td class="n">977</td></tr>
+        <tr><td>Local staff</td><td class="n">110</td></tr>
+        <tr><td>WASH stations</td><td class="n">105</td></tr>
+        <tr><td>Widows &amp; single mothers (food)</td><td class="n">65</td></tr>
+      </tbody></table>
+    </div>
+    <div>
+      <p class="eyebrow">Tabular lining — use in columns</p>
+      <table class="tn"><tbody>
+        <tr><td>Children in school</td><td class="n">977</td></tr>
+        <tr><td>Local staff</td><td class="n">110</td></tr>
+        <tr><td>WASH stations</td><td class="n">105</td></tr>
+        <tr><td>Widows &amp; single mothers (food)</td><td class="n">65</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+  <p class="micro" style="margin-top:var(--space-12)">Values as of Nov 2026, SR&amp;C program data. On the site these come from the live approved-entries query.</p>
+</section>
+
+<!-- 8 -->
+<section class="sec" id="loading" aria-labelledby="loading-h">
+  <p class="eyebrow"><span class="n">1.8</span> Loading</p>
+  <h2 id="loading-h">About 72 KB, never blocking text</h2>
+  <div class="cols c2">
+    <div>
+      <div class="kb" role="list" aria-label="Font file sizes, latin subset, woff2">
+        <div role="listitem"><span>League Spartan 700</span><b>12.9 KB</b><span class="bar"><i style="width:18%"></i></span></div>
+        <div role="listitem"><span>Fraunces italic 600, opsz 36</span><b>23.2 KB</b><span class="bar"><i style="width:32.4%"></i></span></div>
+        <div role="listitem"><span>Montserrat variable 400–700</span><b>35.5 KB</b><span class="bar"><i style="width:49.6%"></i></span></div>
+        <div role="listitem" class="tot"><span>Total, public site</span><b>71.6 KB</b></div>
+        <div role="listitem"><span>Home with mission-only Fraunces (<code>&amp;text=</code>)</span><b>≈ 54.5 KB</b></div>
+        <div role="listitem"><span>Field app</span><b>0 KB</b></div>
+      </div>
+      <p class="micro">Measured 30 Nov 2026: latin woff2 files served by Google Fonts to Chrome. Other scripts (latin-ext, Vietnamese) only download if a page uses those characters (<code>unicode-range</code>).</p>
+    </div>
+    <div>
+      <ul class="small">
+        <li><strong><code>display=swap</code></strong>: text shows at once in the fallback font, then swaps. Nothing waits on a font (needed for Slow 3G in Honiara).</li>
+        <li><strong>Preconnect</strong> to both Google hosts so the font request starts early.</li>
+        <li><strong>Subset:</strong> Google already splits by script. The full Fraunces variable family costs about 82 KB; we ask for one static style instead (<code>ital,opsz,wght@1,36,600</code>).</li>
+        <li><strong>Home only:</strong> if the mission is the only quote, add <code>&amp;text=</code> with the quote’s characters to cut Fraunces to about 6 KB.</li>
+        <li><strong>Production:</strong> self-host the three woff2 files (OFL allows it) and preload only League Spartan, the hero font.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="copy-label"><h4>Prototype / docs: Google Fonts</h4><span class="micro">paste in &lt;head&gt;</span></div>
+<pre><code><span class="c">&lt;!-- SR&amp;C public site fonts (about 72 KB). Not in the field app. --&gt;</span>
+&lt;link rel="preconnect" href="https://fonts.googleapis.com"&gt;
+&lt;link rel="preconnect" href="https://fonts.gstatic.com" crossorigin&gt;
+&lt;link rel="stylesheet" href="https://fonts.googleapis.com/css2?<span class="s">family=Fraunces:ital,opsz,wght@1,36,600</span>&amp;<span class="s">family=League+Spartan:wght@700</span>&amp;<span class="s">family=Montserrat:wght@400..700</span>&amp;<span class="k">display=swap</span>"&gt;
+&lt;link rel="stylesheet" href="/css/tokens.css"&gt;</code></pre>
+
+  <div class="copy-label"><h4>Production: self-hosted</h4><span class="micro">fonts.css + one preload</span></div>
+<pre><code><span class="c">&lt;!-- in &lt;head&gt; --&gt;</span>
+&lt;link rel="preload" href="/fonts/league-spartan-700-latin.woff2" as="font" type="font/woff2" crossorigin&gt;
+&lt;link rel="stylesheet" href="/css/fonts.css"&gt;
+&lt;link rel="stylesheet" href="/css/tokens.css"&gt;
+
+<span class="c">/* fonts.css: latin subset. Download the three woff2 files once from the Google Fonts CSS above. */</span>
+<span class="k">@font-face</span> { font-family: "League Spartan"; font-weight: 700; font-style: normal;
+  src: url(/fonts/league-spartan-700-latin.woff2) format("woff2"); font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+<span class="k">@font-face</span> { font-family: "Montserrat"; font-weight: 400 700; font-style: normal;
+  src: url(/fonts/montserrat-var-latin.woff2) format("woff2"); font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+<span class="k">@font-face</span> { font-family: "Fraunces"; font-weight: 600; font-style: italic;
+  src: url(/fonts/fraunces-italic-600-opsz36-latin.woff2) format("woff2"); font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }</code></pre>
+
+  <div class="copy-label"><h4>Using the tokens</h4><span class="micro">CSS</span></div>
+<pre><code>body      { font: 400 var(--text-body)/var(--leading-body) var(--font-body); color: var(--text); }
+h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); font-weight: 700; color: var(--text-heading); }
+h1        { font-size: var(--text-h1); line-height: var(--leading-h1); letter-spacing: var(--tracking-h1); }
+.stat     { font: 700 var(--text-stat)/var(--leading-stat) var(--font-display); letter-spacing: var(--tracking-stat); }
+.quote    { font: italic 600 var(--text-quote)/var(--leading-quote) var(--font-quote);
+            max-width: var(--measure-quote); font-variant-ligatures: no-common-ligatures; }
+td.num    { font-variant-numeric: tabular-nums lining-nums; text-align: right; }</code></pre>
+</section>
+
+<!-- 9 -->
+<section class="sec" id="fallbacks" aria-labelledby="fallbacks-h">
+  <p class="eyebrow"><span class="n">1.9</span> Fallbacks</p>
+  <h2 id="fallbacks-h">Fallback stacks that don’t jump</h2>
+  <p>Each stack starts with a <strong>metric-matched fallback</strong>: a local font scaled with <code>size-adjust</code> and <code>ascent-override</code> so it takes the same space as the web font. When the web font arrives, lines barely move (lower Cumulative Layout Shift). The <code>@font-face</code> rules are in <a href="tokens.css">tokens.css</a>.</p>
+  <div class="tscroll"><table>
+    <thead><tr><th scope="col">Token</th><th scope="col">Stack</th><th scope="col">Fallback metrics</th></tr></thead>
+    <tbody>
+      <tr><td><code>--font-display</code></td><td>"League Spartan", "League Spartan Fallback", "Arial Black", Arial, system-ui, sans-serif</td><td class="small">Arial Bold · size-adjust 91.7% · ascent 76.3% · descent 24%</td></tr>
+      <tr><td><code>--font-body</code></td><td>Montserrat, "Montserrat Fallback", Arial, system-ui, sans-serif</td><td class="small">Arial · size-adjust 112.7% · ascent 85.9% · descent 22.3%</td></tr>
+      <tr><td><code>--font-quote</code></td><td>Fraunces, "Fraunces Fallback", Georgia, "Times New Roman", serif</td><td class="small">Georgia Bold Italic · size-adjust 86.9% · ascent 112.6% · descent 29.3%</td></tr>
+      <tr><td><code>--font-field</code></td><td>system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif</td><td class="small">None needed: no web font</td></tr>
+      <tr><td><code>--font-mono</code></td><td>ui-monospace, SFMono-Regular, Menlo, Consolas, monospace</td><td class="small">Docs and admin IDs only</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">Metrics measured from the Google Fonts files against macOS Arial and Georgia. Android phones have no Arial, so there the fallback face is skipped and Roboto shows briefly. That is acceptable: the swap is fast and text is never hidden.</p>
+</section>
+
+<!-- 10 -->
+<section class="sec" id="field" aria-labelledby="field-h">
+  <p class="eyebrow"><span class="n">1.10</span> Field app</p>
+  <h2 id="field-h">The phone’s own font, set large</h2>
+  <div class="cols c75">
+    <div>
+      <p>The field app runs on cheap Android phones, often offline and in bright sun. It loads <strong>no web fonts</strong>: <code>font-family: var(--font-field)</code> gives Roboto on Android, San Francisco on iPhone and Segoe UI on Windows. The brand still shows through color, the logo and plain words.</p>
+      <div class="tscroll"><table>
+        <thead><tr><th scope="col">Role</th><th scope="col">Size</th><th scope="col">Weight</th><th scope="col">Line height</th></tr></thead>
+        <tbody>
+          <tr><td>Screen title</td><td class="num">20px</td><td>700</td><td class="num">1.25</td></tr>
+          <tr><td>Section heading</td><td class="num">18px</td><td>700</td><td class="num">1.3</td></tr>
+          <tr><td>Body, help text</td><td class="num">16px</td><td>400</td><td class="num">1.5</td></tr>
+          <tr><td>Input text</td><td class="num">17px</td><td>400</td><td class="num">1.3</td></tr>
+          <tr><td>Label</td><td class="num">15px</td><td>600</td><td class="num">1.3</td></tr>
+          <tr><td>Button</td><td class="num">17px</td><td>700</td><td class="num">1</td></tr>
+          <tr><td>Status chip</td><td class="num">13px</td><td>600</td><td class="num">1.2</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="small">
+        <li>Inputs at 16px or more (stops phones zooming in on focus). Touch targets at least 48px.</li>
+        <li>Numbers (counts, dates, money) use <code>tabular-nums</code>.</li>
+        <li>Status is always icon + word (“Saved on phone”, “Sent”), never color alone.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="phone" role="img" aria-label="Field app screen example in the system font">
+        <div class="bar">New WASH visit <small>Saved on phone</small></div>
+        <div class="body">
+          <h5>Station check</h5>
+          <p>Fill in what you see today.</p>
+          <label>Station name</label>
+          <div class="in">Example station</div>
+          <label>People using it</label>
+          <div class="in">12</div>
+          <div class="btn">Save visit</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="sec" id="dodont" aria-labelledby="dodont-h">
+  <p class="eyebrow"><span class="n">1.11</span> Rules</p>
+  <h2 id="dodont-h">Do and don’t</h2>
+  <div class="dd">
+    <div class="do">
+      <h4><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Do</h4>
+      <ul>
+        <li>Set every heading in League Spartan 700, sentence case.</li>
+        <li>Use Fraunces italic for the mission sentence and real people’s quotes, once per screen.</li>
+        <li>Keep body text 17–18px Montserrat 400, max 68 characters a line.</li>
+        <li>Use the logo SVG for the brand. Typeset “SR&amp;C” in Spartan only where a file can’t go.</li>
+        <li>Use tabular figures in any column of numbers.</li>
+        <li>Load fonts with <code>display=swap</code>; use system fonts in the field app.</li>
+        <li>In Canva, Docs or Slides: League Spartan for titles, Montserrat for text. Both are in Canva and in Google Docs (Fonts → More fonts).</li>
+      </ul>
+    </div>
+    <div class="dont">
+      <h4><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>Don’t</h4>
+      <ul>
+        <li>Use Fraunces for headings, buttons, nav, labels or numbers.</li>
+        <li>Add a fourth family “for variety”, or use Montserrat for display headlines.</li>
+        <li>Use Montserrat under 400, or any text under 13px.</li>
+        <li>Set headlines or buttons in ALL CAPS. Only eyebrows are uppercase.</li>
+        <li>Put yellow text on white or sand (1.47:1). Yellow text is for navy only.</li>
+        <li>Animate numbers counting up, or bake text into images.</li>
+        <li>Load web fonts in the field app.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <img src="../assets/logo/svg/srandc-short-horizontal-solomon-flag-reverse.svg" alt="SR&amp;C, Solomon Rise &amp; Care Association" width="100" height="48" style="height:48px;width:auto">
+    <p>Brand kit v2 · Foundations · <a href="color.html">Color</a> · <a href="spacing-grid.html">Spacing &amp; grid</a> · Source of truth: <a href="tokens.json">tokens.json</a></p>
+  </div>
+</footer>
+</body>
+</html>

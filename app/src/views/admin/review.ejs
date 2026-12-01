@@ -1,0 +1,215 @@
+<%- include('../layouts/admin-top') %>
+<%#
+  Review queue. Pending entries (and any with an open sync conflict) are listed
+  oldest first, conflicts on top. Approve adds the entry to public totals;
+  Return sends it back to the field worker's "Needs attention" list with a note.
+
+  Sync conflicts: when two people edited the same entry, both versions are kept
+  in field_entry_conflicts. We show them side by side. "Keep server version"
+  closes the conflict (the phone copy stays in the history). If the phone copy
+  was right, Return the entry and the worker resends it with "Keep mine".
+
+  Photos: the second table lists photos on APPROVED entries. They start
+  private; a publisher can put one on the website only if its consent allows
+  website use. The server checks that again, this page only explains it.
+%>
+<%
+  function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; }
+  function show(v) { return v === null || v === undefined || v === '' ? '–' : String(v); }
+  // Rows for the side-by-side table. GPS is only "same" or "different" here:
+  // the exact location of a home doesn't need to be on a review screen.
+  function conflictRows(phone, server) {
+    phone = phone || {}; server = server || {};
+    var rows = [];
+    ['entry_date', 'people_served', 'project_id', 'entry_type'].forEach(function (k) {
+      rows.push({ label: k.replace(/_/g, ' '), phone: show(phone[k]), server: show(server[k]) });
+    });
+    var pd = phone.details || {}, sd = server.details || {};
+    Object.keys(Object.assign({}, sd, pd)).forEach(function (k) {
+      rows.push({ label: k.replace(/_/g, ' '), phone: show(pd[k]), server: show(sd[k]) });
+    });
+    ['notes', 'location_note'].forEach(function (k) {
+      rows.push({ label: k.replace(/_/g, ' '), phone: show(phone[k]), server: show(server[k]) });
+    });
+    var sameGps = String(phone.latitude) === String(server.latitude) && String(phone.longitude) === String(server.longitude);
+    rows.push({ label: 'GPS', phone: sameGps ? 'same' : 'different', server: sameGps ? 'same' : 'different' });
+    rows.forEach(function (r) { r.differs = r.phone !== r.server; });
+    return rows;
+  }
+  const consentLabel = { website_and_donor_reports: 'Website and donor reports', donor_reports_only: 'Donor reports only', internal_only: 'Internal only' };
+%>
+<header class="page-head">
+  <h1>Review queue</h1>
+  <p class="muted"><%= entries.length %> entr<%= entries.length === 1 ? 'y' : 'ies' %> waiting.</p>
+</header>
+
+<details class="help-banner">
+  <summary>How review works</summary>
+  <p>Approving an entry adds its numbers to the public site right away. Photos stay private until someone with publish access publishes them in the Photos table below, and only if the person's consent allows website use (a guardian is required for children). Exact GPS and notes always stay private.</p>
+</details>
+
+<% if (!entries.length) { %>
+  <p class="empty">Nothing to review. Nice work.</p>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Field entries waiting for review</caption>
+      <thead>
+        <tr>
+          <th scope="col">Entry</th>
+          <th scope="col">Pillar / project</th>
+          <th scope="col">Recorded by</th>
+          <th scope="col">People served</th>
+          <th scope="col">Photos &amp; consent</th>
+          <th scope="col">Status</th>
+          <th scope="col">Decision</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% entries.forEach(function (e) { %>
+          <tr>
+            <td>#<%= e.id %> <span class="muted"><%= String(e.entry_type || '').replace(/_/g, ' ') %></span><br><span class="muted"><%= fmtDate(e.entry_date) %></span></td>
+            <td><%= e.pillar_name || '–' %><br><span class="muted"><%= e.project_name || '' %></span>
+              <% if (e.notes) { %><p class="cell-note"><%= e.notes %></p><% } %>
+            </td>
+            <td><%= e.recorded_by_name || '–' %></td>
+            <td>
+              <%= e.people_served == null ? '–' : e.people_served %>
+              <% if (e.units_count != null) { %><br><span class="muted"><%= e.units_count %> units</span><% } %>
+              <% if (e.active_employees != null) { %><br><span class="muted"><%= e.active_employees %> staff</span><% } %>
+            </td>
+            <td>
+              <%= e.photo_count %> photo<%= e.photo_count === 1 ? '' : 's' %><br>
+              <% if (e.person_photo_count && !e.active_consents) { %>
+                <span class="badge badge-red">No consent: photos of people stay private</span>
+              <% } else if (e.active_consents) { %>
+                <span class="badge badge-green">Consent on file (<%= e.active_consents %>)</span>
+                <% if (e.minor_consents) { %><span class="badge badge-amber">Child: guardian consent</span><% } %>
+              <% } %>
+            </td>
+            <td>
+              <% const rs = { pending: ['badge-amber', 'Pending'], approved: ['badge-green', 'Approved'], returned: ['badge-red', 'Returned'] }[e.review_status] || ['badge-grey', e.review_status]; %>
+              <span class="badge <%= rs[0] %>"><%= rs[1] %></span>
+              <% if (e.conflict_id) { %><span class="badge badge-red">Conflict</span><% } %>
+            </td>
+            <td class="actions">
+              <% if (e.conflict_id) { %>
+                <form method="post" action="/admin/review/<%= e.id %>/conflicts/keep-server">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="btn btn-secondary">Keep server version</button>
+                </form>
+              <% } else if (e.review_status !== 'approved') { %>
+                <form method="post" action="/admin/review/<%= e.id %>/approve">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="btn btn-primary">Approve</button>
+                </form>
+              <% } %>
+              <form method="post" action="/admin/review/<%= e.id %>/return" class="return-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <label for="fb-<%= e.id %>">Note for the field worker</label>
+                <input id="fb-<%= e.id %>" name="feedback" maxlength="1000" required>
+                <button type="submit" class="btn btn-secondary">Return</button>
+              </form>
+            </td>
+          </tr>
+          <% if (e.conflict_id) { %>
+            <tr class="conflict-row">
+              <td colspan="7">
+                <details open>
+                  <summary>Two versions of entry #<%= e.id %><% if (e.open_conflicts > 1) { %> (<%= e.open_conflicts %> open conflicts, newest shown)<% } %></summary>
+                  <p class="muted">The phone (<%= e.conflict_by_name || 'a field worker' %>, <%= fmtDate(e.conflict_at) %>) tried to save an edit made on an older copy. The server kept its version. Differences are highlighted.</p>
+                  <div class="table-wrap">
+                    <table class="data-table compare-table">
+                      <caption class="visually-hidden">Phone version and server version of entry #<%= e.id %></caption>
+                      <thead><tr><th scope="col">Field</th><th scope="col">Phone version</th><th scope="col">Server version (live)</th></tr></thead>
+                      <tbody>
+                        <% conflictRows(e.phone_payload, e.server_payload).forEach(function (r) { %>
+                          <tr<% if (r.differs) { %> class="differs"<% } %>>
+                            <th scope="row"><%= r.label %><% if (r.differs) { %> <span class="visually-hidden">(different)</span><% } %></th>
+                            <td><%= r.phone %></td>
+                            <td><%= r.server %></td>
+                          </tr>
+                        <% }) %>
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </td>
+            </tr>
+          <% } %>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<section aria-labelledby="photos-h" id="photos">
+  <h2 id="photos-h" class="section-title">Photos on approved entries</h2>
+  <% if (!canPublishPhotos) { %>
+    <p class="note-box">You can see these photos, but publishing needs consent or publish access (for example the Field Publisher role).</p>
+  <% } %>
+  <% if (!photos.length) { %>
+    <p class="empty">No photos on approved entries yet.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Photos on approved entries and whether they are public</caption>
+        <thead>
+          <tr>
+            <th scope="col">Photo</th>
+            <th scope="col">Entry</th>
+            <th scope="col">Consent</th>
+            <th scope="col">Public?</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% photos.forEach(function (p) { %>
+            <tr>
+              <td>
+                <img class="review-thumb" src="/admin/review/photos/<%= p.media_id %>/file" alt="<%= p.alt_text || ('Photo ' + p.media_id + ' from entry ' + p.entry_id) %>" loading="lazy" width="120">
+                <br><span class="muted">#<%= p.media_id %> · <%= p.photo_kind %></span>
+              </td>
+              <td>#<%= p.entry_id %> <span class="muted"><%= String(p.entry_type || '').replace(/_/g, ' ') %></span><br><span class="muted"><%= fmtDate(p.entry_date) %></span></td>
+              <td>
+                <% if (p.photo_kind === 'receipt') { %>
+                  <span class="badge badge-grey">Receipt: never public</span>
+                <% } else if (!p.requires_consent) { %>
+                  <span class="badge badge-grey">No people in photo</span>
+                <% } else if (p.consent_withdrawn_at) { %>
+                  <span class="badge badge-red">Consent withdrawn</span>
+                <% } else if (p.consent_uses) { %>
+                  <span class="badge <%= p.consent_uses === 'website_and_donor_reports' ? 'badge-green' : 'badge-amber' %>"><%= consentLabel[p.consent_uses] || p.consent_uses %></span>
+                  <% if (p.consent_minor) { %><span class="badge badge-amber">Child: guardian consent</span><% } %>
+                <% } else { %>
+                  <span class="badge badge-red">No consent record</span>
+                <% } %>
+              </td>
+              <td>
+                <% if (p.is_public) { %><span class="badge badge-green">Public</span><% } else { %><span class="badge badge-grey">Private</span><% } %>
+              </td>
+              <td class="actions">
+                <% if (canPublishPhotos && p.is_public) { %>
+                  <form method="post" action="/admin/review/photos/<%= p.media_id %>/unpublish">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn btn-small btn-ghost">Make private</button>
+                  </form>
+                <% } else if (canPublishPhotos && p.website_ok) { %>
+                  <form method="post" action="/admin/review/photos/<%= p.media_id %>/publish" class="return-form">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <label for="alt-<%= p.media_id %>">Describe the photo (alt text)</label>
+                    <input id="alt-<%= p.media_id %>" name="alt_text" maxlength="300" required value="<%= p.alt_text || p.caption || '' %>">
+                    <button type="submit" class="btn btn-primary">Publish photo</button>
+                  </form>
+                <% } else if (!p.is_public) { %>
+                  <span class="muted"><%= p.photo_kind === 'receipt' ? 'Receipts stay private.' : (p.website_ok ? 'Needs publish access.' : 'Stays private: consent does not allow website use.') %></span>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+<%- include('../layouts/admin-bottom') %>

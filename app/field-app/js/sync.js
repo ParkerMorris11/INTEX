@@ -1,0 +1,355 @@
+/**
+ * sync.js — sends the outbox to the server when there is signal.
+ *
+ * When it runs: app open, the phone coming back online, the app coming back
+ * to the foreground, the Sync Now button, and a Background Sync nudge from the
+ * service worker where Android supports it. Android stops web apps that are
+ * force-closed, so "sync on open" + the button are the honest guarantee.
+ *
+ * Order of work (cheap and important first, so metrics land even on 2G):
+ *   1. Entry JSON (< 5 KB each): POST new ones, PUT edited ones.
+ *   2. Photos, one at a time, each with its own status.
+ *   3. Pull review status (pending / approved / returned) for my entries.
+ *
+ * Safety rules:
+ *   - Only entries tagged with the signed-in user's id are sent. If someone
+ *     else signs in on a shared phone, the first person's entries wait for them.
+ *   - 401 pauses everything and keeps all data ("sign in to sync").
+ *   - 409 means someone else changed the record: mark it Conflict and let the
+ *     worker choose (conflicts.js). Never overwrite silently.
+ *   - Network/server errors retry with exponential backoff.
+ */
+
+import * as store from './db.js';
+import { uploadPhoto, AuthError } from './photos.js';
+
+const listeners = new Set();
+const state = {
+  running: false,
+  online: navigator.onLine,
+  signedOut: false,
+  wifiBlocked: false,
+  message: '',
+  lastSyncAt: null,
+};
+let retryTimer = null;
+
+export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+function emit() { for (const fn of listeners) fn({ ...state }); }
+export function getState() { return { ...state }; }
+
+/** fetch with a timeout: slow 3G connections can hang forever without one. */
+export async function fetchWithTimeout(url, opts = {}, ms = 30000) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { credentials: 'same-origin', ...opts, signal: ctrl.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Wi-Fi only (saves prepaid data). navigator.connection.type is only on
+// Android Chrome; where it's missing we can't tell, so we don't block.
+// ---------------------------------------------------------------------------
+export async function getWifiOnly() { return (await store.meta.get('wifi_only')) === true; }
+export async function setWifiOnly(on) { await store.meta.set('wifi_only', !!on); emit(); }
+
+function onMobileData() {
+  const c = navigator.connection;
+  if (!c || !c.type) return false;
+  return !['wifi', 'ethernet'].includes(c.type);
+}
+
+// ---------------------------------------------------------------------------
+// Outbox helpers
+// ---------------------------------------------------------------------------
+
+/** Does this entry still need its JSON sent? */
+function needsSend(e) {
+  return e.sync_state !== 'conflict' && e.sync_state !== 'needs_fix' && (!e.server_id || e.dirty);
+}
+
+function backoffMs(attempts) {
+  // 5s, 10s, 20s … capped at 10 minutes, plus jitter so phones don't stampede.
+  return Math.min(600000, 5000 * 2 ** Math.min(attempts, 7)) + Math.floor(Math.random() * 2000);
+}
+
+/** How many entries/photos are waiting and how many bytes they'll cost to send. */
+export async function pendingSummary() {
+  const [entries, photos] = await Promise.all([store.entries.all(), store.photos.all()]);
+  let count = 0;
+  let bytes = 0;
+  for (const e of entries) {
+    if (needsSend(e) || e.sync_state === 'conflict' || e.sync_state === 'needs_fix') {
+      count += 1;
+      bytes += new Blob([JSON.stringify(e.data)]).size;
+    }
+  }
+  let photoCount = 0;
+  for (const p of photos) {
+    if (p.status !== 'uploaded') { photoCount += 1; bytes += p.size || 0; }
+  }
+  return { count, photoCount, bytes };
+}
+
+/** Who is signed in right now (server truth). Cached so offline entries can be tagged. */
+async function fetchMe() {
+  const res = await fetchWithTimeout('/api/field/me');
+  if (res.status === 401) throw new AuthError();
+  if (!res.ok) throw new Error(`Server answered ${res.status}`);
+  const me = await res.json();
+  await store.meta.set('me', me);
+  return me;
+}
+
+/** Refreshes dropdown data for offline use. Failure is fine: we keep the old copy. */
+export async function refreshReferenceData() {
+  try {
+    const res = await fetchWithTimeout('/api/field/reference-data');
+    if (!res.ok) return null;
+    const data = await res.json();
+    await store.meta.set('reference', data);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function applyServer(e, server) {
+  e.server_id = server.id;
+  e.version_number = server.version_number;
+  e.review_status = server.review_status;
+  e.reviewer_note = server.reviewer_note || null;
+}
+
+/** Converts a server row back into the phone's `data` shape (used for "Use server version"). */
+export function serverToData(s) {
+  return {
+    entry_type: s.entry_type,
+    project_id: s.project_id,
+    pillar_id: s.pillar_id,
+    entry_date: s.entry_date,
+    people_served: s.people_served,
+    latitude: s.latitude,
+    longitude: s.longitude,
+    location_note: s.location_note || '',
+    notes: s.notes || '',
+    details: s.details || {},
+    recorded_at: s.recorded_at,
+  };
+}
+
+async function sendEntry(e) {
+  e.sync_state = 'syncing';
+  e.progress = 'Sending entry…';
+  await store.entries.put(e);
+  emit();
+
+  const body = { ...e.data, client_submission_id: e.client_submission_id };
+  let res;
+  if (!e.server_id) {
+    res = await fetchWithTimeout('/api/field/entries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } else {
+    res = await fetchWithTimeout(`/api/field/entries/${e.server_id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      // resolution is only set right after the worker picked a side on the
+      // "Two versions" screen; it tells the server to close that conflict.
+      body: JSON.stringify({ ...body, version_number: e.version_number, ...(e.resolution ? { resolution: e.resolution } : {}) }),
+    });
+  }
+  const json = await res.json().catch(() => null);
+
+  if (res.status === 401) throw new AuthError();
+  if (res.ok && json && json.entry) {
+    applyServer(e, json.entry);
+    e.resolution = null;
+    e.dirty = false;
+    e.attempts = 0;
+    e.last_error = null;
+    e.sync_state = 'synced';
+  } else if (res.status === 409 && json && json.server) {
+    e.sync_state = 'conflict';
+    e.server_copy = json.server;
+  } else if (res.status === 423 && json && json.server) {
+    // Approved while we were offline: the server copy wins, our edit can't apply.
+    applyServer(e, json.server);
+    e.data = serverToData(json.server);
+    e.resolution = null;
+    e.dirty = false;
+    e.sync_state = 'synced';
+    e.last_error = 'This entry was approved before your edit arrived, so the edit was not applied.';
+  } else if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
+    // The server rejected the content; retrying the same thing won't help.
+    e.sync_state = 'needs_fix';
+    e.last_error = (json && (json.messages ? json.messages.join(' ') : json.message)) || `Rejected (${res.status})`;
+  } else {
+    throw new Error((json && json.message) || `Server answered ${res.status}`);
+  }
+  e.progress = null;
+  await store.entries.put(e);
+  emit();
+}
+
+async function sendPhotos(e) {
+  const photos = (await store.photos.forEntry(e.local_id)).filter((p) => p.status !== 'uploaded');
+  const total = photos.length;
+  if (!total) return; // nothing to upload — don't rewrite the entry for no reason
+  let i = 0;
+  for (const p of photos) {
+    i += 1;
+    if (p.next_try_at && p.next_try_at > Date.now()) continue;
+    e.sync_state = 'syncing';
+    e.progress = `Uploading photo ${i} of ${total}`;
+    await store.entries.put(e);
+    p.status = 'uploading';
+    await store.photos.put(p);
+    emit();
+    try {
+      await uploadPhoto(e.server_id, p, fetchWithTimeout);
+      p.status = 'uploaded';
+      p.blob = null; // free phone storage; the thumbnail stays for the list
+      p.last_error = null;
+    } catch (err) {
+      if (err instanceof AuthError) { p.status = 'waiting'; await store.photos.put(p); throw err; }
+      p.attempts = (p.attempts || 0) + 1;
+      p.status = err.permanent ? 'error' : 'waiting';
+      p.last_error = err.name === 'AbortError' ? 'Connection too slow — will retry.' : err.message;
+      p.next_try_at = err.permanent ? null : Date.now() + backoffMs(p.attempts);
+    }
+    await store.photos.put(p);
+    emit();
+  }
+  const left = (await store.photos.forEntry(e.local_id)).filter((p) => p.status !== 'uploaded');
+  e.progress = null;
+  if (e.sync_state === 'syncing') e.sync_state = left.length ? 'error' : 'synced';
+  if (left.length) e.last_error = left.some((p) => p.status === 'error') ? 'A photo was rejected — open the entry.' : 'Some photos still waiting to upload.';
+  await store.entries.put(e);
+}
+
+/** Pulls review status (and admin edits) for my entries that aren't being edited here. */
+async function pullStatuses(me) {
+  const res = await fetchWithTimeout('/api/field/entries?mine=1');
+  if (res.status === 401) throw new AuthError();
+  if (!res.ok) return;
+  const { entries: serverRows } = await res.json();
+  const byCsid = new Map(serverRows.map((s) => [s.client_submission_id, s]));
+  for (const e of await store.entries.all()) {
+    const s = byCsid.get(e.client_submission_id);
+    if (!s || e.owner_user_id !== me.id) continue;
+    if (e.dirty || e.sync_state === 'conflict') continue; // local edits win until sent
+    const changed = s.version_number !== e.version_number || s.review_status !== e.review_status || (s.reviewer_note || null) !== e.reviewer_note;
+    if (!changed) continue;
+    if (s.version_number > (e.version_number || 0)) e.data = serverToData(s); // an admin edited it
+    applyServer(e, s);
+    await store.entries.put(e);
+  }
+}
+
+function scheduleRetry(entries, photos) {
+  clearTimeout(retryTimer);
+  const times = [...entries, ...photos].map((x) => x.next_try_at).filter((t) => t && t > Date.now());
+  if (!times.length) return;
+  retryTimer = setTimeout(() => syncNow(), Math.min(...times) - Date.now() + 250);
+}
+
+/**
+ * Runs one sync pass. `force` (the Sync Now button) ignores backoff timers
+ * and the Wi-Fi-only setting for this one tap.
+ */
+export async function syncNow({ force = false } = {}) {
+  if (state.running) return;
+  state.online = navigator.onLine;
+  if (!state.online) { state.message = 'Offline — entries are safe on this phone.'; emit(); return; }
+
+  state.wifiBlocked = !force && (await getWifiOnly()) && onMobileData();
+  if (state.wifiBlocked) { state.message = 'Wi-Fi only is on — waiting for Wi-Fi (or tap Sync now).'; emit(); return; }
+
+  state.running = true;
+  state.message = 'Syncing…';
+  emit();
+  try {
+    const me = await fetchMe();
+    state.signedOut = false;
+    await refreshReferenceData();
+
+    const now = Date.now();
+    const all = await store.entries.all();
+    for (const e of all) {
+      if (e.owner_user_id !== me.id) continue; // never send under the wrong person
+      if (!needsSend(e)) continue;
+      if (!force && e.next_try_at && e.next_try_at > now) continue;
+      try {
+        await sendEntry(e);
+      } catch (err) {
+        if (err instanceof AuthError) throw err;
+        e.attempts = (e.attempts || 0) + 1;
+        e.sync_state = 'error';
+        e.progress = null;
+        e.last_error = err.name === 'AbortError' ? 'Connection too slow — will retry.' : 'Could not reach the server — will retry.';
+        e.next_try_at = Date.now() + backoffMs(e.attempts);
+        await store.entries.put(e);
+        emit();
+      }
+    }
+
+    for (const e of await store.entries.all()) {
+      if (e.owner_user_id === me.id && e.server_id && !e.dirty && e.sync_state !== 'conflict') {
+        if (force) for (const p of await store.photos.forEntry(e.local_id)) { if (p.status === 'waiting') { p.next_try_at = null; await store.photos.put(p); } }
+        await sendPhotos(e);
+      }
+    }
+
+    await pullStatuses(me);
+    state.lastSyncAt = new Date().toISOString();
+    await store.meta.set('last_sync_at', state.lastSyncAt);
+    const left = await pendingSummary();
+    state.message = left.count || left.photoCount ? 'Some items are still waiting — will retry.' : 'All caught up.';
+  } catch (err) {
+    if (err instanceof AuthError) {
+      state.signedOut = true;
+      state.message = 'Session expired — sign in to sync your saved entries.';
+      // Put anything left mid-flight back to "waiting"; nothing is deleted.
+      for (const e of await store.entries.all()) {
+        if (e.sync_state === 'syncing') { e.sync_state = 'local'; e.progress = null; await store.entries.put(e); }
+      }
+    } else {
+      state.message = 'Could not reach the server — will retry.';
+    }
+  } finally {
+    state.running = false;
+    scheduleRetry(await store.entries.all(), await store.photos.all());
+    emit();
+  }
+}
+
+/** Wires up all the automatic triggers. Called once from app.js. */
+export function startAutoSync() {
+  window.addEventListener('online', () => { state.online = true; emit(); syncNow(); });
+  window.addEventListener('offline', () => { state.online = false; state.message = 'Offline — entries are safe on this phone.'; emit(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
+  if (navigator.connection && navigator.connection.addEventListener) {
+    navigator.connection.addEventListener('change', () => syncNow());
+  }
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.type === 'sync-now') syncNow();
+    });
+  }
+  store.meta.get('last_sync_at').then((t) => { state.lastSyncAt = t || null; emit(); });
+  syncNow(); // sync on app open
+}
+
+/** Asks the service worker to wake us when signal returns (Android Chrome only). */
+export async function requestBackgroundSync() {
+  try {
+    const reg = await navigator.serviceWorker?.ready;
+    if (reg && reg.sync) await reg.sync.register('srca-field-outbox');
+  } catch { /* unsupported — sync-on-open still covers it */ }
+}

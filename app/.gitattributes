@@ -1,0 +1,2 @@
+# Elastic Beanstalk runs these on Linux: keep LF line endings.
+*.sh text eol=lf

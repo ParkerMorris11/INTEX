@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SR&amp;C Field — New Entry Mockup</title>
+  <!-- Field PWA uses SYSTEM FONTS ONLY (zero external font downloads, < 300 KB budget) -->
+  <style>
+    :root {
+      --navy: #0B3A7E; --blue: #0051BA; --green: #1B6B33; --green-2: #1E7B3A; --green-soft: #E6F4EA;
+      --lagoon: #0A8FC7; --lagoon-text: #076A94; --sun: #FCD116; --sun-soft: #FFF9DB;
+      --ink: #14181F; --slate-outdoor: #434C59; --paper: #FAF9F6; --mist: #F4F6F8;
+      --white: #FFFFFF; --line: #D9DEE4; --border-input: #6E7785;
+      --status-success-bg: #DCFCE7; --status-success-fg: #166534;
+      --status-neutral-bg: #E9EEF4; --status-neutral-fg: #334155;
+      --focus: 3px solid #0B3A7E; --focus-halo: 0 0 0 6px #FCD116;
+      --tap-min: 48px; --tap-field: 56px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      font: 18px/1.45 system-ui, -apple-system, Roboto, "Segoe UI", "Noto Sans", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      overflow-x: hidden;
+    }
+    :focus-visible { outline: var(--focus); outline-offset: 2px; box-shadow: var(--focus-halo); border-radius: 6px; }
+    .icon { width: 22px; height: 22px; flex: none; stroke: currentColor; stroke-width: 2.3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-sm { width: 18px; height: 18px; }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 16px 16px 48px; }
+
+    /* Sticky Top Header */
+    .top { background: var(--navy); color: var(--white); border-bottom: 4px solid var(--sun); position: sticky; top: 0; z-index: 20; }
+    .top-inner { max-width: 640px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--white); text-decoration: none; font-weight: 700; min-height: 48px; font-size: 17px;
+    }
+    .top-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.16); color: var(--white);
+      padding: 5px 11px; border-radius: 999px; font-size: 14px; font-weight: 700;
+    }
+
+    h1 { font-size: 26px; color: var(--navy); margin: 8px 0 4px; line-height: 1.15; }
+    .intro-note { color: var(--slate-outdoor); font-size: 16px; margin: 0 0 20px; }
+
+    /* Fieldsets & Fields */
+    fieldset { border: 0; padding: 0; margin: 0 0 24px; }
+    legend { font-weight: 700; font-size: 20px; color: var(--navy); margin-bottom: 10px; padding: 0; }
+    .field { margin-bottom: 18px; }
+    .field label { display: block; font-weight: 700; margin-bottom: 4px; color: var(--ink); }
+    .help { color: var(--slate-outdoor); font-size: 16px; margin: 0 0 8px; }
+
+    /* Inputs: 2px solid #6E7785 = 4.30:1 on --paper (WCAG 1.4.11 pass!) */
+    input[type="text"], input[type="number"], input[type="date"], select, textarea {
+      width: 100%; min-height: 52px; padding: 10px 14px;
+      font: inherit; color: var(--ink); background: var(--white);
+      border: 2px solid var(--border-input); border-radius: 10px;
+    }
+    textarea { min-height: 104px; resize: vertical; }
+
+    /* Entry-Type Radio Tiles with Pillar Icons */
+    .type-grid { display: grid; gap: 10px; }
+    .type-tile {
+      display: grid; grid-template-columns: 26px 28px 1fr; column-gap: 12px; align-items: center;
+      padding: 13px 14px; background: var(--white);
+      border: 2px solid var(--border-input); border-radius: 12px; min-height: 66px; cursor: pointer;
+    }
+    .type-tile input { width: 24px; height: 24px; accent-color: var(--green); margin: 0; }
+    .type-tile-text strong { display: block; font-size: 18px; color: var(--ink); }
+    .type-tile-text span { display: block; font-size: 15px; color: var(--slate-outdoor); }
+    .type-tile--selected { border-color: var(--green); background: var(--green-soft); }
+
+    /* Number Stepper (- / +) for sunlight/thumb use */
+    .stepper { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; align-items: stretch; }
+    .stepper input { text-align: center; font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; }
+    .step-btn {
+      min-width: 56px; min-height: 56px; border-radius: 10px;
+      background: var(--white); color: var(--navy); border: 2px solid var(--navy);
+      font-size: 26px; font-weight: 700; cursor: pointer; display: grid; place-items: center;
+    }
+    .step-btn:hover { background: var(--mist); }
+
+    /* GPS Card */
+    .gps-box {
+      background: var(--white); border: 2px solid var(--line); border-radius: 12px; padding: 14px;
+      margin-bottom: 14px;
+    }
+    .gps-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .gps-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--status-success-bg); color: var(--status-success-fg);
+      padding: 6px 12px; border-radius: 999px; font-size: 16px; font-weight: 700;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: var(--tap-min); padding: 10px 18px; border-radius: 10px;
+      font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+      border: 2px solid transparent;
+    }
+    .btn-primary { background: var(--green); color: var(--white); }
+    .btn-primary:hover { background: var(--green-2); }
+    .btn-secondary { background: var(--white); color: var(--navy); border-color: var(--navy); }
+    .btn-big { width: 100%; min-height: var(--tap-field); font-size: 20px; }
+    .btn:disabled { opacity: 0.52; cursor: not-allowed; }
+
+    /* Consent Gate Panel */
+    .consent-card {
+      background: var(--white); border: 2px solid var(--navy); border-radius: 14px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .consent-head { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 19px; color: var(--navy); margin: 0; }
+    .read-aloud {
+      background: var(--sun-soft); border: 1px solid #E5D48A; border-left: 5px solid var(--sun);
+      border-radius: 10px; padding: 12px 14px;
+    }
+    .read-aloud strong { display: block; font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--navy); margin-bottom: 4px; }
+    .read-aloud p { margin: 0; font-size: 18px; font-weight: 600; color: var(--ink); }
+
+    .check-row {
+      display: flex; align-items: flex-start; gap: 12px; min-height: var(--tap-min);
+      padding: 6px 0; font-weight: 600; cursor: pointer;
+    }
+    .check-row input { width: 28px; height: 28px; flex: none; margin-top: 1px; accent-color: var(--green); }
+    .guardian-box {
+      margin-left: 10px; padding: 12px 0 4px 14px;
+      border-left: 4px solid var(--sun); display: flex; flex-direction: column; gap: 12px;
+    }
+    .uses-box { background: var(--mist); padding: 12px; border-radius: 10px; }
+    .uses-box legend { font-size: 17px; margin-bottom: 6px; }
+    .gate-status {
+      margin: 0; font-size: 16px; font-weight: 600; color: var(--slate-outdoor);
+      background: var(--status-neutral-bg); padding: 10px 12px; border-radius: 8px;
+    }
+    .actions { display: grid; gap: 12px; margin-top: 8px; }
+
+    @media (min-width: 560px) {
+      .type-grid { grid-template-columns: repeat(2, 1fr); }
+      .type-tile--wide { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="back-link" href="field-entries.html">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        My entries
+      </a>
+      <span class="top-pill">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+        Offline OK
+      </span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>New entry</h1>
+    <p class="intro-note">Saves on this phone first. Nothing is public until the office checks it.</p>
+
+    <form novalidate>
+      <!-- 1. Entry Type -->
+      <fieldset>
+        <legend>1. What are you recording?</legend>
+        <div class="type-grid" role="radiogroup" aria-label="Entry type">
+          <label class="type-tile type-tile--selected">
+            <input type="radio" name="entry_type" value="wash_station" checked>
+            <svg class="icon" style="color:var(--lagoon-text)" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            <span class="type-tile-text"><strong>WASH station</strong><span>Tank, toilet, shower &amp; sink</span></span>
+          </label>
+          <label class="type-tile">
+            <input type="radio" name="entry_type" value="school_fees">
+            <svg class="icon" style="color:var(--blue)" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span class="type-tile-text"><strong>School enrollment</strong><span>Kids registered, fee receipt</span></span>
+          </label>
+          <label class="type-tile">
+            <input type="radio" name="entry_type" value="food_support">
+            <svg class="icon" style="color:var(--green)" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            <span class="type-tile-text"><strong>Food support</strong><span>Widows &amp; single mothers</span></span>
+          </label>
+          <label class="type-tile">
+            <input type="radio" name="entry_type" value="business_metrics">
+            <svg class="icon" style="color:var(--navy)" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            <span class="type-tile-text"><strong>Business numbers</strong><span>Local staff &amp; hours</span></span>
+          </label>
+          <label class="type-tile type-tile--wide">
+            <input type="radio" name="entry_type" value="visit">
+            <svg class="icon" style="color:var(--slate-outdoor)" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <span class="type-tile-text"><strong>Visit</strong><span>Household or project check-in</span></span>
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- 2. Project & Date -->
+      <fieldset>
+        <legend>2. Project and date</legend>
+        <div class="field">
+          <label for="project">Project or business</label>
+          <select id="project" name="project_id">
+            <option value="1" selected>Honiara WASH Crew — Guadalcanal (Water &amp; Shelter)</option>
+            <option value="2">Malaita Clean Water — Malaita (Water &amp; Shelter)</option>
+            <option value="3">Honiara School Fees — Honiara (Education)</option>
+            <option value="4">Carpentry Workshop — Guadalcanal (Job Creation)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="entry_date">Date</label>
+          <input id="entry_date" type="date" value="2026-11-30">
+        </div>
+      </fieldset>
+
+      <!-- 3. WASH Numbers with Big Steppers -->
+      <fieldset>
+        <legend>3. WASH station numbers</legend>
+        <div class="field">
+          <label for="units">How many stations finished?</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" aria-label="Decrease stations">&minus;</button>
+            <input id="units" type="number" inputmode="numeric" min="0" value="1">
+            <button type="button" class="step-btn" aria-label="Increase stations">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="people">People using the station</label>
+          <p class="help">Count adults and children in the homes using this station.</p>
+          <div class="stepper">
+            <button type="button" class="step-btn" aria-label="Decrease people">&minus;</button>
+            <input id="people" type="number" inputmode="numeric" min="0" value="16">
+            <button type="button" class="step-btn" aria-label="Increase people">+</button>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- 4. Location -->
+      <fieldset>
+        <legend>4. Location</legend>
+        <div class="gps-box">
+          <div class="gps-row">
+            <span class="gps-pill">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              GPS ready (&plusmn;14 m)
+            </span>
+            <button type="button" class="btn btn-secondary" style="font-size:16px">Update GPS</button>
+          </div>
+          <p class="help" style="margin:8px 0 0">Exact GPS stays private in the office. Public maps round to ~1 km.</p>
+        </div>
+        <div class="field">
+          <label for="place">Place name (optional if GPS is ready)</label>
+          <p class="help">Example: White River community, near church.</p>
+          <input id="place" type="text" value="White River community">
+        </div>
+        <div class="field">
+          <label for="note">Short note (optional)</label>
+          <p class="help">Write anything the office should know or fix.</p>
+          <textarea id="note" rows="3"></textarea>
+        </div>
+      </fieldset>
+
+      <!-- 5. Photos with Mandatory Consent Gate -->
+      <fieldset>
+        <legend>5. Photo (optional)</legend>
+        <p class="help">No photo is fine — your entry still counts. Photos shrink automatically to save data and remove GPS tags.</p>
+
+        <div class="consent-card">
+          <p class="consent-head">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Ask each person before taking a photo
+          </p>
+
+          <div>
+            <label class="check-row"><input type="radio" name="photo_kind" checked><span>People are in this photo</span></label>
+            <label class="check-row"><input type="radio" name="photo_kind"><span>A receipt only (no people)</span></label>
+            <label class="check-row"><input type="radio" name="photo_kind"><span>A station or building (no people)</span></label>
+          </div>
+
+          <div class="read-aloud">
+            <strong>Read this out loud first</strong>
+            <p>&ldquo;Anyone may see this photo. Saying no is OK. Nothing changes for you.&rdquo;</p>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" checked>
+            <span>I asked, and they said yes to SR&amp;C using this photo</span>
+          </label>
+
+          <div class="field" style="margin-bottom:4px">
+            <label for="person_name">Name of person in photo</label>
+            <input id="person_name" type="text" value="Example Adult (fictional)">
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" checked>
+            <span>Someone in this photo is under 18</span>
+          </label>
+
+          <div class="guardian-box">
+            <label class="check-row">
+              <input type="checkbox">
+              <span>Parent or guardian says yes</span>
+            </label>
+            <div class="field" style="margin-bottom:0">
+              <label for="g_name">Guardian name</label>
+              <input id="g_name" type="text">
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="g_rel">Relationship to child</label>
+              <select id="g_rel">
+                <option value="">Choose…</option>
+                <option>Parent</option>
+                <option>Legal guardian</option>
+                <option>Grandparent</option>
+                <option>Other relative</option>
+              </select>
+            </div>
+          </div>
+
+          <fieldset class="uses-box" style="margin-bottom:0">
+            <legend>Where may SR&amp;C use this photo? Ask them.</legend>
+            <label class="check-row"><input type="radio" name="uses" checked><span>Only inside SR&amp;C (staff records)</span></label>
+            <label class="check-row"><input type="radio" name="uses"><span>SR&amp;C donor reports (not the website)</span></label>
+            <label class="check-row"><input type="radio" name="uses"><span>SR&amp;C website and donor reports</span></label>
+          </fieldset>
+
+          <p class="gate-status">Finish the guardian lines above — then the camera opens.</p>
+          <button type="button" class="btn btn-primary btn-big" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Open camera
+          </button>
+        </div>
+      </fieldset>
+
+      <!-- Save / Cancel -->
+      <div class="actions">
+        <button type="submit" class="btn btn-primary btn-big">Save entry to phone</button>
+        <a class="btn btn-secondary btn-big" href="field-entries.html">Cancel</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

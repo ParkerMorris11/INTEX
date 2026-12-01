@@ -1,0 +1,29 @@
+# Dependencies are installed on the server by Elastic Beanstalk, never committed.
+node_modules/
+
+# Secrets stay out of git. Copy .env.example to .env for local work.
+.env
+.env.*
+!.env.example
+
+# Logs, OS junk, editor folders
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/
+.idea/
+coverage/
+
+# EB CLI keeps per-machine settings here; only the shared config files are kept.
+.elasticbeanstalk/*
+!.elasticbeanstalk/*.cfg.yml
+!.elasticbeanstalk/*.global.yml
+
+# Deploy bundles built by hand (zip for the EB console)
+*.zip
+
+# Throwaway local Postgres cluster used for smoke tests (never committed)
+.localpg/
+
+# Local dev photo uploads (no S3 bucket on a laptop)
+uploads/

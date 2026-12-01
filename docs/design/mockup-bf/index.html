@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="lite">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SR&amp;C · Solomon Rise &amp; Care Association</title>
+  <meta name="description" content="Solomon Rise &amp; Care Association (SR&amp;C) uplifts families in the Solomon Islands through education, clean water and safe homes, and local jobs.">
+  <meta name="theme-color" content="#0B3A7E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,400&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-barba="wrapper">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="page-curtain" aria-hidden="true">
+    <img class="page-curtain__mark" src="../../branding/brand-guide-v1/kit/svg/srca-logo-horizontal-white.svg" alt="">
+  </div>
+
+  <!-- Clean White Sticky Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-link" href="index.html" aria-label="Solomon Rise and Care Association — Home">
+        <img class="brand-logo-full" src="../../branding/brand-guide-v1/kit/svg/srca-logo-horizontal-solomon-flag.svg" alt="Solomon Rise and Care Association">
+        <img class="brand-logo-short" src="../../branding/brand-guide-v1/kit/svg/srandc-short-horizontal-solomon-flag.svg" alt="SR&amp;C">
+      </a>
+
+      <nav class="primary-nav" aria-label="Main navigation">
+        <ul class="nav-list">
+          <li class="nav-item has-dropdown">
+            <a class="nav-link" href="our-work.html">
+              Our Work
+              <svg class="nav-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <ul class="nav-dropdown" aria-label="Our Work pillars">
+              <li><a href="our-work.html">All Program Areas</a></li>
+              <li class="nav-dropdown__divider" role="separator"></li>
+              <li><a href="education.html"><span class="swatch-dot swatch-dot--edu" aria-hidden="true"></span>Education</a></li>
+              <li><a href="water.html"><span class="swatch-dot swatch-dot--water" aria-hidden="true"></span>Clean Water &amp; Shelter</a></li>
+              <li><a href="jobs.html"><span class="swatch-dot swatch-dot--jobs" aria-hidden="true"></span>Job Creation</a></li>
+            </ul>
+          </li>
+          <li class="nav-item"><a class="nav-link" href="impact-map.html">Impact Map</a></li>
+          <li class="nav-item"><a class="nav-link" href="accountability.html">Accountability</a></li>
+          <li class="nav-item"><a class="nav-link" href="about.html">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="get-involved.html">Get Involved</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn-donate btn-donate--header" href="get-involved.html?type=donor">Donate</a>
+        <button class="menu-toggle" type="button" data-menu-open aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open menu">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 5h14M3 10h14M3 15h14" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Full-Screen Sand Mobile Drawer -->
+  <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true" role="dialog" aria-label="Site navigation">
+    <div class="mobile-drawer__top">
+      <a class="brand-link" href="index.html" aria-label="SR&amp;C Home">
+        <img src="../../branding/brand-guide-v1/kit/svg/srandc-short-horizontal-solomon-flag.svg" alt="SR&amp;C" style="height:36px;width:auto;">
+      </a>
+      <button class="menu-toggle" type="button" data-menu-close aria-label="Close menu" style="display:inline-flex;">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M5 5l10 10M15 5L5 15" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="mobile-drawer__body">
+      <ul class="mobile-nav-list">
+        <li class="mobile-nav-item">
+          <a class="mobile-nav-primary" href="our-work.html"><span>Our Work</span><span class="mobile-nav-num">01</span></a>
+          <ul class="mobile-sub-list">
+            <li><a href="education.html"><span class="swatch-dot swatch-dot--edu" aria-hidden="true"></span>Education</a></li>
+            <li><a href="water.html"><span class="swatch-dot swatch-dot--water" aria-hidden="true"></span>Clean Water &amp; Shelter</a></li>
+            <li><a href="jobs.html"><span class="swatch-dot swatch-dot--jobs" aria-hidden="true"></span>Job Creation</a></li>
+          </ul>
+        </li>
+        <li class="mobile-nav-item"><a class="mobile-nav-primary" href="impact-map.html"><span>Impact Map</span><span class="mobile-nav-num">02</span></a></li>
+        <li class="mobile-nav-item"><a class="mobile-nav-primary" href="accountability.html"><span>Accountability</span><span class="mobile-nav-num">03</span></a></li>
+        <li class="mobile-nav-item"><a class="mobile-nav-primary" href="about.html"><span>About</span><span class="mobile-nav-num">04</span></a></li>
+        <li class="mobile-nav-item"><a class="mobile-nav-primary" href="get-involved.html"><span>Get Involved</span><span class="mobile-nav-num">05</span></a></li>
+      </ul>
+      <div class="mobile-drawer__footer">
+        <a class="btn-donate" href="get-involved.html?type=donor">Donate (USD Inquiry)</a>
+        <p class="mobile-drawer__note">Every field entry is checked by our Honiara staff before it is counted.</p>
+      </div>
+    </div>
+  </div>
+
+  <main id="main-content" data-barba="container" data-barba-namespace="home">
+
+    <!-- 1. HERO: Slow Ken Burns pan/zoom across 3 adult-led photos -->
+    <section class="hero-stage" data-hero-stage aria-label="Solomon Rise and Care Association">
+      <div class="hero-slides" aria-hidden="true">
+        <div class="hero-slide is-active" data-caption="Clean rainwater tank and wash station built beside a family home in the Solomon Islands.">
+          <!-- consent pending: confirm both women are 18+ and obtain adult photo release -->
+          <img
+            src="../../client-photos/web-1200/water-tank-3.webp"
+            data-full-src="../../client-photos/web/water-tank-3.webp"
+            alt="Two women beside a newly installed rainwater tank and concrete wash basin"
+            fetchpriority="high"
+            style="object-position: center 42%;"
+          >
+        </div>
+        <div class="hero-slide" data-caption="Local women learning practical business and money skills together in Honiara.">
+          <!-- consent pending: adult release required for class participants -->
+          <img
+            src="../../client-photos/web-1200/small-business-classes.webp"
+            data-full-src="../../client-photos/web/small-business-classes.webp"
+            alt="Local Solomon Islander women gathered around tables in a small-business class"
+            loading="lazy"
+            style="object-position: center 35%;"
+          >
+        </div>
+        <div class="hero-slide" data-caption="Local SR&amp;C construction crew beside a completed rainwater tank on a block stand.">
+          <!-- consent pending: adult release required for crew members -->
+          <img
+            src="../../client-photos/web-1200/img-8955.webp"
+            data-full-src="../../client-photos/web/img-8955.webp"
+            alt="Local crew standing beside a finished rainwater tank on a concrete block base"
+            loading="lazy"
+            style="object-position: center 30%;"
+          >
+        </div>
+      </div>
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <div class="container hero-content">
+        <div class="hero-grid">
+          <div>
+            <span class="eyebrow eyebrow--light">Solomon Islands · Local-Led</span>
+            <h1 class="hero-title">Rising Together,<br><em>Caring Forever.</em></h1>
+            <p class="hero-lead">
+              Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn--light" href="our-work.html">See our work <span aria-hidden="true">&rarr;</span></a>
+              <a class="btn btn--outline-light" href="impact-map.html">Explore the Impact Map</a>
+            </div>
+            <div class="hero-progress" role="group" aria-label="Hero photo controls">
+              <button class="hero-progress__btn is-active" type="button" aria-pressed="true">
+                <span class="hero-progress__bar"><span class="hero-progress__fill"></span></span>
+                01 · Clean Water
+              </button>
+              <button class="hero-progress__btn" type="button" aria-pressed="false">
+                <span class="hero-progress__bar"><span class="hero-progress__fill"></span></span>
+                02 · Skills &amp; Work
+              </button>
+              <button class="hero-progress__btn" type="button" aria-pressed="false">
+                <span class="hero-progress__bar"><span class="hero-progress__fill"></span></span>
+                03 · Local Crews
+              </button>
+            </div>
+          </div>
+
+          <aside class="hero-meta-card" aria-live="polite">
+            <div class="hero-meta-card__label">In the field</div>
+            <p class="hero-meta-card__caption" data-hero-caption>
+              Clean rainwater tank and wash station built beside a family home in the Solomon Islands.
+            </p>
+            <p style="margin-top:0.85rem;font-size:0.78rem;opacity:0.78;">
+              Registered CT 134 of 2026 · Honiara, Solomon Islands
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. BIG STATEMENT: Editorial sand band -->
+    <section class="statement-section" data-reveal>
+      <div class="container">
+        <span class="eyebrow eyebrow--navy">Who we are</span>
+        <h2 class="statement-headline">
+          Solomon Islanders, building what lasts for their own families.
+        </h2>
+
+        <div class="statement-body-grid">
+          <div class="statement-mission">
+            <blockquote>
+              &ldquo;Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.&rdquo;
+              <cite>SR&amp;C Mission Statement</cite>
+            </blockquote>
+          </div>
+
+          <div class="statement-copy">
+            <p>
+              Solomon Rise &amp; Care Association (SR&amp;C) is a registered Solomon Islands nonprofit based in Honiara. Our local staff of 110 people work side by side with families on school fees, clean rainwater stations, cyclone-safe homes, and steady work.
+            </p>
+            <p>
+              We listen to local leaders who know their neighbors best. Every tank we build, every child we help stay in school, and every local worker we hire is tracked in the field and checked by our office before it appears on this site.
+            </p>
+            <a class="text-link" href="about.html">Read our story &amp; meet the team <span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. BLUE-FOREST-STYLE PROOF PANEL: Huge light numbers, 1px rules, server-ready static values -->
+    <section class="proof-section" aria-labelledby="proof-heading" data-reveal>
+      <div class="container">
+        <span class="eyebrow eyebrow--navy" id="proof-heading">Our impact to date · Checked in the field</span>
+        <div class="proof-panel">
+          <dl class="proof-grid">
+            <div class="proof-item">
+              <dt class="sr-only">Children and youth in school this year</dt>
+              <dd class="proof-num" style="margin:0 0 0.85rem;">977</dd>
+              <p class="proof-label">Children &amp; youth in school this year</p>
+              <span class="proof-period">As of Nov 2026</span>
+            </div>
+
+            <div class="proof-item">
+              <dt class="sr-only">WASH stations built</dt>
+              <dd class="proof-num" style="margin:0 0 0.85rem;">105</dd>
+              <p class="proof-label">WASH stations serving 450+ people</p>
+              <span class="proof-period">As of Nov 2026</span>
+            </div>
+
+            <div class="proof-item">
+              <dt class="sr-only">Local staff employed</dt>
+              <dd class="proof-num" style="margin:0 0 0.85rem;">110</dd>
+              <p class="proof-label">Local staff working with SR&amp;C</p>
+              <span class="proof-period">As of Nov 2026</span>
+            </div>
+          </dl>
+
+          <div class="proof-footer">
+            <div class="proof-footer__extra">
+              <strong>65</strong>
+              <span>widows and single mothers receiving food support (as of Nov 2026)</span>
+            </div>
+            <div>
+              <span>Source: SR&amp;C field records · </span>
+              <a class="text-link text-link--light" href="accountability.html#how-we-count">How we count <span aria-hidden="true">&rarr;</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FULL-WIDTH PILLAR BANDS (One per pillar) -->
+    <section class="pillars-intro" data-reveal>
+      <div class="container">
+        <span class="eyebrow">Our three pillars</span>
+        <div class="pillars-intro__row">
+          <h2>School, clean water, and steady work — built together.</h2>
+          <p>
+            Families rarely face just one barrier at a time. When a home has clean water, parents have steady work, and school fees are covered, the whole household moves forward.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pillar 1: Education -->
+    <section class="pillar-band pillar-band--edu" aria-labelledby="pillar-edu-title" data-reveal>
+      <div class="container">
+        <div class="pillar-grid">
+          <div class="pillar-copy">
+            <span class="eyebrow eyebrow--light">Pillar 01 · Education</span>
+            <h2 class="pillar-title" id="pillar-edu-title">Helping kids start school and stay there.</h2>
+            <p class="pillar-lead">
+              In the Solomon Islands, families must pay fees for school, uniforms, and books. We help cover tuition from Nursery to Form 7, provide essentials for families without income, and mentor youth toward BYU Pathway and vocational training.
+            </p>
+            <div class="pillar-stat-line">
+              <strong>977</strong>
+              <span>children and youth in school this year · as of Nov 2026</span>
+            </div>
+            <a class="btn btn--light" href="education.html">Explore Education <span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <div class="pillar-media">
+            <!-- consent pending: guardian/school consent required before public launch; cropped left to omit vehicle mirror -->
+            <img
+              class="crop-omit-right"
+              src="../../client-photos/web-1200/education-2.webp"
+              data-full-src="../../client-photos/web/education-2.webp"
+              alt="Students in green school uniforms outdoors with staff and teachers"
+              loading="lazy"
+            >
+            <span class="pillar-caption">School support · Nursery to Form 7</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pillar 2: Clean Water & Shelter -->
+    <section class="pillar-band pillar-band--water" aria-labelledby="pillar-water-title" data-reveal>
+      <div class="container">
+        <div class="pillar-grid pillar-grid--reverse">
+          <div class="pillar-copy">
+            <span class="eyebrow eyebrow--light">Pillar 02 · Clean Water &amp; Shelter</span>
+            <h2 class="pillar-title" id="pillar-water-title">Clean rainwater and safer homes in storms.</h2>
+            <p class="pillar-lead">
+              Local SR&amp;C crews build complete WASH stations — a rainwater tank, toilet, shower, and sink — right beside family homes. We also repair and strengthen homes against cyclones and bring food support to 65 widows and single mothers.
+            </p>
+            <div class="pillar-stat-line">
+              <strong>105</strong>
+              <span>WASH stations serving 450+ people · as of Nov 2026</span>
+            </div>
+            <a class="btn btn--light" href="water.html">Explore Clean Water &amp; Shelter <span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <div class="pillar-media" data-parallax>
+            <!-- consent pending: adult release required for crew members -->
+            <img
+              src="../../client-photos/web-1200/img-8955.webp"
+              data-full-src="../../client-photos/web/img-8955.webp"
+              alt="Local SR&amp;C construction crew beside a completed rainwater tank on a block stand"
+              loading="lazy"
+              style="object-position: center 25%;"
+            >
+            <span class="pillar-caption">Built by local SR&amp;C crews</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pillar 3: Job Creation -->
+    <section class="pillar-band pillar-band--jobs" aria-labelledby="pillar-jobs-title" data-reveal>
+      <div class="container">
+        <div class="pillar-grid">
+          <div class="pillar-copy">
+            <span class="eyebrow eyebrow--light">Pillar 03 · Job Creation</span>
+            <h2 class="pillar-title" id="pillar-jobs-title">A job first, then a business.</h2>
+            <p class="pillar-lead">
+              Every year, roughly 9,000 young Solomon Islanders enter the job market for about 2,100 formal jobs. We hire locally first on our water and housing crews, and we are planning two community business pilots — a café and a farm — to build lasting income.
+            </p>
+            <div class="pillar-stat-line">
+              <strong>110</strong>
+              <span>local staff employed by SR&amp;C · as of Nov 2026</span>
+            </div>
+            <a class="btn btn--light" href="jobs.html">Explore Job Creation <span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <div class="pillar-media" data-parallax>
+            <!-- consent pending: adult release required for crew members -->
+            <img
+              src="../../client-photos/web-1200/img-8953.webp"
+              data-full-src="../../client-photos/web/img-8953.webp"
+              alt="Ten local crew members in high-visibility work shirts beside a WASH structure"
+              loading="lazy"
+              style="object-position: center 25%;"
+            >
+            <span class="pillar-caption">Local crews · Steady pay &amp; trade skills</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. MAP TEASER BAND (Original contours + inline SVG archipelago) -->
+    <section class="map-teaser" aria-labelledby="map-teaser-title" data-reveal>
+      <!-- Original decorative bathymetric/topographic contour arcs -->
+      <svg class="map-teaser__contours" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <g fill="none" stroke="#FFFFFF" stroke-width="1.2">
+          <ellipse cx="920" cy="310" rx="220" ry="110" transform="rotate(-18 920 310)"/>
+          <ellipse cx="920" cy="310" rx="340" ry="175" transform="rotate(-18 920 310)"/>
+          <ellipse cx="920" cy="310" rx="480" ry="255" transform="rotate(-18 920 310)"/>
+          <ellipse cx="920" cy="310" rx="640" ry="340" transform="rotate(-18 920 310)"/>
+          <ellipse cx="920" cy="310" rx="820" ry="440" transform="rotate(-18 920 310)"/>
+        </g>
+      </svg>
+
+      <div class="container">
+        <div class="map-teaser__grid">
+          <div>
+            <span class="eyebrow eyebrow--light">Where we work</span>
+            <h2 id="map-teaser-title">Field-checked work across the islands.</h2>
+            <p class="map-teaser__lead">
+              Our team works from Honiara into surrounding communities and outer islands. To protect every family&rsquo;s privacy, our public map places pins near general areas — never on an individual home.
+            </p>
+            <ul class="map-legend" aria-label="Map marker shapes by pillar">
+              <li><span class="legend-shape legend-shape--circle" aria-hidden="true"></span>Education</li>
+              <li><span class="legend-shape legend-shape--diamond" aria-hidden="true"></span>Clean Water &amp; Shelter</li>
+              <li><span class="legend-shape legend-shape--square" aria-hidden="true"></span>Job Creation</li>
+            </ul>
+            <a class="btn btn--light" href="impact-map.html">Open the Impact Map <span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <div class="map-svg-card">
+            <!-- Original simplified schematic of the Solomon Islands chain -->
+            <svg viewBox="0 0 640 340" role="img" aria-label="Illustrative map of the Solomon Islands showing general SR&amp;C program areas">
+              <title>Solomon Islands general program areas (illustrative)</title>
+              <g fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" stroke-linejoin="round">
+                <!-- Choiseul -->
+                <path d="M98,66 L146,56 L172,76 L156,94 L112,92 Z"/>
+                <!-- Western / New Georgia group -->
+                <path d="M104,116 L142,110 L170,132 L152,150 L118,144 Z"/>
+                <path d="M174,140 L196,138 L206,154 L184,160 Z"/>
+                <!-- Santa Isabel -->
+                <path d="M214,82 L286,98 L314,126 L292,140 L232,116 L206,96 Z"/>
+                <!-- Guadalcanal -->
+                <path d="M304,198 L354,186 L402,202 L416,228 L374,242 L318,228 Z"/>
+                <!-- Malaita -->
+                <path d="M388,120 L424,132 L462,172 L450,192 L412,174 L382,140 Z"/>
+                <!-- Makira / San Cristobal -->
+                <path d="M466,238 L528,248 L560,274 L540,290 L482,272 Z"/>
+                <!-- Rennell -->
+                <path d="M312,282 L352,294 L344,306 L306,294 Z"/>
+              </g>
+              <!-- Labels -->
+              <g fill="rgba(255,255,255,0.72)" font-family="Montserrat, sans-serif" font-size="10.5" font-weight="600">
+                <text x="98" y="48">Choiseul</text>
+                <text x="86" y="168">Western</text>
+                <text x="234" y="78">Isabel</text>
+                <text x="330" y="176" fill="#FFFFFF">Honiara</text>
+                <text x="320" y="258">Guadalcanal</text>
+                <text x="434" y="126">Malaita</text>
+                <text x="488" y="232">Makira</text>
+              </g>
+              <!-- Illustrative Pins ringed in navy -->
+              <g>
+                <!-- Honiara Hub -->
+                <circle cx="348" cy="196" r="14" fill="rgba(252,209,22,0.25)"/>
+                <circle cx="348" cy="196" r="6.5" fill="#FCD116" stroke="#072654" stroke-width="2.5"/>
+                <!-- Guadalcanal WASH -->
+                <circle cx="378" cy="214" r="5.5" fill="#FCD116" stroke="#072654" stroke-width="2"/>
+                <!-- Malaita -->
+                <circle cx="422" cy="156" r="5.5" fill="#FCD116" stroke="#072654" stroke-width="2"/>
+                <!-- Western -->
+                <circle cx="144" cy="130" r="5.5" fill="#FCD116" stroke="#072654" stroke-width="2"/>
+              </g>
+            </svg>
+            <div class="map-svg-card__note">
+              <span>Illustrative general areas · Honiara hub &amp; regional outreach</span>
+              <span>No homes · EXIF GPS stripped</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Place-first highlights strip (no identifiable faces) -->
+    <section class="sites-strip" aria-label="Recent field highlights" data-reveal>
+      <div class="container">
+        <div class="sites-strip__head">
+          <div>
+            <span class="eyebrow">On the ground</span>
+            <h3>Built for tropical rain and daily life.</h3>
+          </div>
+          <a class="text-link" href="our-work.html">See all programs <span aria-hidden="true">&rarr;</span></a>
+        </div>
+
+        <div class="site-cards">
+          <article class="site-card">
+            <div class="site-card__img">
+              <img
+                src="../../client-photos/web-1200/img-8950.webp"
+                data-full-src="../../client-photos/web/img-8950.webp"
+                alt="Completed rainwater tank mounted on a concrete block stand beside a hillside home"
+                loading="lazy"
+                style="object-position: center 32%;"
+              >
+            </div>
+            <div class="site-card__body">
+              <span class="status-pill">Ongoing · WASH</span>
+              <h4>Rainwater Stations at Homes</h4>
+              <p>Each station pairs a raised block stand, rainwater tank, toilet, shower, and wash sink so families have clean water steps from their door.</p>
+            </div>
+          </article>
+
+          <article class="site-card">
+            <div class="site-card__img">
+              <img
+                src="../../client-photos/web-1200/home-repair-after.webp"
+                data-full-src="../../client-photos/web/home-repair-after.webp"
+                alt="Completed raised blue timber home with covered porch and rainwater tank"
+                loading="lazy"
+              >
+            </div>
+            <div class="site-card__body">
+              <span class="status-pill status-pill--green">Ongoing · Shelter</span>
+              <h4>Cyclone-Resilient Home Repairs</h4>
+              <p>Local crews rebuild and reinforce roofs, floors, and frames for widows, elders, and single parents so homes stay dry in storms.</p>
+            </div>
+          </article>
+
+          <article class="site-card">
+            <div class="site-card__img">
+              <img
+                src="../../client-photos/web-1200/att-uijvnuxlef1zl5r02hquhisaymgtzj9rlzjy2uyjnfm.webp"
+                data-full-src="../../client-photos/web/att-uijvnuxlef1zl5r02hquhisaymgtzj9rlzjy2uyjnfm.webp"
+                alt="Wooden jetty and waterfront houses backed by green palms in the Solomon Islands"
+                loading="lazy"
+                style="object-position: center 35%;"
+              >
+            </div>
+            <div class="site-card__body">
+              <span class="status-pill status-pill--blue">Regional · Privacy First</span>
+              <h4>Honiara &amp; Outer Islands</h4>
+              <p>Nearly 1,000 islands make logistics real. Our field app works offline on local staff phones and syncs when teams return to signal.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. HOW WE COUNT BAND -->
+    <section class="count-section" aria-labelledby="how-we-count-title" data-reveal>
+      <div class="container">
+        <div class="count-header">
+          <div>
+            <span class="eyebrow">Accountability</span>
+            <h2 id="how-we-count-title">Every number starts on a field officer&rsquo;s phone.</h2>
+          </div>
+          <p>
+            We never type guesses into this website. Pending or unreviewed entries never count toward our totals. Here is the exact path from a community visit to a public number.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-col">
+            <div class="step-num">01</div>
+            <h3>Logged in the field</h3>
+            <p>Local staff record school registrations, completed WASH tanks, receipts, and consented photos — even with no cell signal.</p>
+          </div>
+          <div class="step-col">
+            <div class="step-num">02</div>
+            <h3>Checked in Honiara</h3>
+            <p>Our office team reviews each entry, verifies receipts and photo consent, and removes GPS location data from every photo.</p>
+          </div>
+          <div class="step-col">
+            <div class="step-num">03</div>
+            <h3>Approved by staff</h3>
+            <p>Only reviewed, approved entries move forward. Cash-based monthly financial reports are shared with donors and authorities.</p>
+          </div>
+          <div class="step-col">
+            <div class="step-num">04</div>
+            <h3>Published with a date</h3>
+            <p>Every public figure shows its exact &ldquo;As of&rdquo; date and source. Where SR&amp;C has not confirmed a number yet, we say so plainly.</p>
+          </div>
+        </div>
+
+        <div class="count-footer">
+          <span>Registered CT 134 of 2026 under the Charitable Trust Act · All financial amounts shown in USD.</span>
+          <a class="text-link" href="accountability.html">Read our full Accountability page <span aria-hidden="true">&rarr;</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. GET INVOLVED SPLIT (Donors · Universities · Businesses) -->
+    <section class="involve-section" aria-labelledby="involve-title" data-reveal>
+      <div class="container">
+        <div class="involve-header">
+          <span class="eyebrow eyebrow--jobs">Get Involved</span>
+          <h2 id="involve-title">Work alongside families in the Solomon Islands.</h2>
+          <p>Pick the path that fits you best. Each inquiry goes straight to our team — no automated sales funnels, no spam.</p>
+        </div>
+
+        <div class="involve-split">
+          <div class="involve-col">
+            <div>
+              <span class="eyebrow">For Donors &amp; Funders</span>
+              <h3>Fund school, water &amp; safe homes</h3>
+              <p>Support school fees, rainwater stations, home repairs, or food assistance. Tell us which area you care about and your estimated USD range.</p>
+            </div>
+            <a class="text-link" href="get-involved.html?type=donor">Start a donor inquiry <span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <div class="involve-col">
+            <div>
+              <span class="eyebrow eyebrow--water">For Universities</span>
+              <h3>Bring students to real problems</h3>
+              <p>Partner with SR&amp;C on applied engineering, business, water testing, or community research projects led by local needs in Honiara.</p>
+            </div>
+            <a class="text-link" href="get-involved.html?type=university">Partner as a university <span aria-hidden="true">&rarr;</span></a>
+          </div>
+
+          <div class="involve-col">
+            <div>
+              <span class="eyebrow eyebrow--jobs">For Businesses</span>
+              <h3>Sponsor projects &amp; mentor crews</h3>
+              <p>Help our café and farming pilots grow into self-sustaining local businesses, donate expertise, or sponsor a WASH build.</p>
+            </div>
+            <a class="text-link" href="get-involved.html?type=business">Connect as a business <span aria-hidden="true">&rarr;</span></a>
+          </div>
+        </div>
+
+        <div class="involve-reassurance">
+          <span>&bull; A real person replies within 5 business days</span>
+          <span>&bull; All amounts shown in USD</span>
+          <span>&bull; Help never depends on what anyone believes</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 8. FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div>
+          <img class="footer-logo" src="../../branding/brand-guide-v1/kit/svg/srca-logo-horizontal-white.svg" alt="Solomon Rise and Care Association">
+          <p class="footer-mission">
+            Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.
+          </p>
+          <div class="footer-contact">
+            Unit F, ACE Compound, Kukum Highway, Honiara · PO Box 739<br>
+            <a href="tel:+6777150132">+677 715 0132</a> · <a href="tel:+6777566868">+677 756 6868</a><br>
+            <a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h3>Our Work</h3>
+          <ul class="footer-links">
+            <li><a href="our-work.html">All Programs</a></li>
+            <li><a href="education.html">Education</a></li>
+            <li><a href="water.html">Clean Water &amp; Shelter</a></li>
+            <li><a href="jobs.html">Job Creation</a></li>
+            <li><a href="impact-map.html">Impact Map</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Organization</h3>
+          <ul class="footer-links">
+            <li><a href="about.html">About SR&amp;C</a></li>
+            <li><a href="accountability.html">Accountability</a></li>
+            <li><a href="accountability.html#how-we-count">How We Count</a></li>
+            <li><a href="accountability.html#governance-faq">Governance FAQ</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Take Action</h3>
+          <ul class="footer-links">
+            <li><a href="get-involved.html?type=donor">Donate (USD Inquiry)</a></li>
+            <li><a href="get-involved.html?type=university">University Partnerships</a></li>
+            <li><a href="get-involved.html?type=business">Business Support</a></li>
+            <li><a href="get-involved.html">Contact Us</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>
+          Solomon Rise and Care Association (SR&amp;C) · Registered CT 134 of 2026 under the Charitable Trust Act · All amounts in USD.
+        </div>
+        <div class="lite-toggle-wrap">
+          <span class="mode-pill" data-mode-label>Lite mode (&le;1 MB)</span>
+          <button class="lite-toggle-btn" type="button" data-lite-toggle aria-pressed="true">Lite version</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/core.js" defer></script>
+  <script src="assets/enhance.js" defer></script>
+</body>
+</html>

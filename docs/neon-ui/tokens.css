@@ -1,0 +1,222 @@
+/*
+  =============================================================================
+  SR&C Brand & UI Design Tokens (Drop-in upgrade for app/public/css/tokens.css)
+  Solomon Rise & Care Association · srca.life
+  =============================================================================
+
+  Usage:
+  - Public site (/) and Admin portal (/admin) load this file first, before
+    public.css or admin.css.
+  - Field PWA (/field) and Light Login (/field/login) do NOT import this file
+    over the network (to stay < 300 KB with system fonts); copy only the
+    "Field PWA minimal subset" values noted at the bottom into field.css.
+
+  Backward compatibility:
+  - All original token names from app/public/css/tokens.css (--navy, --blue,
+    --green, --green-2, --lagoon, --sun, --ink, --slate, --mist, --white,
+    --line, --focus, --focus-halo, --font-head, --font-body, --space-1..6,
+    --radius, --radius-lg, --shadow, --max-width) are preserved unchanged.
+
+  WCAG 2.2 AA Contrast Verification (computed mathematically):
+    Text & controls on #FFFFFF:
+      --navy          #0B3A7E   10.93:1  AAA (headings, chrome, buttons)
+      --blue          #0051BA    7.28:1  AAA (links, secondary actions)
+      --green         #1B6B33    6.57:1  AA+ (primary CTA, positive accent)
+      --green-2       #1E7B3A    5.32:1  AA  (primary hover, 16px+ text)
+      --lagoon-text   #076A94    6.00:1  AA+ (lagoon text/icons on white)
+      --lagoon        #0A8FC7    3.64:1  AA Large / UI graphics ONLY (>= 3:1)
+      --sun           #FCD116    1.43:1  ACCENT FILL ONLY — NEVER text on white
+      --ink           #14181F   17.79:1  AAA (primary body copy)
+      --slate         #5A6472    6.00:1  AA+ (secondary text, captions)
+      --border-input  #6E7785    4.53:1  AA  (input & control borders; >= 3:1)
+    Text on dark / accent fills:
+      #FFFFFF on --navy         10.93:1  AAA
+      --sun   on --navy          7.43:1  AAA (accent icon/eyebrow on navy only)
+      --ink   on --sun          12.09:1  AAA (badges/chips with sun fill)
+    Status pairs (always paired with icon + text word):
+      Success  #166534 on #DCFCE7   6.49:1  AA+
+      Warning  #854D0E on #FEF3C7   6.15:1  AA+
+      Danger   #991B1B on #FEE2E2   6.80:1  AA+
+      Info     #0B3A7E on #E6F0FA   9.48:1  AAA
+      Neutral  #334155 on #E9EEF4   8.88:1  AAA ("Saved on phone" / offline)
+  =============================================================================
+*/
+
+:root {
+  /* -------------------------------------------------------------------------
+     1. Core Brand Palette (preserved names)
+     ------------------------------------------------------------------------- */
+  --navy: #0B3A7E;
+  --navy-deep: #072A5E;       /* hover / active on navy surfaces */
+  --blue: #0051BA;
+  --blue-soft: #E6F0FA;       /* subtle info / selected-row tint */
+  --green: #1B6B33;
+  --green-2: #1E7B3A;
+  --green-soft: #E6F4EA;      /* selected field tile / positive surface */
+  --lagoon: #0A8FC7;          /* decorative accents, map water pins, dividers */
+  --lagoon-text: #076A94;     /* accessible lagoon for text/icons on white (6.0:1) */
+  --lagoon-soft: #E5F4FA;     /* subtle water-pillar tint */
+  --sun: #FCD116;             /* accent stripe, focus halo, pill bg w/ --ink ONLY */
+  --sun-soft: #FFF9DB;        /* calm highlight / placeholder notice background */
+  --ink: #14181F;
+  --slate: #5A6472;
+  --slate-outdoor: #434C59;   /* higher contrast muted text on mist/paper (8.0:1) */
+  --mist: #F4F6F8;
+  --paper: #FAF9F6;           /* low-glare outdoor background for /field */
+  --white: #FFFFFF;
+  --line: #D9DEE4;            /* decorative dividers & card hairlines */
+
+  /* -------------------------------------------------------------------------
+     2. Semantic Surface, Text & Border Roles
+     ------------------------------------------------------------------------- */
+  --surface-page: var(--white);
+  --surface-subtle: var(--mist);
+  --surface-card: var(--white);
+  --surface-elevated: var(--white);
+  --surface-info: var(--blue-soft);
+  --surface-notice: var(--sun-soft);
+  --surface-inverse: var(--navy);
+
+  --text-primary: var(--ink);
+  --text-heading: var(--navy);
+  --text-muted: var(--slate);
+  --text-on-dark: var(--white);
+  --text-on-dark-muted: #D5E0F0; /* 10.1:1 on --navy */
+  --text-on-sun: var(--ink);     /* 12.1:1 on --sun */
+
+  /* WCAG 1.4.11 UI component borders (>= 3:1 against white, mist, and paper) */
+  --border-subtle: var(--line);
+  --border-input: #6E7785;       /* 4.53:1 on white, 4.18:1 on mist, 4.30:1 on paper */
+  --border-strong: #4B5563;      /* 7.56:1 on white, active/hover inputs */
+
+  /* -------------------------------------------------------------------------
+     3. Interactive & Pillar Roles
+     ------------------------------------------------------------------------- */
+  --cta-bg: var(--green);
+  --cta-hover: var(--green-2);
+  --cta-text: var(--white);
+
+  --link: var(--blue);
+  --link-hover: var(--navy);
+
+  --pillar-education: var(--blue);
+  --pillar-water: var(--lagoon);
+  --pillar-water-text: var(--lagoon-text);
+  --pillar-jobs: var(--green);
+
+  /* -------------------------------------------------------------------------
+     4. Status Roles (SEPARATE from brand; always paired with icon + text)
+     ------------------------------------------------------------------------- */
+  --status-success-bg: #DCFCE7;
+  --status-success-fg: #166534;
+  --status-success-border: #86EFAC;
+
+  --status-warn-bg: #FEF3C7;
+  --status-warn-fg: #854D0E;
+  --status-warn-border: #F59E0B;
+
+  --status-danger-bg: #FEE2E2;
+  --status-danger-fg: #991B1B;
+  --status-danger-solid: #B3261E;   /* destructive button fill (6.54:1 w/ white) */
+  --status-danger-border: #F87171;
+
+  --status-info-bg: #E6F0FA;
+  --status-info-fg: #0B3A7E;
+  --status-info-border: #93C5FD;
+
+  --status-neutral-bg: #E9EEF4;     /* "Saved on phone" / offline normal state */
+  --status-neutral-fg: #334155;
+  --status-neutral-border: #CBD5E1;
+
+  /* -------------------------------------------------------------------------
+     5. Focus Ring (WCAG 2.4.7 & 2.4.11 — high contrast on light AND dark)
+     ------------------------------------------------------------------------- */
+  --focus: 3px solid var(--navy);
+  --focus-halo: 0 0 0 6px var(--sun);
+  --focus-on-dark: 3px solid var(--sun);
+
+  /* -------------------------------------------------------------------------
+     6. Typography Scale (Public & Admin; Field uses --font-system only)
+     ------------------------------------------------------------------------- */
+  --font-head: "League Spartan", "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-system: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-xs: 0.8125rem;     /* 13px — micro metadata / table sub-notes (min 14px in field) */
+  --text-sm: 0.875rem;      /* 14px — captions, "As of" dates, badges */
+  --text-base: 1rem;        /* 16px — public & admin body */
+  --text-field: 1.125rem;   /* 18px — field PWA body */
+  --text-lg: 1.1875rem;     /* 19px — lead paragraphs, card headings */
+  --text-xl: 1.375rem;      /* 22px — H3 / section subheads / field H1 */
+  --text-2xl: 1.75rem;      /* 28px — H2 */
+  --text-3xl: 2.25rem;      /* 36px — H1 mobile / page titles */
+  --text-hero: clamp(2.125rem, 4.5vw, 3.125rem); /* 34px -> 50px fluid hero H1 */
+  --text-stat: clamp(2rem, 3.2vw, 2.625rem);     /* 32px -> 42px stat numerals */
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-body: 1.6;
+  --measure: 64ch;
+
+  /* -------------------------------------------------------------------------
+     7. Spacing Scale (4px base grid; preserves --space-1..6)
+     ------------------------------------------------------------------------- */
+  --space-0: 0;
+  --space-1: 0.25rem;       /*  4px */
+  --space-2: 0.5rem;        /*  8px */
+  --space-2-5: 0.75rem;     /* 12px */
+  --space-3: 1rem;          /* 16px */
+  --space-4: 1.5rem;        /* 24px */
+  --space-5: 2.5rem;        /* 40px */
+  --space-6: 4rem;          /* 64px */
+  --space-7: 5.5rem;        /* 88px */
+
+  /* -------------------------------------------------------------------------
+     8. Radii, Elevation & Layout Constraints
+     ------------------------------------------------------------------------- */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --shadow-none: none;
+  --shadow-sm: 0 1px 2px rgba(20, 24, 31, 0.06);
+  --shadow: 0 2px 10px rgba(20, 24, 31, 0.08);
+  --shadow-md: 0 6px 20px rgba(11, 58, 126, 0.10);
+
+  --max-width: 1120px;
+  --admin-max-width: 1280px;
+  --sidebar-width: 248px;
+  --field-max-width: 640px;
+
+  /* Touch & target minimums (exceeds WCAG 2.5.8's 24px) */
+  --tap-min: 48px;
+  --tap-field: 56px;
+
+  /* Z-index layers */
+  --z-header: 500;
+  --z-sticky-cta: 600;
+  --z-skip: 1000;
+}
+
+/*
+  =============================================================================
+  Field PWA Minimal Subset (copy directly into app/field-app/css/field.css)
+  Zero web fonts, zero external imports — keeps /field well under 300 KB.
+  -----------------------------------------------------------------------------
+  :root {
+    --navy: #0B3A7E; --blue: #0051BA; --green: #1B6B33; --green-2: #1E7B3A;
+    --lagoon: #0A8FC7; --lagoon-text: #076A94; --sun: #FCD116;
+    --ink: #14181F; --slate-outdoor: #434C59; --paper: #FAF9F6; --mist: #F4F6F8;
+    --white: #FFFFFF; --line: #D9DEE4; --border-input: #6E7785;
+    --status-success-bg: #DCFCE7; --status-success-fg: #166534;
+    --status-warn-bg: #FEF3C7;    --status-warn-fg: #854D0E;
+    --status-danger-bg: #FEE2E2;  --status-danger-fg: #991B1B; --status-danger-solid: #B3261E;
+    --status-info-bg: #E6F0FA;    --status-info-fg: #0B3A7E;
+    --status-neutral-bg: #E9EEF4; --status-neutral-fg: #334155;
+    --focus: 3px solid #0B3A7E;   --focus-halo: 0 0 0 6px #FCD116;
+    --tap-min: 48px;              --tap-field: 56px;
+  }
+  =============================================================================
+*/

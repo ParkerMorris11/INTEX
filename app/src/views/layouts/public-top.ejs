@@ -1,0 +1,69 @@
+<%#
+  Public layout, top half. Every public page starts by including
+  '../layouts/public-top' and ends by including public-bottom. We use two includes instead of the
+  express-ejs-layouts package so there is one less dependency.
+
+  Optional locals a page can pass to res.render():
+    title       - page title (shown in the browser tab)
+    description - short summary for search engines
+    active      - which nav link to underline ('home', 'work', 'map', ...)
+    loadMap     - true on pages that show the Leaflet map (adds its CSS)
+  We read them through `locals` so a missing value never crashes the page.
+%>
+<%
+  const pageTitle = locals.title ? locals.title + ' · SR&C' : 'SR&C · Solomon Rise & Care';
+  const pageDesc = locals.description || 'Solomon Rise & Care (SR&C) helps families in the Solomon Islands with school, clean water, safe homes and local jobs.';
+  const active = locals.active || '';
+  // One list drives the whole nav so desktop and mobile always match.
+  const navLinks = [
+    { key: 'home', href: '/', label: 'Home' },
+    { key: 'work', href: '/our-work/education', label: 'Our Work' },
+    { key: 'map', href: '/map', label: 'Impact Map' },
+    { key: 'businesses', href: '/businesses', label: 'Businesses' },
+    { key: 'about', href: '/about', label: 'About' },
+    { key: 'accountability', href: '/accountability', label: 'Accountability' },
+    { key: 'contact', href: '/contact', label: 'Contact' },
+    { key: 'involved', href: '/get-involved', label: 'Get Involved' }
+  ];
+%>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= pageTitle %></title>
+  <meta name="description" content="<%= pageDesc %>">
+  <meta name="theme-color" content="#0B3A7E">
+  <!-- Brand fonts: League Spartan (headings) + Montserrat (body). display=swap shows text right away. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700&family=Montserrat:wght@400;600&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/public.css">
+  <% if (locals.loadMap) { %>
+  <!-- Leaflet 1.9.4, pinned with an integrity hash so a changed CDN file is refused -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <% } %>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <!-- Logo placeholder: swap for the real logo file from /img/brand/ when it's final -->
+      <a class="logo" href="/" aria-label="SR&C home">SR<span>&amp;</span>C</a>
+      <!-- Phone menu with NO JavaScript: a checkbox + label opens it (CSS only).
+           This keeps the page working under a strict Content-Security-Policy
+           (no inline scripts) and on very slow connections. -->
+      <input type="checkbox" id="nav-check" class="nav-check">
+      <label for="nav-check" class="nav-toggle">Menu</label>
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <ul>
+          <% navLinks.forEach(function (link) { %>
+            <li><a href="<%= link.href %>"<% if (active === link.key) { %> aria-current="page"<% } %>><%= link.label %></a></li>
+          <% }) %>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">

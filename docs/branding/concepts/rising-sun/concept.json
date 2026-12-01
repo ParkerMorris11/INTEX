@@ -1,0 +1,61 @@
+{
+  "slug": "rising-sun",
+  "name": "B · Rising Sun over Lagoon",
+  "model": "Claude Opus 5.5 (Parker's brief)",
+  "idea": "A half-sun rising over two calm lagoon bars: each morning is a new start, and families rise on their own strength.",
+  "mark": "Lagoon rounded square; Sun half-disc above two flat Sand wave bars (horizon, not a crescent, so it never reads as a canoe). One-color version is the three shapes alone, which fixes Round 1's lowercase-'e' misread.",
+  "palette": [
+    {
+      "name": "Lagoon",
+      "hex": "#0B4F6C",
+      "role": "primary · icon ground, headings, text on light"
+    },
+    {
+      "name": "Reef",
+      "hex": "#0F7B6C",
+      "role": "secondary · links, UI accents"
+    },
+    {
+      "name": "Sun",
+      "hex": "#F2B705",
+      "role": "fill only, never text on white"
+    },
+    {
+      "name": "Ink",
+      "hex": "#17242D",
+      "role": "body text"
+    },
+    {
+      "name": "Sand",
+      "hex": "#FFF8EA",
+      "role": "background · shapes on Lagoon"
+    },
+    {
+      "name": "Coral",
+      "hex": "#C8431F",
+      "role": "optional accent · the '&'"
+    }
+  ],
+  "aaPairs": [
+    "Ink on Sand = 14.98:1 — AA body",
+    "Lagoon on white = 8.94:1 — AA body",
+    "Sand on Lagoon = 8.46:1 — AA body",
+    "Sun on Lagoon = 4.92:1 — AA body",
+    "White on Reef = 5.16:1 — AA body",
+    "Coral on white = 4.91:1 — AA body",
+    "Sun on white = 1.82:1 — fill only"
+  ],
+  "fonts": {
+    "heading": "Nunito (800, rounded sans)",
+    "body": "Atkinson Hyperlegible",
+    "fieldAppFallback": "system-ui"
+  },
+  "tagline": null,
+  "whyItFits": [],
+  "risks": [
+    "Sunrise-over-sea is a stock motif (travel, weather apps); it is ownable only through the exact drawing.",
+    "Must stay away from Tourism Solomons' patterned half-sun and the coat-of-arms sun: keep it plain, never add a canoe.",
+    "Says 'Rise' clearly; 'Care' is implied, not shown."
+  ],
+  "culturalCheck": "Sunrise is broad and shared; confirm no clash with the Tourism Solomons sun."
+}

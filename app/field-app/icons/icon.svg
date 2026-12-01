@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- SR&C Field placeholder icon: navy tile, sun rising over a green island and lagoon water. -->
+  <rect width="512" height="512" rx="96" fill="#0B3A7E"/>
+  <circle cx="256" cy="250" r="92" fill="#FCD116"/>
+  <path d="M0 300 C120 250 200 250 256 280 C320 312 400 300 512 262 V512 H0Z" fill="#1E7B3A"/>
+  <path d="M0 370 C110 340 200 350 256 368 C330 392 420 380 512 350 V512 H0Z" fill="#0A8FC7"/>
+  <text x="256" y="470" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="72" fill="#FFFFFF">SR&amp;C</text>
+</svg>

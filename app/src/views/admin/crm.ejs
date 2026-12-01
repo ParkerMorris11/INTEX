@@ -1,0 +1,156 @@
+<%- include('../layouts/admin-top') %>
+<%#
+  CRM list. Filters are a plain GET form so the filtered view has a URL staff
+  can bookmark. Giving ranges are removed on the server for anyone without
+  crm:view_financials; the view just shows "Hidden" in that case.
+  "Log an inquiry" is the Create step of the CRM's full CRUD (staff with CRM
+  edit rights only; the Viewer role never sees it and gets 403 if it posts).
+%>
+<%
+  function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; }
+  function label(t) { return String(t || '').replace(/_/g, ' / '); }
+  function statusClass(s) { return s === 'Closed' ? 'badge-grey' : (s === 'New' ? 'badge-amber' : (s === 'Partner-Donor' ? 'badge-green' : 'badge-blue')); }
+  const f = filters || {};
+  const qs = Object.keys(f).filter(function (k) { return f[k]; }).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(f[k]); }).join('&');
+%>
+<header class="page-head page-head-row">
+  <div>
+    <h1>Inquiries</h1>
+    <p class="muted"><%= inquiries.length %> shown. Replies are due within 5 business days.</p>
+  </div>
+  <% if (can('crm:view_financials')) { %>
+    <a class="btn btn-secondary" href="/admin/crm/export.csv<%= qs ? '?' + qs : '' %>">Export CSV</a>
+  <% } %>
+</header>
+
+<% if (locals.canEditCrm) { %>
+<details class="panel" id="new-inquiry">
+  <summary><strong>Log an inquiry</strong> <span class="muted">(someone phoned, emailed or met the team)</span></summary>
+  <form method="post" action="/admin/crm" class="form-grid">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div><label for="ni-name">Full name</label><input id="ni-name" name="full_name" maxlength="150" required></div>
+    <div><label for="ni-email">Email</label><input id="ni-email" name="email" type="email" maxlength="255" required></div>
+    <div><label for="ni-phone">Phone (optional)</label><input id="ni-phone" name="phone" maxlength="50"></div>
+    <div><label for="ni-org">Organization (required for funders, universities, businesses)</label><input id="ni-org" name="organization" maxlength="150"></div>
+    <div>
+      <label for="ni-type">Type</label>
+      <select id="ni-type" name="inquiry_type">
+        <% types.forEach(function (t) { %><option value="<%= t %>"><%= label(t) %></option><% }) %>
+      </select>
+    </div>
+    <div>
+      <label for="ni-pillar">Pillar</label>
+      <select id="ni-pillar" name="pillar_id">
+        <option value="">None / general</option>
+        <% pillars.forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %></option><% }) %>
+      </select>
+    </div>
+    <div>
+      <label for="ni-source">How they got in touch</label>
+      <select id="ni-source" name="source">
+        <% Object.keys(manualSources).forEach(function (k) { %><option value="<%= k %>"><%= manualSources[k] %></option><% }) %>
+      </select>
+    </div>
+    <% if (can('crm:view_financials')) { %>
+      <div>
+        <label for="ni-giving">Giving range (USD)</label>
+        <select id="ni-giving" name="giving_range">
+          <option value="">Not discussed</option>
+          <% givingRanges.forEach(function (g) { %><option value="<%= g %>"><%= g %></option><% }) %>
+        </select>
+      </div>
+    <% } %>
+    <div class="span-all"><label for="ni-msg">What they asked about</label><textarea id="ni-msg" name="message" rows="3" maxlength="4000" required></textarea></div>
+    <div>
+      <label for="ni-consent-method">How they agreed to be contacted</label>
+      <select id="ni-consent-method" name="consent_method" required>
+        <option value="">Choose one</option>
+        <% Object.keys(consentMethods).forEach(function (k) { %><option value="<%= k %>"><%= consentMethods[k] %></option><% }) %>
+      </select>
+    </div>
+    <div class="span-all">
+      <label><input type="checkbox" name="consent_attested" required> This person agreed to be contacted by SR&amp;C. (Your name and the time are recorded.)</label>
+    </div>
+    <div><button type="submit" class="btn btn-primary">Save inquiry</button></div>
+  </form>
+</details>
+<% } %>
+
+<form class="filters" method="get" action="/admin/crm">
+  <div>
+    <label for="f-type">Type</label>
+    <select id="f-type" name="type">
+      <option value="">All types</option>
+      <% types.forEach(function (t) { %><option value="<%= t %>"<%= f.type === t ? ' selected' : '' %>><%= label(t) %></option><% }) %>
+    </select>
+  </div>
+  <div>
+    <label for="f-status">Status</label>
+    <select id="f-status" name="status">
+      <option value="">All statuses</option>
+      <% statuses.forEach(function (s) { %><option value="<%= s %>"<%= f.status === s ? ' selected' : '' %>><%= s %></option><% }) %>
+    </select>
+  </div>
+  <div>
+    <label for="f-pillar">Pillar</label>
+    <select id="f-pillar" name="pillar">
+      <option value="">All pillars</option>
+      <% pillars.forEach(function (p) { %><option value="<%= p.slug %>"<%= f.pillar === p.slug ? ' selected' : '' %>><%= p.name %></option><% }) %>
+    </select>
+  </div>
+  <div>
+    <label for="f-owner">Owner</label>
+    <select id="f-owner" name="owner">
+      <option value="">Anyone</option>
+      <option value="unassigned"<%= f.owner === 'unassigned' ? ' selected' : '' %>>Unassigned</option>
+      <% owners.forEach(function (o) { %><option value="<%= o.id %>"<%= String(f.owner) === String(o.id) ? ' selected' : '' %>><%= o.full_name %></option><% }) %>
+    </select>
+  </div>
+  <div class="checkbox-field">
+    <input type="checkbox" id="f-overdue" name="overdue" value="1"<%= f.overdue === '1' ? ' checked' : '' %>>
+    <label for="f-overdue">Overdue only</label>
+  </div>
+  <div class="filter-buttons">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="/admin/crm">Clear</a>
+  </div>
+</form>
+
+<% if (!inquiries.length) { %>
+  <p class="empty">No inquiries match these filters.</p>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Inquiries</caption>
+      <thead>
+        <tr>
+          <th scope="col">Received</th>
+          <th scope="col">Contact</th>
+          <th scope="col">Type</th>
+          <th scope="col">Pillar</th>
+          <th scope="col">Giving range (USD)</th>
+          <th scope="col">Owner</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% inquiries.forEach(function (i) { %>
+          <tr>
+            <td><a href="/admin/crm/<%= i.id %>">#<%= i.id %></a><br><span class="muted"><%= fmtDate(i.created_at) %></span></td>
+            <td><%= i.contact_name %><br><span class="muted"><%= i.organization_name || i.contact_email %></span></td>
+            <td><%= label(i.inquiry_type) %></td>
+            <td><%= i.pillar_name || '–' %></td>
+            <td><%= i.giving_masked ? 'Hidden' : (i.giving_range || '–') %></td>
+            <td><%= i.owner_name || 'Unassigned' %></td>
+            <td>
+              <span class="badge <%= statusClass(i.status) %>"><%= i.status %></span>
+              <% if (i.overdue) { %><span class="badge badge-red">Overdue</span><% } %>
+              <% if (i.is_spam_suspected) { %><span class="badge badge-grey">Possible spam</span><% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('../layouts/admin-bottom') %>

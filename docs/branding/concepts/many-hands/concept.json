@@ -1,0 +1,57 @@
+{
+  "slug": "many-hands",
+  "name": "Many Hands (original people + hand)",
+  "model": "Claude Opus 5.5 — drawn by Team 4-07",
+  "idea": "An open hand whose three middle fingers are people: SR&C's care is done by local hands, so the people ARE the hand, not held up by someone else's.",
+  "mark": "Original geometry: an upturned open hand (palm, thumb, little finger in Flag navy); the index, middle and ring fingers are three people (rounded finger bodies + circle heads) in green, blue and lagoon. In one colour it reads as a hand with three heads. No fingers reaching down, no giver's hand, no swoosh.",
+  "palette": [
+    {
+      "name": "Flag navy",
+      "hex": "#0B3A7E",
+      "role": "primary · wordmark, palm, headings"
+    },
+    {
+      "name": "Ocean blue",
+      "hex": "#0051BA",
+      "role": "centre figure, links, buttons"
+    },
+    {
+      "name": "Forest green",
+      "hex": "#1E7B3A",
+      "role": "left figure"
+    },
+    {
+      "name": "Deep green",
+      "hex": "#1B6B33",
+      "role": "'ASSOCIATION', the '&'"
+    },
+    {
+      "name": "Lagoon blue",
+      "hex": "#0A8FC7",
+      "role": "right figure, icons (not text)"
+    }
+  ],
+  "aaPairs": [
+    "Flag navy on white = 10.93:1 — AA body",
+    "Ocean blue on white = 7.28:1 — AA body",
+    "Deep green on white = 6.57:1 — AA body",
+    "Forest green on white = 5.32:1 — AA body",
+    "Lagoon blue on white = 3.64:1 — AA large/UI",
+    "White on flag navy = 10.93:1 — AA body",
+    "Navy on sun yellow = 7.43:1 — AA body",
+    "Sun yellow on white = 1.47:1 — fill only"
+  ],
+  "fonts": {
+    "heading": "League Spartan (700)",
+    "body": "Montserrat",
+    "fieldAppFallback": "system-ui"
+  },
+  "tagline": null,
+  "risks": [
+    "Hand-as-people is a known NGO idea family (less common than people-over-hand, but not unique); ownable through this exact drawing.",
+    "Flag colours may read as a government agency (same as the team kit).",
+    "At 16 px the heads merge into a row of dots over a mitten; still reads as 'hand', the people need ~24 px.",
+    "A raised open hand can also read as 'stop' or 'hello' — the upturned palm and heads should keep it to 'many hands'."
+  ],
+  "culturalCheck": "Ask Honiara staff: does it read as 'our hands, our people' or as a 'stop' hand? Any meaning for an open hand gesture locally? Are flag colours OK for a nonprofit?"
+}

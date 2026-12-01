@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SR&amp;C · Business card (3.5 × 2 in)</title>
+<!--
+  HOW TO USE
+  - Edit the name, role and contact lines on the BACK card. Contact details marked [NEEDS FROM SR&C] must come from SR&C.
+  - Print → Save as PDF. Paper size is set to 3.5 × 2 in (one card per page: page 1 = front, page 2 = back).
+    Margins: None. Turn ON "Background graphics".
+  - Print shops usually want 0.125 in bleed: add class="bleed" to <body> before saving the PDF
+    (page becomes 3.75 × 2.25 in; the navy runs past the trim line).
+  - Keep text at 7 pt or larger. Yellow is never used for text on white.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Montserrat:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/templates.css">
+<style>
+  @page{size:3.5in 2in;margin:0}
+  html{background:#D9D6CF}
+  body{padding:28px;display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;--b:0in}
+  body.bleed{--b:.125in}
+  @page bleed{size:3.75in 2.25in;margin:0}
+  .wrap{display:flex;flex-direction:column;gap:8px}
+  .lab{font:600 11px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--slate)}
+  .card{width:calc(3.5in + 2*var(--b));height:calc(2in + 2*var(--b));position:relative;overflow:hidden;box-shadow:0 6px 24px rgb(0 0 0 / .16);
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;break-after:page}
+  @media print{html{background:#fff}body{padding:0;display:block}.lab{display:none}.wrap{display:block}.card{box-shadow:none}
+    body.bleed .card{page:bleed}}
+  /* FRONT */
+  .front{background:var(--navy)}
+  .front .field{--rise-drop:.2in;--rise-stripe:3px;position:absolute;inset:0;background:var(--navy);height:calc(1.62in + var(--b))}
+  .front img{position:absolute;left:50%;top:calc(.2in + var(--b));transform:translateX(-50%);height:1.18in;width:auto}
+  .front .base{position:absolute;left:0;right:0;bottom:0;height:calc(.58in + var(--b));background:var(--navy-deep)}
+  .front .url{position:absolute;right:calc(.2in + var(--b));bottom:calc(.12in + var(--b));font:700 7.5pt var(--f-body);letter-spacing:.06em;color:#fff}
+  .front .tag{position:absolute;left:calc(.2in + var(--b));bottom:calc(.12in + var(--b));font:500 6.8pt var(--f-body);color:rgb(255 255 255 / .78)}
+  /* BACK */
+  .back{background:#fff}
+  .back .in{position:absolute;top:calc(.2in + var(--b));left:calc(.22in + var(--b));right:calc(.2in + var(--b));bottom:calc(.27in + var(--b))}
+  .back .icon{position:absolute;right:0;top:-.04in;height:.5in;width:auto}
+  .name{font:700 14pt/1 var(--f-display);color:var(--navy);letter-spacing:-.01em;margin:0}
+  .role{font:600 7pt/1.3 var(--f-body);color:var(--green);letter-spacing:.12em;text-transform:uppercase;margin:.06in 0 0}
+  .lines{position:absolute;left:0;bottom:0;font:500 7.2pt/1.55 var(--f-body);color:var(--ink);margin:0;padding:0;list-style:none}
+  .lines li span{display:inline-block;width:.18in;color:var(--slate);font-weight:700}
+  .lines .need{font-size:6.6pt}
+  .back .wedge.rise-top{--rise-drop:.15in;--rise-stripe:3px;position:absolute;left:0;right:0;bottom:0;height:calc(.25in + var(--b));background:var(--navy)}
+</style>
+</head>
+<body>
+  <div class="wrap"><div class="lab">Front</div>
+    <div class="card front on-dark">
+      <div class="base"></div>
+      <div class="field rise-cut"></div>
+      <img src="../assets/logo/srca-logo-full-solomon-flag-reverse.svg" alt="Solomon Rise &amp; Care Association">
+      <div class="tag">Education · Water · Jobs</div>
+      <div class="url">srca.life</div>
+    </div>
+  </div>
+  <div class="wrap"><div class="lab">Back</div>
+    <div class="card back">
+      <div class="in">
+        <img class="icon" src="../assets/logo/srca-icon-solomon-flag.svg" alt="">
+        <p class="name">[Full Name]</p>
+        <p class="role">[Role / title]</p>
+        <ul class="lines">
+          <li><span>P</span><b class="need">[+677 phone — NEEDS FROM SR&amp;C]</b></li>
+          <li><span>E</span><b class="need">[name@ — NEEDS FROM SR&amp;C]</b></li>
+          <li><span>W</span>srca.life</li>
+          <li><span>A</span>Honiara, Solomon Islands</li>
+        </ul>
+      </div>
+      <div class="wedge rise-top"></div>
+    </div>
+  </div>
+</body>
+</html>

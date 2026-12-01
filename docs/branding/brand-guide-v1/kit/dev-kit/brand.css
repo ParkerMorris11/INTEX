@@ -1,0 +1,39 @@
+/* SR&C brand tokens: Solomon flag palette.
+   Contrast ratios are against white unless noted (WCAG 2.2: 4.5:1 text, 3:1 icons/UI edges). */
+:root{
+  /* Brand colors */
+  --src-navy:#0B3A7E;        /* 10.9:1  primary: logo name, headings, header band */
+  --src-blue:#0051BA;        /* 7.3:1   links, buttons, icons (6.6:1 on sand) */
+  --src-green:#1B6B33;       /* 6.6:1   success states, small green text, tagline */
+  --src-yellow:#FCD116;      /* 1.5:1   highlights, hand stripe, dividers only; OK as text on navy (7.4:1) */
+  /* Logo-only tints (icons and large shapes, not body text) */
+  --src-sky:#0A8FC7;         /* 3.6:1   right figure in the mark; icons/large text only */
+  --src-leaf:#1E7B3A;        /* 5.3:1   left figure in the mark */
+  /* Neutrals */
+  --src-ink:#16202A;         /* 16.5:1  body text (14.9:1 on sand) */
+  --src-slate:#56636F;       /* 6.2:1   captions, secondary text */
+  --src-sand:#F7F3EA;        /* page panels and backgrounds */
+  --src-white:#FFFFFF;
+  /* On dark (navy) backgrounds */
+  --src-on-navy:#FFFFFF;     /* 10.9:1 on navy */
+  --src-on-navy-accent:#FCD116; /* 7.4:1 on navy */
+  /* Type */
+  --src-font-display:"League Spartan",system-ui,sans-serif;
+  --src-font-body:Montserrat,system-ui,sans-serif;
+  --src-font-field:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; /* field app: 0 KB of font downloads */
+  --src-radius:10px;
+}
+body{font:400 1rem/1.6 var(--src-font-body);color:var(--src-ink);background:var(--src-white)}
+h1,h2,h3{font-family:var(--src-font-display);font-weight:700;color:var(--src-navy);line-height:1.1}
+h1{font-size:clamp(2rem,5vw,3rem)}
+h2{font-size:clamp(1.5rem,3.2vw,2rem)}
+a{color:var(--src-blue)}
+small,.caption{color:var(--src-slate);font-size:.875rem}
+.btn{display:inline-block;background:var(--src-blue);color:#fff;font:600 1rem/1 var(--src-font-body);padding:.85rem 1.2rem;border-radius:var(--src-radius);text-decoration:none;min-height:44px}
+.btn:hover{background:var(--src-navy)}
+.btn:focus-visible{outline:3px solid var(--src-yellow);outline-offset:2px}
+.band-navy{background:var(--src-navy);color:var(--src-on-navy);border-bottom:6px solid var(--src-yellow)}
+.panel{background:var(--src-sand);border-radius:var(--src-radius);padding:1rem}
+/* Field app: use the phone's system font */
+.field-app{font-family:var(--src-font-field)}
+.field-app h1,.field-app h2,.field-app h3{font-family:var(--src-font-field)}

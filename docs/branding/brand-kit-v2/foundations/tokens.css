@@ -1,0 +1,287 @@
+/* SR&C brand tokens v2 (Solomon Rise & Care Association)
+   GENERATED from tokens.json by scripts/build.mjs. Edit tokens.json, then run:
+     node scripts/build.mjs
+   Type: League Spartan 700 (headings, numbers, wordmark) · Fraunces italic 600
+   (mission + story pull quotes ONLY) · Montserrat (everything else) · system
+   fonts in the field app. Yellow (--sun) is never text on white or sand. */
+
+/* Metric-matched local fallbacks: the page reflows less when web fonts swap in.
+   Measured from the Google Fonts files against macOS Arial / Georgia. */
+@font-face { font-family: "Montserrat Fallback"; src: local("Arial"), local("ArialMT");
+  size-adjust: 112.7%; ascent-override: 85.9%; descent-override: 22.3%; line-gap-override: 0%; }
+@font-face { font-family: "League Spartan Fallback"; src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 700; size-adjust: 91.7%; ascent-override: 76.3%; descent-override: 24%; line-gap-override: 0%; }
+@font-face { font-family: "Fraunces Fallback"; src: local("Georgia Bold Italic"), local("Georgia-BoldItalic");
+  font-style: italic; font-weight: 600; size-adjust: 86.9%; ascent-override: 112.6%; descent-override: 29.3%; line-gap-override: 0%; }
+
+:root {
+
+  /* ramp-navy: Navy ramp. 800 = flag navy (brand). 900 = navy-deep (footer). */
+  --navy-50: #F3F7FD;
+  --navy-100: #E4ECF8;
+  --navy-200: #CED8E9;
+  --navy-300: #B0BFD6;
+  --navy-400: #8FA3C2;
+  --navy-500: #6E87AF;
+  --navy-600: #4D6C9D;
+  --navy-700: #30558E;
+  --navy-800: #0B3A7E;
+  --navy-900: #072A5C;
+
+  /* ramp-blue: Blue ramp. 700 = flag blue (brand, Education). */
+  --blue-50: #F2F7FF;
+  --blue-100: #E0ECFF;
+  --blue-200: #C1D9FE;
+  --blue-300: #97BFFF;
+  --blue-400: #71A2EE;
+  --blue-500: #4E85DC;
+  --blue-600: #2868C9;
+  --blue-700: #0051BA;
+  --blue-800: #013A89;
+  --blue-900: #002762;
+
+  /* ramp-green: Green ramp. 700 = flag green (brand, Job Creation, success). */
+  --green-50: #ECFCEE;
+  --green-100: #D6F5DA;
+  --green-200: #BFE2C4;
+  --green-300: #A0CAA6;
+  --green-400: #7EB086;
+  --green-500: #5C9667;
+  --green-600: #387D48;
+  --green-700: #1B6B33;
+  --green-800: #054E1F;
+  --green-900: #003612;
+
+  /* ramp-lagoon: Lagoon ramp. 500 = lagoon (graphics, large text). 600 = lagoon-text (AA body text on white). */
+  --lagoon-50: #EEF9FF;
+  --lagoon-100: #D7EFFF;
+  --lagoon-200: #ADDFFF;
+  --lagoon-300: #7BC8F5;
+  --lagoon-400: #50ACDF;
+  --lagoon-500: #0A8FC7;
+  --lagoon-600: #07729F;
+  --lagoon-700: #005C83;
+  --lagoon-800: #034563;
+  --lagoon-900: #002F46;
+
+  /* brand: Core flag palette (named aliases into the ramps). */
+  --navy: var(--navy-800); /* Org color. Headings, dark bands, header. 10.93:1 on white. */
+  --navy-deep: var(--navy-900); /* Footer, hover on navy buttons. 14.04:1 on white. */
+  --blue: var(--blue-700); /* Links, secondary buttons, Education pillar. 7.27:1 on white. */
+  --green: var(--green-700); /* Job Creation pillar, success. 6.56:1 on white. */
+  --lagoon: var(--lagoon-500); /* Water & Shelter pillar: graphics, icons, text 24px+ only. 3.64:1 on white. */
+  --lagoon-text: var(--lagoon-600); /* Lagoon for body-size text on white. 5.36:1. */
+  --sun: #FCD116; /* ACTION ONLY: Donate button, map dots, rise line. Never text on white/sand (1.47:1). OK on navy (7.42:1). */
+  --sun-hover: #E8BD00; /* Donate button hover. Navy label stays 6.09:1. */
+
+  /* neutral: Neutrals. */
+  --ink: #16202A; /* Body text. 16.48:1 on white, 14.88:1 on sand. */
+  --slate: #56636F; /* Secondary text, captions. 6.15:1 on white, 5.56:1 on sand. */
+  --sand: #F7F3EA; /* Warm off-white section band. */
+  --mist: #EAF4F9; /* Pale lagoon band (process diagrams, info panels). */
+  --white: #FFFFFF;
+  --rule: #E3DED2; /* Decorative hairlines and dividers only (1.34:1). Never the only edge of a control. */
+  --border-strong: #7D8790; /* Input and control borders. 3.65:1 on white, 3.30:1 on sand (passes 1.4.11). */
+
+  /* role: Semantic roles. Use these in components, not raw palette names. */
+  --text: var(--ink);
+  --text-muted: var(--slate);
+  --text-heading: var(--navy);
+  --text-on-dark: #FFFFFF; /* On navy 10.93:1, on navy-deep 14.04:1. */
+  --text-on-dark-muted: #C9D4E3; /* White at 78% flattened over navy. 7.29:1 on navy. */
+  --link: var(--blue);
+  --link-hover: var(--navy);
+  --link-on-dark: #FFFFFF;
+  --surface: var(--white);
+  --surface-alt: var(--sand);
+  --surface-cool: var(--mist);
+  --surface-dark: var(--navy);
+  --surface-darker: var(--navy-deep);
+  --rule-on-dark: rgb(255 255 255 / 0.18); /* Hairlines on navy (decorative only). */
+  --focus: var(--lagoon-text); /* Focus ring on light surfaces. 5.36:1 on white, 4.84:1 on sand. */
+  --focus-on-dark: var(--sun); /* Focus ring on navy. 7.42:1. */
+
+  /* status: Status colors. Always pair with an icon and a word; never color alone. */
+  --success: var(--green-700); /* Text and icon. 6.56:1 on white, 6.16:1 on its surface. */
+  --success-surface: var(--green-50);
+  --success-border: var(--green-600); /* 5.00:1 on white. */
+  --warning: #8A5300; /* Text and icon. 6.32:1 on white, 5.84:1 on its surface. */
+  --warning-surface: #FFF6D6;
+  --warning-border: #B07A00; /* 3.73:1 on white. */
+  --error: #B3261E; /* Text and icon. 6.53:1 on white, 5.75:1 on its surface. */
+  --error-surface: #FDEDEB;
+  --error-border: #C8372D; /* 5.19:1 on white. */
+  --info: var(--lagoon-700); /* Text and icon. 7.34:1 on white, 6.86:1 on its surface. Kept apart from link blue. */
+  --info-surface: var(--lagoon-50);
+  --info-border: var(--lagoon-600); /* 5.36:1 on white. */
+
+  /* pillar: Pillar color map. Same everywhere: eyebrows, numeral underlines, map pins, charts. */
+  --pillar-education: var(--blue);
+  --pillar-education-text: var(--blue);
+  --pillar-water: var(--lagoon); /* Graphics only. */
+  --pillar-water-text: var(--lagoon-text); /* Text. */
+  --pillar-jobs: var(--green);
+  --pillar-jobs-text: var(--green);
+  --pillar-org: var(--navy); /* Whole organization. */
+  --pillar-education-on-dark: var(--blue-300); /* Pillar tick / eyebrow on navy. 5.83:1. */
+  --pillar-water-on-dark: var(--lagoon-300); /* On navy. 5.94:1. */
+  --pillar-jobs-on-dark: var(--green-300); /* On navy. 5.98:1. */
+
+  /* viz: Data-viz. Categorical order is fixed (never cycled). Validated with the dataviz six-checks script on white: all-pairs PASS for slots 1-3; adjacent PASS for 1-4. */
+  --viz-1: var(--blue); /* Education */
+  --viz-2: var(--lagoon); /* Water & Shelter */
+  --viz-3: var(--green); /* Job Creation */
+  --viz-4: #B07A00; /* Fourth series only (e.g. food support). Ochre, data-viz only: never text, never UI. 3.73:1 on white. */
+  --viz-seq-1: var(--blue-400);
+  --viz-seq-2: var(--blue-500);
+  --viz-seq-3: var(--blue-600);
+  --viz-seq-4: var(--blue-700);
+  --viz-seq-5: var(--blue-800);
+  --viz-seq-6: var(--blue-900);
+  --viz-no-data: var(--sand); /* Pair with a 1px border-strong outline or hatch. */
+  --viz-on-dark: var(--sun); /* Single series on navy (map dots). */
+  --viz-on-dark-2: #FFFFFF;
+
+  /* font: Families. Fallbacks use metric-matched local faces (see tokens.css) to cut layout shift. */
+  --font-display: "League Spartan", "League Spartan Fallback", "Arial Black", Arial, system-ui, sans-serif; /* All headings h1-h6, display, stat numerals, typeset SR&C. Weight 700 only. */
+  --font-quote: Fraunces, "Fraunces Fallback", Georgia, "Times New Roman", serif; /* Italic 600 only. Mission and story pull quotes ONLY. Never headings, UI, buttons or numbers. */
+  --font-body: Montserrat, "Montserrat Fallback", Arial, system-ui, sans-serif; /* Everything else: body, lead, UI, labels, buttons, eyebrows, tables. */
+  --font-field: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif; /* Field app (PWA). 0 KB of font downloads. */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; /* Code, IDs, hex values. */
+
+  /* weight: Weights. */
+  --weight-regular: 400; /* Montserrat body and lead. */
+  --weight-medium: 500; /* Montserrat small, caption. */
+  --weight-semibold: 600; /* Montserrat labels, nav, emphasis. Fraunces quote. */
+  --weight-bold: 700; /* League Spartan (all uses). Montserrat eyebrow, button. */
+
+  /* text: Fluid type scale. Fluid between 390px and 1280px viewports. CSS: --text-{name}, --leading-{name}, --tracking-{name}. */
+  --text-display: clamp(2.75rem, 1.3258rem + 5.8427vw, 6rem); /* 44 to 96px. League Spartan 700. Home hero only. Max 14ch. */
+  --text-h1: clamp(2.375rem, 1.4438rem + 3.8202vw, 4.5rem); /* 38 to 72px. League Spartan 700. Page titles. */
+  --text-h2: clamp(1.875rem, 1.2725rem + 2.4719vw, 3.25rem); /* 30 to 52px. League Spartan 700. Section headings. */
+  --text-h3: clamp(1.5rem, 1.2261rem + 1.1236vw, 2.125rem); /* 24 to 34px. League Spartan 700. Panel and story titles. */
+  --text-h4: clamp(1.25rem, 1.1404rem + 0.4494vw, 1.5rem); /* 20 to 24px. League Spartan 700. Sub-heads, card titles. */
+  --text-h5: clamp(1.125rem, 1.0702rem + 0.2247vw, 1.25rem); /* 18 to 20px. League Spartan 700. Form groups, footer heads. */
+  --text-h6: 1rem; /* 16px. League Spartan 700. Minor heads. */
+  --text-stat: clamp(3.5rem, 1.7472rem + 7.191vw, 7.5rem); /* 56 to 120px. League Spartan 700. Impact numerals 977 / 105 / 110. */
+  --text-quote: clamp(1.5rem, 0.9522rem + 2.2472vw, 2.75rem); /* 24 to 44px. Fraunces italic 600. Mission and story pull quotes only. Max 36ch. */
+  --text-lead: clamp(1.1875rem, 1.0506rem + 0.5618vw, 1.5rem); /* 19 to 24px. Montserrat 400. Intro under h1/h2. Max 52ch. */
+  --text-body: clamp(1.0625rem, 1.0351rem + 0.1124vw, 1.125rem); /* 17 to 18px. Montserrat 400. Max 68ch. */
+  --text-small: 0.9375rem; /* 15px. Montserrat 500. Footnotes, "How we count". */
+  --text-caption: 0.875rem; /* 14px. Montserrat 500. Photo captions. */
+  --text-micro: 0.8125rem; /* 13px. Montserrat 500. Source lines, legal. The minimum size. */
+  --text-eyebrow: 0.8125rem; /* 13px. Montserrat 700 uppercase. Above every h2. */
+  --text-label: 0.9375rem; /* 15px. Montserrat 600. Form labels, nav, chips, table headers. */
+  --text-button: 1rem; /* 16px. Montserrat 700. Sentence case. */
+
+  /* leading */
+  --leading-display: 1;
+  --leading-h1: 1.04;
+  --leading-h2: 1.08;
+  --leading-h3: 1.15;
+  --leading-h4: 1.25;
+  --leading-h5: 1.3;
+  --leading-h6: 1.35;
+  --leading-stat: 0.95;
+  --leading-quote: 1.25;
+  --leading-lead: 1.5;
+  --leading-body: 1.65;
+  --leading-small: 1.5;
+  --leading-caption: 1.45;
+  --leading-micro: 1.45;
+  --leading-eyebrow: 1.2;
+  --leading-label: 1.3;
+  --leading-button: 1;
+
+  /* tracking */
+  --tracking-display: -0.025em;
+  --tracking-h1: -0.02em;
+  --tracking-h2: -0.015em;
+  --tracking-h3: -0.01em;
+  --tracking-h4: -0.005em;
+  --tracking-h5: 0em;
+  --tracking-h6: 0.01em;
+  --tracking-stat: -0.03em;
+  --tracking-quote: -0.01em;
+  --tracking-lead: 0em;
+  --tracking-body: 0em;
+  --tracking-small: 0.005em;
+  --tracking-caption: 0.01em;
+  --tracking-micro: 0.01em;
+  --tracking-eyebrow: 0.14em;
+  --tracking-label: 0.005em;
+  --tracking-button: 0.01em;
+
+  /* measure: Line length. */
+  --measure-body: 68ch;
+  --measure-lead: 52ch;
+  --measure-hero: 14ch;
+  --measure-quote: 36ch;
+  --measure-caption: 48ch;
+
+  /* space: 4px base, 8px rhythm. Name = pixels. */
+  --space-0: 0; /* 0px */
+  --space-4: 0.25rem; /* 4px */
+  --space-8: 0.5rem; /* 8px */
+  --space-12: 0.75rem; /* 12px */
+  --space-16: 1rem; /* 16px */
+  --space-24: 1.5rem; /* 24px */
+  --space-32: 2rem; /* 32px */
+  --space-40: 2.5rem; /* 40px */
+  --space-48: 3rem; /* 48px */
+  --space-64: 4rem; /* 64px */
+  --space-80: 5rem; /* 80px */
+  --space-96: 6rem; /* 96px */
+  --space-128: 8rem; /* 128px */
+  --space-160: 10rem; /* 160px */
+
+  /* layout: Grid and layout. Breakpoints are listed for reference (custom properties cannot be used inside @media). */
+  --content-max: 75rem; /* 1200px content width. */
+  --content-wide: 85rem; /* 1360px for full-bleed photo rows. */
+  --page-margin: clamp(1rem, -0.7528rem + 7.191vw, 5rem); /* 16 to 80px outer margin. */
+  --gutter: clamp(1rem, 0.7809rem + 0.8989vw, 1.5rem); /* 16 to 24px between columns. */
+  --section-pad: clamp(4rem, 1.809rem + 8.9888vw, 9rem); /* 64 to 144px top and bottom of a section. */
+  --grid-columns: 12; /* 12 at 1280+, 8 at 768-1279, 4 below 768. */
+  --bp-phone: 390px; /* Design base. Phone-first; layout must also hold at 360px. */
+  --bp-tablet: 768px; /* @media (min-width: 768px) */
+  --bp-desktop: 1280px; /* @media (min-width: 1280px) */
+  --header-h: 4rem; /* 64px phone. 80px at 1280+. */
+  --tap-min: 48px; /* Minimum touch target (field app and public). */
+
+  /* radius: Corners. No rounded content cards. */
+  --radius-none: 0; /* Full-bleed photos, bands, stat band. */
+  --radius-sm: 4px; /* Buttons, inputs, inline images, give widget. */
+  --radius-md: 8px; /* Menus, popovers, toasts, field app cards. */
+  --radius-pill: 999px; /* Filter chips and toggles only. */
+
+  /* border: Borders and stripes. */
+  --border-hairline: 1px; /* Dividers in --rule. */
+  --border-control: 1.5px; /* Inputs, outline buttons. */
+  --border-focus: 3px; /* Focus ring width, 2px offset. */
+  --border-underline: 4px; /* Slanted stat underline in --sun. */
+  --border-rise: 6px; /* Rise line stripe in --sun. Max 2 per page. */
+
+  /* shadow: One shadow, floating UI only. Never on content. */
+  --shadow-none: none;
+  --shadow-float: 0 8px 24px rgb(11 58 126 / 0.12); /* Sticky header after scroll, give widget over a photo, map popovers. */
+  --shadow-focus: 0 0 0 3px #07729F; /* Use outline first; this is the box-shadow fallback. */
+
+  /* motif: The rise line motif (from the flag diagonal). */
+  --rise-angle: 8deg; /* Bottom-left to top-right. */
+  --rise-tan: 0.1405; /* tan(8deg) for clip-path maths. */
+  --rise-edge: 4vw; /* Height of the rise cut on a full-width band. */
+
+  /* motion: Motion. All off under prefers-reduced-motion. */
+  --motion-fast: 150ms; /* Links, buttons. */
+  --motion-base: 200ms; /* Header, details. */
+  --motion-slow: 400ms; /* Section fade-up. */
+  --motion-ease: cubic-bezier(.2,.7,.2,1);
+}
+
+/* Larger header on desktop */
+@media (min-width: 1280px) { :root { --header-h: 5rem; } }
+
+/* Motion off when the user asks for less motion */
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; --motion-base: 0ms; --motion-slow: 0ms; }
+}

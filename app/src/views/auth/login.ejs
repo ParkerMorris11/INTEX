@@ -1,0 +1,34 @@
+<%#
+  login.ejs — one page for both sign-ins. `entry` is 'field' (/field/login, phones)
+  or 'desktop' (/login, US admins). Both post to the same handler.
+  autocomplete hints let password managers and phones fill the form.
+%>
+<%- include('../layouts/fieldLogin-top') %>
+<div class="card">
+  <h1><%= entry === 'field' ? 'Field sign in' : 'Staff sign in' %></h1>
+  <p class="muted">
+    <%= entry === 'field' ? 'Sign in while you have signal. You can keep saving entries offline afterwards.' : 'For SR&C staff and volunteers.' %>
+  </p>
+
+  <% if (notice) { %><div class="notice" role="status"><%= notice %></div><% } %>
+  <% if (error) { %><div class="error" role="alert"><%= error %></div><% } %>
+
+  <form method="post" action="<%= formAction %>" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" value="<%= email %>" autocomplete="username" inputmode="email" autocapitalize="none" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+  </form>
+
+  <div class="links">
+    <% if (entry === 'field') { %>
+      On a desktop? <a href="/login">Staff sign in</a>
+    <% } else { %>
+      Field staff on a phone? <a href="/field/login">Use the light sign in</a>
+    <% } %>
+    <br>Forgot your password or lost your phone? Ask an SR&amp;C admin to reset it.
+  </div>
+</div>
+<%- include('../layouts/fieldLogin-bottom') %>

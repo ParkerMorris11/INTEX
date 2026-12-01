@@ -1,0 +1,53 @@
+{
+  "slug": "tied-together",
+  "name": "Tied Together",
+  "model": "Claude Fable 5.2",
+  "idea": "The \"&\" in SR&C is the brand: one rounded line that ties Rise to Care, with its last stroke lifting up and crossing over.",
+  "mark": "A hand-drawn SR&C monogram in one heavy, round-ended line weight (17% of cap height), built only from straight lines and circle arcs. The ampersand is the one warm-colored letter and carries the single detail: its rising arm passes over the leg with one small over-under gap, so it reads as a tie, not just a symbol. The compact icon is that same ampersand, alone, on a deep-sea rounded square.",
+  "palette": [
+    {"name": "Deep Sea", "hex": "#0B3A47", "role": "primary / logo letters / body text on light / icon tile"},
+    {"name": "Lagoon", "hex": "#0F7285", "role": "links, secondary buttons, headings on light"},
+    {"name": "Garden", "hex": "#2E7D4F", "role": "success, growth and education accents (always with an icon or label, never color alone)"},
+    {"name": "Sun", "hex": "#F6B93B", "role": "the & on dark backgrounds, highlights on Deep Sea only (never text on white or Sand)"},
+    {"name": "Hibiscus", "hex": "#C63C25", "role": "the & on light backgrounds, main call-to-action (Donate)"},
+    {"name": "Sand", "hex": "#FBF5EA", "role": "warm page background, text on Deep Sea"},
+    {"name": "White", "hex": "#FFFFFF", "role": "cards, forms, print background"}
+  ],
+  "aaPairs": [
+    "#0B3A47 on #FFFFFF = 12.28:1 (body text OK)",
+    "#0B3A47 on #FBF5EA = 11.31:1 (body text OK)",
+    "#FBF5EA on #0B3A47 = 11.31:1 (body text OK)",
+    "#FFFFFF on #0B3A47 = 12.28:1 (body text OK)",
+    "#F6B93B on #0B3A47 = 6.97:1 (body text OK; this is the icon)",
+    "#0B3A47 on #F6B93B = 6.97:1 (body text OK)",
+    "#C63C25 on #FFFFFF = 5.15:1 (body text OK; this is the & in the full logo)",
+    "#C63C25 on #FBF5EA = 4.75:1 (body text OK)",
+    "#FFFFFF on #C63C25 = 5.15:1 (button text OK)",
+    "#0F7285 on #FFFFFF = 5.58:1 (body text OK)",
+    "#0F7285 on #FBF5EA = 5.14:1 (body text OK)",
+    "#FFFFFF on #0F7285 = 5.58:1 (button text OK)",
+    "#2E7D4F on #FFFFFF = 5.05:1 (body text OK)",
+    "#2E7D4F on #FBF5EA = 4.65:1 (body text OK)",
+    "#FFFFFF on #2E7D4F = 5.05:1 (button text OK)",
+    "DO NOT USE: #F6B93B on #FFFFFF = 1.76:1, #F6B93B on #FBF5EA = 1.62:1, #C63C25 on #0B3A47 = 2.38:1"
+  ],
+  "fonts": {
+    "heading": "Nunito",
+    "body": "Atkinson Hyperlegible",
+    "fieldAppFallback": "system-ui"
+  },
+  "tagline": "Rise and care, together.",
+  "whyItFits": [
+    "Dignity: no pictures of need or of help arriving, only the name, drawn with care. The warm part is the word \"and\", which puts SR&C beside families, not above them.",
+    "Local and ours: field staff already say \"SR&C\"; the mark is that short name, and the app icon is the one character of it that no other group uses.",
+    "Trustworthy to donors and NGO partners: a calm type-led mark in deep sea blue reads professional and accountable, while round ends and one warm color keep it human, not corporate-cold.",
+    "Built for cheap phones and printers: one line weight, about 2 px thick at 16 px; the one-color version is the same drawing with nothing lost; both icon files are under 1 KB."
+  ],
+  "risks": [
+    "The icon is the & alone, not the letters SR&C. It does not say the name by itself, so it needs the wordmark beside it until people know it.",
+    "It has no Solomon Islands picture in it at all. The local feeling must come from color, photos and words; next to the island, wave and water concepts it may feel less 'from here'.",
+    "The over-under gap is 2.2 units in the 64-unit icon. At 16 px it fades (the mark then reads as a plain &), and a cheap printer may fill it in. The mark survives, the detail does not.",
+    "Ampersand logos exist in other fields (shops, agencies, the V&A museum), and the round geometric letters are a familiar style. Round 3 needs a similarity check and finer drawing of the S and the spacing. Some people may also see a small figure with a raised arm in the &."
+  ],
+  "culturalCheck": "Ask SR&C leaders three things: (1) do field staff read \"&\" as \"and\" without help; (2) is a tie or knot idea welcome, and does one cord crossing over itself carry any custom meaning we should avoid (it is not based on any lashing or shell-money pattern); (3) is a red-orange accent fine, or does that color carry a meaning in the communities SR&C serves. If (3) is a problem, the & can use Lagoon or Garden instead with no change to the drawing."
+}

@@ -1,0 +1,171 @@
+/**
+ * photos.js — shrink photos on the phone, then upload them one at a time.
+ *
+ * Why shrink on the phone: Android camera files are 4–12 MB. That would fill
+ * browser storage after a few entries and burn through prepaid data. We draw
+ * the photo onto a canvas at max 1280px and re-encode it as JPEG (~0.7).
+ * Re-encoding through a canvas also drops ALL EXIF metadata — including the
+ * GPS location of where the photo was taken — so a child's home location can
+ * never leak through a published photo.
+ *
+ * Target size is 100–300 KB. If the first pass is still too big we step the
+ * quality down; if it is tiny we keep it (fewer bytes is always fine).
+ */
+
+const MAX_EDGE = 1280;
+const TARGET_MAX_BYTES = 300 * 1024;
+const QUALITY_STEPS = [0.72, 0.62, 0.52, 0.45];
+const THUMB_EDGE = 160;
+
+/** Decodes a File into something drawable, respecting the camera's rotation. */
+async function decode(file) {
+  if (self.createImageBitmap) {
+    try {
+      // imageOrientation keeps portrait photos upright after EXIF is dropped.
+      return await createImageBitmap(file, { imageOrientation: 'from-image' });
+    } catch { /* fall through to <img> for older WebViews */ }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    await img.decode();
+    return img;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function toBlob(canvas, type, quality) {
+  return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+}
+
+function drawScaled(source, maxEdge) {
+  const w = source.width;
+  const h = source.height;
+  const scale = Math.min(1, maxEdge / Math.max(w, h));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+/**
+ * Returns { blob, type, size, width, height, thumb } where thumb is a tiny
+ * data URL for the My Entries list (so we can delete the big blob after upload).
+ */
+export async function compressPhoto(file) {
+  const source = await decode(file);
+  const canvas = drawScaled(source, MAX_EDGE);
+
+  // JPEG on purpose: every browser and admin screen can show it. WebP would be
+  // a little smaller but some older Android WebViews can't encode it.
+  let blob = null;
+  for (const q of QUALITY_STEPS) {
+    blob = await toBlob(canvas, 'image/jpeg', q);
+    if (blob && blob.size <= TARGET_MAX_BYTES) break;
+  }
+  if (!blob) throw new Error('This phone could not process the photo.');
+
+  const thumbCanvas = drawScaled(canvas, THUMB_EDGE);
+  const thumb = thumbCanvas.toDataURL('image/jpeg', 0.6);
+  if (source.close) source.close(); // free ImageBitmap memory on low-RAM phones
+
+  return { blob, type: 'image/jpeg', size: blob.size, width: canvas.width, height: canvas.height, thumb };
+}
+
+/** Thrown when the server says we're signed out; sync.js pauses everything on this. */
+export class AuthError extends Error {}
+
+async function jsonOrNull(res) {
+  try { return await res.json(); } catch { return null; }
+}
+
+/**
+ * Uploads ONE photo for an entry that already exists on the server.
+ * Steps: ask for a presigned URL → PUT bytes to S3 → tell our server it's done.
+ * (Without an S3 bucket the server answers mode "direct" and we POST
+ * the file as multipart to our own server instead.) Every step is keyed by photo_uuid, so if the
+ * connection drops halfway the retry simply carries on — no duplicates.
+ */
+export async function uploadPhoto(serverEntryId, photo, fetchWithTimeout) {
+  const base = `/api/field/entries/${serverEntryId}/photos`;
+  const presignRes = await fetchWithTimeout(`${base}/presign`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ photo_uuid: photo.photo_uuid, content_type: photo.type, size: photo.size }),
+  });
+  if (presignRes.status === 401) throw new AuthError();
+  const presign = await jsonOrNull(presignRes);
+  if (!presignRes.ok || !presign) throw httpError(presignRes, presign);
+
+  if (presign.mode === 'done') return; // server already has it (an earlier try got through)
+
+  const meta = {
+    photo_uuid: photo.photo_uuid,
+    content_type: photo.type,
+    size: photo.size,
+    consent: photo.consent,
+    caption: photo.caption || '',
+    width: photo.width,
+    height: photo.height,
+  };
+
+  if (presign.mode === 's3') {
+    const put = await fetchWithTimeout(presign.upload_url, {
+      method: 'PUT',
+      headers: presign.headers || { 'Content-Type': photo.type },
+      body: photo.blob,
+      credentials: 'omit', // S3 is another origin; never send our session cookie there
+    }, 120000);
+    if (!put.ok) throw httpError(put, null);
+
+    const complete = await fetchWithTimeout(presign.complete_url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(meta),
+    });
+    if (complete.status === 401) throw new AuthError();
+    if (!complete.ok) throw httpError(complete, await jsonOrNull(complete));
+    return;
+  }
+
+  // No S3 bucket (dev laptop, or photos kept in Postgres): multipart upload to
+  // our own server. A multipart body isn't JSON, so the server wants its CSRF
+  // token; it gave us one in the presign answer and we send it as a header
+  // (never in the URL, where it would end up in logs).
+  const form = new FormData();
+  form.append('photo_uuid', meta.photo_uuid);
+  form.append('content_type', meta.content_type);
+  form.append('caption', meta.caption);
+  form.append('width', String(meta.width || ''));
+  form.append('height', String(meta.height || ''));
+  form.append('consent', JSON.stringify(meta.consent));
+  form.append('photo', photo.blob, `${photo.photo_uuid}.jpg`); // file last so fields parse first
+  const up = await fetchWithTimeout(presign.upload_url, {
+    method: 'POST',
+    headers: presign.csrf_token ? { 'X-CSRF-Token': presign.csrf_token } : {},
+    body: form,
+  }, 120000);
+  if (up.status === 401) throw new AuthError();
+  if (!up.ok) throw httpError(up, await jsonOrNull(up));
+}
+
+function httpError(res, body) {
+  const msg = (body && (body.message || (body.messages && body.messages.join(' ')))) || `Server answered ${res.status}`;
+  const err = new Error(msg);
+  err.status = res.status;
+  // 4xx (except timeouts/rate limits) won't fix itself by retrying.
+  err.permanent = res.status >= 400 && res.status < 500 && ![408, 409, 429].includes(res.status);
+  return err;
+}
+
+export function formatBytes(n) {
+  if (!n) return '0 KB';
+  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}

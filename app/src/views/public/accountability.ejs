@@ -1,0 +1,47 @@
+<%- include('../layouts/public-top') %>
+
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">Trust</span>
+    <h1>Accountability</h1>
+    <p class="lead">How we count our work, and where to find our reports.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <!-- Clearly marked placeholder: we don't invent reports or finances. -->
+    <div class="notice">
+      <strong>This page is a placeholder.</strong> SR&amp;C will add its official reports here. Until then, we only show facts we can check.
+    </div>
+
+    <h2>How we count</h2>
+    <ul class="plain-list">
+      <li>Local staff send field reports from their phones.</li>
+      <li>A staff member checks each report before it counts.</li>
+      <li>Our website adds up only checked reports. No number is typed in by hand.</li>
+      <li>Photos show only when the person (or a parent or guardian for a child) said yes. If they change their mind, the photo comes down right away.</li>
+    </ul>
+    <% if (stats && stats.asOfLabel) { %>
+      <p class="as-of">Our <a href="/">home page</a> numbers are counted this way, as of <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>.</p>
+    <% } %>
+
+    <h2>Reports</h2>
+    <% if (docs && docs.length) { %>
+      <ul class="plain-list">
+        <% docs.forEach(function (d) { %>
+          <li>
+            <% if (d.url) { %><a href="<%= d.url %>"><%= d.title %></a><% } else { %><%= d.title %><% } %>
+            <% if (d.period) { %> (<%= d.period %>)<% } %>
+            <% if (d.summary) { %><br><span class="hint"><%= d.summary %></span><% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } else { %>
+      <p>No reports are posted yet.</p>
+    <% } %>
+    <p>All money amounts on this site are in US dollars (USD).</p>
+  </div>
+</section>
+
+<%- include('../layouts/public-bottom') %>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SR&amp;C Templates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Montserrat:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/templates.css">
+<style>
+  body{background:var(--sand)}
+  header{--rise-drop:48px;--rise-stripe:6px;background:var(--navy);color:#fff;padding:40px clamp(16px,5vw,64px) 88px}
+  header img{height:64px;width:auto;margin:0 0 20px -8px;display:block}
+  header h1{font-size:clamp(36px,6vw,64px);margin-top:28px}
+  header p{font:500 17px/1.5 var(--f-body);color:var(--on-navy-2);max-width:62ch;margin:14px 0 0}
+  main{padding:32px clamp(16px,5vw,64px) 64px;max-width:1280px}
+  .rules{font:500 15px/1.6 var(--f-body);color:var(--ink);max-width:80ch;margin:0 0 32px}
+  .rules b{color:var(--navy)}
+  h2{font:700 13px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:40px 0 16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:32px 24px}
+  a.t{text-decoration:none;color:inherit;display:block}
+  a.t .im{background:#fff;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:4px}
+  a.t img{max-width:100%;max-height:100%;object-fit:contain}
+  a.t h3{font:700 20px/1.15 var(--f-display);color:var(--navy);margin:12px 0 2px}
+  a.t p{margin:0;font:500 13px/1.45 var(--f-body);color:var(--slate)}
+</style>
+</head>
+<body>
+<header class="rise-cut on-dark">
+  <img src="assets/logo/srandc-short-horizontal-solomon-flag-reverse.svg" alt="SR&amp;C, Solomon Rise &amp; Care Association" width="133" height="64">
+  <h1 class="display">Templates</h1>
+  <p>Open a template, change the words in [brackets], then screenshot it at its size or Print → Save as PDF. Renders of every template are in _renders/.</p>
+</header>
+<main>
+  <p class="rules"><b>Type:</b> League Spartan for headings, numbers and any typeset wordmark. Fraunces italic for the mission or story quote only, never headings or UI. Montserrat for everything else. The field app uses system fonts.<br>
+  <b>Numbers:</b> use only 977 kids in school, 105 WASH stations serving 450+ people, 110 local staff and 65 widows and single mothers. Always show “As of Nov 2026”. Update the number and the date together.<br>
+  <b>Photos:</b> consented adults at work. No children as the main image. <b>Logo:</b> use the files in assets/logo/ as they are. Don’t redraw, recolor or stretch them.</p>
+
+  <h2>Social</h2>
+  <div class="grid">
+    <a class="t" href="social/facebook-post-1080.html"><div class="im"><img src="_renders/social--facebook-post-1080.png" alt=""></div><h3>Impact post</h3><p>1080 × 1080 · Facebook, Instagram</p></a>
+    <a class="t" href="social/facebook-cover-1640x624.html"><div class="im"><img src="_renders/social--facebook-cover-1640x624.png" alt=""></div><h3>Facebook cover</h3><p>1640 × 624 · keep text in the center safe area</p></a>
+    <a class="t" href="social/og-image-1200x630.html"><div class="im"><img src="_renders/social--og-image-1200x630.png" alt=""></div><h3>Share image (OG)</h3><p>1200 × 630 · link previews for srca.life</p></a>
+    <a class="t" href="social/story-1080x1920.html"><div class="im"><img src="_renders/social--story-1080x1920.png" alt=""></div><h3>Story</h3><p>1080 × 1920 · top 250 / bottom 340 px kept clear</p></a>
+  </div>
+  <h2>Print</h2>
+  <div class="grid">
+    <a class="t" href="print/letterhead-letter.html"><div class="im"><img src="_renders/print--letterhead-letter.png" alt=""></div><h3>Letterhead</h3><p>US Letter · print CSS</p></a>
+    <a class="t" href="print/business-card-3.5x2.html"><div class="im"><img src="_renders/print--business-card-3.5x2.png" alt=""></div><h3>Business card</h3><p>3.5 × 2 in · front + back · bleed option</p></a>
+    <a class="t" href="print/one-page-impact-sheet.html"><div class="im"><img src="_renders/print--one-page-impact-sheet.png" alt=""></div><h3>Impact fact sheet</h3><p>US Letter · donors, funders, partners</p></a>
+    <a class="t" href="print/flyer-1color.html"><div class="im"><img src="_renders/print--flyer-1color.png" alt=""></div><h3>One-color flyer</h3><p>Black only · photocopy-safe · tear-off strips</p></a>
+  </div>
+  <h2>Email, slides, app</h2>
+  <div class="grid">
+    <a class="t" href="email/email-signature.html"><div class="im"><img src="_renders/email--email-signature.png" alt=""></div><h3>Email signature</h3><p>Table layout, inline styles, plain-text version</p></a>
+    <a class="t" href="email/auto-reply.html"><div class="im"><img src="_renders/email--auto-reply.png" alt=""></div><h3>Inquiry auto-reply</h3><p>600 px HTML + auto-reply.txt plain text</p></a>
+    <a class="t" href="slides/deck-template.html"><div class="im"><img src="_renders/slides--deck-template.png" alt=""></div><h3>Pitch deck</h3><p>16:9 · title, section, stat, quote, two-column, closing</p></a>
+    <a class="t" href="app/field-splash.html"><div class="im"><img src="_renders/app--field-splash.png" alt=""></div><h3>Field app splash</h3><p>PWA loading screen · system font · 0 KB fonts</p></a>
+  </div>
+</main>
+</body>
+</html>

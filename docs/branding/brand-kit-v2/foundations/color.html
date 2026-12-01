@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SR&amp;C Color</title>
+<meta name="description" content="SR&amp;C brand kit v2 foundations: flag palette, tints and shades, status colors, data-viz palettes, exact WCAG contrast matrix and dark-background rules.">
+<link rel="icon" href="../assets/favicon/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700&family=Montserrat:wght@400..700&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="foundations.css">
+<style>
+/* core swatches */
+.core{display:grid;gap:var(--space-16);grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.sw{display:flex;flex-direction:column;min-height:240px;border:1px solid var(--rule)}
+.sw .face{flex:1;padding:var(--space-16);display:flex;flex-direction:column;justify-content:space-between;min-height:150px}
+.sw .face b{font:700 var(--text-h4)/1.1 var(--font-display)}
+.sw .face span{font:600 13px/1.3 var(--font-body)}
+.sw .info{padding:12px var(--space-16);font-size:13px;line-height:1.5;background:#fff}
+.sw .info code{display:block;background:none;padding:0;font-size:12.5px;color:var(--ink)}
+.sw.wide{grid-column:1/-1;min-height:0}.sw.wide .face{min-height:96px}
+.sw .info p{margin:4px 0 0;color:var(--text-muted);font-size:13px}
+.sw.big{grid-column:span 2;min-height:280px}
+@media (max-width:520px){.sw.big{grid-column:auto}}
+.minor{display:grid;gap:var(--space-12);grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));margin-top:var(--space-24)}
+.mini{display:flex;gap:var(--space-12);align-items:center;font-size:13px;line-height:1.35}
+.mini i{width:44px;height:44px;flex:none;border:1px solid rgb(22 32 42 / .12)}
+.mini b{display:block;font-weight:600}
+.mini code{background:none;padding:0;font-size:12px}
+
+/* ratio bar */
+.ratio{display:flex;height:120px;margin:var(--space-24) 0 var(--space-12);border:1px solid var(--rule)}
+.ratio > div{display:flex;align-items:flex-end;padding:10px;font:700 15px/1 var(--font-display)}
+.ratio .w{flex:70;background:linear-gradient(90deg,#fff 0 55%,var(--sand) 55% 88%,var(--mist) 88%);color:var(--navy)}
+.ratio .n{flex:20;background:var(--navy);color:#fff}
+.ratio .p{flex:8;background:linear-gradient(180deg,var(--blue) 0 33.3%,var(--lagoon) 33.3% 66.6%,var(--green) 66.6%);color:#fff;padding:10px 4px}
+.ratio .s{flex:2;background:var(--sun)}
+.ratio-legend{display:grid;gap:var(--space-16);grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));font-size:var(--text-small);line-height:1.45}
+.ratio-legend b{display:block;font:700 var(--text-h3)/1 var(--font-display);color:var(--navy);margin-bottom:4px}
+
+/* generated ramps */
+.ramps{display:grid;gap:var(--space-24)}
+@media (min-width:768px){.ramps{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1280px){.ramps{grid-template-columns:repeat(4,1fr)}}
+.ramp .ramp-name{font:700 var(--text-h4)/1 var(--font-display);color:var(--navy);margin:0 0 var(--space-12);text-transform:capitalize}
+.step{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:baseline;padding:10px 12px;color:var(--ink);font-size:12px;line-height:1.35}
+.step.dark{color:#fff}
+.step .s{font:700 15px/1 var(--font-display)}
+.step em{font-style:normal;font-weight:700;font-size:11px;grid-column:2;justify-self:start;padding:2px 6px;border-radius:var(--radius-pill);background:rgb(255 255 255 / .9);color:var(--navy)}
+.step code{background:none;padding:0;font-size:12px;color:inherit;grid-column:3;grid-row:1}
+.step .r,.step .u{grid-column:1/-1;font-variant-numeric:tabular-nums;opacity:.92}
+.step .u{font-weight:600}
+.step.anchor{outline:3px solid var(--sun);outline-offset:-3px}
+.step abbr{text-decoration:none}
+
+/* status */
+.alerts{display:grid;gap:var(--space-16)}
+@media (min-width:768px){.alerts{grid-template-columns:1fr 1fr}}
+.alert{display:flex;gap:var(--space-12);padding:var(--space-16) var(--space-16) var(--space-16) var(--space-16);border:1.5px solid;border-left-width:6px;border-radius:var(--radius-sm)}
+.alert svg{flex:none;margin-top:2px}
+.alert b{display:block;font-weight:700}
+.alert p{margin:2px 0 0;font-size:var(--text-small);color:var(--ink)}
+.alert .tok{display:block;margin-top:8px;font-size:12px;color:var(--text-muted)}
+.alert.success{background:var(--success-surface);border-color:var(--success-border);color:var(--success)}
+.alert.warning{background:var(--warning-surface);border-color:var(--warning-border);color:var(--warning)}
+.alert.error{background:var(--error-surface);border-color:var(--error-border);color:var(--error)}
+.alert.info{background:var(--info-surface);border-color:var(--info-border);color:var(--info)}
+
+/* pillars */
+.pillars{display:grid;gap:0;border-top:1.5px solid var(--navy)}
+@media (min-width:768px){.pillars{grid-template-columns:repeat(4,1fr)}}
+.pl{padding:var(--space-24) var(--space-16) var(--space-24) 0;border-bottom:1px solid var(--rule)}
+@media (min-width:768px){.pl{border-bottom:0;padding-left:var(--space-16);border-left:1px solid var(--rule)}.pl:first-child{border-left:0;padding-left:0}}
+.pl .bar{height:8px;margin-bottom:var(--space-16)}
+.pl .e{font:700 var(--text-eyebrow)/1.2 var(--font-body);letter-spacing:var(--tracking-eyebrow);text-transform:uppercase;margin:0 0 var(--space-8)}
+.pl h4{margin-bottom:var(--space-8)}
+.pl p{font-size:13px;line-height:1.5;margin:0;color:var(--text-muted)}
+.pl .dk{display:flex;align-items:center;gap:8px;background:var(--navy);color:#fff;padding:8px 10px;margin-top:var(--space-12);font-size:12.5px}
+.pl .dk i{width:10px;height:10px;border-radius:50%}
+
+/* viz */
+.viz{display:grid;gap:var(--space-32)}
+@media (min-width:1024px){.viz{grid-template-columns:1fr 1fr}}
+.vcard{border-top:1.5px solid var(--navy);padding-top:var(--space-16)}
+.legend{display:flex;flex-wrap:wrap;gap:var(--space-8) var(--space-16);font-size:13px;margin:0 0 var(--space-16);padding:0;list-style:none}
+.legend li{display:flex;align-items:center;gap:6px;margin:0}
+.legend i{width:12px;height:12px;border-radius:2px}
+.bars{display:grid;gap:2px}
+.bars div{height:22px;border-radius:0 4px 4px 0}
+.seq{display:flex;gap:2px;margin:var(--space-8) 0}
+.seq div{flex:1;height:44px;display:flex;align-items:flex-end;padding:4px 6px;font:600 11px/1 var(--font-body);color:#fff}
+.seq div:first-child{color:var(--ink)}
+.navy-panel{background:var(--navy);color:#fff;padding:var(--space-24);position:relative;min-height:180px}
+.navy-panel .dot{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--viz-on-dark);box-shadow:0 0 0 2px var(--navy)}
+.navy-panel p{color:var(--text-on-dark-muted);font-size:13px;margin:0;max-width:30ch}
+pre.val{background:var(--sand);color:var(--ink);font-size:12px;border:1px solid var(--rule);white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* matrix */
+.mwrap{overflow-x:auto;border:1px solid var(--rule);-webkit-overflow-scrolling:touch}
+table.matrix{font-size:12px;min-width:860px;border-collapse:separate;border-spacing:0}
+table.matrix th,table.matrix td{padding:8px 4px;border-bottom:1px solid var(--rule);border-right:1px solid var(--rule);text-align:center;vertical-align:middle}
+table.matrix thead th{position:sticky;top:0;background:#fff;z-index:1;font:600 11.5px/1.25 var(--font-body);color:var(--ink);border-bottom:1.5px solid var(--navy);white-space:normal}
+table.matrix th span,table.matrix th code{display:block}
+table.matrix th code{background:none;padding:0;font-size:10.5px;color:var(--text-muted)}
+table.matrix tbody th{text-align:left;position:sticky;left:0;background:#fff;z-index:1;font:600 12px/1.25 var(--font-body);min-width:118px;display:table-cell;padding-left:8px}
+table.matrix tbody th .chip{float:left;margin:2px 8px 0 0}
+table.matrix .chip{display:inline-block;width:18px;height:18px;border:1px solid rgb(22 32 42 / .15);border-radius:3px;margin-bottom:4px}
+table.matrix td{background:var(--bg);color:var(--fg);min-width:58px}
+table.matrix td b{display:block;font:700 14px/1.1 var(--font-body);font-variant-numeric:tabular-nums}
+table.matrix td i{display:inline-block;margin-top:4px;font:700 9.5px/1 var(--font-body);font-style:normal;letter-spacing:.04em;text-transform:uppercase;padding:3px 5px;border-radius:3px;background:#fff;color:var(--ink)}
+table.matrix td.aaa i{background:var(--success-surface);color:var(--success)}
+table.matrix td.aa i{background:#fff;color:var(--success)}
+table.matrix td.lg i{background:var(--warning-surface);color:var(--warning)}
+table.matrix td.no i{background:var(--error-surface);color:var(--error)}
+table.matrix td.same{background:repeating-linear-gradient(135deg,#fff 0 6px,var(--sand) 6px 12px);color:var(--text-muted)}
+.mkey{display:flex;flex-wrap:wrap;gap:var(--space-8) var(--space-24);font-size:13px;margin:var(--space-16) 0}
+.mkey span{display:flex;align-items:center;gap:8px}
+.mkey i{font:700 10px/1 var(--font-body);font-style:normal;text-transform:uppercase;padding:4px 6px;border-radius:3px}
+
+/* dark rules */
+.darkdemo{display:grid;gap:var(--space-16)}
+@media (min-width:768px){.darkdemo{grid-template-columns:1fr 1fr}}
+.dk-ok,.dk-no{background:var(--navy);color:#fff;padding:var(--space-24);position:relative}
+.dk-ok h4,.dk-no h4{color:#fff}
+.dk-ok h4 em{font-style:normal;color:var(--sun)}
+.dk-ok .m{color:var(--text-on-dark-muted);font-size:var(--text-small);margin:0 0 var(--space-16)}
+.dk-ok .btns{display:flex;gap:var(--space-12);flex-wrap:wrap}
+.b-sun{background:var(--sun);color:var(--navy);font:700 15px/1 var(--font-body);padding:13px 22px;border-radius:var(--radius-sm)}
+.b-ghost{border:1.5px solid #fff;color:#fff;font:700 15px/1 var(--font-body);padding:12px 20px;border-radius:var(--radius-sm)}
+.dk-no .bad1{color:var(--blue);font-weight:700}
+.dk-no .bad2{color:var(--green);font-weight:700}
+.dk-no .bad3{color:var(--border-strong);font-size:13px}
+.badge{position:absolute;top:12px;right:12px;font:700 11px/1 var(--font-body);text-transform:uppercase;letter-spacing:.06em;padding:5px 8px;border-radius:3px}
+.dk-ok .badge{background:var(--success-surface);color:var(--success)}
+.dk-no .badge{background:var(--error-surface);color:var(--error)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="in">
+    <a class="brand" href="./typography.html"><img src="../assets/logo/svg/srandc-short-horizontal-solomon-flag-reverse.svg" alt="SR&amp;C" width="100" height="48"><span>Brand kit v2 · Foundations</span></a>
+    <nav aria-label="Foundations">
+      <a href="typography.html">Typography</a>
+      <a href="color.html" aria-current="page">Color</a>
+      <a href="spacing-grid.html">Spacing &amp; grid</a>
+      <a href="tokens.css">tokens.css</a>
+      <a href="tokens.json">tokens.json</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <p class="eyebrow"><span class="n">02</span> Foundations · Color</p>
+    <h1>Colors from the flag, used with restraint.</h1>
+    <p class="lead">Navy leads. Blue, lagoon and green code the three pillars. Sun yellow is a signal, never a background. Every pair on this page was measured, not guessed.</p>
+    <div class="tldr">
+      <div><b>70 / 20 / 8 / 2</b>White and sand · navy · pillar colors · sun yellow.</div>
+      <div><b>Yellow never on white</b>1.47:1 fails. Yellow is for the Donate button, map dots and the rise line.</div>
+      <div><b>Lagoon has two jobs</b>#0A8FC7 for graphics and 24px+ text. #07729F for body text (5.36:1).</div>
+      <div><b>Exact ratios</b>Computed by <code style="background:rgb(255 255 255 / .1);color:#fff">scripts/build.mjs</code> from tokens.json.</div>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="toc" aria-label="On this page">
+    <p>On this page</p>
+    <ol>
+      <li><a href="#core">Core palette</a></li>
+      <li><a href="#ratios">Color ratios</a></li>
+      <li><a href="#ramps">Tints and shades</a></li>
+      <li><a href="#pillars">Pillar colors</a></li>
+      <li><a href="#status">Status colors</a></li>
+      <li><a href="#dataviz">Data visualization</a></li>
+      <li><a href="#matrix">Contrast matrix</a></li>
+      <li><a href="#dark">Dark backgrounds</a></li>
+      <li><a href="#dodont">Do and don’t</a></li>
+    </ol>
+  </aside>
+
+<main id="main">
+
+<!-- core -->
+<section class="sec" id="core" aria-labelledby="core-h">
+  <p class="eyebrow"><span class="n">2.1</span> Core palette</p>
+  <h2 id="core-h">Nine colors, each with a job</h2>
+  <p class="lead">The flag’s blue, green and yellow, deepened for text and tuned so every text pair passes WCAG 2.2 AA. We echo the flag; we never copy its layout or stars.</p>
+
+  <div class="core">
+    <div class="sw big"><div class="face" style="background:var(--navy);color:#fff"><b>Navy</b><span>Org color · headings, dark bands, header</span></div><div class="info"><code>#0B3A7E · rgb 11 58 126</code><code>--navy</code><p>10.93:1 on white · AAA</p></div></div>
+    <div class="sw"><div class="face" style="background:var(--blue);color:#fff"><b>Blue</b><span>Education · links · secondary buttons</span></div><div class="info"><code>#0051BA · rgb 0 81 186</code><code>--blue</code><p>7.27:1 on white · AAA</p></div></div>
+    <div class="sw"><div class="face" style="background:var(--green);color:#fff"><b>Green</b><span>Job Creation · success</span></div><div class="info"><code>#1B6B33 · rgb 27 107 51</code><code>--green</code><p>6.56:1 on white · AA</p></div></div>
+    <div class="sw"><div class="face" style="background:var(--lagoon);color:var(--ink)"><b>Lagoon</b><span>Water &amp; Shelter · graphics, 24px+ text</span></div><div class="info"><code>#0A8FC7 · rgb 10 143 199</code><code>--lagoon</code><p>3.64:1 on white · large text / UI only</p></div></div>
+    <div class="sw"><div class="face" style="background:var(--lagoon-text);color:#fff"><b>Lagoon text</b><span>Lagoon for body-size text</span></div><div class="info"><code>#07729F · rgb 7 114 159</code><code>--lagoon-text</code><p>5.36:1 on white · AA</p></div></div>
+    <div class="sw"><div class="face" style="background:var(--sun);color:var(--navy)"><b>Sun</b><span>Action only: Donate, map dots, rise line</span></div><div class="info"><code>#FCD116 · rgb 252 209 22</code><code>--sun</code><p>7.42:1 with navy · 1.47:1 on white (never text)</p></div></div>
+    <div class="sw"><div class="face" style="background:var(--ink);color:#fff"><b>Ink</b><span>Body text</span></div><div class="info"><code>#16202A · rgb 22 32 42</code><code>--ink</code><p>16.48:1 on white · 14.88:1 on sand</p></div></div>
+    <div class="sw"><div class="face" style="background:var(--slate);color:#fff"><b>Slate</b><span>Secondary text, captions</span></div><div class="info"><code>#56636F · rgb 86 99 111</code><code>--slate</code><p>6.15:1 on white · 5.56:1 on sand</p></div></div>
+    <div class="sw wide"><div class="face" style="background:var(--sand);color:var(--navy)"><b>Sand</b><span>Warm section band</span></div><div class="info"><code>#F7F3EA · rgb 247 243 234</code><code>--sand</code><p>Navy on sand 9.87:1</p></div></div>
+  </div>
+
+  <div class="minor" role="list" aria-label="Supporting colors">
+    <div class="mini" role="listitem"><i style="background:var(--navy-deep)"></i><span><b>Navy deep</b><code>#072A5C</code> footer, hover</span></div>
+    <div class="mini" role="listitem"><i style="background:var(--sun-hover)"></i><span><b>Sun hover</b><code>#E8BD00</code> Donate hover</span></div>
+    <div class="mini" role="listitem"><i style="background:var(--mist)"></i><span><b>Mist</b><code>#EAF4F9</code> cool band</span></div>
+    <div class="mini" role="listitem"><i style="background:var(--white)"></i><span><b>White</b><code>#FFFFFF</code> base</span></div>
+    <div class="mini" role="listitem"><i style="background:var(--rule)"></i><span><b>Rule</b><code>#E3DED2</code> hairlines only</span></div>
+    <div class="mini" role="listitem"><i style="background:var(--border-strong)"></i><span><b>Border strong</b><code>#7D8790</code> input edges, 3.65:1</span></div>
+  </div>
+  <p class="micro" style="margin-top:var(--space-24)">Print: use the hex values as the brand reference and ask the printer to match by eye on their stock. One-color print uses black or navy only (see the logo pages). Yellow does not survive cheap 1-color printing; never rely on it.</p>
+</section>
+
+<!-- ratios -->
+<section class="sec" id="ratios" aria-labelledby="ratios-h">
+  <p class="eyebrow"><span class="n">2.2</span> Proportion</p>
+  <h2 id="ratios-h">70 / 20 / 8 / 2</h2>
+  <p>By area, on any page or printed piece. Restraint is what makes the pillar colors and the yellow mean something.</p>
+  <div class="ratio" role="img" aria-label="Proportion bar: 70% white, sand and mist; 20% navy; 8% blue, lagoon and green; 2% sun yellow">
+    <div class="w">70%</div><div class="n">20%</div><div class="p">8%</div><div class="s"></div>
+  </div>
+  <div class="ratio-legend">
+    <div><b>~70%</b>White, sand, mist. Most sections. Alternate white and sand.</div>
+    <div><b>~20%</b>Navy (navy-deep in the footer). Stat band, give band, one dark hero, headings.</div>
+    <div><b>~8%</b>Blue, lagoon, green. Pillar coding only: eyebrows, numeral ticks, map pins, charts.</div>
+    <div><b>≤2%</b>Sun. Donate button, map dots, rise line, one emphasis word on navy.</div>
+  </div>
+</section>
+
+<!-- ramps -->
+<section class="sec" id="ramps" aria-labelledby="ramps-h">
+  <p class="eyebrow"><span class="n">2.3</span> Tints and shades</p>
+  <h2 id="ramps-h">50–900 scales for UI states and charts</h2>
+  <p>Built in OKLCH: same hue as the brand color, fixed lightness steps (50 = 0.975 down to 900 = 0.29), chroma eased toward the light end and kept inside sRGB. Brand colors sit exactly on their step (yellow outline). Each step shows its contrast with white and with ink, and what it is safe for.</p>
+  <div class="ramps">
+<!--GEN:ramps-->
+<div class="ramp" role="list" aria-label="navy ramp">
+  <p class="ramp-name">navy</p>
+  <div class="step" role="listitem" style="background:#F3F7FD"><span class="s">50</span><code>#F3F7FD</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.07 · <abbr title="contrast vs ink">Ink</abbr> 15.33</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#E4ECF8"><span class="s">100</span><code>#E4ECF8</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.18 · <abbr title="contrast vs ink">Ink</abbr> 13.85</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#CED8E9"><span class="s">200</span><code>#CED8E9</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.43 · <abbr title="contrast vs ink">Ink</abbr> 11.47</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#B0BFD6"><span class="s">300</span><code>#B0BFD6</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.86 · <abbr title="contrast vs ink">Ink</abbr> 8.84</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#8FA3C2"><span class="s">400</span><code>#8FA3C2</code><span class="r"><abbr title="contrast vs white">W</abbr> 2.56 · <abbr title="contrast vs ink">Ink</abbr> 6.42</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#6E87AF"><span class="s">500</span><code>#6E87AF</code><span class="r"><abbr title="contrast vs white">W</abbr> 3.65 · <abbr title="contrast vs ink">Ink</abbr> 4.51</span><span class="u">large text / UI</span></div>
+  <div class="step dark" role="listitem" style="background:#4D6C9D"><span class="s">600</span><code>#4D6C9D</code><span class="r"><abbr title="contrast vs white">W</abbr> 5.31 · <abbr title="contrast vs ink">Ink</abbr> 3.09</span><span class="u">text on white</span></div>
+  <div class="step dark" role="listitem" style="background:#30558E"><span class="s">700</span><code>#30558E</code><span class="r"><abbr title="contrast vs white">W</abbr> 7.45 · <abbr title="contrast vs ink">Ink</abbr> 2.20</span><span class="u">text on white</span></div>
+  <div class="step dark anchor" role="listitem" style="background:#0B3A7E"><span class="s">800</span><em>--navy</em><code>#0B3A7E</code><span class="r"><abbr title="contrast vs white">W</abbr> 10.93 · <abbr title="contrast vs ink">Ink</abbr> 1.50</span><span class="u">text on white</span></div>
+  <div class="step dark anchor" role="listitem" style="background:#072A5C"><span class="s">900</span><em>--navy-deep</em><code>#072A5C</code><span class="r"><abbr title="contrast vs white">W</abbr> 14.04 · <abbr title="contrast vs ink">Ink</abbr> 1.17</span><span class="u">text on white</span></div>
+</div>
+<div class="ramp" role="list" aria-label="blue ramp">
+  <p class="ramp-name">blue</p>
+  <div class="step" role="listitem" style="background:#F2F7FF"><span class="s">50</span><code>#F2F7FF</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.07 · <abbr title="contrast vs ink">Ink</abbr> 15.32</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#E0ECFF"><span class="s">100</span><code>#E0ECFF</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.19 · <abbr title="contrast vs ink">Ink</abbr> 13.82</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#C1D9FE"><span class="s">200</span><code>#C1D9FE</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.43 · <abbr title="contrast vs ink">Ink</abbr> 11.47</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#97BFFF"><span class="s">300</span><code>#97BFFF</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.87 · <abbr title="contrast vs ink">Ink</abbr> 8.79</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#71A2EE"><span class="s">400</span><code>#71A2EE</code><span class="r"><abbr title="contrast vs white">W</abbr> 2.59 · <abbr title="contrast vs ink">Ink</abbr> 6.36</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#4E85DC"><span class="s">500</span><code>#4E85DC</code><span class="r"><abbr title="contrast vs white">W</abbr> 3.67 · <abbr title="contrast vs ink">Ink</abbr> 4.48</span><span class="u">large text / UI</span></div>
+  <div class="step dark" role="listitem" style="background:#2868C9"><span class="s">600</span><code>#2868C9</code><span class="r"><abbr title="contrast vs white">W</abbr> 5.36 · <abbr title="contrast vs ink">Ink</abbr> 3.07</span><span class="u">text on white</span></div>
+  <div class="step dark anchor" role="listitem" style="background:#0051BA"><span class="s">700</span><em>--blue</em><code>#0051BA</code><span class="r"><abbr title="contrast vs white">W</abbr> 7.27 · <abbr title="contrast vs ink">Ink</abbr> 2.26</span><span class="u">text on white</span></div>
+  <div class="step dark" role="listitem" style="background:#013A89"><span class="s">800</span><code>#013A89</code><span class="r"><abbr title="contrast vs white">W</abbr> 10.67 · <abbr title="contrast vs ink">Ink</abbr> 1.54</span><span class="u">text on white</span></div>
+  <div class="step dark" role="listitem" style="background:#002762"><span class="s">900</span><code>#002762</code><span class="r"><abbr title="contrast vs white">W</abbr> 14.31 · <abbr title="contrast vs ink">Ink</abbr> 1.15</span><span class="u">text on white</span></div>
+</div>
+<div class="ramp" role="list" aria-label="green ramp">
+  <p class="ramp-name">green</p>
+  <div class="step" role="listitem" style="background:#ECFCEE"><span class="s">50</span><code>#ECFCEE</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.06 · <abbr title="contrast vs ink">Ink</abbr> 15.48</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#D6F5DA"><span class="s">100</span><code>#D6F5DA</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.17 · <abbr title="contrast vs ink">Ink</abbr> 14.07</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#BFE2C4"><span class="s">200</span><code>#BFE2C4</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.41 · <abbr title="contrast vs ink">Ink</abbr> 11.68</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#A0CAA6"><span class="s">300</span><code>#A0CAA6</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.82 · <abbr title="contrast vs ink">Ink</abbr> 9.02</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#7EB086"><span class="s">400</span><code>#7EB086</code><span class="r"><abbr title="contrast vs white">W</abbr> 2.48 · <abbr title="contrast vs ink">Ink</abbr> 6.62</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#5C9667"><span class="s">500</span><code>#5C9667</code><span class="r"><abbr title="contrast vs white">W</abbr> 3.49 · <abbr title="contrast vs ink">Ink</abbr> 4.71</span><span class="u">large text / UI</span></div>
+  <div class="step dark" role="listitem" style="background:#387D48"><span class="s">600</span><code>#387D48</code><span class="r"><abbr title="contrast vs white">W</abbr> 5.00 · <abbr title="contrast vs ink">Ink</abbr> 3.29</span><span class="u">text on white</span></div>
+  <div class="step dark anchor" role="listitem" style="background:#1B6B33"><span class="s">700</span><em>--green</em><code>#1B6B33</code><span class="r"><abbr title="contrast vs white">W</abbr> 6.56 · <abbr title="contrast vs ink">Ink</abbr> 2.50</span><span class="u">text on white</span></div>
+  <div class="step dark" role="listitem" style="background:#054E1F"><span class="s">800</span><code>#054E1F</code><span class="r"><abbr title="contrast vs white">W</abbr> 9.92 · <abbr title="contrast vs ink">Ink</abbr> 1.66</span><span class="u">text on white</span></div>
+  <div class="step dark" role="listitem" style="background:#003612"><span class="s">900</span><code>#003612</code><span class="r"><abbr title="contrast vs white">W</abbr> 13.66 · <abbr title="contrast vs ink">Ink</abbr> 1.20</span><span class="u">text on white</span></div>
+</div>
+<div class="ramp" role="list" aria-label="lagoon ramp">
+  <p class="ramp-name">lagoon</p>
+  <div class="step" role="listitem" style="background:#EEF9FF"><span class="s">50</span><code>#EEF9FF</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.06 · <abbr title="contrast vs ink">Ink</abbr> 15.40</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#D7EFFF"><span class="s">100</span><code>#D7EFFF</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.18 · <abbr title="contrast vs ink">Ink</abbr> 13.87</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#ADDFFF"><span class="s">200</span><code>#ADDFFF</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.42 · <abbr title="contrast vs ink">Ink</abbr> 11.59</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#7BC8F5"><span class="s">300</span><code>#7BC8F5</code><span class="r"><abbr title="contrast vs white">W</abbr> 1.83 · <abbr title="contrast vs ink">Ink</abbr> 8.96</span><span class="u">surface (ink text)</span></div>
+  <div class="step" role="listitem" style="background:#50ACDF"><span class="s">400</span><code>#50ACDF</code><span class="r"><abbr title="contrast vs white">W</abbr> 2.52 · <abbr title="contrast vs ink">Ink</abbr> 6.52</span><span class="u">surface (ink text)</span></div>
+  <div class="step anchor" role="listitem" style="background:#0A8FC7"><span class="s">500</span><em>--lagoon</em><code>#0A8FC7</code><span class="r"><abbr title="contrast vs white">W</abbr> 3.64 · <abbr title="contrast vs ink">Ink</abbr> 4.52</span><span class="u">large text / UI</span></div>
+  <div class="step dark anchor" role="listitem" style="background:#07729F"><span class="s">600</span><em>--lagoon-text</em><code>#07729F</code><span class="r"><abbr title="contrast vs white">W</abbr> 5.36 · <abbr title="contrast vs ink">Ink</abbr> 3.07</span><span class="u">text on white</span></div>
+  <div class="step dark" role="listitem" style="background:#005C83"><span class="s">700</span><code>#005C83</code><span class="r"><abbr title="contrast vs white">W</abbr> 7.34 · <abbr title="contrast vs ink">Ink</abbr> 2.24</span><span class="u">text on white</span></div>
+  <div class="step dark" role="listitem" style="background:#034563"><span class="s">800</span><code>#034563</code><span class="r"><abbr title="contrast vs white">W</abbr> 10.31 · <abbr title="contrast vs ink">Ink</abbr> 1.59</span><span class="u">text on white</span></div>
+  <div class="step dark" role="listitem" style="background:#002F46"><span class="s">900</span><code>#002F46</code><span class="r"><abbr title="contrast vs white">W</abbr> 14.04 · <abbr title="contrast vs ink">Ink</abbr> 1.17</span><span class="u">text on white</span></div>
+</div>
+
+<!--/GEN:ramps-->
+  </div>
+  <ul class="small" style="margin-top:var(--space-24)">
+    <li><strong>Text on white:</strong> 600 and darker on every ramp (navy-500 and blue-500 reach only large text).</li>
+    <li><strong>Surfaces with ink text:</strong> 50–300. Use 50 and 100 for tinted panels and selected rows.</li>
+    <li><strong>Blue 800–900 and navy 800–900 look almost the same.</strong> Use navy for dark UI; keep blue 800–900 for charts.</li>
+  </ul>
+</section>
+
+<!-- pillars -->
+<section class="sec" id="pillars" aria-labelledby="pillars-h">
+  <p class="eyebrow"><span class="n">2.4</span> Pillar map</p>
+  <h2 id="pillars-h">One color per pillar, everywhere</h2>
+  <p>Site, map, charts, slides and print all use this map. Color supports the label; it never replaces it.</p>
+  <div class="pillars">
+    <div class="pl"><div class="bar" style="background:var(--pillar-education)"></div><p class="e" style="color:var(--pillar-education-text)">Pillar 01</p><h4>Education</h4><p><code>--pillar-education</code> #0051BA, text and graphics</p><div class="dk"><i style="background:var(--pillar-education-on-dark)"></i>On navy: blue-300 #97BFFF · 5.83:1</div></div>
+    <div class="pl"><div class="bar" style="background:var(--pillar-water)"></div><p class="e" style="color:var(--pillar-water-text)">Pillar 02</p><h4>Clean Water &amp; Shelter</h4><p><code>--pillar-water</code> #0A8FC7 graphics · <code>--pillar-water-text</code> #07729F text</p><div class="dk"><i style="background:var(--pillar-water-on-dark)"></i>On navy: lagoon-300 #7BC8F5 · 5.94:1</div></div>
+    <div class="pl"><div class="bar" style="background:var(--pillar-jobs)"></div><p class="e" style="color:var(--pillar-jobs-text)">Pillar 03</p><h4>Job Creation</h4><p><code>--pillar-jobs</code> #1B6B33, text and graphics</p><div class="dk"><i style="background:var(--pillar-jobs-on-dark)"></i>On navy: green-300 #A0CAA6 · 5.98:1</div></div>
+    <div class="pl"><div class="bar" style="background:var(--pillar-org)"></div><p class="e" style="color:var(--navy)">Whole org</p><h4>SR&amp;C</h4><p><code>--pillar-org</code> #0B3A7E, totals and “all programs”</p><div class="dk" style="background:var(--navy-deep)"><i style="background:#fff"></i>On navy: white</div></div>
+  </div>
+</section>
+
+<!-- status -->
+<section class="sec" id="status" aria-labelledby="status-h">
+  <p class="eyebrow"><span class="n">2.5</span> Status</p>
+  <h2 id="status-h">Status colors that pass AA</h2>
+  <p>Every status has a text/icon color, a surface and a border. Text passes 4.5:1 on white <em>and</em> on its own surface; borders pass 3:1. Always show an icon and a word.</p>
+  <div class="alerts">
+    <div class="alert success" role="note"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-2 15-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8l-9 9Z"/></svg><div><b>Saved</b><p>Your visit report was sent.</p><span class="tok"><code>--success</code> #1B6B33 · 6.56:1 white · 6.16:1 surface · border #387D48 5.00:1</span></div></div>
+    <div class="alert warning" role="note"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 1 21h22L12 2Zm1 15h-2v-2h2v2Zm0-4h-2V9h2v4Z"/></svg><div><b>Saved on phone</b><p>It will send when you have signal.</p><span class="tok"><code>--warning</code> #8A5300 · 6.32:1 white · 5.84:1 surface · border #B07A00 3.73:1</span></div></div>
+    <div class="alert error" role="note"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></svg><div><b>Check this field</b><p>Enter a number of people, like 12.</p><span class="tok"><code>--error</code> #B3261E · 6.53:1 white · 5.75:1 surface · border #C8372D 5.19:1</span></div></div>
+    <div class="alert info" role="note"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-6h2v6Zm0-8h-2V7h2v2Z"/></svg><div><b>How we count</b><p>A child is counted once per school year.</p><span class="tok"><code>--info</code> #005C83 · 7.34:1 white · 6.86:1 surface · border #07729F 5.36:1</span></div></div>
+  </div>
+  <p class="small muted" style="margin-top:var(--space-16)">Success shares the Job Creation green. That is fine because status always carries an icon and a word. Info uses lagoon-700, so it never looks like a blue link. Warning is a dark amber, not sun yellow.</p>
+</section>
+
+<!-- dataviz -->
+<section class="sec" id="dataviz" aria-labelledby="dataviz-h">
+  <p class="eyebrow"><span class="n">2.6</span> Data visualization</p>
+  <h2 id="dataviz-h">Charts and maps</h2>
+  <p>Color is assigned by the job it does: <strong>categorical</strong> (which pillar), <strong>sequential</strong> (how much) or <strong>status</strong>. Order is fixed and never cycled. Marks need 3:1 against their surface. Charts sit on white or sand.</p>
+  <div class="viz">
+    <div class="vcard">
+      <h4>Categorical · pillar order</h4>
+      <ul class="legend">
+        <li><i style="background:var(--viz-1)"></i>1 Education <code>#0051BA</code></li>
+        <li><i style="background:var(--viz-2)"></i>2 Water &amp; Shelter <code>#0A8FC7</code></li>
+        <li><i style="background:var(--viz-3)"></i>3 Job Creation <code>#1B6B33</code></li>
+        <li><i style="background:var(--viz-4)"></i>4 Fourth series <code>#B07A00</code></li>
+      </ul>
+      <div class="bars" role="img" aria-label="Illustration of the four categorical colors as bars. Shape only, not data.">
+        <div style="width:82%;background:var(--viz-1)"></div>
+        <div style="width:64%;background:var(--viz-2)"></div>
+        <div style="width:47%;background:var(--viz-3)"></div>
+        <div style="width:28%;background:var(--viz-4)"></div>
+      </div>
+      <p class="micro" style="margin-top:8px">Shape only, not data. Slot 4 (ochre) is data-viz only, for a fourth program such as food support. Never text, never UI.</p>
+<pre class="val"><code>$ node validate_palette.js "#0051BA,#0A8FC7,#1B6B33" --mode light --pairs all
+  [PASS] Lightness band       all 3 inside L 0.43–0.78
+  [PASS] Chroma floor         all 3 >= 0.1
+  [PASS] CVD separation       worst all-pairs #0A8FC7↔#0051BA ΔE 15.9 (deutan)
+  [PASS] Normal-vision floor  worst all-pairs ΔE 17.2
+  [PASS] Contrast vs surface  all 3 >= 3:1
+$ node validate_palette.js "#0051BA,#0A8FC7,#1B6B33,#B07A00" --mode light
+  [PASS] CVD separation       worst adjacent #B07A00↔#1B6B33 ΔE 10.6 (protan)
+  [PASS] Normal-vision floor  worst adjacent #0A8FC7↔#0051BA ΔE 17.2
+  → ALL CHECKS PASS</code></pre>
+      <p class="small">Maps and scatter plots, where any two marks can touch: <strong>3 series at most</strong> (all-pairs check). Line and bar charts: up to 4. More than that: fold into “Other” or split into small charts.</p>
+    </div>
+    <div class="vcard">
+      <h4>Sequential · blue, light to dark</h4>
+      <div class="seq" role="img" aria-label="Six-step blue sequential ramp from light to dark">
+        <div style="background:var(--viz-seq-1)">400</div><div style="background:var(--viz-seq-2)">500</div><div style="background:var(--viz-seq-3)">600</div><div style="background:var(--viz-seq-4)">700</div><div style="background:var(--viz-seq-5)">800</div><div style="background:var(--viz-seq-6)">900</div>
+      </div>
+      <p class="small">For amounts by province (for example, students per province on the Impact Map). The lightest step is 2.59:1 on white so it never disappears. “No data” = sand with a hatch, never the lightest blue.</p>
+<pre class="val"><code>$ node validate_palette.js "#71A2EE,#4E85DC,#2868C9,#0051BA,#013A89,#002762" --ordinal
+  [PASS] Lightness monotone   steps read light→dark
+  [PASS] Adjacent ΔL          all gaps >= 0.06
+  [PASS] Light-end contrast   #71A2EE at 2.59:1 (2.33:1 on sand)
+  [PASS] Single hue           hue spread 0°</code></pre>
+      <h4 style="margin-top:var(--space-24)">On navy · one series only</h4>
+      <div class="navy-panel" role="img" aria-label="Navy map panel with sun-yellow dots">
+        <p>Map teaser on navy: sun-yellow dots (7.42:1) with a 2px navy ring. No multi-color charts on navy.</p>
+        <span class="dot" style="left:56%;top:40%"></span><span class="dot" style="left:64%;top:52%"></span><span class="dot" style="left:72%;top:46%"></span><span class="dot" style="left:80%;top:64%"></span><span class="dot" style="left:68%;top:72%"></span>
+      </div>
+      <p class="small" style="margin-top:var(--space-12)">The pillar colors fail the lightness band on navy (tested), so multi-series charts always sit on a white or sand panel.</p>
+    </div>
+  </div>
+  <ul class="small" style="margin-top:var(--space-24)">
+    <li>Legend always present for 2+ series, plus direct labels where there is room. Identity never by color alone.</li>
+    <li>Value labels and axis text use <code>--text</code> / <code>--text-muted</code>, never the series color.</li>
+    <li>Every chart and the map has a table version (WCAG, and the brief’s “table twin for the map”).</li>
+    <li>Never red/green for good/bad. Status in charts uses the status tokens with an icon and a word.</li>
+  </ul>
+</section>
+
+<!-- matrix -->
+<section class="sec" id="matrix" aria-labelledby="matrix-h">
+  <p class="eyebrow"><span class="n">2.7</span> Contrast</p>
+  <h2 id="matrix-h">Full contrast matrix</h2>
+  <p>Rows are the text or mark color; columns are the background. Ratios use the WCAG 2.x relative-luminance formula and are <strong>truncated, not rounded</strong>, so 4.49 never shows as 4.5. Generated from <a href="tokens.json">tokens.json</a> by <code>node scripts/build.mjs</code>.</p>
+  <div class="mkey">
+    <span><i style="background:var(--success-surface);color:var(--success)">AAA</i>7:1+ all text</span>
+    <span><i style="background:#fff;color:var(--success);border:1px solid var(--rule)">AA</i>4.5:1+ all text</span>
+    <span><i style="background:var(--warning-surface);color:var(--warning)">Large/UI</i>3:1+ text 24px+ (or 18.66px bold), icons, borders</span>
+    <span><i style="background:var(--error-surface);color:var(--error)">Fail</i>under 3:1, decoration only</span>
+  </div>
+  <div class="mwrap">
+<!--GEN:matrix-->
+<table class="matrix"><caption class="sr-only">Contrast ratio of each foreground color (rows) on each background (columns)</caption>
+<thead><tr><th scope="col"><span class="sr-only">Foreground</span></th><th scope="col"><span class="chip" style="background:#FFFFFF"></span><span>white</span><code>#FFFFFF</code></th><th scope="col"><span class="chip" style="background:#F7F3EA"></span><span>sand</span><code>#F7F3EA</code></th><th scope="col"><span class="chip" style="background:#EAF4F9"></span><span>mist</span><code>#EAF4F9</code></th><th scope="col"><span class="chip" style="background:#0B3A7E"></span><span>navy</span><code>#0B3A7E</code></th><th scope="col"><span class="chip" style="background:#072A5C"></span><span>navy-deep</span><code>#072A5C</code></th><th scope="col"><span class="chip" style="background:#0051BA"></span><span>blue</span><code>#0051BA</code></th><th scope="col"><span class="chip" style="background:#1B6B33"></span><span>green</span><code>#1B6B33</code></th><th scope="col"><span class="chip" style="background:#0A8FC7"></span><span>lagoon</span><code>#0A8FC7</code></th><th scope="col"><span class="chip" style="background:#07729F"></span><span>lagoon-text</span><code>#07729F</code></th><th scope="col"><span class="chip" style="background:#FCD116"></span><span>sun</span><code>#FCD116</code></th><th scope="col"><span class="chip" style="background:#16202A"></span><span>ink</span><code>#16202A</code></th></tr></thead>
+<tbody>
+<tr><th scope="row"><span class="chip" style="background:#0B3A7E"></span><span>navy</span><code>#0B3A7E</code></th><td class="aaa" style="--bg:#FFFFFF;--fg:#0B3A7E"><b>10.93</b><i>AAA</i></td><td class="aaa" style="--bg:#F7F3EA;--fg:#0B3A7E"><b>9.87</b><i>AAA</i></td><td class="aaa" style="--bg:#EAF4F9;--fg:#0B3A7E"><b>9.79</b><i>AAA</i></td><td class="same">—</td><td class="no" style="--bg:#072A5C;--fg:#0B3A7E"><b>1.28</b><i>Fail</i></td><td class="no" style="--bg:#0051BA;--fg:#0B3A7E"><b>1.50</b><i>Fail</i></td><td class="no" style="--bg:#1B6B33;--fg:#0B3A7E"><b>1.66</b><i>Fail</i></td><td class="lg" style="--bg:#0A8FC7;--fg:#0B3A7E"><b>3.00</b><i>Large/UI</i></td><td class="no" style="--bg:#07729F;--fg:#0B3A7E"><b>2.03</b><i>Fail</i></td><td class="aaa" style="--bg:#FCD116;--fg:#0B3A7E"><b>7.42</b><i>AAA</i></td><td class="no" style="--bg:#16202A;--fg:#0B3A7E"><b>1.50</b><i>Fail</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#072A5C"></span><span>navy-deep</span><code>#072A5C</code></th><td class="aaa" style="--bg:#FFFFFF;--fg:#072A5C"><b>14.04</b><i>AAA</i></td><td class="aaa" style="--bg:#F7F3EA;--fg:#072A5C"><b>12.68</b><i>AAA</i></td><td class="aaa" style="--bg:#EAF4F9;--fg:#072A5C"><b>12.58</b><i>AAA</i></td><td class="no" style="--bg:#0B3A7E;--fg:#072A5C"><b>1.28</b><i>Fail</i></td><td class="same">—</td><td class="no" style="--bg:#0051BA;--fg:#072A5C"><b>1.93</b><i>Fail</i></td><td class="no" style="--bg:#1B6B33;--fg:#072A5C"><b>2.13</b><i>Fail</i></td><td class="lg" style="--bg:#0A8FC7;--fg:#072A5C"><b>3.85</b><i>Large/UI</i></td><td class="no" style="--bg:#07729F;--fg:#072A5C"><b>2.62</b><i>Fail</i></td><td class="aaa" style="--bg:#FCD116;--fg:#072A5C"><b>9.54</b><i>AAA</i></td><td class="no" style="--bg:#16202A;--fg:#072A5C"><b>1.17</b><i>Fail</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#0051BA"></span><span>blue</span><code>#0051BA</code></th><td class="aaa" style="--bg:#FFFFFF;--fg:#0051BA"><b>7.27</b><i>AAA</i></td><td class="aa" style="--bg:#F7F3EA;--fg:#0051BA"><b>6.57</b><i>AA</i></td><td class="aa" style="--bg:#EAF4F9;--fg:#0051BA"><b>6.51</b><i>AA</i></td><td class="no" style="--bg:#0B3A7E;--fg:#0051BA"><b>1.50</b><i>Fail</i></td><td class="no" style="--bg:#072A5C;--fg:#0051BA"><b>1.93</b><i>Fail</i></td><td class="same">—</td><td class="no" style="--bg:#1B6B33;--fg:#0051BA"><b>1.10</b><i>Fail</i></td><td class="no" style="--bg:#0A8FC7;--fg:#0051BA"><b>1.99</b><i>Fail</i></td><td class="no" style="--bg:#07729F;--fg:#0051BA"><b>1.35</b><i>Fail</i></td><td class="aa" style="--bg:#FCD116;--fg:#0051BA"><b>4.94</b><i>AA</i></td><td class="no" style="--bg:#16202A;--fg:#0051BA"><b>2.26</b><i>Fail</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#1B6B33"></span><span>green</span><code>#1B6B33</code></th><td class="aa" style="--bg:#FFFFFF;--fg:#1B6B33"><b>6.56</b><i>AA</i></td><td class="aa" style="--bg:#F7F3EA;--fg:#1B6B33"><b>5.93</b><i>AA</i></td><td class="aa" style="--bg:#EAF4F9;--fg:#1B6B33"><b>5.88</b><i>AA</i></td><td class="no" style="--bg:#0B3A7E;--fg:#1B6B33"><b>1.66</b><i>Fail</i></td><td class="no" style="--bg:#072A5C;--fg:#1B6B33"><b>2.13</b><i>Fail</i></td><td class="no" style="--bg:#0051BA;--fg:#1B6B33"><b>1.10</b><i>Fail</i></td><td class="same">—</td><td class="no" style="--bg:#0A8FC7;--fg:#1B6B33"><b>1.80</b><i>Fail</i></td><td class="no" style="--bg:#07729F;--fg:#1B6B33"><b>1.22</b><i>Fail</i></td><td class="lg" style="--bg:#FCD116;--fg:#1B6B33"><b>4.46</b><i>Large/UI</i></td><td class="no" style="--bg:#16202A;--fg:#1B6B33"><b>2.50</b><i>Fail</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#0A8FC7"></span><span>lagoon</span><code>#0A8FC7</code></th><td class="lg" style="--bg:#FFFFFF;--fg:#0A8FC7"><b>3.64</b><i>Large/UI</i></td><td class="lg" style="--bg:#F7F3EA;--fg:#0A8FC7"><b>3.28</b><i>Large/UI</i></td><td class="lg" style="--bg:#EAF4F9;--fg:#0A8FC7"><b>3.26</b><i>Large/UI</i></td><td class="lg" style="--bg:#0B3A7E;--fg:#0A8FC7"><b>3.00</b><i>Large/UI</i></td><td class="lg" style="--bg:#072A5C;--fg:#0A8FC7"><b>3.85</b><i>Large/UI</i></td><td class="no" style="--bg:#0051BA;--fg:#0A8FC7"><b>1.99</b><i>Fail</i></td><td class="no" style="--bg:#1B6B33;--fg:#0A8FC7"><b>1.80</b><i>Fail</i></td><td class="same">—</td><td class="no" style="--bg:#07729F;--fg:#0A8FC7"><b>1.47</b><i>Fail</i></td><td class="no" style="--bg:#FCD116;--fg:#0A8FC7"><b>2.47</b><i>Fail</i></td><td class="aa" style="--bg:#16202A;--fg:#0A8FC7"><b>4.52</b><i>AA</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#07729F"></span><span>lagoon-text</span><code>#07729F</code></th><td class="aa" style="--bg:#FFFFFF;--fg:#07729F"><b>5.36</b><i>AA</i></td><td class="aa" style="--bg:#F7F3EA;--fg:#07729F"><b>4.84</b><i>AA</i></td><td class="aa" style="--bg:#EAF4F9;--fg:#07729F"><b>4.80</b><i>AA</i></td><td class="no" style="--bg:#0B3A7E;--fg:#07729F"><b>2.03</b><i>Fail</i></td><td class="no" style="--bg:#072A5C;--fg:#07729F"><b>2.62</b><i>Fail</i></td><td class="no" style="--bg:#0051BA;--fg:#07729F"><b>1.35</b><i>Fail</i></td><td class="no" style="--bg:#1B6B33;--fg:#07729F"><b>1.22</b><i>Fail</i></td><td class="no" style="--bg:#0A8FC7;--fg:#07729F"><b>1.47</b><i>Fail</i></td><td class="same">—</td><td class="lg" style="--bg:#FCD116;--fg:#07729F"><b>3.64</b><i>Large/UI</i></td><td class="lg" style="--bg:#16202A;--fg:#07729F"><b>3.07</b><i>Large/UI</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#FCD116"></span><span>sun</span><code>#FCD116</code></th><td class="no" style="--bg:#FFFFFF;--fg:#FCD116"><b>1.47</b><i>Fail</i></td><td class="no" style="--bg:#F7F3EA;--fg:#FCD116"><b>1.32</b><i>Fail</i></td><td class="no" style="--bg:#EAF4F9;--fg:#FCD116"><b>1.31</b><i>Fail</i></td><td class="aaa" style="--bg:#0B3A7E;--fg:#FCD116"><b>7.42</b><i>AAA</i></td><td class="aaa" style="--bg:#072A5C;--fg:#FCD116"><b>9.54</b><i>AAA</i></td><td class="aa" style="--bg:#0051BA;--fg:#FCD116"><b>4.94</b><i>AA</i></td><td class="lg" style="--bg:#1B6B33;--fg:#FCD116"><b>4.46</b><i>Large/UI</i></td><td class="no" style="--bg:#0A8FC7;--fg:#FCD116"><b>2.47</b><i>Fail</i></td><td class="lg" style="--bg:#07729F;--fg:#FCD116"><b>3.64</b><i>Large/UI</i></td><td class="same">—</td><td class="aaa" style="--bg:#16202A;--fg:#FCD116"><b>11.20</b><i>AAA</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#16202A"></span><span>ink</span><code>#16202A</code></th><td class="aaa" style="--bg:#FFFFFF;--fg:#16202A"><b>16.48</b><i>AAA</i></td><td class="aaa" style="--bg:#F7F3EA;--fg:#16202A"><b>14.88</b><i>AAA</i></td><td class="aaa" style="--bg:#EAF4F9;--fg:#16202A"><b>14.76</b><i>AAA</i></td><td class="no" style="--bg:#0B3A7E;--fg:#16202A"><b>1.50</b><i>Fail</i></td><td class="no" style="--bg:#072A5C;--fg:#16202A"><b>1.17</b><i>Fail</i></td><td class="no" style="--bg:#0051BA;--fg:#16202A"><b>2.26</b><i>Fail</i></td><td class="no" style="--bg:#1B6B33;--fg:#16202A"><b>2.50</b><i>Fail</i></td><td class="aa" style="--bg:#0A8FC7;--fg:#16202A"><b>4.52</b><i>AA</i></td><td class="lg" style="--bg:#07729F;--fg:#16202A"><b>3.07</b><i>Large/UI</i></td><td class="aaa" style="--bg:#FCD116;--fg:#16202A"><b>11.20</b><i>AAA</i></td><td class="same">—</td></tr>
+<tr><th scope="row"><span class="chip" style="background:#56636F"></span><span>slate</span><code>#56636F</code></th><td class="aa" style="--bg:#FFFFFF;--fg:#56636F"><b>6.15</b><i>AA</i></td><td class="aa" style="--bg:#F7F3EA;--fg:#56636F"><b>5.56</b><i>AA</i></td><td class="aa" style="--bg:#EAF4F9;--fg:#56636F"><b>5.51</b><i>AA</i></td><td class="no" style="--bg:#0B3A7E;--fg:#56636F"><b>1.77</b><i>Fail</i></td><td class="no" style="--bg:#072A5C;--fg:#56636F"><b>2.28</b><i>Fail</i></td><td class="no" style="--bg:#0051BA;--fg:#56636F"><b>1.18</b><i>Fail</i></td><td class="no" style="--bg:#1B6B33;--fg:#56636F"><b>1.06</b><i>Fail</i></td><td class="no" style="--bg:#0A8FC7;--fg:#56636F"><b>1.69</b><i>Fail</i></td><td class="no" style="--bg:#07729F;--fg:#56636F"><b>1.14</b><i>Fail</i></td><td class="lg" style="--bg:#FCD116;--fg:#56636F"><b>4.18</b><i>Large/UI</i></td><td class="no" style="--bg:#16202A;--fg:#56636F"><b>2.67</b><i>Fail</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#FFFFFF"></span><span>white</span><code>#FFFFFF</code></th><td class="same">—</td><td class="no" style="--bg:#F7F3EA;--fg:#FFFFFF"><b>1.10</b><i>Fail</i></td><td class="no" style="--bg:#EAF4F9;--fg:#FFFFFF"><b>1.11</b><i>Fail</i></td><td class="aaa" style="--bg:#0B3A7E;--fg:#FFFFFF"><b>10.93</b><i>AAA</i></td><td class="aaa" style="--bg:#072A5C;--fg:#FFFFFF"><b>14.04</b><i>AAA</i></td><td class="aaa" style="--bg:#0051BA;--fg:#FFFFFF"><b>7.27</b><i>AAA</i></td><td class="aa" style="--bg:#1B6B33;--fg:#FFFFFF"><b>6.56</b><i>AA</i></td><td class="lg" style="--bg:#0A8FC7;--fg:#FFFFFF"><b>3.64</b><i>Large/UI</i></td><td class="aa" style="--bg:#07729F;--fg:#FFFFFF"><b>5.36</b><i>AA</i></td><td class="no" style="--bg:#FCD116;--fg:#FFFFFF"><b>1.47</b><i>Fail</i></td><td class="aaa" style="--bg:#16202A;--fg:#FFFFFF"><b>16.48</b><i>AAA</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#C9D4E3"></span><span>on-dark-muted</span><code>#C9D4E3</code></th><td class="no" style="--bg:#FFFFFF;--fg:#C9D4E3"><b>1.49</b><i>Fail</i></td><td class="no" style="--bg:#F7F3EA;--fg:#C9D4E3"><b>1.35</b><i>Fail</i></td><td class="no" style="--bg:#EAF4F9;--fg:#C9D4E3"><b>1.34</b><i>Fail</i></td><td class="aaa" style="--bg:#0B3A7E;--fg:#C9D4E3"><b>7.29</b><i>AAA</i></td><td class="aaa" style="--bg:#072A5C;--fg:#C9D4E3"><b>9.37</b><i>AAA</i></td><td class="aa" style="--bg:#0051BA;--fg:#C9D4E3"><b>4.85</b><i>AA</i></td><td class="lg" style="--bg:#1B6B33;--fg:#C9D4E3"><b>4.38</b><i>Large/UI</i></td><td class="no" style="--bg:#0A8FC7;--fg:#C9D4E3"><b>2.42</b><i>Fail</i></td><td class="lg" style="--bg:#07729F;--fg:#C9D4E3"><b>3.57</b><i>Large/UI</i></td><td class="no" style="--bg:#FCD116;--fg:#C9D4E3"><b>1.01</b><i>Fail</i></td><td class="aaa" style="--bg:#16202A;--fg:#C9D4E3"><b>10.99</b><i>AAA</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#7D8790"></span><span>border-strong</span><code>#7D8790</code></th><td class="lg" style="--bg:#FFFFFF;--fg:#7D8790"><b>3.65</b><i>Large/UI</i></td><td class="lg" style="--bg:#F7F3EA;--fg:#7D8790"><b>3.30</b><i>Large/UI</i></td><td class="lg" style="--bg:#EAF4F9;--fg:#7D8790"><b>3.27</b><i>Large/UI</i></td><td class="no" style="--bg:#0B3A7E;--fg:#7D8790"><b>2.98</b><i>Fail</i></td><td class="lg" style="--bg:#072A5C;--fg:#7D8790"><b>3.84</b><i>Large/UI</i></td><td class="no" style="--bg:#0051BA;--fg:#7D8790"><b>1.98</b><i>Fail</i></td><td class="no" style="--bg:#1B6B33;--fg:#7D8790"><b>1.79</b><i>Fail</i></td><td class="no" style="--bg:#0A8FC7;--fg:#7D8790"><b>1.00</b><i>Fail</i></td><td class="no" style="--bg:#07729F;--fg:#7D8790"><b>1.46</b><i>Fail</i></td><td class="no" style="--bg:#FCD116;--fg:#7D8790"><b>2.48</b><i>Fail</i></td><td class="aa" style="--bg:#16202A;--fg:#7D8790"><b>4.50</b><i>AA</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#8A5300"></span><span>warning</span><code>#8A5300</code></th><td class="aa" style="--bg:#FFFFFF;--fg:#8A5300"><b>6.32</b><i>AA</i></td><td class="aa" style="--bg:#F7F3EA;--fg:#8A5300"><b>5.71</b><i>AA</i></td><td class="aa" style="--bg:#EAF4F9;--fg:#8A5300"><b>5.66</b><i>AA</i></td><td class="no" style="--bg:#0B3A7E;--fg:#8A5300"><b>1.72</b><i>Fail</i></td><td class="no" style="--bg:#072A5C;--fg:#8A5300"><b>2.21</b><i>Fail</i></td><td class="no" style="--bg:#0051BA;--fg:#8A5300"><b>1.14</b><i>Fail</i></td><td class="no" style="--bg:#1B6B33;--fg:#8A5300"><b>1.03</b><i>Fail</i></td><td class="no" style="--bg:#0A8FC7;--fg:#8A5300"><b>1.73</b><i>Fail</i></td><td class="no" style="--bg:#07729F;--fg:#8A5300"><b>1.18</b><i>Fail</i></td><td class="lg" style="--bg:#FCD116;--fg:#8A5300"><b>4.30</b><i>Large/UI</i></td><td class="no" style="--bg:#16202A;--fg:#8A5300"><b>2.60</b><i>Fail</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#B3261E"></span><span>error</span><code>#B3261E</code></th><td class="aa" style="--bg:#FFFFFF;--fg:#B3261E"><b>6.53</b><i>AA</i></td><td class="aa" style="--bg:#F7F3EA;--fg:#B3261E"><b>5.90</b><i>AA</i></td><td class="aa" style="--bg:#EAF4F9;--fg:#B3261E"><b>5.85</b><i>AA</i></td><td class="no" style="--bg:#0B3A7E;--fg:#B3261E"><b>1.67</b><i>Fail</i></td><td class="no" style="--bg:#072A5C;--fg:#B3261E"><b>2.14</b><i>Fail</i></td><td class="no" style="--bg:#0051BA;--fg:#B3261E"><b>1.11</b><i>Fail</i></td><td class="no" style="--bg:#1B6B33;--fg:#B3261E"><b>1.00</b><i>Fail</i></td><td class="no" style="--bg:#0A8FC7;--fg:#B3261E"><b>1.79</b><i>Fail</i></td><td class="no" style="--bg:#07729F;--fg:#B3261E"><b>1.21</b><i>Fail</i></td><td class="lg" style="--bg:#FCD116;--fg:#B3261E"><b>4.44</b><i>Large/UI</i></td><td class="no" style="--bg:#16202A;--fg:#B3261E"><b>2.52</b><i>Fail</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#005C83"></span><span>info</span><code>#005C83</code></th><td class="aaa" style="--bg:#FFFFFF;--fg:#005C83"><b>7.34</b><i>AAA</i></td><td class="aa" style="--bg:#F7F3EA;--fg:#005C83"><b>6.63</b><i>AA</i></td><td class="aa" style="--bg:#EAF4F9;--fg:#005C83"><b>6.57</b><i>AA</i></td><td class="no" style="--bg:#0B3A7E;--fg:#005C83"><b>1.48</b><i>Fail</i></td><td class="no" style="--bg:#072A5C;--fg:#005C83"><b>1.91</b><i>Fail</i></td><td class="no" style="--bg:#0051BA;--fg:#005C83"><b>1.00</b><i>Fail</i></td><td class="no" style="--bg:#1B6B33;--fg:#005C83"><b>1.11</b><i>Fail</i></td><td class="no" style="--bg:#0A8FC7;--fg:#005C83"><b>2.01</b><i>Fail</i></td><td class="no" style="--bg:#07729F;--fg:#005C83"><b>1.37</b><i>Fail</i></td><td class="aa" style="--bg:#FCD116;--fg:#005C83"><b>4.99</b><i>AA</i></td><td class="no" style="--bg:#16202A;--fg:#005C83"><b>2.24</b><i>Fail</i></td></tr>
+<tr><th scope="row"><span class="chip" style="background:#B07A00"></span><span>viz-4 ochre</span><code>#B07A00</code></th><td class="lg" style="--bg:#FFFFFF;--fg:#B07A00"><b>3.73</b><i>Large/UI</i></td><td class="lg" style="--bg:#F7F3EA;--fg:#B07A00"><b>3.36</b><i>Large/UI</i></td><td class="lg" style="--bg:#EAF4F9;--fg:#B07A00"><b>3.34</b><i>Large/UI</i></td><td class="no" style="--bg:#0B3A7E;--fg:#B07A00"><b>2.93</b><i>Fail</i></td><td class="lg" style="--bg:#072A5C;--fg:#B07A00"><b>3.76</b><i>Large/UI</i></td><td class="no" style="--bg:#0051BA;--fg:#B07A00"><b>1.95</b><i>Fail</i></td><td class="no" style="--bg:#1B6B33;--fg:#B07A00"><b>1.76</b><i>Fail</i></td><td class="no" style="--bg:#0A8FC7;--fg:#B07A00"><b>1.02</b><i>Fail</i></td><td class="no" style="--bg:#07729F;--fg:#B07A00"><b>1.43</b><i>Fail</i></td><td class="no" style="--bg:#FCD116;--fg:#B07A00"><b>2.53</b><i>Fail</i></td><td class="lg" style="--bg:#16202A;--fg:#B07A00"><b>4.41</b><i>Large/UI</i></td></tr>
+</tbody></table>
+<!--/GEN:matrix-->
+  </div>
+  <p class="small muted" style="margin-top:var(--space-12)">Each cell is painted in its real pair, so you can see it as well as read the number. Scroll sideways on a phone.</p>
+  <h4 style="margin-top:var(--space-32)">Pairs to watch</h4>
+  <ul class="small">
+    <li><strong>Lagoon on navy = 3.00:1</strong> (exact 3.002). It sits on the line. Don’t use it for text or thin icons on navy; use lagoon-300 (5.94:1).</li>
+    <li><strong>Border-strong on navy = 2.98:1.</strong> Inputs on navy use a white border instead.</li>
+    <li><strong>Green on sun = 4.46:1</strong> and <strong>blue on sun = 4.94:1.</strong> Only navy (7.42:1) or ink (11.20:1) go on yellow.</li>
+    <li><strong>White on lagoon = 3.64:1.</strong> No white-label buttons on lagoon.</li>
+    <li><strong>Slate on navy = 1.77:1.</strong> On dark use <code>--text-on-dark-muted</code> #C9D4E3 (7.29:1).</li>
+  </ul>
+</section>
+
+<!-- dark -->
+<section class="sec" id="dark" aria-labelledby="dark-h">
+  <p class="eyebrow"><span class="n">2.8</span> Dark backgrounds</p>
+  <h2 id="dark-h">Rules for navy and navy deep</h2>
+  <div class="darkdemo">
+    <div class="dk-ok"><span class="badge">Do</span>
+      <h4>Keep a child in school <em>this term.</em></h4>
+      <p class="m">Secondary text in on-dark-muted #C9D4E3 (7.29:1). Hairlines at 18% white.</p>
+      <div class="btns"><span class="b-sun">Donate →</span><span class="b-ghost">See the map</span></div>
+    </div>
+    <div class="dk-no"><span class="badge">Don’t</span>
+      <h4>Mixing colors on navy</h4>
+      <p><span class="bad1">Blue text on navy (1.50:1)</span><br><span class="bad2">Green text on navy (1.66:1)</span><br><span class="bad3">Slate-ish borders and captions vanish (2.98:1)</span></p>
+    </div>
+  </div>
+  <ul style="margin-top:var(--space-24)">
+    <li><strong>Text:</strong> white for headings and body; <code>--text-on-dark-muted</code> for secondary text. Never blue, green, slate or lagoon text on navy.</li>
+    <li><strong>Accent:</strong> sun yellow for one emphasis word, the stat underline and the rise line. Pillar ticks use the <code>-on-dark</code> tints (blue-300, lagoon-300, green-300).</li>
+    <li><strong>Buttons:</strong> one yellow Donate button with a navy label (7.42:1), or a white-outline button. Never a navy or blue button on navy.</li>
+    <li><strong>Focus ring:</strong> <code>--focus-on-dark</code> (sun, 7.42:1). On light surfaces <code>--focus</code> is lagoon-text (5.36:1 on white, 4.84:1 on sand).</li>
+    <li><strong>Photos:</strong> text over a photo needs a navy scrim, and the headline must reach 4.5:1 at the lightest point behind it. Never a flat 50% tint.</li>
+    <li><strong>How much:</strong> navy is about 20% of a page. Never two navy sections in a row without a rise line or a 1px divider.</li>
+    <li><strong>No dark mode for the public site yet.</strong> Navy bands are the dark moments. If a dark theme is added later, build it from these rules, not by inverting colors.</li>
+  </ul>
+</section>
+
+<!-- do/don't -->
+<section class="sec" id="dodont" aria-labelledby="dodont-h">
+  <p class="eyebrow"><span class="n">2.9</span> Rules</p>
+  <h2 id="dodont-h">Do and don’t</h2>
+  <div class="dd">
+    <div class="do">
+      <h4><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Do</h4>
+      <ul>
+        <li>Use role tokens in code (<code>--text</code>, <code>--link</code>, <code>--surface-alt</code>), not raw hex.</li>
+        <li>Use <code>--lagoon-text</code> for any lagoon text under 24px.</li>
+        <li>Keep one yellow button per screen, with a navy label.</li>
+        <li>Alternate white and sand bands; use navy for the stat and give bands.</li>
+        <li>Pair every status color with an icon and a word.</li>
+        <li>Run <code>node scripts/build.mjs</code> after any color change and re-check the matrix.</li>
+      </ul>
+    </div>
+    <div class="dont">
+      <h4><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>Don’t</h4>
+      <ul>
+        <li>Put yellow text on white or sand, or use yellow as a section background.</li>
+        <li>Use gradients in the logo or the brand bands (cheap printers and the 1-color logo can’t follow).</li>
+        <li>Recreate the flag (diagonal band with stars, blue/green triangles) as decoration.</li>
+        <li>Invent new colors. If a chart needs a 5th series, fold into “Other”.</li>
+        <li>Use red/orange as a brand color (keeps us clear of peer charities’ colors, and red stays for errors).</li>
+        <li>Use a yellow focus ring on white (1.47:1 fails).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <img src="../assets/logo/svg/srandc-short-horizontal-solomon-flag-reverse.svg" alt="SR&amp;C, Solomon Rise &amp; Care Association" width="100" height="48" style="height:48px;width:auto">
+    <p>Brand kit v2 · Foundations · <a href="typography.html">Typography</a> · <a href="spacing-grid.html">Spacing &amp; grid</a> · Source of truth: <a href="tokens.json">tokens.json</a></p>
+  </div>
+</footer>
+</body>
+</html>

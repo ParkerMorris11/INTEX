@@ -1,0 +1,27 @@
+# OS & Editor
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
+.claude/
+
+# Node / Express app
+node_modules/
+app/node_modules/
+app/.env
+app/.env.local
+app/.env.*.local
+app/.localpg/
+app/uploads/
+*.log
+
+# Private / raw media (never push raw unstripped photos or large generated zips to public repo)
+docs/client-photos/original/
+docs/client-photos/_jpg/
+docs/client-photos/web/
+docs/client-photos/web-1200/
+docs/client-photos/thumbs/
+docs/client-photos/*.pdf
+docs/branding/kit-reference/
+docs/branding/*.zip

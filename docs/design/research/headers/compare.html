@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Header Options Compared</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0B3A7E; --blue:#0051BA; --green:#1B6B33; --lagoon:#0A8FC7; --yellow:#FCD116;
+    --ink:#16202A; --slate:#56636F; --sand:#F7F3EA; --rule:#E3DED2; --card:#FFFFFF; --red:#A23B2A;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px 16px 48px;font-family:Montserrat,system-ui,sans-serif;color:var(--ink);line-height:1.5}
+  .wrap{max-width:1360px;margin:0 auto;display:grid;gap:20px}
+  .panel{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:24px}
+  h1,h2{font-family:Fraunces,Georgia,serif;font-weight:400;letter-spacing:-.01em;margin:0;color:var(--navy)}
+  h1{font-size:clamp(28px,4vw,44px);line-height:1.05}
+  .eyebrow{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:0 0 10px}
+  .lede{color:var(--slate);max-width:75ch;margin:12px 0 0}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:18px}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--rule);text-align:center}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);font-weight:600}
+  tr.win td{background:#FFFBEA;font-weight:600}
+  td.total{font-weight:700;color:var(--navy)}
+  .table-scroll{overflow-x:auto}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+  .opt{display:flex;flex-direction:column;gap:16px;position:relative}
+  .opt.winner{border:2px solid var(--navy);box-shadow:0 0 0 4px rgba(252,209,22,.55)}
+  .opt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .opt-head h2{font-size:28px;line-height:1.1}
+  .opt-head .key{font-size:12px;color:var(--slate);margin-top:4px;font-family:ui-monospace,Menlo,monospace}
+  .score{flex:none;text-align:right}
+  .score b{display:block;font-family:Fraunces,Georgia,serif;font-weight:400;font-size:40px;line-height:1;color:var(--navy)}
+  .score span{font-size:12px;color:var(--slate)}
+  .badge{display:inline-block;background:var(--yellow);color:var(--navy);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:6px 12px;border-radius:999px;margin-bottom:8px}
+  .shots a{display:block;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--sand)}
+  .shots a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .shots img{display:block;width:100%;height:auto}
+  .cap{font-size:12px;color:var(--slate);margin:6px 0 0}
+  .desk-extra{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+  .mob{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:420px}
+  .pc{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:560px){.pc{grid-template-columns:1fr}}
+  .pc h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin:0 0 6px}
+  .pc .pro h3{color:var(--green)} .pc .con h3{color:var(--red)}
+  .pc ul{margin:0;padding-left:18px;font-size:14px;color:var(--ink)}
+  .pc li{margin-bottom:6px}
+  .bars{display:grid;gap:6px;font-size:13px;border-top:1px solid var(--rule);padding-top:14px}
+  .bar{display:grid;grid-template-columns:150px 1fr 28px;align-items:center;gap:10px}
+  .bar i{display:block;height:6px;border-radius:3px;background:var(--rule);position:relative;overflow:hidden}
+  .bar i::after{content:"";position:absolute;inset:0;width:calc(var(--v)*10%);background:var(--navy);border-radius:3px}
+  .bar em{font-style:normal;font-weight:600;text-align:right}
+  .verdict{font-size:14px;color:var(--slate);margin:0}
+  .verdict strong{color:var(--ink)}
+  .fix{margin:12px 0 0;padding-left:18px;font-size:14px}
+  .fix li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <section class="panel">
+    <p class="eyebrow">SR&amp;C website · header research · 30 Nov 2026</p>
+    <h1>Four header options, side by side</h1>
+    <p class="lede">The goal is to keep the Blue Forest body (sand, deep colour bands, huge Fraunces type, proof panel) and drop the three things Parker disliked: the dark donate strip on top, the nav floating over the photo, and the dot before every tab. Each option is scored 1–10 on five criteria, for a total out of 50. Click any screenshot to open it at full size.</p>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Option</th><th>Premium vs BF body</th><th>Donor / funder clarity</th><th>Mobile (cheap phone)</th><th>Accessibility</th><th>SR&amp;C brand fit</th><th>Total /50</th></tr></thead>
+      <tbody>
+        <tr class="win"><td>A · Clean white ★ Recommended</td><td>8</td><td>9</td><td>9</td><td>9</td><td>9</td><td class="total">44</td></tr>
+        <tr><td>C · Mega menu</td><td>7</td><td>9</td><td>8</td><td>9</td><td>8</td><td class="total">41</td></tr>
+        <tr><td>B · Navy band</td><td>7</td><td>8</td><td>8</td><td>8</td><td>7</td><td class="total">38</td></tr>
+        <tr><td>D · Editorial minimal</td><td>9</td><td>6</td><td>7</td><td>7</td><td>7</td><td class="total">36</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="lede"><strong>Pick A</strong> and borrow four things from the others before building it:</p>
+    <ol class="fix">
+      <li>From C: add a text <b>“Menu”</b> label next to the mobile hamburger icon, which is clearer for first-time and older donors.</li>
+      <li>From D: put the <b>977 / 105 / 110 proof strip</b>, split by 1px rules, inside the mobile menu above the Donate button.</li>
+      <li>From C and D: add a quiet <b>Staff sign in</b> link to the mobile menu footer and the site footer, since the app needs a login route.</li>
+      <li>From B: make the page behind the open mobile menu <code>inert</code>, so screen readers can’t wander into it.</li>
+    </ol>
+  </section>
+
+  <div class="grid">
+
+    <!-- A -->
+    <article class="panel opt winner" aria-labelledby="a-h">
+      <div class="opt-head">
+        <div>
+          <span class="badge">★ Recommended</span>
+          <h2 id="a-h">A · Clean white</h2>
+          <div class="key">a-clean-white.html</div>
+        </div>
+        <div class="score"><b>44</b><span>/ 50</span></div>
+      </div>
+      <div class="shots">
+        <a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/a-clean-white-desktop.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/a-clean-white-desktop.png" alt="Option A desktop: white sticky header with colour logo, five navy links, yellow Donate pill, above a split sand and photo hero" loading="lazy"></a>
+        <p class="cap">Desktop, 1280px</p>
+      </div>
+      <div class="shots mob">
+        <div><a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/a-clean-white-mobile.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/a-clean-white-mobile.png" alt="Option A mobile: short SR&amp;C logo, Donate, round menu button" loading="lazy"></a><p class="cap">Mobile 390</p></div>
+        <div><a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/a-clean-white-mobile-open.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/a-clean-white-mobile-open.png" alt="Option A mobile menu: sand panel, numbered Fraunces links, full-width yellow Donate at the bottom" loading="lazy"></a><p class="cap">Mobile menu open</p></div>
+      </div>
+      <div class="pc">
+        <div class="pro"><h3>Pros</h3><ul>
+          <li>Fixes all three dislikes: no dark strip, sits above the photo, and no dots.</li>
+          <li>All five tabs and Donate are visible on desktop, and the full-colour flag logo carries the brand.</li>
+          <li>The best mobile menu of the four: a calm sand panel, large Fraunces links, and Donate in thumb reach with the line “every gift is tracked”.</li>
+        </ul></div>
+        <div class="con"><h3>Cons</h3><ul>
+          <li>The most conventional of the four, so it reads as tidy more than signature.</li>
+          <li>The wordmark is small at 1280px, so the logo should be about 15% larger.</li>
+          <li>No screenshot of the desktop “Our Work” dropdown, so check it in the browser. The icon-only menu button also has no text label.</li>
+        </ul></div>
+      </div>
+      <div class="bars" aria-label="Scores">
+        <div class="bar">Premium vs BF<i style="--v:8"></i><em>8</em></div>
+        <div class="bar">Donor clarity<i style="--v:9"></i><em>9</em></div>
+        <div class="bar">Mobile<i style="--v:9"></i><em>9</em></div>
+        <div class="bar">Accessibility<i style="--v:9"></i><em>9</em></div>
+        <div class="bar">Brand fit<i style="--v:9"></i><em>9</em></div>
+      </div>
+      <p class="verdict"><strong>Verdict:</strong> the safest and cleanest fit for the brief. The scroll-progress rule and sliding underline add polish without decoration. The Blue Forest feel comes from the body, and this header gets out of its way.</p>
+    </article>
+
+    <!-- C -->
+    <article class="panel opt" aria-labelledby="c-h">
+      <div class="opt-head">
+        <div>
+          <h2 id="c-h">C · Mega menu</h2>
+          <div class="key">c-mega-menu.html</div>
+        </div>
+        <div class="score"><b>41</b><span>/ 50</span></div>
+      </div>
+      <div class="shots">
+        <a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/c-mega-menu-desktop.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/c-mega-menu-desktop.png" alt="Option C desktop: sand utility row above a white main row with logo, four tabs and Donate" loading="lazy"></a>
+        <p class="cap">Desktop, 1280px</p>
+      </div>
+      <div class="shots desk-extra">
+        <div><a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/c-mega-menu-desktop-open.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/c-mega-menu-desktop-open.png" alt="Option C desktop mega menu: Fraunces intro and three numbered photo cards" loading="lazy"></a><p class="cap">Desktop, Our Work open</p></div>
+      </div>
+      <div class="shots mob">
+        <div><a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/c-mega-menu-mobile.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/c-mega-menu-mobile.png" alt="Option C mobile: short logo, Donate, Menu button with text" loading="lazy"></a><p class="cap">Mobile 390</p></div>
+        <div><a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/c-mega-menu-mobile-open.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/c-mega-menu-mobile-open.png" alt="Option C mobile menu: accordion with photo pillar rows, utility links and Donate" loading="lazy"></a><p class="cap">Mobile menu open</p></div>
+      </div>
+      <div class="pc">
+        <div class="pro"><h3>Pros</h3><ul>
+          <li>The richest “Our Work” view: three photo cards that tell a funder what SR&amp;C does in one glance.</li>
+          <li>The utility row carries “Local teams. Open books.”, Accountability and Staff sign in.</li>
+          <li>The mobile “Menu” button has a text label, and Donate sits at the bottom in thumb reach.</li>
+        </ul></div>
+        <div class="con"><h3>Cons</h3><ul>
+          <li>Two bars (124px) bring back a “strip on top” feel and push the hero down.</li>
+          <li>Accountability, a key differentiator, drops to small utility text.</li>
+          <li>The photo cards add image weight on slow 3G phones and need lazy-loading.</li>
+        </ul></div>
+      </div>
+      <div class="bars" aria-label="Scores">
+        <div class="bar">Premium vs BF<i style="--v:7"></i><em>7</em></div>
+        <div class="bar">Donor clarity<i style="--v:9"></i><em>9</em></div>
+        <div class="bar">Mobile<i style="--v:8"></i><em>8</em></div>
+        <div class="bar">Accessibility<i style="--v:9"></i><em>9</em></div>
+        <div class="bar">Brand fit<i style="--v:8"></i><em>8</em></div>
+      </div>
+      <p class="verdict"><strong>Verdict:</strong> a strong runner-up. Its mega panel is worth keeping as a later upgrade to A’s dropdown, without the utility row.</p>
+    </article>
+
+    <!-- B -->
+    <article class="panel opt" aria-labelledby="b-h">
+      <div class="opt-head">
+        <div>
+          <h2 id="b-h">B · Navy band</h2>
+          <div class="key">b-navy-band.html</div>
+        </div>
+        <div class="score"><b>38</b><span>/ 50</span></div>
+      </div>
+      <div class="shots">
+        <a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/b-navy-band-desktop.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/b-navy-band-desktop.png" alt="Option B desktop: solid navy header with white logo, white links, yellow Donate" loading="lazy"></a>
+        <p class="cap">Desktop, 1280px</p>
+      </div>
+      <div class="shots mob">
+        <div><a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/b-navy-band-mobile.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/b-navy-band-mobile.png" alt="Option B mobile: navy bar, white SR&amp;C logo, Donate, hamburger" loading="lazy"></a><p class="cap">Mobile 390</p></div>
+        <div><a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/b-navy-band-mobile-open.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/b-navy-band-mobile-open.png" alt="Option B mobile menu: full-screen navy with Fraunces links and expanded Our Work" loading="lazy"></a><p class="cap">Mobile menu open</p></div>
+      </div>
+      <div class="pc">
+        <div class="pro"><h3>Pros</h3><ul>
+          <li>The strongest brand presence: yellow Donate on navy (7.4:1) pops more than on any other option.</li>
+          <li>It is solid and sits above the hero, with no dots and calm links.</li>
+          <li>The mobile menu is robust: <code>inert</code> background, an Our Work accordion, and white focus rings.</li>
+        </ul></div>
+        <div class="con"><h3>Cons</h3><ul>
+          <li>A full dark band on top is the closest of the four to the Blue Forest dark strip Parker disliked.</li>
+          <li>The white logo loses the Solomon flag colours, and the 2px lagoon underline on navy is only 3.0:1.</li>
+          <li>The mobile menu has no Donate at the bottom, and the lower half of the screen is empty navy.</li>
+        </ul></div>
+      </div>
+      <div class="bars" aria-label="Scores">
+        <div class="bar">Premium vs BF<i style="--v:7"></i><em>7</em></div>
+        <div class="bar">Donor clarity<i style="--v:8"></i><em>8</em></div>
+        <div class="bar">Mobile<i style="--v:8"></i><em>8</em></div>
+        <div class="bar">Accessibility<i style="--v:8"></i><em>8</em></div>
+        <div class="bar">Brand fit<i style="--v:7"></i><em>7</em></div>
+      </div>
+      <p class="verdict"><strong>Verdict:</strong> well built, but heavy. The navy is better used for the body bands, the Blue Forest way, than for the header.</p>
+    </article>
+
+    <!-- D -->
+    <article class="panel opt" aria-labelledby="d-h">
+      <div class="opt-head">
+        <div>
+          <h2 id="d-h">D · Editorial minimal</h2>
+          <div class="key">d-editorial-minimal.html</div>
+        </div>
+        <div class="score"><b>36</b><span>/ 50</span></div>
+      </div>
+      <div class="shots">
+        <a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/d-editorial-minimal-desktop.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/d-editorial-minimal-desktop.png" alt="Option D desktop: transparent header over full-bleed photo with white logo, three links, Menu and Donate" loading="lazy"></a>
+        <p class="cap">Desktop, 1280px (top of page)</p>
+      </div>
+      <div class="shots desk-extra">
+        <div><a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/d-editorial-minimal-desktop-scrolled.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/d-editorial-minimal-desktop-scrolled.png" alt="Option D desktop scrolled: solid white 72px bar with colour logo" loading="lazy"></a><p class="cap">Desktop, scrolled</p></div>
+        <div><a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/d-editorial-minimal-desktop-open.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/d-editorial-minimal-desktop-open.png" alt="Option D desktop menu: navy overlay with numbered Fraunces links and Live from the field stats" loading="lazy"></a><p class="cap">Desktop, Menu open</p></div>
+      </div>
+      <div class="shots mob">
+        <div><a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/d-editorial-minimal-mobile.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/d-editorial-minimal-mobile.png" alt="Option D mobile: header and headline over the photo" loading="lazy"></a><p class="cap">Mobile 390</p></div>
+        <div><a href="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/d-editorial-minimal-mobile-open.png"><img src="/Users/parkermorris/Documents/Personal/INTEX/docs/design/research/headers/d-editorial-minimal-mobile-open.png" alt="Option D mobile menu: navy overlay with numbered links and 3-up stats row" loading="lazy"></a><p class="cap">Mobile menu open</p></div>
+      </div>
+      <div class="pc">
+        <div class="pro"><h3>Pros</h3><ul>
+          <li>The most premium and editorial of the four, with a full-bleed photo and a huge Fraunces headline.</li>
+          <li>Its “Live from the field” 977 / 105 / 110 panel is pure Blue Forest proof and a great donor hook.</li>
+          <li>The scrolled state turns into a clean white bar.</li>
+        </ul></div>
+        <div class="con"><h3>Cons</h3><ul>
+          <li>The nav floats over the photo, which is exactly the thing Parker disliked.</li>
+          <li>Accountability and About are hidden behind “Menu” on desktop, and “Impact” doesn’t match “Impact Map”.</li>
+          <li>White text over the photo depends on the scrim for every future photo, and the mobile menu scrolls past the fold.</li>
+        </ul></div>
+      </div>
+      <div class="bars" aria-label="Scores">
+        <div class="bar">Premium vs BF<i style="--v:9"></i><em>9</em></div>
+        <div class="bar">Donor clarity<i style="--v:6"></i><em>6</em></div>
+        <div class="bar">Mobile<i style="--v:7"></i><em>7</em></div>
+        <div class="bar">Accessibility<i style="--v:7"></i><em>7</em></div>
+        <div class="bar">Brand fit<i style="--v:7"></i><em>7</em></div>
+      </div>
+      <p class="verdict"><strong>Verdict:</strong> the best-looking option, but it brings back a dislike and hides funder links. Take its proof panel and leave the overlay header.</p>
+    </article>
+
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<%- include('../layouts/public-top') %>
+<%
+  // Two Home sections are edited in the admin Site Editor (CMS). The keys must
+  // match cms_sections.section_key for page 'home' (seeded in 02_demo_data.sql):
+  //   hero          the big headline, intro line and main button
+  //   impact_intro  the heading + short note above the live number tiles
+  // Only PUBLISHED copy reaches this page. If a section was never published
+  // (or is hidden), we show the built-in default below instead.
+  const cmsData = (typeof cms !== 'undefined' && cms) || {};
+  const hero = cmsData.hero || {
+    title: 'Helping families in the Solomon Islands rise',
+    body_text: 'Solomon Rise & Care works with local people to keep kids in school, bring clean water and safe homes, and create steady jobs.'
+  };
+  const heroCta = hero.cta_label && hero.cta_url ? { label: hero.cta_label, url: hero.cta_url } : { label: 'Get involved', url: '/get-involved' };
+  const impactIntro = cmsData.impact_intro || { title: 'Our work so far', body_text: '' };
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+%>
+
+<section class="hero">
+  <div class="container">
+    <span class="eyebrow" style="color:#FFFFFF">Solomon Rise &amp; Care</span>
+    <h1><%= hero.title %></h1>
+    <p><%= hero.body_text %></p>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="<%= heroCta.url %>"><%= heroCta.label %></a>
+      <a class="btn btn-secondary" href="/map">See our impact map</a>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="stats-heading">
+  <div class="container">
+    <h2 id="stats-heading"><%= impactIntro.title %></h2>
+    <% if (impactIntro.body_text) { %><p class="lead"><%= impactIntro.body_text %></p><% } %>
+    <% if (stats && stats.tiles) { %>
+      <!-- Every number here is counted live from approved field reports. -->
+      <ul class="stats-grid">
+        <% stats.tiles.forEach(function (t) { %>
+          <li class="stat">
+            <span class="stat-value"><%= fmt(t.value) %></span>
+            <span class="stat-label"><%= t.label %></span>
+            <% if (t.detail) { %><span class="stat-label" style="color:#5A6472"><%= t.detail %></span><% } %>
+          </li>
+        <% }) %>
+      </ul>
+      <p class="as-of">
+        <% if (stats.asOfLabel) { %>
+          Counted live from field reports our staff checked and approved. As of <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>.
+        <% } else { %>
+          No checked field reports yet. Numbers will show here once staff approve them.
+        <% } %>
+      </p>
+    <% } else { %>
+      <p class="notice">Our live numbers can't load right now. Please check back soon.</p>
+    <% } %>
+  </div>
+</section>
+
+<section class="section section-mist" aria-labelledby="pillars-heading">
+  <div class="container">
+    <h2 id="pillars-heading">What we do</h2>
+    <div class="card-grid three">
+      <% Object.keys(pillarCopy).forEach(function (slug) { const p = pillarCopy[slug]; %>
+        <article class="card">
+          <h3><%= p.title %></h3>
+          <p><strong><%= p.tagline %></strong></p>
+          <p><%= p.intro %></p>
+          <a class="card-link" href="/our-work/<%= slug %>">Learn about <%= p.title %><span class="sr-only"> work</span> &rarr;</a>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="map-heading">
+  <div class="container">
+    <div class="card">
+      <span class="eyebrow">Impact map</span>
+      <h2 id="map-heading">See where we work</h2>
+      <p>Our map shows places across the Solomon Islands where local staff have checked and reported our work. To keep families safe, each pin is placed near the spot, not on it.</p>
+      <div><a class="btn btn-secondary" href="/map">Open the map</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-mist" aria-labelledby="involve-heading">
+  <div class="container">
+    <h2 id="involve-heading">Get involved</h2>
+    <p class="lead">There are three easy ways to help.</p>
+    <div class="card-grid three">
+      <article class="card">
+        <h3>Give</h3>
+        <p>Help pay for school, clean water and local jobs.</p>
+        <a class="card-link" href="/get-involved/donor">Give as a donor &rarr;</a>
+      </article>
+      <article class="card">
+        <h3>Universities</h3>
+        <p>Bring your students to work on real problems with us.</p>
+        <a class="card-link" href="/get-involved/university">Partner as a university &rarr;</a>
+      </article>
+      <article class="card">
+        <h3>Businesses</h3>
+        <p>Sponsor a project or help local businesses grow.</p>
+        <a class="card-link" href="/get-involved/business">Partner as a business &rarr;</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<%- include('../layouts/public-bottom') %>

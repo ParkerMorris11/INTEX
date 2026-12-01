@@ -1,0 +1,191 @@
+/*
+  admin.css — SR&C staff portal styles. Loaded after tokens.css, so every
+  color and font here comes from the brand tokens.
+
+  Goals (RBAC spec section 5): editorial simplicity, clean tables, generous
+  spacing, clear focus rings, and status badges that ALWAYS carry a text
+  label (color is never the only signal). Badge color pairs are the spec's
+  AA-contrast pairs. Sun yellow is used only as an accent stripe, never text.
+*/
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body.admin {
+  margin: 0;
+  background: var(--mist);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1, h2, h3 { font-family: var(--font-head); color: var(--navy); line-height: 1.2; margin: 0 0 var(--space-2); }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.1rem; }
+a { color: var(--blue); }
+code, .perm { font-size: 0.85em; background: var(--mist); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+
+:focus-visible { outline: var(--focus); outline-offset: 2px; box-shadow: var(--focus-halo); }
+
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--navy); color: var(--white); padding: var(--space-2) var(--space-3); z-index: 10; }
+.skip-link:focus { left: var(--space-3); top: var(--space-3); }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--slate); font-size: 0.92rem; }
+.empty { color: var(--slate); padding: var(--space-4) 0; }
+
+/* ---------- Layout: sidebar + main ---------- */
+.admin-shell { display: flex; min-height: 100vh; }
+.admin-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--navy);
+  color: var(--white);
+  padding: var(--space-4) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  border-top: 4px solid var(--sun); /* accent stripe only */
+}
+.admin-brand { color: var(--white); text-decoration: none; font-family: var(--font-head); font-size: 1.6rem; }
+.admin-brand span { color: var(--sun); }
+.admin-brand small { display: block; font-family: var(--font-body); font-size: 0.8rem; opacity: 0.85; }
+.admin-sidebar ul { list-style: none; margin: 0; padding: 0; }
+.admin-sidebar nav a {
+  display: block;
+  color: var(--white);
+  text-decoration: none;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 6px;
+  font-weight: 600;
+}
+.admin-sidebar nav a:hover { background: rgba(255, 255, 255, 0.12); }
+.admin-sidebar nav a[aria-current="page"] { background: var(--white); color: var(--navy); }
+.admin-userbox { margin-top: auto; font-size: 0.9rem; }
+.admin-userbox a, .admin-userbox .btn-link { color: var(--white); }
+.admin-userbox a { display: block; }
+.admin-username { font-weight: 600; margin: 0; }
+.admin-roles { margin: 0 0 var(--space-2); opacity: 0.85; }
+.btn-link { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+
+.admin-main { flex: 1; min-width: 0; padding: var(--space-5); max-width: 1280px; }
+.page-head { margin-bottom: var(--space-4); }
+.page-head-row { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-3); flex-wrap: wrap; }
+.section-title { margin-top: var(--space-5); }
+
+/* ---------- Cards ---------- */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-3); }
+.stat-card {
+  display: flex; flex-direction: column; gap: var(--space-1);
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: var(--space-4); text-decoration: none; color: var(--ink); box-shadow: var(--shadow);
+}
+a.stat-card:hover { border-color: var(--blue); }
+.stat-value { font-family: var(--font-head); font-size: 2.2rem; color: var(--navy); }
+.stat-label { color: var(--slate); }
+.stat-warn { border-left: 6px solid #92400E; }
+.stat-alert { border-left: 6px solid #991B1B; }
+
+.panel { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-4); margin-bottom: var(--space-4); }
+.note-box { background: var(--white); border-left: 4px solid var(--lagoon); padding: var(--space-3); border-radius: 6px; }
+.help-banner { background: #EAF2FB; border: 1px solid #BBD3F0; border-radius: var(--radius); padding: var(--space-3); margin-bottom: var(--space-4); }
+.help-banner summary { font-weight: 600; cursor: pointer; color: var(--navy); }
+
+.flash { padding: var(--space-3); border-radius: 6px; margin-bottom: var(--space-4); font-weight: 600; }
+.flash-success { background: #DCFCE7; color: #166534; }
+.flash-error { background: #FEE2E2; color: #991B1B; }
+.flash-info { background: #EAF2FB; color: var(--navy); }
+
+/* ---------- Tables ---------- */
+.table-wrap { overflow-x: auto; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: var(--space-4); }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th {
+  text-align: left; background: var(--navy); color: var(--white);
+  font-weight: 600; font-size: 0.9rem; padding: var(--space-3); white-space: nowrap;
+}
+.data-table td { padding: var(--space-3); border-top: 1px solid var(--line); vertical-align: top; }
+.data-table tbody tr:nth-child(even) { background: #FAFBFC; }
+.cell-note { margin: var(--space-2) 0 0; font-size: 0.9rem; color: var(--slate); max-width: 32ch; }
+.actions form { margin-bottom: var(--space-2); }
+.return-form { display: flex; flex-direction: column; gap: var(--space-1); max-width: 240px; }
+.return-form label { font-size: 0.85rem; color: var(--slate); }
+
+/* ---------- Badges: color + text label, AA pairs from the spec ---------- */
+.badge { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin: 2px 2px 2px 0; white-space: nowrap; }
+.badge-green { background: #DCFCE7; color: #166534; }
+.badge-amber { background: #FEF3C7; color: #92400E; }
+.badge-red { background: #FEE2E2; color: #991B1B; }
+.badge-blue { background: #E0ECFA; color: var(--navy); }
+.badge-grey { background: #E9ECEF; color: #3D4550; }
+
+/* ---------- Forms ---------- */
+label { font-weight: 600; font-size: 0.92rem; }
+input, select, textarea {
+  font: inherit; color: var(--ink); background: var(--white);
+  border: 1px solid #9AA3AE; border-radius: 6px; padding: var(--space-2); width: 100%;
+}
+input[type="checkbox"] { width: auto; }
+textarea { resize: vertical; }
+fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-3); }
+legend { font-weight: 600; padding: 0 var(--space-1); }
+.stack { display: flex; flex-direction: column; gap: var(--space-2); }
+.stack .btn { align-self: flex-start; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-3); align-items: end; }
+.inline-form { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
+.inline-form select { width: auto; }
+.checkbox-field { display: flex; gap: var(--space-2); align-items: flex-start; font-weight: 400; }
+.checkbox-field label { font-weight: 400; }
+.filters { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-3); margin-bottom: var(--space-4); }
+.filters > div { min-width: 160px; }
+.filter-buttons { display: flex; gap: var(--space-3); align-items: center; }
+
+.btn {
+  display: inline-block; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  border-radius: 6px; padding: var(--space-2) var(--space-3); border: 2px solid transparent;
+}
+.btn-primary { background: var(--green); color: var(--white); }
+.btn-primary:hover { background: var(--green-2); }
+.btn-secondary { background: var(--white); color: var(--blue); border-color: var(--blue); }
+.btn-danger { background: #991B1B; color: var(--white); }
+.btn-ghost { background: transparent; color: var(--slate); border-color: var(--line); }
+.btn-small { font-size: 0.85rem; padding: 2px var(--space-2); }
+
+/* ---------- Inquiry detail ---------- */
+.two-col { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-4); align-items: start; }
+.message-body { white-space: pre-wrap; background: var(--mist); padding: var(--space-3); border-radius: 6px; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-3); }
+.facts dt { font-weight: 600; color: var(--slate); }
+.facts dd { margin: 0; }
+.note-list { list-style: none; padding: 0; }
+.note-list li { border-top: 1px solid var(--line); padding: var(--space-2) 0; }
+.note-list p { margin: 0; white-space: pre-wrap; }
+
+/* ---------- Small screens: sidebar stacks on top ---------- */
+@media (max-width: 860px) {
+  .admin-shell { flex-direction: column; }
+  .admin-sidebar { width: 100%; }
+  .admin-sidebar ul { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .admin-main { padding: var(--space-3); }
+  .two-col { grid-template-columns: 1fr; }
+}
+
+/* Site editor: the read-only "Live now" preview next to the draft form. */
+.live-box { background: var(--mist); border: 1px dashed var(--line); border-radius: 6px; padding: var(--space-3); margin-bottom: var(--space-3); }
+details summary { cursor: pointer; }
+
+/* Forms: a field that should use the whole row (long text boxes). */
+.form-grid .span-all { grid-column: 1 / -1; }
+
+/* Review queue: sync-conflict comparison under an entry. Changed rows get a
+   left bar AND a hidden "(different)" label, so it isn't shown by color alone. */
+.conflict-row > td { background: #FFF7ED; }
+.compare-table th[scope="row"] { text-align: left; font-weight: 600; text-transform: capitalize; }
+.compare-table tr.differs td,
+.compare-table tr.differs th { background: #FEF3C7; box-shadow: inset 4px 0 0 #92400E; }
+
+/* Review queue: private photo previews (admin only, never cached). */
+.review-thumb { display: block; max-width: 120px; height: auto; border-radius: 6px; border: 1px solid var(--line); background: var(--mist); }
+
+/* CRM: the delete box stands apart so nobody clicks it by accident. */
+.panel-danger { border-color: #F5B5B5; }
+.panel-danger h2 { color: #991B1B; }

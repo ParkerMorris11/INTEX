@@ -1,0 +1,38 @@
+{
+  "slug": "common-water",
+  "name": "Common Water",
+  "model": "GPT-6.2 Sol",
+  "idea": "A rain drop falls into a shared basin, grounding care in something local teams help families use every day: clean water.",
+  "mark": "Two solid shapes make the mark: a rain drop and a low basin with rounded, upturned ends. Open space keeps them apart in one-color print, and the full lockup pairs the mark with the complete name in Manrope.",
+  "palette": [
+    {"name": "Deep Ink", "hex": "#143938", "role": "wordmark and body text"},
+    {"name": "Rain Blue", "hex": "#266B93", "role": "rain drop and links on light surfaces"},
+    {"name": "Basin Teal", "hex": "#236B68", "role": "basin and primary controls on light surfaces"},
+    {"name": "Warm Paper", "hex": "#F6EFE2", "role": "warm background for stories and printed sheets"},
+    {"name": "Amber", "hex": "#EDBA65", "role": "accent fill with Deep Ink text, not text on white"},
+    {"name": "White", "hex": "#FFFFFF", "role": "base background and reversed control text on Basin Teal"}
+  ],
+  "aaPairs": [
+    "#143938 on #FFFFFF = 12.56:1 (body text OK)",
+    "#143938 on #F6EFE2 = 10.98:1 (body text OK)",
+    "#266B93 on #FFFFFF = 5.82:1 (body text OK)",
+    "#266B93 on #F6EFE2 = 5.09:1 (body text OK)",
+    "#FFFFFF on #236B68 = 6.22:1 (body text OK)",
+    "#236B68 on #F6EFE2 = 5.44:1 (body text OK)",
+    "#143938 on #EDBA65 = 7.06:1 (body text OK)"
+  ],
+  "fonts": {"heading": "Manrope", "body": "Source Sans 3", "fieldAppFallback": "system-ui"},
+  "tagline": null,
+  "whyItFits": [
+    "Rain and water catchment speak to work SR&C's local crews already do.",
+    "The basin holds water without casting anybody as a giver or receiver.",
+    "Two bold shapes give field workers a clear icon without needing to load a font.",
+    "The full name and restrained colors work on donor updates, partner reports, and printed forms."
+  ],
+  "risks": [
+    "A drop and basin may look like a water utility or a WASH-only program without the full name.",
+    "The basin may read as a smile rather than a vessel at favicon size.",
+    "Water drops are common in nonprofit branding; check for close matches before choosing this direction."
+  ],
+  "culturalCheck": "Ask Honiara staff what the symbol suggests before explaining it. Confirm that catchment feels like a fair cue for the whole organization, and that the basin does not recall a specific local design."
+}

@@ -1,0 +1,67 @@
+<%- include('../layouts/admin-top') %>
+<%#
+  Dashboard. Each card only appears if the person has the permission for it
+  (the route only computes those numbers in that case). A null value means
+  the query failed (e.g. a table isn't migrated yet) and shows as a dash.
+%>
+<%
+  function show(n) { return n === null || n === undefined ? '–' : Number(n).toLocaleString('en-US'); }
+  function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'no approvals yet'; }
+%>
+<header class="page-head">
+  <h1>Welcome back<%= user && user.name ? ', ' + user.name.split(' ')[0] : '' %></h1>
+  <p class="muted">Here is what needs attention today.</p>
+</header>
+
+<section aria-labelledby="todo-heading">
+  <h2 id="todo-heading" class="section-title">To do</h2>
+  <div class="card-grid">
+    <% if (cards.pending !== undefined) { %>
+      <a class="stat-card" href="/admin/review">
+        <span class="stat-value"><%= show(cards.pending) %></span>
+        <span class="stat-label">field entries waiting for review</span>
+      </a>
+      <a class="stat-card<%= cards.conflicts ? ' stat-warn' : '' %>" href="/admin/review">
+        <span class="stat-value"><%= show(cards.conflicts) %></span>
+        <span class="stat-label">sync conflicts to resolve</span>
+      </a>
+    <% } %>
+    <% if (cards.openInquiries !== undefined) { %>
+      <a class="stat-card" href="/admin/crm">
+        <span class="stat-value"><%= show(cards.openInquiries) %></span>
+        <span class="stat-label">open inquiries</span>
+      </a>
+      <a class="stat-card<%= cards.overdue ? ' stat-alert' : '' %>" href="/admin/crm?overdue=1">
+        <span class="stat-value"><%= show(cards.overdue) %></span>
+        <span class="stat-label">overdue inquiries (no reply in 5+ business days)</span>
+      </a>
+    <% } %>
+    <% if (cards.drafts !== undefined) { %>
+      <a class="stat-card" href="/admin/site">
+        <span class="stat-value"><%= show(cards.drafts) %></span>
+        <span class="stat-label">website drafts not yet published</span>
+      </a>
+    <% } %>
+  </div>
+</section>
+
+<section aria-labelledby="impact-heading">
+  <h2 id="impact-heading" class="section-title">Verified impact</h2>
+  <p class="muted">Counted only from approved field entries. As of <%= fmtDate(asOf) %>.</p>
+  <div class="card-grid">
+    <div class="stat-card stat-static">
+      <span class="stat-value"><%= show(cards.approvedThisMonth) %></span>
+      <span class="stat-label">entries approved this month</span>
+    </div>
+    <div class="stat-card stat-static">
+      <span class="stat-value"><%= show(cards.peopleServedApproved) %></span>
+      <span class="stat-label">people served (all approved entries)</span>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="ops-heading">
+  <h2 id="ops-heading" class="section-title">Backups</h2>
+  <p class="note-box"><%= backupNote %></p>
+</section>
+<%- include('../layouts/admin-bottom') %>

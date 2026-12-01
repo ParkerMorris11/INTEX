@@ -1,0 +1,49 @@
+<%#
+  fieldLogin-top.ejs — the tiny layout for sign-in, MFA and short message pages.
+
+  Why so small: field staff open /field/login on cheap Android phones over slow,
+  costly mobile data. No web fonts, no images, no scripts, one small inline
+  stylesheet. The whole page stays well under 30 KB (spec budget: < 1 MB).
+  Brand colors match public/css/tokens.css, copied here so this page needs no
+  extra download.
+%>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B3A7E">
+  <title><%= typeof title !== 'undefined' ? title : 'Sign in' %> · SR&amp;C</title>
+  <style>
+    :root { --navy:#0B3A7E; --blue:#0051BA; --green:#1B6B33; --sun:#FCD116; --ink:#14181F; --slate:#5A6472; --mist:#F4F6F8; --red:#A4262C; }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--mist); display:flex; flex-direction:column; align-items:center; }
+    header { width:100%; background:var(--navy); color:#fff; padding:14px 16px; border-bottom:4px solid var(--sun); }
+    header b { font-size:18px; letter-spacing:.02em; }
+    header span { opacity:.85; font-size:14px; margin-left:6px; }
+    main { width:100%; max-width:400px; padding:24px 16px 40px; }
+    .card { background:#fff; border-radius:10px; padding:22px 20px; box-shadow:0 1px 3px rgba(20,24,31,.12); }
+    h1 { font-size:22px; margin:0 0 6px; color:var(--navy); }
+    p { margin:0 0 14px; }
+    .muted { color:var(--slate); font-size:14px; }
+    label { display:block; font-weight:600; margin:14px 0 6px; }
+    input[type=email], input[type=password], input[type=text] { width:100%; font-size:17px; padding:12px; border:1px solid #B9C0C9; border-radius:8px; background:#fff; color:var(--ink); }
+    input:focus { outline:3px solid var(--sun); outline-offset:1px; border-color:var(--blue); }
+    .code { letter-spacing:.3em; font-size:24px; text-align:center; }
+    .check { display:flex; gap:10px; align-items:flex-start; font-weight:400; }
+    .check input { width:22px; height:22px; margin:2px 0 0; }
+    button { width:100%; margin-top:18px; padding:13px; font-size:17px; font-weight:600; color:#fff; background:var(--green); border:0; border-radius:8px; cursor:pointer; }
+    button:hover { background:#1E7B3A; }
+    .error { background:#FDECEC; color:var(--red); border-left:4px solid var(--red); padding:10px 12px; border-radius:6px; margin-bottom:12px; }
+    .notice { background:#E8F4EC; color:var(--green); border-left:4px solid var(--green); padding:10px 12px; border-radius:6px; margin-bottom:12px; }
+    a { color:var(--blue); }
+    .links { margin-top:18px; font-size:14px; text-align:center; }
+    .qr { display:block; margin:10px auto; width:200px; height:200px; image-rendering:pixelated; }
+    code { word-break:break-all; background:var(--mist); padding:2px 4px; border-radius:4px; font-size:13px; }
+    details { margin-top:8px; font-size:14px; }
+  </style>
+</head>
+<body>
+  <header><b>SR&amp;C</b><span>Solomon Rise &amp; Care</span></header>
+  <main>

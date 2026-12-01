@@ -1,0 +1,37 @@
+<%- include('../layouts/public-top') %>
+
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">Local Jobs</span>
+    <h1>Local businesses</h1>
+    <p class="lead">These are local businesses SR&amp;C helps start and grow. Each one creates jobs close to home.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <% if (businesses === null) { %>
+      <p class="notice">The list of businesses can't load right now. Please check back soon.</p>
+    <% } else if (!businesses.length) { %>
+      <p>Businesses will be listed here once staff add them.</p>
+    <% } else { %>
+      <!-- Pulled from the database. We show only public details:
+           never revenue, exact location or private notes. -->
+      <div class="card-grid">
+        <% businesses.forEach(function (b) { %>
+          <article class="card">
+            <h2 class="h3"><%= b.name %></h2>
+            <p class="btn-row">
+              <% if (b.area) { %><span class="pill"><%= b.area %></span><% } %>
+              <% if (b.status) { %><span class="pill"><%= b.status %></span><% } %>
+            </p>
+            <% if (b.summary) { %><p><%= b.summary %></p><% } %>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+    <p><a class="btn btn-primary" href="/get-involved/business">Partner with a business</a></p>
+  </div>
+</section>
+
+<%- include('../layouts/public-bottom') %>

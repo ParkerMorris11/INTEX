@@ -1,0 +1,66 @@
+<%- include('../layouts/public-top') %>
+<% const fmt = (n) => Number(n || 0).toLocaleString('en-US'); %>
+
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow">Our work</span>
+    <h1><%= copy.title %></h1>
+    <p class="lead"><%= copy.tagline %></p>
+    <!-- Quick links between the three pillar pages -->
+    <nav aria-label="Our work pages" class="btn-row">
+      <% Object.keys(allPillars).forEach(function (s) { %>
+        <a class="pill" href="/our-work/<%= s %>"<% if (s === slug) { %> aria-current="page"<% } %>><%= allPillars[s].title %></a>
+      <% }) %>
+    </nav>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <p><%= copy.intro %></p>
+    <ul class="plain-list">
+      <% copy.points.forEach(function (pt) { %><li><%= pt %></li><% }) %>
+    </ul>
+  </div>
+</section>
+
+<section class="section section-mist" aria-labelledby="numbers-heading">
+  <div class="container">
+    <h2 id="numbers-heading">By the numbers</h2>
+    <% if (stats) { %>
+      <ul class="stats-grid">
+        <li class="stat"><span class="stat-value"><%= fmt(stats.people) %></span><span class="stat-label"><%= copy.peopleLabel %></span></li>
+        <li class="stat"><span class="stat-value"><%= fmt(stats.entries) %></span><span class="stat-label">checked field reports</span></li>
+        <li class="stat"><span class="stat-value"><%= fmt(projectCount) %></span><span class="stat-label">public projects</span></li>
+      </ul>
+      <p class="as-of">
+        <% if (stats.asOfLabel) { %>As of <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>. Only reports checked by staff are counted.
+        <% } else { %>No checked reports yet for this work.<% } %>
+      </p>
+    <% } else { %>
+      <p class="notice">Numbers can't load right now. Please check back soon.</p>
+    <% } %>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="projects-heading">
+  <div class="container">
+    <h2 id="projects-heading">Projects</h2>
+    <% if (projects && projects.length) { %>
+      <div class="card-grid">
+        <% projects.forEach(function (p) { %>
+          <article class="card">
+            <h3><%= p.name %></h3>
+            <% if (p.area) { %><p><span class="pill"><%= p.area %></span></p><% } %>
+            <% if (p.summary) { %><p><%= p.summary %></p><% } %>
+          </article>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <p>Projects for this work will be listed here soon.</p>
+    <% } %>
+    <p><a class="btn btn-primary" href="/get-involved/donor?pillar=<%= slug %>">Help with <%= copy.title %></a></p>
+  </div>
+</section>
+
+<%- include('../layouts/public-bottom') %>

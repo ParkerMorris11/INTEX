@@ -1,0 +1,73 @@
+{
+  "slug": "first-light",
+  "name": "First Light",
+  "model": "Claude Opus 5.5 (lead)",
+  "idea": "A gold sun rising over a lagoon swell, held in a solid tile: each morning is a new start, and families rise on their own strength.",
+  "mark": "A deep-lagoon rounded tile with a half-sun above a single cream ocean swell that rises from left to right. Three flat shapes, no lines thinner than 4 units in a 64-unit grid, so the icon holds at 16 px; the one-color version is the tile with the sun and swell knocked out.",
+  "palette": [
+    {
+      "name": "Deep Lagoon",
+      "hex": "#0B4A5C",
+      "role": "primary · tiles, headings, text on light"
+    },
+    {
+      "name": "Sunrise Gold",
+      "hex": "#F4B942",
+      "role": "the sun · highlights on dark (never text on white)"
+    },
+    {
+      "name": "Ember",
+      "hex": "#C4531A",
+      "role": "the '&' · buttons with white text"
+    },
+    {
+      "name": "Reef Teal",
+      "hex": "#0A6E6E",
+      "role": "links, secondary UI"
+    },
+    {
+      "name": "Garden Green",
+      "hex": "#2F6B3A",
+      "role": "growth / success states"
+    },
+    {
+      "name": "Shell Cream",
+      "hex": "#FFF8EC",
+      "role": "page background, the swell"
+    },
+    {
+      "name": "Ink",
+      "hex": "#17262B",
+      "role": "body text"
+    }
+  ],
+  "aaPairs": [
+    "Ink on Shell Cream (#17262B on #FFF8EC) = 14.75:1 — AA body text",
+    "Deep Lagoon on white (#0B4A5C on #FFFFFF) = 9.78:1 — AA body text",
+    "Shell Cream on Deep Lagoon (#FFF8EC on #0B4A5C) = 9.26:1 — AA body text",
+    "Sunrise Gold on Deep Lagoon (#F4B942 on #0B4A5C) = 5.52:1 — AA body text",
+    "White on Ember (button) (#FFFFFF on #C4531A) = 4.57:1 — AA body text",
+    "Reef Teal link on Shell Cream (#0A6E6E on #FFF8EC) = 5.73:1 — AA body text",
+    "Garden Green on white (#2F6B3A on #FFFFFF) = 6.39:1 — AA body text",
+    "Ink on Sunrise Gold (#17262B on #F4B942) = 8.8:1 — AA body text"
+  ],
+  "fonts": {
+    "heading": "Fraunces (600, soft serif)",
+    "body": "Atkinson Hyperlegible",
+    "fieldAppFallback": "system-ui, -apple-system, Roboto, sans-serif"
+  },
+  "tagline": "Rise together",
+  "whyItFits": [
+    "'Rise' is literal and easy to explain in Grade 5 English: the sun comes up over the sea.",
+    "Ocean, sunrise and the blue/green/gold family echo their current logo and the flag mood without copying either.",
+    "The solid tile is built for a cheap Android home screen and bright outdoor light; it prints as one flat block.",
+    "Fraunces feels warm and trustworthy for donors; Atkinson Hyperlegible is designed for easy reading for field staff."
+  ],
+  "risks": [
+    "Sunrise-over-sea is a common motif (resorts, travel, other charities); it is distinctive mainly through the tile + rising swell, not the idea.",
+    "Could read 'tourism Pacific' more than 'local NGO' if the photography is too glossy.",
+    "The mark leans on 'Rise' and only implies 'Care' (no hands or people).",
+    "The tile is a container: the free-standing mark without the tile is weaker."
+  ],
+  "culturalCheck": "None expected (sun and sea are broad, shared cues). Confirm with SR&C leaders that a sunrise has no unwanted meaning locally and that 'Rise together' reads well in Pijin."
+}

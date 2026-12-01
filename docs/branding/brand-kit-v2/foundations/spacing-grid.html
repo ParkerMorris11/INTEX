@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SR&amp;C Spacing and Grid</title>
+<meta name="description" content="SR&amp;C brand kit v2 foundations: 4/8 spacing scale, 12-column grid, breakpoints 390/768/1280, radius, shadows, borders and the rise line.">
+<link rel="icon" href="../assets/favicon/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700&family=Montserrat:wght@400..700&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="foundations.css">
+<style>
+/* spacing scale */
+.sp{border-top:1.5px solid var(--navy)}
+.sp > div{display:grid;grid-template-columns:96px 64px minmax(0,1fr);gap:var(--space-16);align-items:center;padding:10px 0;border-bottom:1px solid var(--rule);font-size:var(--text-small)}
+@media (min-width:768px){.sp > div{grid-template-columns:120px 72px 180px minmax(0,1fr)}}
+.sp code{background:none;padding:0;color:var(--navy);font-weight:600}
+.sp .px{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.sp .blk{height:20px;background:var(--navy);max-width:100%}
+.sp .use{color:var(--text-muted);font-size:13px;grid-column:1/-1}
+@media (min-width:768px){.sp .use{grid-column:auto;order:3}.sp .blk{order:4}}
+
+/* rhythm demo */
+.rhythm{position:relative;background:var(--sand);padding:var(--space-48) var(--space-32);overflow:hidden}
+.rhythm .eyebrow{margin-bottom:var(--space-12)}
+.rhythm h3{font-size:var(--text-h2);line-height:var(--leading-h2);letter-spacing:var(--tracking-h2);margin-bottom:var(--space-24)}
+.rhythm .lead{margin-bottom:var(--space-32)}
+.rhythm .btn{display:inline-flex;min-height:48px;align-items:center;padding:14px 28px;background:var(--navy);color:#fff;border-radius:var(--radius-sm);font:700 var(--text-button)/1 var(--font-body)}
+.gap{display:flex;align-items:center;gap:8px;font:700 11px/1 var(--font-body);color:var(--error);margin:-2px 0}
+.gap::before{content:"";height:var(--h);width:12px;background:repeating-linear-gradient(0deg,rgb(179 38 30 / .25) 0 2px,transparent 2px 4px);border:1px solid var(--error);border-width:1px 0}
+
+/* grid demo */
+.gdemo{position:relative;margin:var(--space-24) 0}
+.gcols{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--gutter);height:120px}
+@media (min-width:768px){.gcols{grid-template-columns:repeat(8,1fr)}}
+@media (min-width:1280px){.gcols{grid-template-columns:repeat(12,1fr)}}
+.gcols div{background:rgb(10 143 199 / .14);border:1px dashed rgb(7 114 159 / .5);display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font:700 12px/1 var(--font-display);color:var(--lagoon-text)}
+.gcols div:nth-child(n+5){display:none}
+@media (min-width:768px){.gcols div:nth-child(n+5){display:flex}.gcols div:nth-child(n+9){display:none}}
+@media (min-width:1280px){.gcols div:nth-child(n+9){display:flex}}
+.gnow{font:600 var(--text-label)/1.3 var(--font-body);color:var(--navy)}
+.gnow span{display:none}
+.gnow .p{display:inline}
+@media (min-width:768px){.gnow .p{display:none}.gnow .t{display:inline}}
+@media (min-width:1280px){.gnow .t{display:none}.gnow .d{display:inline}}
+
+.recipes{display:grid;gap:var(--space-24)}
+.rec p{font-size:13px;margin:0 0 6px;color:var(--text-muted)}
+.rec p b{color:var(--ink)}
+.rec .row{display:grid;gap:var(--space-8);grid-template-columns:repeat(12,1fr)}
+.rec .row div{height:56px;display:flex;align-items:center;justify-content:center;font:700 13px/1 var(--font-display);color:#fff}
+.rec .a{background:var(--navy)}.rec .b{background:var(--lagoon-text)}.rec .c{background:var(--sand);color:var(--navy)!important;border:1px solid var(--rule)}
+.rec.bad .row div{background:var(--error-surface);color:var(--error);border:1.5px dashed var(--error-border)}
+
+/* breakpoints */
+.bps{display:grid;gap:var(--space-16)}
+@media (min-width:768px){.bps{grid-template-columns:repeat(3,1fr)}}
+.bp{border-top:4px solid var(--navy);padding-top:var(--space-16)}
+.bp b{display:block;font:700 var(--text-h2)/1 var(--font-display);color:var(--navy);margin-bottom:var(--space-8);letter-spacing:-.02em}
+.bp p{font-size:var(--text-small);margin:0 0 6px}
+.bp .dev{display:block;margin:var(--space-16) 0;border:2px solid var(--navy);border-radius:10px;background:linear-gradient(var(--navy) 0 14px,var(--mist) 14px)}
+
+/* radius, shadow, border */
+.tiles{display:grid;gap:var(--space-24);grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
+.tile .shape{height:110px;background:var(--mist);border:1.5px solid var(--lagoon-text);margin-bottom:var(--space-12);display:flex;align-items:center;justify-content:center;font:700 15px/1 var(--font-display);color:var(--navy)}
+.tile p{font-size:13px;margin:0;color:var(--text-muted)}
+.tile h4{font-size:var(--text-h5);margin-bottom:4px}
+.shadow-stage{background:var(--sand);padding:var(--space-48) var(--space-24);display:grid;gap:var(--space-32)}
+@media (min-width:768px){.shadow-stage{grid-template-columns:1fr 1fr}}
+.shadow-stage .card{background:#fff;padding:var(--space-24);border-radius:var(--radius-sm)}
+.shadow-stage .card.f{box-shadow:var(--shadow-float)}
+.shadow-stage .card h4{font-size:var(--text-h5)}
+.shadow-stage .card p{font-size:13px;margin:0;color:var(--text-muted)}
+.borders{border-top:1.5px solid var(--navy)}
+.borders > div{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-8);padding:var(--space-16) 0;border-bottom:1px solid var(--rule);align-items:center}
+@media (min-width:768px){.borders > div{grid-template-columns:180px 220px minmax(0,1fr)}}
+.borders code{background:none;padding:0;color:var(--navy);font-weight:600}
+.borders p{margin:0;font-size:13px;color:var(--text-muted)}
+.bx-hair{height:0;border-top:1px solid var(--rule)}
+.bx-ctl{height:44px;border:1.5px solid var(--border-strong);border-radius:var(--radius-sm);background:#fff}
+.bx-focus{height:44px;border:1.5px solid var(--border-strong);border-radius:var(--radius-sm);outline:3px solid var(--focus);outline-offset:2px;background:#fff}
+.bx-under{width:48px;height:4px;background:var(--sun);transform:skewY(calc(-1 * var(--rise-angle)));transform-origin:left;box-shadow:0 0 0 1px rgb(11 58 126 / .15)}
+.bx-rise{height:36px;background:var(--navy);position:relative;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.bx-rise::after{content:"";position:absolute;inset:auto 0 0 0;height:22px;background:var(--sun);clip-path:polygon(0 calc(100% - 6px),100% 0,100% 6px,0 100%)}
+
+/* rise demo */
+.rise-demo{background:var(--navy);color:#fff;padding:var(--space-48) var(--space-32) calc(var(--space-48) + var(--rise-edge));position:relative;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--rise-edge)),0 100%)}
+.rise-demo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--rise-edge) + var(--border-rise));background:var(--sun);clip-path:polygon(0 calc(100% - var(--border-rise)),100% 0,100% var(--border-rise),0 100%)}
+.rise-demo h4{color:#fff;font-size:var(--text-h3)}
+.rise-demo p{color:var(--text-on-dark-muted);margin:0;font-size:var(--text-small)}
+.tap{display:flex;flex-wrap:wrap;gap:var(--space-16);align-items:flex-end}
+.tap div{display:flex;align-items:center;justify-content:center;background:var(--navy);color:#fff;font:700 13px/1 var(--font-body);border-radius:var(--radius-sm)}
+.tap .ok{width:48px;height:48px}.tap .ok2{min-width:120px;height:48px;padding:0 16px}
+.tap .no{width:32px;height:32px;background:var(--error-surface);color:var(--error);border:1.5px dashed var(--error-border)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="in">
+    <a class="brand" href="./typography.html"><img src="../assets/logo/svg/srandc-short-horizontal-solomon-flag-reverse.svg" alt="SR&amp;C" width="100" height="48"><span>Brand kit v2 · Foundations</span></a>
+    <nav aria-label="Foundations">
+      <a href="typography.html">Typography</a>
+      <a href="color.html">Color</a>
+      <a href="spacing-grid.html" aria-current="page">Spacing &amp; grid</a>
+      <a href="tokens.css">tokens.css</a>
+      <a href="tokens.json">tokens.json</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <p class="eyebrow"><span class="n">03</span> Foundations · Spacing &amp; grid</p>
+    <h1>Room to breathe, on a steady grid.</h1>
+    <p class="lead">A 4px base with an 8px rhythm, a 12-column grid that drops to 8 and 4, three breakpoints, square-ish corners and one shadow. Space is what makes the work look premium.</p>
+    <div class="tldr">
+      <div><b>4 / 8 spacing</b>14 steps from 0 to 160px. Token name = pixels: <code style="background:rgb(255 255 255 / .1);color:#fff">--space-24</code>.</div>
+      <div><b>12 · 8 · 4 columns</b>At 1280+, 768+ and phone. Content max 1200px.</div>
+      <div><b>390 · 768 · 1280</b>Phone-first at 390px, also tested at 360px.</div>
+      <div><b>0 · 4 · 8 · pill</b>No rounded content cards. One shadow, floating UI only.</div>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="toc" aria-label="On this page">
+    <p>On this page</p>
+    <ol>
+      <li><a href="#scale">Spacing scale</a></li>
+      <li><a href="#rhythm">Vertical rhythm</a></li>
+      <li><a href="#grid">12-column grid</a></li>
+      <li><a href="#breakpoints">Breakpoints</a></li>
+      <li><a href="#radius">Radius</a></li>
+      <li><a href="#shadow">Shadows</a></li>
+      <li><a href="#borders">Borders and the rise line</a></li>
+      <li><a href="#touch">Touch targets</a></li>
+      <li><a href="#dodont">Do and don’t</a></li>
+    </ol>
+  </aside>
+
+<main id="main">
+
+<section class="sec" id="scale" aria-labelledby="scale-h">
+  <p class="eyebrow"><span class="n">3.1</span> Spacing</p>
+  <h2 id="scale-h">One scale for every gap</h2>
+  <p class="lead">Every margin, padding and gap comes from this list. If a value isn’t here, pick the nearest one.</p>
+  <div class="sp">
+    <div><code>--space-4</code><span class="px">4px</span><span class="use">Icon to label, tight chips</span><span class="blk" style="width:4px"></span></div>
+    <div><code>--space-8</code><span class="px">8px</span><span class="use">Inside buttons and chips, list items</span><span class="blk" style="width:8px"></span></div>
+    <div><code>--space-12</code><span class="px">12px</span><span class="use">Eyebrow to heading</span><span class="blk" style="width:12px"></span></div>
+    <div><code>--space-16</code><span class="px">16px</span><span class="use">Paragraphs, phone gutter and margin</span><span class="blk" style="width:16px"></span></div>
+    <div><code>--space-24</code><span class="px">24px</span><span class="use">h2 to lead, desktop gutter, form fields</span><span class="blk" style="width:24px"></span></div>
+    <div><code>--space-32</code><span class="px">32px</span><span class="use">Lead to body or CTA, card grid gap</span><span class="blk" style="width:32px"></span></div>
+    <div><code>--space-40</code><span class="px">40px</span><span class="use">Between form groups</span><span class="blk" style="width:40px"></span></div>
+    <div><code>--space-48</code><span class="px">48px</span><span class="use">Stacked items in a section</span><span class="blk" style="width:48px"></span></div>
+    <div><code>--space-64</code><span class="px">64px</span><span class="use">Stacked items (desktop), phone section padding</span><span class="blk" style="width:64px"></span></div>
+    <div><code>--space-80</code><span class="px">80px</span><span class="use">Large gaps, page margin max</span><span class="blk" style="width:80px"></span></div>
+    <div><code>--space-96</code><span class="px">96px</span><span class="use">Stat band padding (desktop)</span><span class="blk" style="width:96px"></span></div>
+    <div><code>--space-128</code><span class="px">128px</span><span class="use">Hero padding</span><span class="blk" style="width:128px"></span></div>
+    <div><code>--space-160</code><span class="px">160px</span><span class="use">Largest section break</span><span class="blk" style="width:160px"></span></div>
+  </div>
+  <div class="tscroll" style="margin-top:var(--space-32)"><table>
+    <thead><tr><th scope="col">Fluid token</th><th scope="col">Phone → desktop</th><th scope="col">Value</th></tr></thead>
+    <tbody>
+      <tr><td><code>--section-pad</code></td><td class="num">64 → 144px</td><td><code>clamp(4rem, 1.809rem + 8.9888vw, 9rem)</code></td></tr>
+      <tr><td><code>--page-margin</code></td><td class="num">16 → 80px</td><td><code>clamp(1rem, -0.7528rem + 7.191vw, 5rem)</code></td></tr>
+      <tr><td><code>--gutter</code></td><td class="num">16 → 24px</td><td><code>clamp(1rem, 0.7809rem + 0.8989vw, 1.5rem)</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="sec" id="rhythm" aria-labelledby="rhythm-h">
+  <p class="eyebrow"><span class="n">3.2</span> Rhythm</p>
+  <h2 id="rhythm-h">The same stack in every section</h2>
+  <div class="cols c75">
+    <div class="rhythm" role="img" aria-label="Section stack showing 12px, 24px and 32px gaps between eyebrow, heading, lead and button">
+      <p class="eyebrow" style="color:var(--pillar-water-text)"><span class="n" style="color:var(--pillar-water-text)">02</span> Clean Water &amp; Shelter</p>
+      <div class="gap" style="--h:12px">12</div>
+      <h3>Water stations built by local crews</h3>
+      <div class="gap" style="--h:24px">24</div>
+      <p class="lead">Each station has a tank, toilet, shower and sink. Together the 105 stations serve 450+ people.</p>
+      <div class="gap" style="--h:32px">32</div>
+      <span class="btn">See all 105 stations →</span>
+    </div>
+    <div>
+      <ol class="small">
+        <li><strong>Section padding</strong> top and bottom: <code>--section-pad</code>.</li>
+        <li><strong>Eyebrow → h2:</strong> 12px.</li>
+        <li><strong>h2 → lead:</strong> 24px.</li>
+        <li><strong>Lead → body or button:</strong> 32px.</li>
+        <li><strong>Between stacked items</strong> (panels, stories): 48px on phone, 64px on desktop.</li>
+        <li><strong>One idea and one main action</strong> per section.</li>
+      </ol>
+      <p class="small muted">Margins go on the bottom of elements only, so stacks add up the same way everywhere.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="grid" aria-labelledby="grid-h">
+  <p class="eyebrow"><span class="n">3.3</span> Grid</p>
+  <h2 id="grid-h">12 columns, asymmetric by default</h2>
+  <p>Content is at most 1200px wide, centered, with a fluid outer margin. Backgrounds run edge to edge; content sits on the grid. Resize the window to see the columns change.</p>
+  <p class="gnow">Now showing: <span class="p">4 columns (phone, under 768px)</span><span class="t">8 columns (tablet, 768–1279px)</span><span class="d">12 columns (desktop, 1280px+)</span></p>
+  <div class="gdemo" aria-hidden="true">
+    <div class="gcols"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div>10</div><div>11</div><div>12</div></div>
+  </div>
+  <div class="tscroll"><table>
+    <thead><tr><th scope="col">Viewport</th><th scope="col">Columns</th><th scope="col">Gutter</th><th scope="col">Outer margin</th><th scope="col">Content</th></tr></thead>
+    <tbody>
+      <tr><td>Phone (under 768)</td><td class="num">4</td><td class="num">16–19px</td><td class="num">16–43px</td><td>Single column; splits stack</td></tr>
+      <tr><td>Tablet (768–1279)</td><td class="num">8</td><td class="num">19–24px</td><td class="num">43–80px</td><td>Splits 5/3 or 4/4 allowed for photo + text</td></tr>
+      <tr><td>Desktop (1280+)</td><td class="num">12</td><td class="num">24px</td><td class="num">80px</td><td>Max 1200px; 1360px for wide photo rows</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 style="margin-top:var(--space-48)">Layout recipes</h3>
+  <div class="recipes">
+    <div class="rec"><p><b>7 / 5</b> text left, photo right (pillar panels, story)</p><div class="row"><div class="a" style="grid-column:span 7">7</div><div class="b" style="grid-column:span 5">5</div></div></div>
+    <div class="rec"><p><b>5 / 7</b> alternate on the next panel</p><div class="row"><div class="b" style="grid-column:span 5">5</div><div class="a" style="grid-column:span 7">7</div></div></div>
+    <div class="rec"><p><b>Hero</b> text cols 1–7, map or photo cols 8–12 (≈ 1.1fr / 0.9fr)</p><div class="row"><div class="a" style="grid-column:span 7">1–7</div><div class="c" style="grid-column:span 5">8–12</div></div></div>
+    <div class="rec"><p><b>Reading column</b> cols 3–10 (about 68ch)</p><div class="row"><div style="grid-column:span 2"></div><div class="a" style="grid-column:span 8">3–10</div></div></div>
+    <div class="rec"><p><b>Stat band</b> 3 columns with 1px rules, no boxes</p><div class="row"><div class="a" style="grid-column:span 4">977</div><div class="a" style="grid-column:span 4">105</div><div class="a" style="grid-column:span 4">110</div></div></div>
+    <div class="rec bad"><p><b>Don’t:</b> equal 4/4/4 bordered cards for pillars or stats</p><div class="row"><div style="grid-column:span 4">card</div><div style="grid-column:span 4">card</div><div style="grid-column:span 4">card</div></div></div>
+  </div>
+
+  <div class="copy-label" style="margin-top:var(--space-48)"><h4>Grid CSS</h4><span class="micro">uses tokens.css</span></div>
+<pre><code>.container { max-width: calc(var(--content-max) + 2 * var(--page-margin)); margin-inline: auto; padding-inline: var(--page-margin); }
+.grid      { display: grid; gap: var(--gutter); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+<span class="k">@media</span> (min-width: 768px)  { .grid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+<span class="k">@media</span> (min-width: 1280px) { .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+.span-7    { grid-column: span 7; }  <span class="c">/* use inside the 1280px query; on phones items span all columns */</span>
+.band      { padding-block: var(--section-pad); }  <span class="c">/* full-bleed background, .container inside */</span></code></pre>
+</section>
+
+<section class="sec" id="breakpoints" aria-labelledby="bp-h">
+  <p class="eyebrow"><span class="n">3.4</span> Breakpoints</p>
+  <h2 id="bp-h">Three widths, phone first</h2>
+  <div class="bps">
+    <div class="bp"><b>390</b><p><strong>Phone · design base.</strong> 4 columns, 16px margin. Must also work at 360px (cheap Android) with no sideways scroll.</p><span class="dev" style="width:60px;height:110px"></span><p class="micro">Fluid type and spacing start here.</p></div>
+    <div class="bp"><b>768</b><p><strong>Tablet.</strong> <code>@media (min-width: 768px)</code>. 8 columns. Stat band goes to 3 columns; photo panels split.</p><span class="dev" style="width:110px;height:140px"></span><p class="micro">Header still 64px.</p></div>
+    <div class="bp"><b>1280</b><p><strong>Desktop.</strong> <code>@media (min-width: 1280px)</code>. 12 columns. Fluid sizes reach their max and stop.</p><span class="dev" style="width:190px;height:120px"></span><p class="micro">Header 80px.</p></div>
+  </div>
+  <p class="small muted" style="margin-top:var(--space-24)">CSS custom properties can’t be used inside <code>@media</code>, so the numbers are written out. They are recorded in tokens.json as <code>bp-phone</code>, <code>bp-tablet</code>, <code>bp-desktop</code>. Add a component-level query only when the content breaks, not for a device.</p>
+</section>
+
+<section class="sec" id="radius" aria-labelledby="radius-h">
+  <p class="eyebrow"><span class="n">3.5</span> Radius</p>
+  <h2 id="radius-h">Mostly square</h2>
+  <div class="tiles">
+    <div class="tile"><div class="shape" style="border-radius:var(--radius-none)">0</div><h4><code>--radius-none</code></h4><p>Full-bleed photos, bands, the stat band.</p></div>
+    <div class="tile"><div class="shape" style="border-radius:var(--radius-sm)">4px</div><h4><code>--radius-sm</code></h4><p>Buttons, inputs, inline images, the give widget.</p></div>
+    <div class="tile"><div class="shape" style="border-radius:var(--radius-md)">8px</div><h4><code>--radius-md</code></h4><p>Menus, popovers, toasts, field-app cards.</p></div>
+    <div class="tile"><div class="shape" style="border-radius:var(--radius-pill);height:56px;margin-top:27px;margin-bottom:39px">999px</div><h4><code>--radius-pill</code></h4><p>Filter chips and toggles only.</p></div>
+  </div>
+</section>
+
+<section class="sec" id="shadow" aria-labelledby="shadow-h">
+  <p class="eyebrow"><span class="n">3.6</span> Elevation</p>
+  <h2 id="shadow-h">One shadow, only for things that float</h2>
+  <div class="shadow-stage">
+    <div class="card"><h4>Content: no shadow</h4><p><code>--shadow-none</code>. Sections, panels, stories and cards sit flat. Use space and sand bands to separate.</p></div>
+    <div class="card f"><h4>Floating UI: <code>--shadow-float</code></h4><p><code>0 8px 24px rgb(11 58 126 / .12)</code>. Sticky header after scroll, give widget over a photo, map popovers.</p></div>
+  </div>
+</section>
+
+<section class="sec" id="borders" aria-labelledby="borders-h">
+  <p class="eyebrow"><span class="n">3.7</span> Borders</p>
+  <h2 id="borders-h">Borders and the rise line</h2>
+  <div class="borders">
+    <div><code>--border-hairline</code><div class="bx-hair" aria-hidden="true"></div><p>1px in <code>--rule</code> #E3DED2. Dividers only (1.34:1, decorative).</p></div>
+    <div><code>--border-control</code><div class="bx-ctl" aria-hidden="true"></div><p>1.5px in <code>--border-strong</code> #7D8790 (3.65:1). Inputs, outline buttons.</p></div>
+    <div><code>--border-focus</code><div class="bx-focus" aria-hidden="true"></div><p>3px outline, 2px offset. <code>--focus</code> on light, <code>--focus-on-dark</code> (sun) on navy. Every interactive element.</p></div>
+    <div><code>--border-underline</code><div aria-hidden="true" style="padding:10px 0"><div class="bx-under"></div></div><p>4px sun bar, 48px wide, slanted at <code>--rise-angle</code> (8°). Under each stat numeral.</p></div>
+    <div><code>--border-rise</code><div class="bx-rise" aria-hidden="true"></div><p>6px sun stripe on a rise-cut edge. At most 2 per page.</p></div>
+  </div>
+
+  <h3 style="margin-top:var(--space-48)">The rise line</h3>
+  <p>A rising diagonal, bottom-left to top-right at about 8°, taken from the direction of the flag’s band. It means “Rise”. It is not the flag: no stars, no blue and green triangles.</p>
+  <div class="rise-demo">
+    <h4>Rise-cut section edge</h4>
+    <p>Hero bottom and give-band top. Cut height <code style="background:rgb(255 255 255 / .1);color:#fff">--rise-edge</code> (4vw), stripe <code style="background:rgb(255 255 255 / .1);color:#fff">--border-rise</code> (6px).</p>
+  </div>
+<pre style="margin-top:var(--space-24)"><code>.rise-cut { position: relative; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--rise-edge)), 0 100%); }
+.rise-cut::after { content: ""; position: absolute; inset: auto 0 0 0; height: calc(var(--rise-edge) + var(--border-rise));
+  background: var(--sun); clip-path: polygon(0 calc(100% - var(--border-rise)), 100% 0, 100% var(--border-rise), 0 100%); }
+.stat-underline { width: 48px; height: var(--border-underline); background: var(--sun);
+  transform: skewY(calc(-1 * var(--rise-angle))); transform-origin: left; }</code></pre>
+</section>
+
+<section class="sec" id="touch" aria-labelledby="touch-h">
+  <p class="eyebrow"><span class="n">3.8</span> Touch</p>
+  <h2 id="touch-h">48px to tap</h2>
+  <p>Every button, link row, chip and input is at least <code>--tap-min</code> (48px) high on phones, with 8px or more between targets. Field staff often tap with one thumb, outdoors.</p>
+  <div class="tap" aria-hidden="true"><div class="ok">48</div><div class="ok2">Save visit</div><div class="no">32</div></div>
+  <p class="micro" style="margin-top:var(--space-8)">The 32px target (dashed) is too small.</p>
+</section>
+
+<section class="sec" id="dodont" aria-labelledby="dodont-h">
+  <p class="eyebrow"><span class="n">3.9</span> Rules</p>
+  <h2 id="dodont-h">Do and don’t</h2>
+  <div class="dd">
+    <div class="do">
+      <h4><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Do</h4>
+      <ul>
+        <li>Take every gap from the spacing tokens.</li>
+        <li>Use 7/5 and 5/7 splits; alternate them down the page.</li>
+        <li>Run backgrounds full-bleed and keep content on the grid.</li>
+        <li>Test at 360, 390, 768 and 1280px with no sideways scroll.</li>
+        <li>Use the rise line twice per page at most.</li>
+      </ul>
+    </div>
+    <div class="dont">
+      <h4><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>Don’t</h4>
+      <ul>
+        <li>Put pillars, stats or the mission in rounded, bordered, shadowed cards.</li>
+        <li>Use shadows on content, or more than one shadow style.</li>
+        <li>Use odd values (13px, 22px, 50px) for spacing.</li>
+        <li>Make tap targets smaller than 48px.</li>
+        <li>Use shell-money, woven or clan patterns as a texture. The rise line is our only motif.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <img src="../assets/logo/svg/srandc-short-horizontal-solomon-flag-reverse.svg" alt="SR&amp;C, Solomon Rise &amp; Care Association" width="100" height="48" style="height:48px;width:auto">
+    <p>Brand kit v2 · Foundations · <a href="typography.html">Typography</a> · <a href="color.html">Color</a> · Source of truth: <a href="tokens.json">tokens.json</a></p>
+  </div>
+</footer>
+</body>
+</html>

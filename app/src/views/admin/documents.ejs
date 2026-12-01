@@ -1,0 +1,97 @@
+<%- include('../layouts/admin-top') %>
+<%#
+  Accountability documents: full CRUD on the reports listed on the public
+  /accountability page (annual reports, governance, financial summaries).
+    - Create: the form at the top (new documents start hidden unless a
+      publisher ticks "Show on the website").
+    - Read:   the table, plus the public page itself.
+    - Update: "Edit" loads a document into the same form (?edit=<id>).
+    - Delete: needs the Confirm tick box; a live document needs publish access.
+  Staff paste an https:// link to the file. Nothing here is invented: the
+  page stays empty until SR&C gives us real documents.
+%>
+<% function fmt(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '–'; } %>
+<% const d = doc || {}; const editing = !!doc; %>
+<header class="page-head">
+  <p><a href="/admin/site">&larr; Site editor</a></p>
+  <h1>Accountability documents</h1>
+  <p class="muted">These are listed on the public <a href="/accountability">Accountability page</a> when they are set to show on the website.</p>
+</header>
+
+<section class="panel" aria-labelledby="doc-form-h">
+  <h2 id="doc-form-h"><%= editing ? 'Edit "' + d.title + '"' : 'Add a document' %></h2>
+  <form method="post" action="<%= editing ? '/admin/documents/' + d.id : '/admin/documents' %>" class="form-grid">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div>
+      <label for="doc-cat">Kind of document</label>
+      <select id="doc-cat" name="doc_category" required>
+        <% Object.keys(categories).forEach(function (k) { %><option value="<%= k %>"<%= d.doc_category === k ? ' selected' : '' %>><%= categories[k] %></option><% }) %>
+      </select>
+    </div>
+    <div><label for="doc-title">Title</label><input id="doc-title" name="title" maxlength="180" required value="<%= d.title || '' %>"></div>
+    <div><label for="doc-period">Reporting period</label><input id="doc-period" name="reporting_period" maxlength="80" required placeholder="Jan-Dec 2026" value="<%= d.reporting_period || '' %>"></div>
+    <div><label for="doc-url">Link to the file (https://)</label><input id="doc-url" name="external_url" type="url" maxlength="255"<%= d.media_id ? '' : ' required' %> value="<%= d.external_url || '' %>"></div>
+    <div><label for="doc-order">Order on the page</label><input id="doc-order" name="display_order" type="number" min="1" max="999" value="<%= d.display_order || 1 %>"></div>
+    <div class="span-all"><label for="doc-summary">Short summary (optional)</label><textarea id="doc-summary" name="summary" rows="2" maxlength="2000"><%= d.summary || '' %></textarea></div>
+    <% if (canPublish) { %>
+      <div class="checkbox-field">
+        <input type="checkbox" id="doc-public" name="is_public"<%= d.is_public ? ' checked' : '' %>>
+        <label for="doc-public">Show on the website</label>
+      </div>
+    <% } else { %>
+      <p class="muted span-all">Someone with publish access decides when a document shows on the website.</p>
+    <% } %>
+    <div>
+      <button type="submit" class="btn btn-primary"><%= editing ? 'Save changes' : 'Add document' %></button>
+      <% if (editing) { %> <a href="/admin/documents">Cancel</a><% } %>
+    </div>
+  </form>
+</section>
+
+<% if (!documents.length) { %>
+  <p class="empty">No documents yet.</p>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Accountability documents</caption>
+      <thead>
+        <tr>
+          <th scope="col">Document</th>
+          <th scope="col">Kind</th>
+          <th scope="col">Period</th>
+          <th scope="col">On the website?</th>
+          <th scope="col">Added</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% documents.forEach(function (x) { %>
+          <tr>
+            <td>
+              <% if (x.external_url) { %><a href="<%= x.external_url %>" rel="noopener noreferrer"><%= x.title %></a><% } else { %><%= x.title %><% } %>
+              <% if (x.summary) { %><p class="cell-note"><%= x.summary %></p><% } %>
+            </td>
+            <td><%= categories[x.doc_category] || x.doc_category %></td>
+            <td><%= x.reporting_period %></td>
+            <td><span class="badge <%= x.is_public ? 'badge-green' : 'badge-grey' %>"><%= x.is_public ? 'Shown' : 'Hidden' %></span></td>
+            <td><%= fmt(x.created_at) %><br><span class="muted"><%= x.uploaded_by_name || '' %></span></td>
+            <td class="actions">
+              <a class="btn btn-small btn-secondary" href="/admin/documents?edit=<%= x.id %>">Edit</a>
+              <% if (!x.is_public || canPublish) { %>
+                <form method="post" action="/admin/documents/<%= x.id %>/delete" class="inline-form">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <div class="checkbox-field">
+                    <input type="checkbox" id="del-doc-<%= x.id %>" name="confirm" required>
+                    <label for="del-doc-<%= x.id %>">Confirm</label>
+                  </div>
+                  <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('../layouts/admin-bottom') %>

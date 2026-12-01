@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>SR&amp;C · Story (1080×1920)</title>
+<!--
+  HOW TO USE
+  - Size: 1080 × 1920 px (Facebook / Instagram Stories, WhatsApp Status).
+  - Safe area: keep words out of the top 250 px and bottom 340 px (app buttons cover them).
+    Add class="guides" to <body> to see the safe area.
+  - Fraunces italic is used ONLY for the mission / story quote. Headings and numbers stay League Spartan.
+  - Numbers: SR&C program records, as of Nov 2026.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Fraunces:ital,wght@1,600&family=Montserrat:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/templates.css">
+<style>
+  html,body{width:1080px;height:1920px;overflow:hidden;background:var(--sand)}
+  .top{--rise-drop:120px;--rise-stripe:12px;position:absolute;left:0;right:0;top:0;height:1290px;background:var(--navy);color:#fff;padding:262px 90px 0}
+  .logo{height:120px;width:auto;margin-left:-16px}
+  .eyebrow{font-size:24px;color:var(--on-navy-2);margin:56px 0 10px}
+  .row{display:grid;grid-template-columns:330px 1fr;align-items:baseline;gap:28px;padding:36px 0 24px;border-top:1px solid var(--rule-on-navy)}
+  .row:first-of-type{border-top:0}
+  .row .n{font-size:164px;line-height:.82}
+  .row .n .rise-u{width:110px;height:10px;margin-top:4px}
+  .row .l{font:700 46px/1.02 var(--f-display);letter-spacing:-.01em}
+  .row .l small{display:block;font:500 24px/1.35 var(--f-body);color:var(--on-navy-2);margin-top:10px;letter-spacing:0}
+  .row .l .dot{width:18px;height:18px;vertical-align:.12em}
+  .bottom{position:absolute;left:90px;right:90px;top:1282px}
+  blockquote{margin:0;color:var(--navy);font-size:43px;line-height:1.17}
+  .cite{font:700 20px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--slate);margin-top:20px;display:flex;justify-content:space-between}
+  .cite b{color:var(--navy);letter-spacing:0;text-transform:none;font-size:24px}
+  body.guides::before,body.guides::after{content:"";position:absolute;left:0;right:0;background:rgb(255 0 0 / .18);z-index:9}
+  body.guides::before{top:0;height:250px} body.guides::after{bottom:0;height:340px}
+</style>
+</head>
+<body>
+<section class="top rise-cut on-dark">
+  <img class="logo" src="../assets/logo/srca-logo-horizontal-solomon-flag-reverse.svg" alt="Solomon Rise &amp; Care Association">
+  <div class="eyebrow">Our work so far · Nov 2026</div>
+  <div class="row"><div class="n num">977<span class="rise-u"></span></div><div class="l"><span class="dot edu"></span>kids in school<small>School fees, uniforms and books.</small></div></div>
+  <div class="row"><div class="n num">105<span class="rise-u"></span></div><div class="l"><span class="dot wash"></span>WASH stations<small>Serving 450+ people at home.</small></div></div>
+  <div class="row"><div class="n num">110<span class="rise-u"></span></div><div class="l"><span class="dot jobs"></span>local staff<small>A job first, then a business.</small></div></div>
+</section>
+<section class="bottom">
+  <blockquote class="quote">“Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and <span style="white-space:nowrap">self-reliance.”</span></blockquote>
+  <div class="cite">Our mission <b>srca.life</b></div>
+</section>
+</body>
+</html>

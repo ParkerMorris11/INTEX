@@ -1,0 +1,57 @@
+<%- include('../layouts/admin-top') %>
+<%#
+  Roles. Lists every role with its permission keys, and lets an admin build a
+  custom role from the permissions they are allowed to hand out (the server
+  checks this again). System roles are seeded and shown read-only here.
+%>
+<header class="page-head">
+  <h1>Roles</h1>
+</header>
+
+<details class="help-banner">
+  <summary>How roles work</summary>
+  <p>A role is a named set of permissions, and a person can hold more than one role. Changes apply on the person's next page load, because permissions are checked on the server every time.</p>
+</details>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <caption class="visually-hidden">Roles and their permissions</caption>
+    <thead>
+      <tr><th scope="col">Role</th><th scope="col">Permissions</th><th scope="col">People</th></tr>
+    </thead>
+    <tbody>
+      <% roles.forEach(function (r) { %>
+        <tr>
+          <td><strong><%= r.role_name %></strong><% if (r.is_system_role) { %> <span class="badge badge-grey">System</span><% } %><br><span class="muted"><%= r.description %></span></td>
+          <td><% (r.permission_keys || []).forEach(function (k) { %><code class="perm"><%= k %></code> <% }) %></td>
+          <td><%= r.user_count %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+
+<section class="panel" aria-labelledby="new-role-h">
+  <h2 id="new-role-h">Create a custom role</h2>
+  <% if (!locals.isMasterUser) { %>
+    <p class="muted">You can only include permissions you hold yourself (plus "submit own field entries"). Only a Master Admin can create a role with all 8 permissions.</p>
+  <% } %>
+  <form method="post" action="/admin/roles" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="rn">Role name</label>
+    <input id="rn" name="role_name" maxlength="100" required>
+    <label for="rd">Description</label>
+    <input id="rd" name="description" maxlength="500">
+    <fieldset>
+      <legend>Permissions</legend>
+      <% permissions.forEach(function (p) { %>
+        <div class="checkbox-field">
+          <input type="checkbox" id="p-<%= p.id %>" name="permissions" value="<%= p.permission_key %>">
+          <label for="p-<%= p.id %>"><strong><%= p.label %></strong> <code class="perm"><%= p.permission_key %></code><br><span class="muted"><%= p.description %></span></label>
+        </div>
+      <% }) %>
+    </fieldset>
+    <button type="submit" class="btn btn-primary">Create role</button>
+  </form>
+</section>
+<%- include('../layouts/admin-bottom') %>

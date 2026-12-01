@@ -1,0 +1,22 @@
+<%# Public layout, bottom half. Closes <main> opened in public-top. %>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <ul>
+        <li><a href="/get-involved">Get Involved</a></li>
+        <li><a href="/contact">Contact</a></li>
+        <li><a href="/accountability">Accountability</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+        <li><a href="/login">Staff login</a></li>
+      </ul>
+      <p>Solomon Rise &amp; Care (SR&amp;C) · srca.life</p>
+    </div>
+  </footer>
+  <%# No inline scripts on public pages, so a strict CSP (script-src 'self' + cdnjs) works. %>
+  <% if (locals.loadMap) { %>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+  <script src="/js/map.js" defer></script>
+  <% } %>
+</body>
+</html>

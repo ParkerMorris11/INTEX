@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · SR&amp;C Staff Portal Mockup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700&family=Montserrat:wght@400;600;700&display=swap">
+  <style>
+    /* Exact brand tokens from docs/neon-ui/tokens.css (inlined for standalone viewing) */
+    :root {
+      --navy: #0B3A7E; --navy-deep: #072A5E; --blue: #0051BA; --blue-soft: #E6F0FA;
+      --green: #1B6B33; --green-2: #1E7B3A; --green-soft: #E6F4EA;
+      --lagoon: #0A8FC7; --lagoon-text: #076A94; --lagoon-soft: #E5F4FA;
+      --sun: #FCD116; --sun-soft: #FFF9DB;
+      --ink: #14181F; --slate: #5A6472; --mist: #F4F6F8; --white: #FFFFFF;
+      --line: #D9DEE4; --border-input: #6E7785;
+      --status-success-bg: #DCFCE7; --status-success-fg: #166534;
+      --status-warn-bg: #FEF3C7; --status-warn-fg: #854D0E; --status-warn-border: #F59E0B;
+      --status-danger-bg: #FEE2E2; --status-danger-fg: #991B1B; --status-danger-solid: #B3261E;
+      --status-info-bg: #E6F0FA; --status-info-fg: #0B3A7E;
+      --status-neutral-bg: #E9EEF4; --status-neutral-fg: #334155;
+      --focus: 3px solid var(--navy); --focus-halo: 0 0 0 6px var(--sun);
+      --font-head: "League Spartan", "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-body: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --radius-sm: 6px; --radius: 10px; --radius-pill: 999px;
+      --shadow-sm: 0 1px 2px rgba(20, 24, 31, 0.06);
+      --shadow: 0 2px 10px rgba(20, 24, 31, 0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--mist); color: var(--ink);
+      font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+      overflow-x: hidden;
+    }
+    h1, h2, h3 { font-family: var(--font-head); font-weight: 700; color: var(--navy); line-height: 1.18; margin: 0 0 8px; }
+    h1 { font-size: clamp(1.75rem, 3vw, 2.15rem); }
+    h2 { font-size: 1.35rem; }
+    a { color: var(--blue); text-underline-offset: 2px; }
+    :focus-visible { outline: var(--focus); outline-offset: 2px; box-shadow: var(--focus-halo); border-radius: 4px; }
+    .icon { width: 18px; height: 18px; flex: none; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .muted { color: var(--slate); font-size: 0.9rem; margin: 0; }
+
+    /* Shell */
+    .admin-shell { display: flex; flex-direction: column; min-height: 760px; }
+
+    /* Sidebar (Mobile collapsible via zero-JS <details>, Desktop fixed left rail) */
+    .admin-sidebar {
+      background: var(--navy); color: var(--white);
+      border-top: 4px solid var(--sun);
+      padding: 14px 16px;
+    }
+    .sidebar-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .admin-brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      color: var(--white); text-decoration: none;
+    }
+    .brand-sq {
+      width: 34px; height: 34px; border-radius: 8px; background: rgba(255,255,255,0.14);
+      border-bottom: 3px solid var(--sun); display: grid; place-items: center;
+      font-family: var(--font-head); font-weight: 700; font-size: 0.95rem;
+    }
+    .brand-title { font-family: var(--font-head); font-size: 1.45rem; font-weight: 700; line-height: 1; }
+    .brand-title span { color: var(--sun); }
+    .brand-title small { display: block; font-family: var(--font-body); font-size: 0.72rem; font-weight: 600; color: #D5E0F0; margin-top: 2px; }
+
+    .nav-check { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .nav-toggle {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.16); color: var(--white);
+      padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 0.92rem;
+      min-height: 44px; cursor: pointer;
+    }
+    .nav-check:focus-visible + .nav-toggle { outline: 3px solid var(--sun); outline-offset: 2px; }
+    .nav-body { display: none; margin-top: 12px; }
+    .nav-check:checked ~ .nav-body { display: flex; flex-direction: column; }
+    .sidebar-nav ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+    .sidebar-nav a {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      color: var(--white); text-decoration: none; padding: 10px 12px;
+      border-radius: 8px; font-weight: 600; font-size: 0.92rem; min-height: 44px;
+    }
+    .sidebar-nav a .nav-left { display: inline-flex; align-items: center; gap: 10px; }
+    .sidebar-nav a:hover { background: rgba(255,255,255,0.12); }
+    .sidebar-nav a[aria-current="page"] { background: var(--white); color: var(--navy); }
+    .nav-pill {
+      font-size: 0.78rem; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-pill);
+      background: rgba(255,255,255,0.2); color: var(--white); font-variant-numeric: tabular-nums;
+    }
+    .nav-pill--red { background: var(--status-danger-bg); color: var(--status-danger-fg); }
+    .nav-pill--sun { background: var(--sun); color: var(--ink); }
+
+    .sidebar-user {
+      margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.18);
+      font-size: 0.85rem; color: #D5E0F0; display: flex; flex-direction: column; gap: 6px;
+    }
+    .sidebar-user strong { color: var(--white); font-size: 0.92rem; }
+    .sidebar-user-links { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 4px; }
+    .sidebar-user a { color: var(--white); font-weight: 600; }
+
+    /* Main */
+    .admin-main { flex: 1; min-width: 0; padding: 20px 16px 40px; max-width: 1120px; width: 100%; }
+    .page-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 12px; margin-bottom: 24px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 8px 16px; border-radius: 8px;
+      font: inherit; font-size: 0.92rem; font-weight: 600; text-decoration: none;
+      border: 2px solid transparent; cursor: pointer;
+    }
+    .btn-secondary { background: var(--white); color: var(--navy); border-color: var(--navy); }
+    .btn-secondary:hover { background: var(--blue-soft); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.8rem; font-weight: 600; padding: 3px 10px;
+      border-radius: var(--radius-pill); white-space: nowrap;
+    }
+    .badge-green { background: var(--status-success-bg); color: var(--status-success-fg); }
+    .badge-amber { background: var(--status-warn-bg); color: var(--status-warn-fg); }
+    .badge-red { background: var(--status-danger-bg); color: var(--status-danger-fg); }
+    .badge-grey { background: var(--status-neutral-bg); color: var(--status-neutral-fg); }
+    .badge-blue { background: var(--status-info-bg); color: var(--status-info-fg); }
+
+    /* Section spacing */
+    .dash-section { margin-bottom: 32px; }
+    .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 14px; }
+
+    /* To-Do Action Cards */
+    .todo-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .todo-card {
+      display: flex; flex-direction: column; gap: 8px;
+      background: var(--white); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 18px; text-decoration: none; color: var(--ink); box-shadow: var(--shadow-sm);
+      border-left: 5px solid var(--blue);
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .todo-card:hover { border-color: var(--blue); box-shadow: var(--shadow); }
+    .todo-card--danger { border-left-color: var(--status-danger-solid); }
+    .todo-card--warn { border-left-color: var(--status-warn-border); }
+    .todo-card--neutral { border-left-color: var(--slate); }
+    .todo-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .todo-num {
+      font-family: var(--font-head); font-size: 2.35rem; font-weight: 700;
+      color: var(--navy); line-height: 1; font-variant-numeric: tabular-nums;
+    }
+    .todo-card--danger .todo-num { color: var(--status-danger-fg); }
+    .todo-label { font-weight: 600; font-size: 0.96rem; color: var(--ink); }
+    .todo-meta { font-size: 0.84rem; color: var(--slate); display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 6px; }
+    .todo-go { color: var(--blue); font-weight: 600; white-space: nowrap; }
+
+    /* Public Impact Mirror Cards */
+    .impact-panel {
+      background: var(--white); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow-sm);
+    }
+    .impact-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 14px; }
+    .impact-tile {
+      background: var(--mist); border: 1px solid var(--line); border-top: 4px solid var(--green);
+      border-radius: 8px; padding: 14px 16px;
+    }
+    .impact-tile--blue { border-top-color: var(--blue); }
+    .impact-tile--lagoon { border-top-color: var(--lagoon); }
+    .impact-tile--navy { border-top-color: var(--navy); }
+    .impact-val { font-family: var(--font-head); font-size: 2rem; font-weight: 700; color: var(--navy); line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .impact-lbl { font-weight: 600; font-size: 0.92rem; color: var(--ink); display: block; margin-top: 4px; }
+    .impact-sub { font-size: 0.82rem; color: var(--slate); }
+
+    /* Ops / AI strip */
+    .ops-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .ops-card {
+      background: var(--white); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .ops-card--info { border-left: 4px solid var(--lagoon); }
+    .ops-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+    @media (min-width: 560px) {
+      .todo-grid { grid-template-columns: repeat(2, 1fr); }
+      .impact-grid { grid-template-columns: repeat(2, 1fr); }
+      .ops-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 900px) {
+      .admin-shell { flex-direction: row; }
+      .admin-sidebar {
+        width: 248px; flex-shrink: 0; padding: 22px 16px;
+        display: flex; flex-direction: column;
+      }
+      .nav-toggle, .nav-check { display: none; }
+      .nav-body { display: flex; flex-direction: column; flex: 1; margin-top: 18px; }
+      .sidebar-user { margin-top: auto; }
+      .admin-main { padding: 32px 36px 48px; }
+      .todo-grid { grid-template-columns: repeat(4, 1fr); }
+      .impact-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar" aria-label="Admin sections">
+      <input type="checkbox" id="admin-nav-check" class="nav-check">
+      <div class="sidebar-top">
+        <a class="admin-brand" href="#">
+          <span class="brand-sq" aria-hidden="true">SR</span>
+          <span class="brand-title">SR<span>&amp;</span>C<small>Staff portal</small></span>
+        </a>
+        <label for="admin-nav-check" class="nav-toggle">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+          Menu
+        </label>
+      </div>
+
+      <div class="nav-body">
+          <nav class="sidebar-nav" aria-label="Primary admin">
+            <ul>
+              <li>
+                <a href="#" aria-current="page">
+                  <span class="nav-left">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    Dashboard
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="admin-review-queue.html">
+                  <span class="nav-left">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    Review queue
+                  </span>
+                  <span class="nav-pill nav-pill--sun">4</span>
+                </a>
+              </li>
+              <li>
+                <a href="#">
+                  <span class="nav-left">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    Inquiries (CRM)
+                  </span>
+                  <span class="nav-pill nav-pill--red">2 late</span>
+                </a>
+              </li>
+              <li>
+                <a href="#">
+                  <span class="nav-left">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    Site editor
+                  </span>
+                  <span class="nav-pill">1</span>
+                </a>
+              </li>
+              <li>
+                <a href="#">
+                  <span class="nav-left">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Consent
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="#">
+                  <span class="nav-left">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    Users &amp; Roles
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="#">
+                  <span class="nav-left">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    AI helper
+                  </span>
+                  <span class="nav-pill">Off</span>
+                </a>
+              </li>
+            </ul>
+          </nav>
+
+          <div class="sidebar-user">
+            <strong>Claire (Demo Admin)</strong>
+            <span>Master Admin</span>
+            <div class="sidebar-user-links">
+              <a href="field-entries.html">Open field app</a>
+              <a href="#">Sign out</a>
+            </div>
+          </div>
+        </div>
+    </aside>
+
+    <main id="admin-main" class="admin-main">
+      <header class="page-head">
+        <div>
+          <h1>Welcome back, Claire</h1>
+          <p class="muted">Monday, Nov 30, 2026 · Here is what needs attention today.</p>
+        </div>
+        <a class="btn btn-secondary" href="public-home.html">
+          View public site
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+      </header>
+
+      <!-- Section 1: Needs Attention Today -->
+      <section class="dash-section" aria-labelledby="todo-heading">
+        <div class="section-head">
+          <h2 id="todo-heading">Needs attention</h2>
+          <p class="muted">Click any card to open its queue.</p>
+        </div>
+
+        <div class="todo-grid">
+          <a class="todo-card todo-card--danger" href="#">
+            <div class="todo-top">
+              <span class="todo-num">2</span>
+              <span class="badge badge-red">
+                <svg class="icon" style="width:14px;height:14px" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                Late
+              </span>
+            </div>
+            <span class="todo-label">Late inquiries (5+ bus. days)</span>
+            <div class="todo-meta">
+              <span>Reply to oldest first</span>
+              <span class="todo-go">Open &rarr;</span>
+            </div>
+          </a>
+
+          <a class="todo-card todo-card--danger" href="admin-review-queue.html">
+            <div class="todo-top">
+              <span class="todo-num">1</span>
+              <span class="badge badge-red">
+                <svg class="icon" style="width:14px;height:14px" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                Conflict
+              </span>
+            </div>
+            <span class="todo-label">Sync conflict to resolve</span>
+            <div class="todo-meta">
+              <span>Both versions kept</span>
+              <span class="todo-go">Compare &rarr;</span>
+            </div>
+          </a>
+
+          <a class="todo-card todo-card--warn" href="admin-review-queue.html">
+            <div class="todo-top">
+              <span class="todo-num">3</span>
+              <span class="badge badge-amber">
+                <svg class="icon" style="width:14px;height:14px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Waiting
+              </span>
+            </div>
+            <span class="todo-label">Field entries waiting for check</span>
+            <div class="todo-meta">
+              <span>2 photos need alt text</span>
+              <span class="todo-go">Review &rarr;</span>
+            </div>
+          </a>
+
+          <a class="todo-card todo-card--neutral" href="#">
+            <div class="todo-top">
+              <span class="todo-num">1</span>
+              <span class="badge badge-blue">Draft</span>
+            </div>
+            <span class="todo-label">Website draft not published</span>
+            <div class="todo-meta">
+              <span>About · Our approach</span>
+              <span class="todo-go">Edit &rarr;</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Section 2: Public Impact Mirror -->
+      <section class="dash-section" aria-labelledby="impact-heading">
+        <div class="impact-panel">
+          <div class="section-head" style="margin-bottom:4px">
+            <h2 id="impact-heading" style="margin:0">What visitors see on srca.life</h2>
+            <span class="badge badge-green">
+              <svg class="icon" style="width:14px;height:14px" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              Live · As of Nov 2026
+            </span>
+          </div>
+          <p class="muted">Counted only from approved field entries. Same database query as the public home page.</p>
+
+          <div class="impact-grid">
+            <div class="impact-tile impact-tile--blue">
+              <div class="impact-val">977</div>
+              <span class="impact-lbl">Kids in school</span>
+              <span class="impact-sub">Education</span>
+            </div>
+            <div class="impact-tile impact-tile--lagoon">
+              <div class="impact-val">105</div>
+              <span class="impact-lbl">WASH stations</span>
+              <span class="impact-sub">Serving 450+ people</span>
+            </div>
+            <div class="impact-tile">
+              <div class="impact-val">110</div>
+              <span class="impact-lbl">Local staff</span>
+              <span class="impact-sub">Job Creation</span>
+            </div>
+            <div class="impact-tile impact-tile--navy">
+              <div class="impact-val">65</div>
+              <span class="impact-lbl">Widows &amp; single mothers</span>
+              <span class="impact-sub">Family support</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: AI Guardrail & Backups Strip -->
+      <section class="dash-section" aria-labelledby="ops-heading">
+        <h2 id="ops-heading">System status</h2>
+        <div class="ops-grid">
+          <div class="ops-card">
+            <div class="ops-row">
+              <strong>AI helper</strong>
+              <span class="badge badge-grey">Off · $0 USD/mo</span>
+            </div>
+            <p class="muted">Free routing rules sort every inquiry automatically. AI ships off and never sees names, emails, or photos.</p>
+            <a href="#" style="font-size:0.88rem;font-weight:600">AI helper settings &rarr;</a>
+          </div>
+
+          <div class="ops-card ops-card--info">
+            <div class="ops-row">
+              <strong>Database backups</strong>
+              <span class="badge badge-green">Automatic</span>
+            </div>
+            <p class="muted">Daily automated PostgreSQL snapshots enabled on AWS RDS. All admin actions and consent changes write to the audit log.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

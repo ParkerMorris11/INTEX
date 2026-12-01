@@ -1,0 +1,61 @@
+{
+  "slug": "paddle-sprout",
+  "name": "C · Paddle and Sprout",
+  "model": "Claude Opus 5.5 (Parker's brief)",
+  "idea": "A canoe paddle whose blade is a leaf, with a new shoot growing from the shaft: carrying people across (the old 'Bridge' name) and growth that follows.",
+  "mark": "Lagoon circle; a tilted Sand paddle with a leaf-shaped blade and centre rib, plus a Sun sprout leaf off the shaft. One-color version is the paddle and sprout alone.",
+  "palette": [
+    {
+      "name": "Lagoon",
+      "hex": "#0B4F6C",
+      "role": "primary · icon ground, headings, text on light"
+    },
+    {
+      "name": "Reef",
+      "hex": "#0F7B6C",
+      "role": "secondary · links, UI accents"
+    },
+    {
+      "name": "Sun",
+      "hex": "#F2B705",
+      "role": "fill only, never text on white"
+    },
+    {
+      "name": "Ink",
+      "hex": "#17242D",
+      "role": "body text"
+    },
+    {
+      "name": "Sand",
+      "hex": "#FFF8EA",
+      "role": "background · shapes on Lagoon"
+    },
+    {
+      "name": "Coral",
+      "hex": "#C8431F",
+      "role": "optional accent · the '&'"
+    }
+  ],
+  "aaPairs": [
+    "Ink on Sand = 14.98:1 — AA body",
+    "Lagoon on white = 8.94:1 — AA body",
+    "Sand on Lagoon = 8.46:1 — AA body",
+    "Sun on Lagoon = 4.92:1 — AA body",
+    "White on Reef = 5.16:1 — AA body",
+    "Coral on white = 4.91:1 — AA body",
+    "Sun on white = 1.82:1 — fill only"
+  ],
+  "fonts": {
+    "heading": "Nunito (800, rounded sans)",
+    "body": "Atkinson Hyperlegible",
+    "fieldAppFallback": "system-ui"
+  },
+  "tagline": null,
+  "whyItFits": [],
+  "risks": [
+    "At small sizes it reads as a leaf, a feather/quill pen or a spoon before it reads as a paddle.",
+    "The paddle idea needs explaining; the leaf idea does not.",
+    "Canoe culture is green-listed, but carved/decorated paddles are not: keep it plain."
+  ],
+  "culturalCheck": "'Inspired by' Pacific leaf-blade paddles: plain, undecorated. Check with SR&C leaders that no provincial paddle form is implied."
+}

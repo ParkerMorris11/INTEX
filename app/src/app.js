@@ -28,6 +28,7 @@ const csrf = require('./middleware/csrf');
 const fieldOnlyGuard = require('./middleware/fieldOnlyGuard');
 const readOnlyGuard = require('./middleware/readOnly');
 const siteMode = require('./middleware/siteMode');
+const { createCanonicalRedirect } = require('./middleware/canonicalRedirect');
 const { requireLogin, wantsJson } = require('./middleware/permissions');
 const { apiLimiter, publicFormLimiter } = require('./middleware/rateLimit');
 
@@ -47,17 +48,12 @@ app.set('views', path.join(__dirname, 'views'));
 if (env.TRUST_PROXY > 0) app.set('trust proxy', env.TRUST_PROXY);
 
 // ---------------------------------------------------------------------------
-// HTTP -> HTTPS (production, behind the ALB)
+// HTTP -> HTTPS and www -> apex canonical redirects (behind the ALB)
 // ---------------------------------------------------------------------------
 // The ALB terminates TLS and tells us the original scheme in X-Forwarded-Proto.
+// Uses env.APP_BASE_URL (when https://, without :443) and redirects www.<host> -> apex.
 // /health is skipped because the ALB's own health checks arrive over plain HTTP.
-app.use((req, res, next) => {
-  if (!env.FORCE_HTTPS || req.path === '/health') return next();
-  if (req.get('x-forwarded-proto') === 'http') {
-    return res.redirect(301, `https://${req.get('host')}${req.originalUrl}`);
-  }
-  return next();
-});
+app.use(createCanonicalRedirect({ forceHttps: env.FORCE_HTTPS, canonicalOrigin: env.APP_BASE_URL }));
 
 // ---------------------------------------------------------------------------
 // Security headers (helmet) with a Content-Security-Policy

@@ -36,6 +36,10 @@
         <dt>Email</dt><dd><a href="mailto:<%= i.contact_email %>"><%= i.contact_email %></a></dd>
         <% if (i.contact_phone) { %><dt>Phone</dt><dd><%= i.contact_phone %></dd><% } %>
         <% if (i.organization_name) { %><dt>Organization</dt><dd><%= i.organization_name %></dd><% } %>
+        <% if (i.organization_role) { %><dt>Role</dt><dd><%= i.organization_role %></dd><% } %>
+        <% if (i.country_state) { %><dt>Country / state</dt><dd><%= i.country_state %></dd><% } %>
+        <dt>Wants to help with</dt><dd><%= i.support_labels && i.support_labels.length ? i.support_labels.join(', ') : '–' %></dd>
+        <dt>Newsletter</dt><dd><%= i.newsletter_opt_in ? 'Opted in' : 'Not opted in' %></dd>
         <dt>Type</dt><dd><%= label(i.inquiry_type) %></dd>
         <dt>Pillars ticked</dt><dd><%= ticked.length ? ticked.map(function (p) { return p.name; }).join(', ') : '–' %></dd>
         <dt>Routing pillar</dt><dd><%= i.pillar_name || 'General' %></dd>

@@ -80,8 +80,11 @@ router.post('/', async (req, res, next) => {
   // the CRM only ever holds a category, never a dollar figure.
   const givingRaw = clean(body.giving_range, 80);
   const givingRange = GIVING_RANGES.includes(givingRaw) ? givingRaw : null;
-  // Optional extra details. The current form doesn't ask for these yet; when
-  // it does, they are saved on the contact and as support-type links.
+  // Extra details from the public form (country/state, role, support types,
+  // newsletter). Country is required on the form but optional here so JSON
+  // callers and older forms still work. Newsletter is its own opt-in, never
+  // implied by consent_to_contact, and an existing opt-in is never cleared
+  // by a later post (see the ON CONFLICT below).
   const orgRole = clean(body.organization_role, 100) || null;
   const countryState = clean(body.country_state, 100) || null;
   const newsletter = body.newsletter_opt_in === 'on' || body.newsletter_opt_in === 'true' || body.newsletter_opt_in === true;

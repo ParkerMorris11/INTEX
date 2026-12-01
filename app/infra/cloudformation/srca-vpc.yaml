@@ -1,0 +1,224 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  SR&C network: VPC 10.20.0.0/16 in ap-southeast-2 (Sydney) with 2 public and
+  2 private subnets across 2 Availability Zones, an Internet Gateway, route
+  tables, and 3 security groups (ALB -> web -> database). No NAT Gateway:
+  web servers sit in public subnets with public IPs (inbound locked to the ALB),
+  and the database sits in private subnets with no internet route at all.
+
+# Why no NAT Gateway: it costs ~USD 35+/month per AZ before data. The web servers
+# only need outbound internet (npm, AWS APIs), which they get from their own
+# public IP. Inbound is still closed because web-sg only accepts the ALB.
+# A free S3 gateway endpoint keeps photo traffic to S3 off the internet.
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: srca
+    Description: Prefix for resource names and tags.
+
+Resources:
+  # ---------------------------------------------------------------- VPC
+  VPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.20.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true # RDS endpoints need DNS hostnames
+      Tags:
+        - { Key: Name, Value: !Sub '${ProjectName}-vpc' }
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - { Key: Name, Value: !Sub '${ProjectName}-igw' }
+
+  InternetGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref VPC
+      InternetGatewayId: !Ref InternetGateway
+
+  # ---------------------------------------------------------------- Subnets
+  # Public: ALB + web servers. Private: RDS only. One of each per AZ.
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.20.1.0/24
+      MapPublicIpOnLaunch: true
+      Tags:
+        - { Key: Name, Value: !Sub '${ProjectName}-public-a' }
+
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.20.2.0/24
+      MapPublicIpOnLaunch: true
+      Tags:
+        - { Key: Name, Value: !Sub '${ProjectName}-public-b' }
+
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 10.20.11.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - { Key: Name, Value: !Sub '${ProjectName}-private-a' }
+
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 10.20.12.0/24
+      MapPublicIpOnLaunch: false
+      Tags:
+        - { Key: Name, Value: !Sub '${ProjectName}-private-b' }
+
+  # ---------------------------------------------------------------- Routing
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - { Key: Name, Value: !Sub '${ProjectName}-public-rt' }
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetARouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetA
+      RouteTableId: !Ref PublicRouteTable
+
+  PublicSubnetBRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnetB
+      RouteTableId: !Ref PublicRouteTable
+
+  # Private route table has only the local VPC route: no path to or from the internet.
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - { Key: Name, Value: !Sub '${ProjectName}-private-rt' }
+
+  PrivateSubnetARouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnetA
+      RouteTableId: !Ref PrivateRouteTable
+
+  PrivateSubnetBRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PrivateSubnetB
+      RouteTableId: !Ref PrivateRouteTable
+
+  # Free S3 gateway endpoint: S3 traffic stays on the AWS network.
+  S3GatewayEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref VPC
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.s3'
+      VpcEndpointType: Gateway
+      RouteTableIds:
+        - !Ref PublicRouteTable
+        - !Ref PrivateRouteTable
+
+  # ---------------------------------------------------------------- Security groups
+  # Chain: internet -> alb-sg (80/443) -> web-sg (app port, from ALB only) -> db-sg (5432, from web only)
+  AlbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub '${ProjectName}-alb-sg'
+      GroupDescription: Load balancer - HTTP and HTTPS from anywhere
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP (redirected to HTTPS) }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIpv6: '::/0', Description: HTTP IPv6 }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIpv6: '::/0', Description: HTTPS IPv6 }
+      Tags:
+        - { Key: Name, Value: !Sub '${ProjectName}-alb-sg' }
+
+  WebSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub '${ProjectName}-web-sg'
+      GroupDescription: Web servers - only the load balancer may connect
+      VpcId: !Ref VPC
+      # Beanstalk's nginx listens on 80 and forwards to Node; nothing else is open, not even SSH.
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, SourceSecurityGroupId: !Ref AlbSecurityGroup, Description: HTTP from ALB only }
+      # Outbound stays open (default) so servers can reach npm, S3, SES and Bedrock.
+      Tags:
+        - { Key: Name, Value: !Sub '${ProjectName}-web-sg' }
+
+  DbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub '${ProjectName}-db-sg'
+      GroupDescription: PostgreSQL - only the web servers may connect
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref WebSecurityGroup, Description: Postgres from web-sg only }
+      Tags:
+        - { Key: Name, Value: !Sub '${ProjectName}-db-sg' }
+
+  # RDS needs a subnet group spanning 2 AZs; using the private subnets keeps it off the internet.
+  DbSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupName: !Sub '${ProjectName}-db-subnets'
+      DBSubnetGroupDescription: Private subnets for the SR&C PostgreSQL database
+      SubnetIds:
+        - !Ref PrivateSubnetA
+        - !Ref PrivateSubnetB
+      Tags:
+        - { Key: Name, Value: !Sub '${ProjectName}-db-subnets' }
+
+Outputs:
+  VpcId:
+    Description: VPC id (use in `eb create --vpc.id`)
+    Value: !Ref VPC
+    Export: { Name: !Sub '${ProjectName}-VpcId' }
+  VpcCidr:
+    Value: 10.20.0.0/16
+  PublicSubnets:
+    Description: Comma-separated public subnets (ALB + web servers)
+    Value: !Join [',', [!Ref PublicSubnetA, !Ref PublicSubnetB]]
+    Export: { Name: !Sub '${ProjectName}-PublicSubnets' }
+  PrivateSubnets:
+    Description: Comma-separated private subnets (RDS)
+    Value: !Join [',', [!Ref PrivateSubnetA, !Ref PrivateSubnetB]]
+    Export: { Name: !Sub '${ProjectName}-PrivateSubnets' }
+  AlbSecurityGroupId:
+    Value: !Ref AlbSecurityGroup
+    Export: { Name: !Sub '${ProjectName}-AlbSg' }
+  WebSecurityGroupId:
+    Value: !Ref WebSecurityGroup
+    Export: { Name: !Sub '${ProjectName}-WebSg' }
+  DbSecurityGroupId:
+    Value: !Ref DbSecurityGroup
+    Export: { Name: !Sub '${ProjectName}-DbSg' }
+  DbSubnetGroupName:
+    Value: !Ref DbSubnetGroup
+    Export: { Name: !Sub '${ProjectName}-DbSubnetGroup' }
+  AvailabilityZones:
+    Value: !Join [',', [!GetAtt PublicSubnetA.AvailabilityZone, !GetAtt PublicSubnetB.AvailabilityZone]]

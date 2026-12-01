@@ -1,0 +1,49 @@
+/*
+  SR&C brand tokens — the one place colors, fonts and spacing are defined.
+  Public and admin pages both load this file first, then their own CSS.
+  The field app does NOT load it (it uses system fonts to stay tiny).
+
+  Contrast notes (WCAG AA, checked against white #FFFFFF):
+    --navy  #0B3A7E  ~11.0:1  safe for any text
+    --blue  #0051BA  ~7.1:1   safe for links and buttons
+    --green #1B6B33  ~6.6:1   safe for text and buttons
+    --green-2 #1E7B3A ~5.4:1  safe for text 16px+
+    --lagoon #0A8FC7 ~3.6:1   large text / decoration only
+    --sun   #FCD116  ~1.4:1   ACCENT ONLY. Never use it for text on white.
+    --ink   #14181F  ~17:1    body text
+    --slate #5A6472  ~6.0:1   secondary text
+*/
+:root {
+  /* Brand colors */
+  --navy: #0B3A7E;
+  --blue: #0051BA;
+  --green: #1B6B33;
+  --green-2: #1E7B3A;
+  --lagoon: #0A8FC7;
+  --sun: #FCD116;
+  --ink: #14181F;
+  --slate: #5A6472;
+  --mist: #F4F6F8;
+  --white: #FFFFFF;
+  --line: #D9DEE4;
+
+  /* Focus ring: navy outline with a sun halo, visible on light and dark areas */
+  --focus: 3px solid var(--navy);
+  --focus-halo: 0 0 0 6px var(--sun);
+
+  /* Fonts: League Spartan for headings, Montserrat for body text */
+  --font-head: "League Spartan", "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Spacing and shape */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --shadow: 0 2px 10px rgba(20, 24, 31, 0.08);
+  --max-width: 1120px;
+}

@@ -1,0 +1,46 @@
+{
+  "slug": "lagoon-blossom",
+  "name": "Lagoon Blossom",
+  "model": "Gemini 4 Neon",
+  "idea": "Evolves SR&C's familiar Pacific wave and frangipani flower into a crisp, flat-color emblem that holds up from a 16 px Android icon to single-color local print.",
+  "mark": "Five asymmetric pinwheel petals form a sculptural frangipani blossom around an open circular center, nestled inside two bold upward-sweeping arcs representing island growth and Pacific ocean waters. Every petal and wave band is a solid, flat vector shape separated by at least 3 units of open negative space (in a 64x64 grid), so no thin outlines, gradients, or overlapping knock-outs are needed when printing in one color.",
+  "palette": [
+    {"name": "Deep Lagoon", "hex": "#0B4F6C", "role": "primary / headings / links / outer wave"},
+    {"name": "Island Canopy", "hex": "#146C43", "role": "secondary / growth crest / positive indicators"},
+    {"name": "Frangipani Gold", "hex": "#C27800", "role": "warm mark accent / large UI highlights (not small body text)"},
+    {"name": "Deep Reef Ink", "hex": "#0F2933", "role": "body text / dark headers and inverse surfaces"},
+    {"name": "Warm Sand", "hex": "#F7F4EE", "role": "warm neutral page and card background"},
+    {"name": "Lagoon Mist", "hex": "#E6F2F5", "role": "light info surface / subtle section tint"},
+    {"name": "Pure White", "hex": "#FFFFFF", "role": "primary canvas / text on dark fills"}
+  ],
+  "aaPairs": [
+    "#0F2933 on #FFFFFF = 15.16:1 (body text AAA)",
+    "#0F2933 on #F7F4EE = 13.81:1 (body text AAA)",
+    "#0B4F6C on #FFFFFF = 8.94:1 (body text AAA)",
+    "#0B4F6C on #E6F2F5 = 7.83:1 (body text AAA)",
+    "#146C43 on #FFFFFF = 6.45:1 (body text AA)",
+    "#146C43 on #F7F4EE = 5.88:1 (body text AA)",
+    "#FFFFFF on #0B4F6C = 8.94:1 (button / dark nav AAA)",
+    "#FFFFFF on #146C43 = 6.45:1 (button / badge AA)",
+    "#C27800 on #FFFFFF = 3.51:1 (large text & UI graphics AA)",
+    "#C27800 on #0F2933 = 4.32:1 (large text & UI graphics AA)"
+  ],
+  "fonts": {
+    "heading": "Plus Jakarta Sans",
+    "body": "Source Sans 3",
+    "fieldAppFallback": "system-ui"
+  },
+  "tagline": "Dignity, faith, and self-reliance.",
+  "whyItFits": [
+    "Honors the wave and frangipani SR&C's founders already chose, so local Honiara staff feel ownership instead of an outside rebrand.",
+    "Removes fragile thin strokes, gradients, and heart/dash clutter so it looks credible to US/Australian donors and NGO partners like World Vision.",
+    "Wide negative-space channels keep all five petals and both rising arcs clear on bright outdoor Android screens and cheap 1-color local printers.",
+    "Pairs warm coastal blues, greens, and gold with accessible AA/AAA contrast ratios and open humanist fonts suited to Grade 5-7 reading."
+  ],
+  "risks": [
+    "Wave-plus-flower marks are common in Pacific tourism and hospitality; disciplined typography and grounded dark-teal ink are essential so it reads as a serious nonprofit, not a resort.",
+    "At 16 px monochrome, the five petals read as a bold flower cluster rather than a botanically exact frangipani.",
+    "Keeping the existing blue/green/yellow family requires care not to drift toward looking like the Solomon Islands national flag in marketing banners."
+  ],
+  "culturalCheck": "Confirm with SR&C Honiara leaders that keeping the frangipani blossom feels proud and inclusive across all provinces (and not overly floral for local male WASH/construction crew uniforms)."
+}

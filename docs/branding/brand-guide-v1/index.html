@@ -1,0 +1,303 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SR&amp;C brand guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a brand standards sheet a small nonprofit and its printers will actually follow
+   IDEA the brand guide is set in its own brand: flag navy band, League Spartan + Montserrat
+   PICTURE the logo family itself, large, on the navy band and on white proof stages
+   COLOUR white ground, flag navy #0B3A7E leads, flag blue #0051BA for links, flag yellow as the one accent rule
+   TYPE League Spartan 700 display + Montserrat 400/600 text (the brand's own fonts)
+   LAYOUT navy header band with white logo and summary; then full-width sections, each with its own grid; stacks to one column on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1420);--ink:light-dark(#16202A,#e8edf5);--mute:light-dark(#56636F,#a9b4c4);--line:light-dark(#e1e5ec,#243046);--panel:light-dark(#F7F3EA,#141d2c);--navy:#0B3A7E;--blue:light-dark(#0051BA,#3DB8F0);--green:light-dark(#1B6B33,#5CC97F);--sun:#FCD116;--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Montserrat,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:"League Spartan",Montserrat,sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1.08}
+h1{font-size:clamp(34px,5vw,52px);margin:0}
+h2{font-size:clamp(26px,3.2vw,34px);margin:0 0 6px}
+h3{font-size:20px;margin:0 0 4px}
+p{margin:0 0 10px;max-width:68ch}
+.lead{color:var(--mute);margin-bottom:22px}
+.hero{background:var(--navy);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(28px,4vw,56px));border-bottom:6px solid var(--sun)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero img{width:100%;max-width:520px}
+.hero p{color:#d8e3ec}
+.hero ul{margin:12px 0 0;padding-left:18px;color:#d8e3ec;font-size:15px}
+section+section{border-top:1px solid var(--line)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.stage{background:#fff;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:18px;min-height:170px}
+.stage.navy{background:var(--navy);border-color:var(--navy)}
+.stage img{max-height:140px;max-width:100%}
+.card small{color:var(--mute);font-size:14px;line-height:1.45}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.chip{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--panel)}
+.chip .c{height:92px;display:flex;align-items:flex-end;padding:10px;font:700 18px "League Spartan",sans-serif}
+.chip .t{padding:10px 12px;font-size:14px;line-height:1.5}
+.chip code{font-size:14px}
+.ok{color:var(--green);font-weight:600}.no{color:var(--bad);font-weight:600}
+.dont{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.dont .stage{min-height:130px;position:relative;overflow:hidden}
+.dont .stage img{max-height:100px}
+.x{color:var(--bad);font-weight:600;font-size:14px}
+.busy{background:repeating-linear-gradient(45deg,#e8a33d 0 14px,#2a7a4a 14px 28px,#3b82c4 28px 42px)!important}
+.spec{font-family:"League Spartan",sans-serif;font-weight:700;line-height:1.1}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px}
+.cols ul,.card ul{margin:0;padding-left:18px}
+.cols li,.card li{margin-bottom:6px}
+.warn{border:2px solid var(--bad);border-radius:12px;padding:14px 16px;background:var(--panel)}
+.src{font-size:13px;color:var(--mute)}
+a{color:var(--blue)}
+code{overflow-wrap:anywhere}
+@media(max-width:860px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.dont{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.hero .wrap,.grid2,.grid3,.cols{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}}
+.dl{display:inline-block;background:var(--navy,#0B3A7E);color:#fff!important;padding:12px 20px;border-radius:8px;font-weight:600;text-decoration:none}
+.dl{margin:0 8px 8px 0;border:0;cursor:pointer;font:inherit}
+.mute{color:var(--mute)}
+.tbl{overflow-x:auto}
+table.kit{border-collapse:collapse;width:100%;font-size:14px}
+.kit td,.kit th{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left}
+</style>
+
+<header class="band hero"><div class="wrap">
+  <div>
+    <h1>SR&amp;C brand guide</h1>
+    <p style="margin-top:12px">How to use the Solomon Rise &amp; Care Association logo, colors, fonts and photos on the website, the field app and printed materials.</p>
+    <ul>
+      <li>Palette: Solomon Islands flag navy, blue, green and yellow</li>
+      <li>Fonts: League Spartan and Montserrat, both free</li>
+      <li>Files: <code>intex-summaries/branding/</code></li>
+    </ul>
+  </div>
+  <img src="svg/srandc-short-horizontal-solomon-flag-reverse.svg" alt="SR&amp;C logo in white">
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>Logo family</h2>
+  <p class="lead">Use the full name wherever there is room. Use SR&amp;C or the icon only when space is tight or the audience already knows SR&amp;C.</p>
+  <div class="grid3">
+    <div class="card"><div class="stage"><img src="svg/srca-logo-full-solomon-flag.svg" alt="Full stacked logo"></div><h3>Full, stacked</h3><small>Default. Reports, posters, the About page, presentation title slides.</small></div>
+    <div class="card"><div class="stage"><img src="svg/srca-logo-horizontal-solomon-flag.svg" alt="Full horizontal logo"></div><h3>Full, horizontal</h3><small>Website header on desktop, letterhead, email signatures, banners.</small></div>
+    <div class="card"><div class="stage"><img src="svg/srandc-short-horizontal-solomon-flag.svg" alt="SR&amp;C horizontal logo"></div><h3>SR&amp;C, horizontal</h3><small>Mobile site header, field app top bar, social media.</small></div>
+    <div class="card"><div class="stage"><img src="svg/srandc-short-stacked-solomon-flag.svg" alt="SR&amp;C stacked logo"></div><h3>SR&amp;C, stacked</h3><small>Shirts, stickers, name badges, square spaces.</small></div>
+    <div class="card"><div class="stage"><img src="svg/srca-icon-solomon-flag.svg" alt="Icon"></div><h3>Icon</h3><small>Favicon, map pins, loading screens, watermark on photos.</small></div>
+    <div class="card"><div class="stage" style="background:var(--panel)"><img src="svg/srca-app-icon-solomon-flag.svg" alt="App icon"></div><h3>App icon</h3><small>Installed field app (PWA), Apple touch icon, Android home screen.</small></div>
+  </div>
+
+  <h3 style="margin-top:30px">Clear space and minimum size</h3>
+  <p>Keep empty space around the logo equal to the height of the center person's head on every side. Below the minimum sizes, the tagline or the fingers stop reading, so switch to a smaller version.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Version</th><th>Smallest on screen</th><th>Smallest in print</th><th>Below that, use</th></tr></thead>
+    <tbody>
+      <tr><td>Full, stacked</td><td class="n">200 px wide</td><td class="n">50 mm wide</td><td>SR&amp;C stacked</td></tr>
+      <tr><td>Full, horizontal</td><td class="n">280 px wide</td><td class="n">70 mm wide</td><td>SR&amp;C horizontal</td></tr>
+      <tr><td>SR&amp;C (either)</td><td class="n">96 px wide</td><td class="n">20 mm wide</td><td>Icon</td></tr>
+      <tr><td>Icon</td><td class="n">32 px</td><td class="n">10 mm</td><td>16 px favicon only (detail blurs)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 style="margin-top:30px">One color</h3>
+  <p>Use black on light paper and white on dark or photo backgrounds. In one color, a thin gap separates the hand from its stripe. On low-cost printers, use the black version for anything smaller than 25 mm so the colors don't blur together.</p>
+  <div class="grid3">
+    <div class="card"><div class="stage"><img src="svg/srca-logo-full-black.svg" alt="Black full logo"></div><small>Black: faxes, stamps, photocopies, receipts.</small></div>
+    <div class="card"><div class="stage navy"><img src="svg/srca-logo-full-white.svg" alt="White full logo"></div><small>White: on Flag Navy, dark photos, shirts.</small></div>
+    <div class="card"><div class="stage navy"><img src="svg/srca-icon-white.svg" alt="White icon"></div><small>White icon: watermark, dark app screens.</small></div>
+  </div>
+
+  <h3 style="margin-top:30px">Don't</h3>
+  <div class="dont">
+    <div class="card"><div class="stage"><img src="svg/srca-icon-solomon-flag.svg" alt="" style="transform:scaleX(1.6)"></div><span class="x">Stretch or squash it</span></div>
+    <div class="card"><div class="stage"><img src="svg/srca-icon-solomon-flag.svg" alt="" style="filter:hue-rotate(150deg)"></div><span class="x">Change the colors</span></div>
+    <div class="card"><div class="stage busy"><img src="svg/srca-icon-solomon-flag.svg" alt=""></div><span class="x">Place it on a busy photo</span></div>
+    <div class="card"><div class="stage"><img src="svg/srca-icon-solomon-flag.svg" alt="" style="transform:rotate(-18deg)"></div><span class="x">Rotate it or add effects</span></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Color</h2>
+  <p class="lead">Taken from the Solomon Islands flag: navy and blue carry the brand, green supports them, and yellow is a highlight, never text on white. The colors tie SR&amp;C to the country it serves. Contrast is measured against WCAG 2.2 (4.5:1 for text, 3:1 for icons and UI edges).</p>
+  <div class="sw" id="sw"></div>
+  <h3 style="margin-top:28px">Safe text pairings</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Text</th><th>Background</th><th>Contrast</th><th>Use for</th></tr></thead>
+    <tbody id="pairs"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2>Typography</h2>
+    <p class="lead">Both fonts are free from Google Fonts under the SIL Open Font License, so SR&amp;C can use them anywhere, forever.</p>
+    <div class="card">
+      <div class="spec" style="font-size:40px">League Spartan Bold</div>
+      <small>Headings, buttons, big numbers, and the logo name. Use one weight only: 700.</small>
+      <div style="font:400 17px/1.6 Montserrat,sans-serif">Montserrat Regular for body text. Montserrat <b style="font-weight:600">SemiBold</b> for labels and emphasis. Keep body text at 16 px or larger, with lines under about 70 characters.</div>
+    </div>
+  </div>
+  <div>
+    <h3 style="margin-top:6px">Sizes</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>Role</th><th>Font</th><th>Size (desktop / phone)</th></tr></thead>
+      <tbody>
+        <tr><td>Page title</td><td>League Spartan 700</td><td class="n">48 / 32 px</td></tr>
+        <tr><td>Section heading</td><td>League Spartan 700</td><td class="n">32 / 24 px</td></tr>
+        <tr><td>Body</td><td>Montserrat 400</td><td class="n">17 / 16 px</td></tr>
+        <tr><td>Labels, captions</td><td>Montserrat 600</td><td class="n">14 px</td></tr>
+      </tbody>
+    </table></div>
+    <h3 style="margin-top:22px">Keep pages light</h3>
+    <ul>
+      <li>Public site: load League Spartan 700 (about 13 KB) and Montserrat (one variable file, about 38 KB), Latin subset only, with <code>font-display: swap</code>.</li>
+      <li>Field app: use the phone's own system font. That's 0 KB, which matters on 3G and keeps the first load under 1 MB.</li>
+      <li>Print: install both fonts from Google Fonts, or use the PDF and SVG logo files, where the text is already converted to outlines.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Photo style</h2>
+  <p class="lead">Show Solomon Islanders as the workers, owners and leaders of their own projects, not as people waiting for help.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Do</h3>
+      <ul>
+        <li>Use real SR&amp;C photos taken by staff, with consent on file.</li>
+        <li>Show people working, learning, selling, building: hands busy, faces proud.</li>
+        <li>Use natural daylight, eye-level angles, and real places (gardens, coast, markets, workshops).</li>
+        <li>Caption with first names, place and what's happening, only if the person agreed.</li>
+        <li>For a group or village photo, also record consent from the community leader or chief.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Don't</h3>
+      <ul>
+        <li>Use pity framing ("poverty porn"): crying children, dirt close-ups, people posed as helpless.</li>
+        <li>Show a child without a guardian's recorded consent, or show a child's face with their full name.</li>
+        <li>Use stock photos of other countries presented as the Solomon Islands.</li>
+        <li>Use carvings, shell money or clan designs without permission. These can carry meaning for a specific clan.</li>
+        <li>Use heavy filters, or put text over faces.</li>
+      </ul>
+    </div>
+  </div>
+  <h3 style="margin-top:26px">Technical rules for low bandwidth</h3>
+  <div class="cols">
+    <ul>
+      <li>Resize on upload to 1600 px on the long edge for the original, 1200 px for page display and 400 px for thumbnails.</li>
+      <li>Save as WebP (JPEG as a fallback) at about 70% quality. Aim for 200 KB or less per display photo and 40 KB or less per thumbnail.</li>
+    </ul>
+    <ul>
+      <li>Remove GPS and other EXIF data from published copies. The app keeps location in the database, and the public map shows only approved, rounded locations.</li>
+      <li>No autoplay video. Show a poster image and a play button that warns about the file size.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+  <div>
+    <h2>Cultural fit</h2>
+    <p class="lead">Why this brand reflects the Solomon Islands respectfully, and what to check with SR&amp;C.</p>
+    <ul>
+      <li><b>Flag colors, not the flag.</b> Blue, green and yellow come from the Solomon Islands flag, so SR&amp;C reads as local. The flag itself (its diagonal stripe and stars) is not reproduced.</li>
+      <li><b>People rising, a hand supporting.</b> The mark shows community members standing on their own with support below, which matches SR&amp;C's job-creation model.</li>
+      <li><b>No borrowed traditional designs.</b> Carving and shell-money patterns can belong to specific clans, so the brand avoids them unless SR&amp;C and the community approve.</li>
+      <li><b>Plain words, ready for Pijin.</b> English is official and Solomon Pijin is the common language, so field-app text stays short and simple, with icons, and is stored so a Pijin version can be added.</li>
+      <li><b>Consent before images.</b> In Roviana, one word means both "soul" and "photograph," and photos have historically been negotiated. Every photo records who agreed and when, and can be withdrawn.</li>
+    </ul>
+  </div>
+  <div>
+    <h3 style="margin-top:6px">Ask SR&amp;C's local staff</h3>
+    <ul>
+      <li>Does the people-and-hand mark read well locally, or does any part of it carry an unintended meaning?</li>
+      <li>Do the flag colors feel right for a nonprofit locally, and do any colors carry church, party or clan meaning?</li>
+      <li>Which communities are comfortable being named and photographed on a public site?</li>
+    </ul>
+    <p class="src" style="margin-top:16px">Sources: the team's Solomon Islands research file (2019 Census language figures; the Goldsmiths visual anthropology project on photography in Roviana; UNICEF 2017 on child protection). The note on clan designs is general guidance that the team hasn't verified with SR&amp;C.</p>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Files and ownership</h2>
+  <div class="grid2">
+    <div>
+      <ul>
+        <li><b>Editable source:</b> SVG files (open in Figma, Illustrator or Inkscape), plus the scripts that rebuild every version.</li>
+        <li><b>Exports:</b> SVG, PNG and PDF for every version, in color, black and white.</li>
+        <li><b>Web icons:</b> favicon.ico, favicon.svg, 16, 32 and 48 px PNGs, the Apple touch icon and Android icons.</li>
+        <li><b>Fonts:</b> SIL Open Font License; no fee and no attribution needed.</li>
+      </ul>
+    </div>
+    <div class="warn">
+      <h3>Where the icon came from</h3>
+      <p style="margin:0">The people-and-hand icon was designed by Parker Morris (a pencil sketch, then final artwork), based on an idea from a design.com logo-maker template. The case asks for SR&amp;C to own all rights, so credit it as "Logo by Parker Morris, adapted from a logo-maker template" and confirm with the instructor that this meets the requirement.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="kit"><div class="wrap">
+  <h2>Download the kit</h2>
+  <p>Every file the team needs, in the Solomon flag colors plus one-color black and white. "Reverse" files are for the navy background.</p>
+  <p><button class="dl" id="zipbtn" type="button">Download the full kit (.zip)</button> <span id="zipmsg" class="mute"></span></p>
+  <p><a class="dl" href="kit/docs/SRandC_Brand_Guide.pdf" download>Brand guide (PDF)</a> <a class="dl" href="kit/docs/Brand_Rationale_Slide.pdf" download>Rationale slide (PDF)</a> <a class="dl" href="kit/source/mark-master.svg" download>Editable master mark (SVG)</a></p>
+  <h3>Logos</h3>
+  <div class="tbl"><table class="kit"><thead><tr><th>Version</th><th colspan="3">Download</th></tr></thead><tbody><tr><td><code>srandc-short-horizontal-black</code></td><td><a href="kit/svg/srandc-short-horizontal-black.svg" download>SVG</a></td><td><a href="kit/png/srandc-short-horizontal-black.png" download>PNG</a></td><td><a href="kit/pdf/srandc-short-horizontal-black.pdf" download>PDF</a></td></tr><tr><td><code>srandc-short-horizontal-solomon-flag-reverse</code></td><td><a href="kit/svg/srandc-short-horizontal-solomon-flag-reverse.svg" download>SVG</a></td><td><a href="kit/png/srandc-short-horizontal-solomon-flag-reverse.png" download>PNG</a></td><td><a href="kit/pdf/srandc-short-horizontal-solomon-flag-reverse.pdf" download>PDF</a></td></tr><tr><td><code>srandc-short-horizontal-solomon-flag</code></td><td><a href="kit/svg/srandc-short-horizontal-solomon-flag.svg" download>SVG</a></td><td><a href="kit/png/srandc-short-horizontal-solomon-flag.png" download>PNG</a></td><td><a href="kit/pdf/srandc-short-horizontal-solomon-flag.pdf" download>PDF</a></td></tr><tr><td><code>srandc-short-horizontal-white</code></td><td><a href="kit/svg/srandc-short-horizontal-white.svg" download>SVG</a></td><td><a href="kit/png/srandc-short-horizontal-white.png" download>PNG</a></td><td><a href="kit/pdf/srandc-short-horizontal-white.pdf" download>PDF</a></td></tr><tr><td><code>srandc-short-stacked-black</code></td><td><a href="kit/svg/srandc-short-stacked-black.svg" download>SVG</a></td><td><a href="kit/png/srandc-short-stacked-black.png" download>PNG</a></td><td><a href="kit/pdf/srandc-short-stacked-black.pdf" download>PDF</a></td></tr><tr><td><code>srandc-short-stacked-solomon-flag-reverse</code></td><td><a href="kit/svg/srandc-short-stacked-solomon-flag-reverse.svg" download>SVG</a></td><td><a href="kit/png/srandc-short-stacked-solomon-flag-reverse.png" download>PNG</a></td><td><a href="kit/pdf/srandc-short-stacked-solomon-flag-reverse.pdf" download>PDF</a></td></tr><tr><td><code>srandc-short-stacked-solomon-flag</code></td><td><a href="kit/svg/srandc-short-stacked-solomon-flag.svg" download>SVG</a></td><td><a href="kit/png/srandc-short-stacked-solomon-flag.png" download>PNG</a></td><td><a href="kit/pdf/srandc-short-stacked-solomon-flag.pdf" download>PDF</a></td></tr><tr><td><code>srandc-short-stacked-white</code></td><td><a href="kit/svg/srandc-short-stacked-white.svg" download>SVG</a></td><td><a href="kit/png/srandc-short-stacked-white.png" download>PNG</a></td><td><a href="kit/pdf/srandc-short-stacked-white.pdf" download>PDF</a></td></tr><tr><td><code>srca-app-icon-solomon-flag-reverse</code></td><td><a href="kit/svg/srca-app-icon-solomon-flag-reverse.svg" download>SVG</a></td><td><a href="kit/png/srca-app-icon-solomon-flag-reverse.png" download>PNG</a></td><td><a href="kit/pdf/srca-app-icon-solomon-flag-reverse.pdf" download>PDF</a></td></tr><tr><td><code>srca-app-icon-solomon-flag</code></td><td><a href="kit/svg/srca-app-icon-solomon-flag.svg" download>SVG</a></td><td><a href="kit/png/srca-app-icon-solomon-flag.png" download>PNG</a></td><td><a href="kit/pdf/srca-app-icon-solomon-flag.pdf" download>PDF</a></td></tr><tr><td><code>srca-app-icon-white-on-navy</code></td><td><a href="kit/svg/srca-app-icon-white-on-navy.svg" download>SVG</a></td><td><a href="kit/png/srca-app-icon-white-on-navy.png" download>PNG</a></td><td><a href="kit/pdf/srca-app-icon-white-on-navy.pdf" download>PDF</a></td></tr><tr><td><code>srca-icon-black</code></td><td><a href="kit/svg/srca-icon-black.svg" download>SVG</a></td><td><a href="kit/png/srca-icon-black.png" download>PNG</a></td><td><a href="kit/pdf/srca-icon-black.pdf" download>PDF</a></td></tr><tr><td><code>srca-icon-solomon-flag-reverse</code></td><td><a href="kit/svg/srca-icon-solomon-flag-reverse.svg" download>SVG</a></td><td><a href="kit/png/srca-icon-solomon-flag-reverse.png" download>PNG</a></td><td><a href="kit/pdf/srca-icon-solomon-flag-reverse.pdf" download>PDF</a></td></tr><tr><td><code>srca-icon-solomon-flag</code></td><td><a href="kit/svg/srca-icon-solomon-flag.svg" download>SVG</a></td><td><a href="kit/png/srca-icon-solomon-flag.png" download>PNG</a></td><td><a href="kit/pdf/srca-icon-solomon-flag.pdf" download>PDF</a></td></tr><tr><td><code>srca-icon-white</code></td><td><a href="kit/svg/srca-icon-white.svg" download>SVG</a></td><td><a href="kit/png/srca-icon-white.png" download>PNG</a></td><td><a href="kit/pdf/srca-icon-white.pdf" download>PDF</a></td></tr><tr><td><code>srca-logo-full-black</code></td><td><a href="kit/svg/srca-logo-full-black.svg" download>SVG</a></td><td><a href="kit/png/srca-logo-full-black.png" download>PNG</a></td><td><a href="kit/pdf/srca-logo-full-black.pdf" download>PDF</a></td></tr><tr><td><code>srca-logo-full-solomon-flag-reverse</code></td><td><a href="kit/svg/srca-logo-full-solomon-flag-reverse.svg" download>SVG</a></td><td><a href="kit/png/srca-logo-full-solomon-flag-reverse.png" download>PNG</a></td><td><a href="kit/pdf/srca-logo-full-solomon-flag-reverse.pdf" download>PDF</a></td></tr><tr><td><code>srca-logo-full-solomon-flag</code></td><td><a href="kit/svg/srca-logo-full-solomon-flag.svg" download>SVG</a></td><td><a href="kit/png/srca-logo-full-solomon-flag.png" download>PNG</a></td><td><a href="kit/pdf/srca-logo-full-solomon-flag.pdf" download>PDF</a></td></tr><tr><td><code>srca-logo-full-white</code></td><td><a href="kit/svg/srca-logo-full-white.svg" download>SVG</a></td><td><a href="kit/png/srca-logo-full-white.png" download>PNG</a></td><td><a href="kit/pdf/srca-logo-full-white.pdf" download>PDF</a></td></tr><tr><td><code>srca-logo-horizontal-black</code></td><td><a href="kit/svg/srca-logo-horizontal-black.svg" download>SVG</a></td><td><a href="kit/png/srca-logo-horizontal-black.png" download>PNG</a></td><td><a href="kit/pdf/srca-logo-horizontal-black.pdf" download>PDF</a></td></tr><tr><td><code>srca-logo-horizontal-solomon-flag-reverse</code></td><td><a href="kit/svg/srca-logo-horizontal-solomon-flag-reverse.svg" download>SVG</a></td><td><a href="kit/png/srca-logo-horizontal-solomon-flag-reverse.png" download>PNG</a></td><td><a href="kit/pdf/srca-logo-horizontal-solomon-flag-reverse.pdf" download>PDF</a></td></tr><tr><td><code>srca-logo-horizontal-solomon-flag</code></td><td><a href="kit/svg/srca-logo-horizontal-solomon-flag.svg" download>SVG</a></td><td><a href="kit/png/srca-logo-horizontal-solomon-flag.png" download>PNG</a></td><td><a href="kit/pdf/srca-logo-horizontal-solomon-flag.pdf" download>PDF</a></td></tr><tr><td><code>srca-logo-horizontal-white</code></td><td><a href="kit/svg/srca-logo-horizontal-white.svg" download>SVG</a></td><td><a href="kit/png/srca-logo-horizontal-white.png" download>PNG</a></td><td><a href="kit/pdf/srca-logo-horizontal-white.pdf" download>PDF</a></td></tr></tbody></table></div>
+  <h3>Web icons</h3><p class="mute">favicon.ico is in the zip. </p><p><a href="kit/favicon/android-chrome-192.png" download>android-chrome-192.png</a> · <a href="kit/favicon/android-chrome-512.png" download>android-chrome-512.png</a> · <a href="kit/favicon/apple-touch-icon.png" download>apple-touch-icon.png</a> · <a href="kit/favicon/favicon-16.png" download>favicon-16.png</a> · <a href="kit/favicon/favicon-32.png" download>favicon-32.png</a> · <a href="kit/favicon/favicon-48.png" download>favicon-48.png</a> · <a href="kit/favicon/favicon.svg" download>favicon.svg</a> · <a href="kit/favicon/maskable-512.png" download>maskable-512.png</a> · <a href="kit/favicon/maskable.svg" download>maskable.svg</a></p>
+  <h3>Developer kit</h3><p class="mute">brand.css and site.webmanifest are in the zip. </p><p><a href="kit/dev-kit/README.md" download>README.md</a> · <a href="kit/dev-kit/head-snippet.txt" download>head-snippet.txt</a></p>
+  <h3>Source and notes</h3><p><a href="kit/source/mark-master.svg" download>mark-master.svg</a> · <a href="kit/source/paths.json" download>paths.json</a> · <a href="kit/docs/README.md" download>README.md</a> · <a href="kit/docs/Brand_Rationale_Slide.png" download>Brand_Rationale_Slide.png</a></p>
+</div></section>
+
+<script>
+{
+const C=[
+ {n:'Flag Navy',h:'#0B3A7E',r:'Primary. Logo name, headings, header band.',ink:'#fff'},
+ {n:'Flag Blue',h:'#0051BA',r:'Links, buttons, icons. 7.3:1 on white.',ink:'#fff'},
+ {n:'Flag Green',h:'#1B6B33',r:'Success states, the growth figure, small green text.',ink:'#fff'},
+ {n:'Flag Yellow',h:'#FCD116',r:'Highlights, hand stripe, dividers. Never text on white.',ink:'#16202A'},
+ {n:'Ink',h:'#16202A',r:'Body text.',ink:'#fff'},
+ {n:'Slate',h:'#56636F',r:'Captions, secondary text.',ink:'#fff'},
+ {n:'Sand',h:'#F7F3EA',r:'Page panels and backgrounds.',ink:'#16202A'}
+];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const L=h=>{const [r,g,b]=rgb(h).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+const cr=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const tag=v=>v>=4.5?`<span class="ok">${v.toFixed(1)}:1 text OK</span>`:v>=3?`<span class="ok">${v.toFixed(1)}:1</span> <span class="no">icons only</span>`:`<span class="no">${v.toFixed(1)}:1 decoration only</span>`;
+document.getElementById('sw').innerHTML=C.map(c=>`<div class="chip"><div class="c" style="background:${c.h};color:${c.ink}">${c.n}</div><div class="t"><code>${c.h}</code> · RGB ${rgb(c.h).join(', ')}<br>${c.r}<br>On white: ${tag(cr(c.h,'#FFFFFF'))}</div></div>`).join('');
+const P=[['#16202A','#FFFFFF','Body text'],['#16202A','#F7F3EA','Body text on sand'],['#0B3A7E','#FFFFFF','Headings'],['#0051BA','#FFFFFF','Links, buttons'],['#1B6B33','#FFFFFF','Tagline, success text'],['#56636F','#FFFFFF','Captions'],['#FFFFFF','#0B3A7E','Header and footer text'],['#FFFFFF','#0051BA','Button labels'],['#FCD116','#0B3A7E','Yellow accent text on Flag Navy'],['#0B3A7E','#FCD116','Text on a yellow callout']];
+document.getElementById('pairs').innerHTML=P.map(([t,b,u])=>{const v=cr(t,b);return `<tr><td><span style="display:inline-block;padding:2px 8px;border-radius:4px;background:${b};color:${t};border:1px solid #ccd">Aa</span> <code>${t}</code></td><td><code>${b}</code></td><td class="n">${v.toFixed(1)}:1 ${v>=7?'AAA':'AA'}</td><td>${u}</td></tr>`}).join('');
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(()=>{
+const KIT=["kit/dev-kit/README.md", "kit/dev-kit/brand.css", "kit/dev-kit/head-snippet.txt", "kit/dev-kit/site.webmanifest", "kit/docs/Brand_Rationale_Slide.pdf", "kit/docs/Brand_Rationale_Slide.png", "kit/docs/README.md", "kit/docs/SRandC_Brand_Guide.pdf", "kit/favicon/android-chrome-192.png", "kit/favicon/android-chrome-512.png", "kit/favicon/apple-touch-icon.png", "kit/favicon/favicon-16.png", "kit/favicon/favicon-32.png", "kit/favicon/favicon-48.png", "kit/favicon/favicon.ico", "kit/favicon/favicon.svg", "kit/favicon/maskable-512.png", "kit/favicon/maskable.svg", "kit/pdf/srandc-short-horizontal-black.pdf", "kit/pdf/srandc-short-horizontal-solomon-flag-reverse.pdf", "kit/pdf/srandc-short-horizontal-solomon-flag.pdf", "kit/pdf/srandc-short-horizontal-white.pdf", "kit/pdf/srandc-short-stacked-black.pdf", "kit/pdf/srandc-short-stacked-solomon-flag-reverse.pdf", "kit/pdf/srandc-short-stacked-solomon-flag.pdf", "kit/pdf/srandc-short-stacked-white.pdf", "kit/pdf/srca-app-icon-solomon-flag-reverse.pdf", "kit/pdf/srca-app-icon-solomon-flag.pdf", "kit/pdf/srca-app-icon-white-on-navy.pdf", "kit/pdf/srca-icon-black.pdf", "kit/pdf/srca-icon-solomon-flag-reverse.pdf", "kit/pdf/srca-icon-solomon-flag.pdf", "kit/pdf/srca-icon-white.pdf", "kit/pdf/srca-logo-full-black.pdf", "kit/pdf/srca-logo-full-solomon-flag-reverse.pdf", "kit/pdf/srca-logo-full-solomon-flag.pdf", "kit/pdf/srca-logo-full-white.pdf", "kit/pdf/srca-logo-horizontal-black.pdf", "kit/pdf/srca-logo-horizontal-solomon-flag-reverse.pdf", "kit/pdf/srca-logo-horizontal-solomon-flag.pdf", "kit/pdf/srca-logo-horizontal-white.pdf", "kit/png/srandc-short-horizontal-black.png", "kit/png/srandc-short-horizontal-solomon-flag-reverse.png", "kit/png/srandc-short-horizontal-solomon-flag.png", "kit/png/srandc-short-horizontal-white.png", "kit/png/srandc-short-stacked-black.png", "kit/png/srandc-short-stacked-solomon-flag-reverse.png", "kit/png/srandc-short-stacked-solomon-flag.png", "kit/png/srandc-short-stacked-white.png", "kit/png/srca-app-icon-solomon-flag-reverse.png", "kit/png/srca-app-icon-solomon-flag.png", "kit/png/srca-app-icon-white-on-navy.png", "kit/png/srca-icon-black.png", "kit/png/srca-icon-solomon-flag-reverse.png", "kit/png/srca-icon-solomon-flag.png", "kit/png/srca-icon-white.png", "kit/png/srca-logo-full-black.png", "kit/png/srca-logo-full-solomon-flag-reverse.png", "kit/png/srca-logo-full-solomon-flag.png", "kit/png/srca-logo-full-white.png", "kit/png/srca-logo-horizontal-black.png", "kit/png/srca-logo-horizontal-solomon-flag-reverse.png", "kit/png/srca-logo-horizontal-solomon-flag.png", "kit/png/srca-logo-horizontal-white.png", "kit/source/mark-master.svg", "kit/source/paths.json", "kit/svg/srandc-short-horizontal-black.svg", "kit/svg/srandc-short-horizontal-solomon-flag-reverse.svg", "kit/svg/srandc-short-horizontal-solomon-flag.svg", "kit/svg/srandc-short-horizontal-white.svg", "kit/svg/srandc-short-stacked-black.svg", "kit/svg/srandc-short-stacked-solomon-flag-reverse.svg", "kit/svg/srandc-short-stacked-solomon-flag.svg", "kit/svg/srandc-short-stacked-white.svg", "kit/svg/srca-app-icon-solomon-flag-reverse.svg", "kit/svg/srca-app-icon-solomon-flag.svg", "kit/svg/srca-app-icon-white-on-navy.svg", "kit/svg/srca-icon-black.svg", "kit/svg/srca-icon-solomon-flag-reverse.svg", "kit/svg/srca-icon-solomon-flag.svg", "kit/svg/srca-icon-white.svg", "kit/svg/srca-logo-full-black.svg", "kit/svg/srca-logo-full-solomon-flag-reverse.svg", "kit/svg/srca-logo-full-solomon-flag.svg", "kit/svg/srca-logo-full-white.svg", "kit/svg/srca-logo-horizontal-black.svg", "kit/svg/srca-logo-horizontal-solomon-flag-reverse.svg", "kit/svg/srca-logo-horizontal-solomon-flag.svg", "kit/svg/srca-logo-horizontal-white.svg"];
+const OK=/\.(svg|png|pdf|md|txt|json)$/i;
+let dl=null;
+(async()=>{ try{ dl=await window.claude?.use?.("downloads"); }catch(e){}})();
+const msg=t=>{const m=document.getElementById('zipmsg'); if(m) m.textContent=t;};
+async function save(name,blob){ if(!dl){msg('Downloads are not available in this view. Open the guide on claude.ai to save files.');return;} try{ await dl.save({filename:name,data:blob}); }catch(e){ if(e&&e.code!=='declined') msg('Could not save '+name+'.'); } }
+document.addEventListener('click',async e=>{
+  const a=e.target.closest('a[download]'); if(!a) return;
+  e.preventDefault(); const href=a.getAttribute('href'); if(!OK.test(href)) return;
+  const r=await fetch(href); save(href.split('/').pop(), await r.blob());
+});
+const b=document.getElementById('zipbtn');
+if(b) b.addEventListener('click',async()=>{
+  if(!window.JSZip){msg('The zip tool did not load. Try again.');return;}
+  b.disabled=true; msg('Packing files…');
+  try{ const z=new JSZip(); const root=z.folder('SRandC-brand-kit');
+    for(const p of KIT){ const r=await fetch(p); root.file(p.replace(/^kit\//,''), await r.blob()); }
+    const blob=await z.generateAsync({type:'blob'}); msg(''); await save('SRandC-brand-kit.zip',blob);
+  }catch(e){ msg('Could not build the zip.'); } finally{ b.disabled=false; }
+});
+})();
+</script>
+
+</body></html>

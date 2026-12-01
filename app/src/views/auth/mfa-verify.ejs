@@ -1,0 +1,22 @@
+<%#
+  mfa-verify.ejs — 6-digit authenticator code on a new or untrusted device.
+  Codes are made by the app itself, so this works with no phone signal.
+%>
+<%- include('../layouts/fieldLogin-top') %>
+<div class="card">
+  <h1>Enter your code</h1>
+  <p class="muted">Open your authenticator app and type the 6-digit SR&amp;C code.</p>
+
+  <% if (error) { %><div class="error" role="alert"><%= error %></div><% } %>
+
+  <form method="post" action="/mfa/verify" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="code">6-digit code</label>
+    <input id="code" name="code" type="text" class="code" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="one-time-code" required autofocus>
+    <label class="check"><input type="checkbox" name="trust" checked> Trust this device for 30 days</label>
+    <button type="submit">Verify</button>
+  </form>
+
+  <div class="links">New or lost phone? Ask an SR&amp;C admin to reset your sign-in codes.</div>
+</div>
+<%- include('../layouts/fieldLogin-bottom') %>

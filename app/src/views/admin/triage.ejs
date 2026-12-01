@@ -1,0 +1,87 @@
+<%- include('../layouts/admin-top') %>
+<%#
+  Inquiry routing table. This is the free, always-on sorting: each new
+  inquiry's type + pillar is matched here to pick its owner. Blank means
+  "any", so a rule with both blank is the catch-all. The match order is the
+  same as the database function triage_rule_for(): a specific type beats
+  "any type", a specific pillar beats "any pillar", then lower priority wins.
+%>
+<% function label(t) { return t ? String(t).replace(/_/g, ' / ') : 'Any'; } %>
+<header class="page-head">
+  <h1>Inquiry routing</h1>
+  <p class="muted">New inquiries go to the owner of the most specific matching rule. Lower priority numbers win ties.</p>
+</header>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <caption class="visually-hidden">Routing rules</caption>
+    <thead>
+      <tr><th scope="col">Type</th><th scope="col">Pillar</th><th scope="col">Owner</th><th scope="col">Fit</th><th scope="col">Priority</th><th scope="col">Action</th></tr>
+    </thead>
+    <tbody>
+      <% if (!rules.length) { %>
+        <tr><td colspan="6" class="empty">No rules yet. Inquiries will arrive unassigned.</td></tr>
+      <% } %>
+      <% rules.forEach(function (r) { %>
+        <tr>
+          <td><%= label(r.inquiry_type) %></td>
+          <td><%= r.pillar_name || 'Any' %></td>
+          <td><%= r.owner_name || '–' %><% if (!r.is_active) { %> <span class="badge badge-grey">Off</span><% } %></td>
+          <td><%= r.partnership_fit ? r.partnership_fit.replace(/_/g, ' ') : '–' %></td>
+          <td><%= r.priority %></td>
+          <td>
+            <form method="post" action="/admin/settings/triage">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="rule_id" value="<%= r.id %>">
+              <button type="submit" class="btn btn-small btn-ghost">Remove</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+
+<section class="panel" aria-labelledby="add-rule-h">
+  <h2 id="add-rule-h">Add or replace a rule</h2>
+  <p class="muted">Saving a type + pillar pair that already has a rule replaces it.</p>
+  <form method="post" action="/admin/settings/triage" class="form-grid">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div>
+      <label for="tr-type">Type</label>
+      <select id="tr-type" name="inquiry_type">
+        <option value="">Any</option>
+        <% types.forEach(function (t) { %><option value="<%= t %>"><%= label(t) %></option><% }) %>
+      </select>
+    </div>
+    <div>
+      <label for="tr-pillar">Pillar</label>
+      <select id="tr-pillar" name="pillar_id">
+        <option value="">Any</option>
+        <% pillars.forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %></option><% }) %>
+      </select>
+    </div>
+    <div>
+      <label for="tr-owner">Owner</label>
+      <select id="tr-owner" name="owner_user_id" required>
+        <% owners.forEach(function (o) { %><option value="<%= o.id %>"><%= o.full_name %></option><% }) %>
+      </select>
+    </div>
+    <div>
+      <label for="tr-fit">Partnership fit</label>
+      <select id="tr-fit" name="partnership_fit">
+        <option value="">Not set</option>
+        <option value="high_fit">High fit</option>
+        <option value="standard">Standard</option>
+        <option value="needs_clarification">Needs clarification</option>
+      </select>
+    </div>
+    <div>
+      <label for="tr-priority">Priority (1 = first)</label>
+      <input id="tr-priority" name="priority" type="number" min="1" max="9999" value="100">
+    </div>
+    <div><button type="submit" class="btn btn-primary">Save rule</button></div>
+  </form>
+</section>
+<%- include('../layouts/admin-bottom') %>

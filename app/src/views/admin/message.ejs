@@ -1,0 +1,8 @@
+<%- include('../layouts/admin-top') %>
+<%# Simple admin message page (used for "not found" inside the portal). %>
+<header class="page-head">
+  <h1><%= locals.heading || 'Notice' %></h1>
+</header>
+<p><%= locals.message || '' %></p>
+<p><a href="/admin">Back to the dashboard</a></p>
+<%- include('../layouts/admin-bottom') %>

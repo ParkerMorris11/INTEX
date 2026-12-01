@@ -1,0 +1,210 @@
+'use strict';
+
+/**
+ * Field app sync: retries never duplicate, and edit clashes never lose data.
+ *
+ *   - POST the same client_submission_id twice -> one row; the repeat is a
+ *     200 "duplicate", not an error (phones retry a lot on bad signal).
+ *   - PUT built on an old version_number -> 409 with the server's copy, and
+ *     BOTH versions are kept in field_entry_conflicts (migration 008).
+ *   - The open conflict shows in the admin review queue with a Conflict
+ *     badge; "Keep server version" there, or "Keep mine" on the phone,
+ *     closes it and the entry's sync_status goes back to 'synced'.
+ */
+
+const h = require('./helpers'); // first: sets the test environment
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+
+let worker;
+let worker2;
+let reviewer;
+let project;
+
+before(async () => {
+  await h.start();
+  worker = await h.signedIn('fw-sync', ['Field Worker'], { entry: 'field' });
+  worker2 = await h.signedIn('fw-sync2', ['Field Worker'], { entry: 'field' });
+  reviewer = await h.signedIn('reviewer-sync', ['Field Reviewer']);
+  project = await h.projectId('wash-stations');
+});
+after(() => h.stop());
+
+/** A small "household visit" entry, the way the phone sends it. */
+function visit(csid, extra = {}) {
+  return {
+    client_submission_id: csid,
+    entry_type: 'visit',
+    project_id: project,
+    entry_date: h.today(),
+    people_served: 4,
+    location_note: 'TEST place',
+    notes: `TEST entry ${h.RUN}`,
+    ...extra,
+  };
+}
+
+/** Same fields, as a PUT body built on a given version. */
+function edit(entry, version, extra = {}) {
+  return {
+    entry_type: entry.entry_type,
+    project_id: entry.project_id,
+    entry_date: entry.entry_date,
+    people_served: entry.people_served,
+    location_note: entry.location_note,
+    notes: entry.notes,
+    version_number: version,
+    ...extra,
+  };
+}
+
+async function createEntry(c, csid = h.uuid(), extra) {
+  const res = await c.postJson('/api/field/entries', visit(csid, extra));
+  assert.equal(res.status, 201, res.text);
+  const { entry } = res.json();
+  h.trackEntry(entry.id);
+  return entry;
+}
+
+async function openConflicts(entryId) {
+  const { rows } = await h.db.query(
+    'SELECT * FROM field_entry_conflicts WHERE entry_id = $1 AND resolved_at IS NULL ORDER BY id', [entryId]
+  );
+  return rows;
+}
+
+async function entryRow(id) {
+  const { rows } = await h.db.query('SELECT * FROM field_entries WHERE id = $1', [id]);
+  return rows[0];
+}
+
+test('the same client_submission_id twice makes one row; the repeat is 200 duplicate', async () => {
+  const csid = h.uuid();
+  const first = await worker.client.postJson('/api/field/entries', visit(csid));
+  assert.equal(first.status, 201);
+  h.trackEntry(first.json().entry.id);
+
+  const again = await worker.client.postJson('/api/field/entries', visit(csid));
+  assert.equal(again.status, 200);
+  assert.equal(again.json().duplicate, true);
+  assert.equal(again.json().entry.id, first.json().entry.id);
+
+  const { rows } = await h.db.query('SELECT COUNT(*)::int AS n FROM field_entries WHERE client_submission_id = $1', [csid]);
+  assert.equal(rows[0].n, 1);
+
+  // Someone else's sign-in can't claim that entry by reusing its id.
+  const other = await worker2.client.postJson('/api/field/entries', visit(csid));
+  assert.equal(other.status, 403);
+  const { rows: still } = await h.db.query('SELECT COUNT(*)::int AS n, MIN(recorded_by) AS owner FROM field_entries WHERE client_submission_id = $1', [csid]);
+  assert.equal(still[0].n, 1);
+  assert.equal(Number(still[0].owner), worker.user.id);
+
+  // No id at all is a 400, not a new row.
+  const noId = await worker.client.postJson('/api/field/entries', visit(undefined));
+  assert.equal(noId.status, 400);
+});
+
+test('a PUT on an old version gets 409 and both versions are saved in field_entry_conflicts', async () => {
+  const entry = await createEntry(worker.client);
+  assert.equal(entry.version_number, 1);
+
+  // Edit 1 lands: version 1 -> 2.
+  const ok = await worker.client.putJson(`/api/field/entries/${entry.id}`, edit(entry, 1, { notes: 'server edit' }));
+  assert.equal(ok.status, 200, ok.text);
+  assert.equal(ok.json().entry.version_number, 2);
+
+  // A second phone still thinks it is on version 1.
+  const stale = await worker.client.putJson(`/api/field/entries/${entry.id}`, edit(entry, 1, { notes: 'phone edit', people_served: 9 }));
+  assert.equal(stale.status, 409);
+  assert.equal(stale.json().error, 'conflict');
+  assert.equal(stale.json().server.version_number, 2);
+  assert.equal(stale.json().server.notes, 'server edit');
+
+  const open = await openConflicts(entry.id);
+  assert.equal(open.length, 1);
+  assert.equal(open[0].server_version, 2);
+  assert.equal(open[0].phone_payload.notes, 'phone edit');
+  assert.equal(open[0].phone_payload.people_served, 9);
+  assert.equal(open[0].server_payload.notes, 'server edit');
+  assert.equal(open[0].submitted_by, worker.user.id);
+  assert.equal(open[0].client_submission_id, entry.client_submission_id);
+
+  const row = await entryRow(entry.id);
+  assert.equal(row.sync_status, 'conflict');
+  assert.equal(row.notes, 'server edit', 'the server copy was not overwritten');
+  assert.equal(row.version_number, 2);
+
+  // The phone retries the same stale edit: still 409, still ONE open row.
+  const retry = await worker.client.putJson(`/api/field/entries/${entry.id}`, edit(entry, 1, { notes: 'phone edit', people_served: 9 }));
+  assert.equal(retry.status, 409);
+  assert.equal((await openConflicts(entry.id)).length, 1);
+});
+
+test('the review queue shows the conflict, blocks approval, and Keep server version resolves it', async () => {
+  const entry = await createEntry(worker.client);
+  await worker.client.putJson(`/api/field/entries/${entry.id}`, edit(entry, 1, { notes: 'server edit' }));
+  const stale = await worker.client.putJson(`/api/field/entries/${entry.id}`, edit(entry, 1, { notes: 'phone edit' }));
+  assert.equal(stale.status, 409);
+
+  const keepServerForm = `/admin/review/${entry.id}/conflicts/keep-server`;
+  const queue = await reviewer.client.get('/admin/review');
+  assert.equal(queue.status, 200);
+  assert.ok(queue.text.includes(keepServerForm), 'the entry is in the queue with its conflict actions');
+  assert.ok(queue.text.includes('badge-red">Conflict</span>'), 'the Conflict badge is shown');
+
+  // Approving while two versions exist is refused.
+  const approve = await reviewer.client.postForm(`/admin/review/${entry.id}/approve`);
+  assert.equal(approve.status, 303);
+  assert.equal((await entryRow(entry.id)).review_status, 'pending');
+
+  const keep = await reviewer.client.postForm(keepServerForm);
+  assert.equal(keep.status, 303);
+
+  const { rows } = await h.db.query('SELECT * FROM field_entry_conflicts WHERE entry_id = $1', [entry.id]);
+  assert.equal(rows.length, 1);
+  assert.ok(rows[0].resolved_at, 'resolved_at is set');
+  assert.equal(rows[0].resolution, 'kept_server');
+  assert.equal(rows[0].resolved_by, reviewer.user.id);
+  assert.equal(rows[0].phone_payload.notes, 'phone edit', 'the phone copy is kept in the history');
+  assert.equal((await entryRow(entry.id)).sync_status, 'synced');
+
+  const after = await reviewer.client.get('/admin/review');
+  assert.ok(!after.text.includes(keepServerForm), 'the conflict has left the queue');
+});
+
+test('"Keep mine" from the phone closes the conflict as kept_phone and saves the phone copy', async () => {
+  const entry = await createEntry(worker.client);
+  // A reviewer edits it first (reviewers may edit any entry): server moves to version 2.
+  const byReviewer = await reviewer.client.putJson(`/api/field/entries/${entry.id}`, edit(entry, 1, { notes: 'reviewer fix' }));
+  assert.equal(byReviewer.status, 200, byReviewer.text);
+
+  const stale = await worker.client.putJson(`/api/field/entries/${entry.id}`, edit(entry, 1, { notes: 'worker version' }));
+  assert.equal(stale.status, 409);
+  assert.equal((await openConflicts(entry.id)).length, 1);
+
+  // The worker picks "Keep mine": the phone resends on the CURRENT version with the choice.
+  const mine = await worker.client.putJson(
+    `/api/field/entries/${entry.id}`,
+    edit(entry, stale.json().server.version_number, { notes: 'worker version', resolution: 'kept_phone' })
+  );
+  assert.equal(mine.status, 200, mine.text);
+  assert.equal(mine.json().entry.notes, 'worker version');
+
+  const { rows } = await h.db.query('SELECT resolution, resolved_by, resolved_at FROM field_entry_conflicts WHERE entry_id = $1', [entry.id]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].resolution, 'kept_phone');
+  assert.equal(rows[0].resolved_by, worker.user.id);
+  const row = await entryRow(entry.id);
+  assert.equal(row.sync_status, 'synced');
+  assert.equal(row.version_number, 3);
+  assert.ok(await h.auditCount('FIELD_ENTRY_EDITED', { targetId: entry.id }) >= 2, 'every edit is audited');
+});
+
+test('a field worker cannot see or edit another worker\'s entry', async () => {
+  const entry = await createEntry(worker.client);
+  const res = await worker2.client.putJson(`/api/field/entries/${entry.id}`, edit(entry, 1, { notes: 'not mine' }));
+  assert.equal(res.status, 404);
+  const list = await worker2.client.get('/api/field/entries');
+  assert.equal(list.status, 200);
+  assert.ok(!list.json().entries.some((e) => e.id === entry.id));
+});

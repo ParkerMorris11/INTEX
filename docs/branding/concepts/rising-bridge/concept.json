@@ -1,0 +1,47 @@
+{
+  "slug": "rising-bridge",
+  "name": "Rising Bridge",
+  "model": "Gemini 4 Neon",
+  "idea": "Unites SR&C's founding bridge mission and home-building work into a sturdy architectural mark combining a sheltering roof gable, a grounded bridge arch, and a warm central keystone.",
+  "mark": "Three solid architectural shapes stack with matching rounded corners and generous 3.5 to 4-unit negative-space channels inside a 64x64 grid: a pitched sheltering gable overhead (safe homes and care), a broad grounded arch bridge below (bridging need to opportunity), and a warm centered diamond keystone lifting the eye upward (dignity and self-reliance). Every shape is thick and self-contained so the emblem stays razor-sharp at 16 px and prints cleanly in one flat color.",
+  "palette": [
+    {"name": "Coral Sea Slate", "hex": "#0F4C5C", "role": "primary / headings / sheltering roof gable"},
+    {"name": "Laterite Clay", "hex": "#B84422", "role": "warm earth accent / bridge arch / primary calls to action"},
+    {"name": "Harvest Ochre", "hex": "#B86F00", "role": "keystone accent / warm UI highlights (large text & graphics)"},
+    {"name": "Garden Forest", "hex": "#1D6340", "role": "secondary accent / education and agriculture badges"},
+    {"name": "Volcanic Charcoal", "hex": "#182625", "role": "body text / dark headers and inverse surfaces"},
+    {"name": "Pandanus Cream", "hex": "#F6F2EA", "role": "warm woven-neutral page and card background"},
+    {"name": "Pure White", "hex": "#FFFFFF", "role": "primary canvas / text on dark fills"}
+  ],
+  "aaPairs": [
+    "#182625 on #FFFFFF = 15.64:1 (body text AAA)",
+    "#182625 on #F6F2EA = 14.01:1 (body text AAA)",
+    "#0F4C5C on #FFFFFF = 9.51:1 (body text AAA)",
+    "#0F4C5C on #F6F2EA = 8.52:1 (body text AAA)",
+    "#1D6340 on #FFFFFF = 7.21:1 (body text AAA)",
+    "#B84422 on #FFFFFF = 5.40:1 (body text & primary CTA AA)",
+    "#B84422 on #F6F2EA = 4.84:1 (body text AA)",
+    "#FFFFFF on #0F4C5C = 9.51:1 (button / dark nav AAA)",
+    "#FFFFFF on #B84422 = 5.40:1 (primary donate button AA)",
+    "#B86F00 on #FFFFFF = 3.95:1 (large text & UI graphics AA)",
+    "#B86F00 on #182625 = 3.96:1 (large text & UI graphics AA)"
+  ],
+  "fonts": {
+    "heading": "Bitter",
+    "body": "DM Sans",
+    "fieldAppFallback": "system-ui"
+  },
+  "tagline": "From need to opportunity.",
+  "whyItFits": [
+    "Directly anchors SR&C's founding name (Solomon Bridge), official mission ('bridging the gap between need and opportunity'), and hands-on building work (105 WASH stations and cyclone-safe homes).",
+    "Avoids generic tropical or charity clip-art, using earthy laterite terracotta and deep Coral Sea slate so NGO partners like World Vision and US donors read immediate operational credibility.",
+    "Feels sturdy and dignified on local construction/WASH crew shirts and holds unmistakable silhouette clarity down to 16 px on cheap Android screens.",
+    "Paired with Bitter (a sturdy screen slab-serif) and DM Sans, the system prints crisply on low-cost 1-color printers with zero fragile strokes."
+  ],
+  "risks": [
+    "Departs completely from SR&C's existing wave-and-frangipani informal logo, so founders and staff who feel attached to the flower may need a clear rationale.",
+    "The pitched roof shape could briefly evoke a housing-only charity if education and job-creation stories are not shown prominently alongside it.",
+    "The terracotta and deep slate palette feels warmer and earthier than classic bright Pacific blues/greens, which may feel less immediately 'island' until paired with real local photography."
+  ],
+  "culturalCheck": "Confirm with SR&C Honiara leaders that the simple pitched roof and arch feel broadly welcoming across the Solomon Islands and do not resemble any specific provincial, clan, or church emblem."
+}

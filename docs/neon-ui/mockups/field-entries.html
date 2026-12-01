@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SR&amp;C Field — My Entries Mockup</title>
+  <!-- Field PWA uses SYSTEM FONTS ONLY (zero external font downloads, < 300 KB budget) -->
+  <style>
+    :root {
+      --navy: #0B3A7E; --blue: #0051BA; --green: #1B6B33; --green-2: #1E7B3A;
+      --lagoon: #0A8FC7; --lagoon-text: #076A94; --sun: #FCD116;
+      --ink: #14181F; --slate-outdoor: #434C59; --paper: #FAF9F6; --mist: #F4F6F8;
+      --white: #FFFFFF; --line: #D9DEE4; --border-input: #6E7785;
+      --status-success-bg: #DCFCE7; --status-success-fg: #166534;
+      --status-warn-bg: #FEF3C7; --status-warn-fg: #854D0E; --status-warn-border: #F59E0B;
+      --status-danger-bg: #FEE2E2; --status-danger-fg: #991B1B; --status-danger-solid: #B3261E;
+      --status-info-bg: #E6F0FA; --status-info-fg: #0B3A7E;
+      --status-neutral-bg: #E9EEF4; --status-neutral-fg: #334155;
+      --focus: 3px solid #0B3A7E; --focus-halo: 0 0 0 6px #FCD116;
+      --tap-min: 48px; --tap-field: 56px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      font: 18px/1.45 system-ui, -apple-system, Roboto, "Segoe UI", "Noto Sans", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      overflow-x: hidden;
+    }
+    :focus-visible { outline: var(--focus); outline-offset: 2px; box-shadow: var(--focus-halo); border-radius: 6px; }
+    .icon { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-sm { width: 17px; height: 17px; }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+
+    /* Sticky Top Header */
+    .top {
+      background: var(--navy); color: var(--white);
+      border-bottom: 4px solid var(--sun);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .top-inner {
+      max-width: 640px; margin: 0 auto; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .top-brand { display: flex; align-items: center; gap: 10px; }
+    .top-mark {
+      width: 36px; height: 36px; border-radius: 8px; background: rgba(255,255,255,0.16);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px; letter-spacing: 0.02em;
+      border-bottom: 3px solid var(--sun);
+    }
+    .top h1 { font-size: 22px; margin: 0; line-height: 1.1; }
+    .top h1 span { color: var(--sun); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: var(--tap-min); padding: 10px 16px; border-radius: 10px;
+      font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+      border: 2px solid transparent;
+    }
+    .btn-send { background: var(--white); color: var(--navy); min-height: 48px; font-size: 16px; padding: 8px 14px; }
+    .btn-primary-big {
+      width: 100%; min-height: var(--tap-field); font-size: 20px;
+      background: var(--green); color: var(--white);
+      box-shadow: 0 2px 6px rgba(27, 107, 51, 0.25);
+    }
+    .btn-primary-big:hover { background: var(--green-2); }
+    .btn-link { background: none; color: var(--blue); text-decoration: underline; padding: 8px 0; min-height: 48px; }
+
+    /* Calm Offline Status Strip (NEVER red or harsh black) */
+    .status-strip {
+      background: var(--status-neutral-bg);
+      color: var(--status-neutral-fg);
+      border-bottom: 1px solid #CBD5E1;
+    }
+    .status-strip-inner {
+      max-width: 640px; margin: 0 auto; padding: 11px 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
+      font-size: 16px; font-weight: 700;
+    }
+    .status-strip-main { display: inline-flex; align-items: center; gap: 8px; }
+    .status-strip-sub { font-size: 15px; font-weight: 600; color: var(--slate-outdoor); }
+
+    /* Section title */
+    .list-head {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+      margin: 22px 0 12px;
+    }
+    h2 { font-size: 22px; color: var(--navy); margin: 0; }
+    .list-count { font-size: 15px; font-weight: 600; color: var(--slate-outdoor); }
+
+    /* Entry Cards */
+    .entry-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    .entry-card {
+      display: block; padding: 15px 16px; background: var(--white);
+      border: 2px solid var(--border-input); border-radius: 12px;
+      color: var(--ink); text-decoration: none; min-height: var(--tap-min);
+    }
+    .entry-card:hover { border-color: var(--navy); }
+    .entry-card--conflict { border-color: var(--status-danger-solid); background: #FFF9F8; }
+    .entry-card--returned { border-color: var(--status-warn-border); background: #FFFDF5; }
+
+    .entry-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .entry-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 19px; color: var(--navy); }
+    .entry-meta { color: var(--slate-outdoor); font-size: 16px; margin-top: 6px; }
+    .entry-photo-line {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 6px; font-size: 15px; font-weight: 600; color: var(--slate-outdoor);
+    }
+
+    /* Unified Status Badges (Icon + Word, outdoor high contrast) */
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 11px; border-radius: 999px; font-size: 15px; font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-saved { background: var(--status-neutral-bg); color: var(--status-neutral-fg); }
+    .badge-sending { background: var(--status-info-bg); color: var(--status-info-fg); }
+    .badge-waiting { background: var(--status-warn-bg); color: var(--status-warn-fg); }
+    .badge-approved { background: var(--status-success-bg); color: var(--status-success-fg); }
+    .badge-conflict { background: var(--status-danger-solid); color: var(--white); }
+    .badge-returned { background: var(--status-warn-bg); color: var(--status-warn-fg); border: 1.5px solid var(--status-warn-border); }
+
+    .callout-note {
+      margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; font-size: 16px;
+      background: var(--status-warn-bg); color: var(--ink); border-left: 4px solid var(--status-warn-border);
+    }
+    .callout-note--danger {
+      background: var(--status-danger-bg); color: var(--status-danger-fg); border-left-color: var(--status-danger-solid);
+      font-weight: 600;
+    }
+
+    /* Footer */
+    .foot {
+      border-top: 2px solid var(--line); margin-top: 24px; padding-top: 16px; padding-bottom: 44px;
+    }
+    .check-row {
+      display: flex; align-items: center; gap: 12px; min-height: var(--tap-min);
+      padding: 6px 0; font-weight: 600; cursor: pointer;
+    }
+    .check-row input { width: 28px; height: 28px; flex: none; accent-color: var(--green); }
+    .help-text { color: var(--slate-outdoor); font-size: 16px; margin: 8px 0 4px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="top-brand">
+        <span class="top-mark" aria-hidden="true">SR</span>
+        <h1>SR<span>&amp;</span>C Field</h1>
+      </div>
+      <button type="button" class="btn btn-send">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Send now
+      </button>
+    </div>
+  </header>
+
+  <!-- Calm offline/outbox status strip -->
+  <div class="status-strip" role="status" aria-live="polite">
+    <div class="status-strip-inner">
+      <span class="status-strip-main">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+        Saved on phone · 2 waiting (290 KB)
+      </span>
+      <span class="status-strip-sub">No signal · safe on phone</span>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <a class="btn btn-primary-big" href="field-new-entry.html">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New entry
+    </a>
+
+    <div class="list-head">
+      <h2>My entries</h2>
+      <span class="list-count">5 on this phone</span>
+    </div>
+
+    <ul class="entry-list">
+      <!-- 1. Conflict (highest priority) -->
+      <li>
+        <a class="entry-card entry-card--conflict" href="#">
+          <div class="entry-top">
+            <span class="entry-title">
+              <svg class="icon" style="color:var(--lagoon-text)" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              WASH station
+            </span>
+            <span class="badge badge-conflict">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              Needs help · Conflict
+            </span>
+          </div>
+          <div class="entry-meta">Honiara WASH Crew · Nov 30 · 1 station, 18 people</div>
+          <p class="callout-note callout-note--danger">Two versions exist. Tap to pick Phone version or Office version.</p>
+        </a>
+      </li>
+
+      <!-- 2. Saved offline on phone -->
+      <li>
+        <a class="entry-card" href="field-new-entry.html">
+          <div class="entry-top">
+            <span class="entry-title">
+              <svg class="icon" style="color:var(--blue)" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              School enrollment
+            </span>
+            <span class="badge badge-saved">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+              Saved on phone
+            </span>
+          </div>
+          <div class="entry-meta">Honiara School Fees · Nov 30 · 4 kids enrolled</div>
+          <div class="entry-photo-line">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            1 photo waiting (145 KB · receipt)
+          </div>
+        </a>
+      </li>
+
+      <!-- 3. Returned for fix -->
+      <li>
+        <a class="entry-card entry-card--returned" href="field-new-entry.html">
+          <div class="entry-top">
+            <span class="entry-title">
+              <svg class="icon" style="color:var(--green)" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              Food support
+            </span>
+            <span class="badge badge-returned">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              Returned — fix
+            </span>
+          </div>
+          <div class="entry-meta">Guadalcanal Family Care · Nov 28 · 6 widows helped</div>
+          <p class="callout-note"><strong>Office says:</strong> Please check the date — it was set to next month.</p>
+        </a>
+      </li>
+
+      <!-- 4. Sent, waiting for check -->
+      <li>
+        <a class="entry-card" href="#">
+          <div class="entry-top">
+            <span class="entry-title">
+              <svg class="icon" style="color:var(--lagoon-text)" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              WASH station
+            </span>
+            <span class="badge badge-waiting">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Sent · waiting
+            </span>
+          </div>
+          <div class="entry-meta">Honiara WASH Crew · Nov 27 · 1 station, 16 people</div>
+          <div class="entry-photo-line">
+            <svg class="icon icon-sm" style="color:var(--green)" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            1 of 1 photo sent
+          </div>
+        </a>
+      </li>
+
+      <!-- 5. Approved -->
+      <li>
+        <a class="entry-card" href="#">
+          <div class="entry-top">
+            <span class="entry-title">
+              <svg class="icon" style="color:var(--green)" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+              Business numbers
+            </span>
+            <span class="badge badge-approved">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              Approved
+            </span>
+          </div>
+          <div class="entry-meta">Carpentry Workshop · Nov 25 · 12 local staff</div>
+        </a>
+      </li>
+    </ul>
+
+    <footer class="foot">
+      <label class="check-row">
+        <input type="checkbox" checked>
+        <span>Only send on Wi-Fi (saves phone data)</span>
+      </label>
+      <p class="help-text">Signed in as <strong>Samuel Talo (fictional)</strong> · Last sent Nov 29 at 4:15 PM</p>
+      <button type="button" class="btn btn-link">Sign out</button>
+    </footer>
+  </main>
+</body>
+</html>

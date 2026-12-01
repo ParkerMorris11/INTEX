@@ -1,0 +1,64 @@
+<%- include('../layouts/admin-top') %>
+<%#
+  Consent records. Withdrawing is one click plus a confirm tick box (no
+  JavaScript confirm dialog, because the admin portal runs no scripts).
+%>
+<% function fmt(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '–'; } %>
+<header class="page-head">
+  <h1>Consent records</h1>
+  <p class="muted">Withdrawing consent removes every linked photo and story from the public site and map right away. We can't erase copies someone already downloaded.</p>
+</header>
+
+<% if (!consents.length) { %>
+  <p class="empty">No consent records yet.</p>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Consent records</caption>
+      <thead>
+        <tr>
+          <th scope="col">Person</th>
+          <th scope="col">Guardian</th>
+          <th scope="col">Allowed uses</th>
+          <th scope="col">Linked to</th>
+          <th scope="col">Recorded</th>
+          <th scope="col">Status</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% consents.forEach(function (c) { %>
+          <tr>
+            <td><%= c.person_name %><% if (c.is_minor) { %> <span class="badge badge-amber">Child</span><% } %></td>
+            <td><%= c.guardian_name ? c.guardian_name + ' (' + (c.guardian_relationship || 'guardian') + ')' : '–' %></td>
+            <td><%= String(c.permitted_uses || '').replace(/_/g, ' ') %></td>
+            <td>
+              <% if (c.field_entry_id) { %>Entry #<%= c.field_entry_id %> · <%= c.photo_count %> photo<%= c.photo_count === 1 ? '' : 's' %><% } else if (c.media_id) { %>Media #<%= c.media_id %><% } else { %>–<% } %>
+            </td>
+            <td><%= fmt(c.recorded_at) %><br><span class="muted"><%= c.recorded_by_name || '' %></span></td>
+            <td>
+              <% if (c.withdrawn_at) { %>
+                <span class="badge badge-red">Withdrawn <%= fmt(c.withdrawn_at) %></span>
+              <% } else { %>
+                <span class="badge badge-green">Active</span>
+              <% } %>
+            </td>
+            <td class="actions">
+              <% if (!c.withdrawn_at) { %>
+                <form method="post" action="/admin/consent/<%= c.id %>/withdraw">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <div class="checkbox-field">
+                    <input type="checkbox" id="confirm-<%= c.id %>" name="confirm" required>
+                    <label for="confirm-<%= c.id %>">Confirm</label>
+                  </div>
+                  <button type="submit" class="btn btn-danger">Withdraw consent</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('../layouts/admin-bottom') %>

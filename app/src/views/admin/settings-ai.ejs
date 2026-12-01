@@ -1,0 +1,32 @@
+<%- include('../layouts/admin-top') %>
+<%#
+  AI helper switch (Master Admin only). It ships OFF. When off, the app makes
+  no AI calls at all and the AI cost is $0. Rules always pick the owner.
+%>
+<%
+  const badge = { off: 'badge-grey', ready: 'badge-green', unavailable: 'badge-amber', limit: 'badge-red' }[status.key] || 'badge-grey';
+  const isOn = status.key !== 'off';
+%>
+<header class="page-head">
+  <h1>AI helper</h1>
+  <p><span class="badge <%= badge %>"><%= status.label %></span></p>
+</header>
+
+<section class="panel">
+  <h2>Ships off. $0 when off.</h2>
+  <p>SR&amp;C never needs AI. Every inquiry is sorted by the free routing rules whether this is on or off. When on, the helper suggests a type, pillar and spam flag using Amazon Bedrock (<code><%= settings.model_id %></code> in <%= settings.aws_region %>) through our own AWS account, so there is no outside API key.</p>
+  <ul>
+    <li>It only sees categories and counts: never names, emails, phone numbers, messages, locations or photos.</li>
+    <li>It never picks the owner and never sends or publishes anything.</li>
+    <li>If it is slow or down, the rules take over and the status shows "Unavailable, using rules".</li>
+    <li>It gives up after <%= Math.round(settings.triage_timeout_ms / 100) / 10 %> seconds and stops at <%= settings.monthly_call_limit %> calls a month ("Monthly limit reached"). Expected cost when on: well under $1 USD a month.</li>
+  </ul>
+  <% if (status.used !== undefined) { %><p class="muted">Calls this month: <%= status.used %> of <%= settings.monthly_call_limit %>.</p><% } %>
+
+  <form method="post" action="/admin/settings/ai">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="ai_enabled" value="<%= isOn ? 'false' : 'true' %>">
+    <button type="submit" class="btn <%= isOn ? 'btn-secondary' : 'btn-primary' %>"><%= isOn ? 'Turn AI helper off' : 'Turn AI helper on' %></button>
+  </form>
+</section>
+<%- include('../layouts/admin-bottom') %>

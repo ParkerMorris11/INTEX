@@ -1,0 +1,69 @@
+{
+  "slug": "first-light-v2",
+  "name": "First Light (v2)",
+  "model": "Claude Opus 5.5 (Round 2 story brief)",
+  "idea": "A plain half-sun rising over one calm horizon: a new day, and families standing up on their own.",
+  "mark": "Channel Blue rounded square; a Sunrise Gold half-disc over a single Cream horizon band (calm water, not a crescent, so it never reads as a canoe). One-color version is the two shapes alone, which fixes the Round 1 lowercase-'e' misread.",
+  "palette": [
+    {
+      "name": "Channel Blue",
+      "hex": "#0E5E86",
+      "role": "primary · icon ground, buttons, headings"
+    },
+    {
+      "name": "Deep Navy",
+      "hex": "#0B3A63",
+      "role": "wordmark, text on light, dark mode"
+    },
+    {
+      "name": "Rain Teal",
+      "hex": "#167A76",
+      "role": "the '&', links, accents"
+    },
+    {
+      "name": "Light Rain",
+      "hex": "#9AD8E6",
+      "role": "fill on Channel Blue (drop)"
+    },
+    {
+      "name": "Sunrise Gold",
+      "hex": "#F4B63F",
+      "role": "fill accent only, never text on light"
+    },
+    {
+      "name": "Cream",
+      "hex": "#F1E8D6",
+      "role": "background, shapes on blue"
+    },
+    {
+      "name": "Ink",
+      "hex": "#17242D",
+      "role": "body text"
+    }
+  ],
+  "aaPairs": [
+    "Ink on Cream (#17242D on #F1E8D6) = 13.01:1 — AA body",
+    "Deep Navy on white (#0B3A63 on #FFFFFF) = 11.67:1 — AA body",
+    "Channel Blue on white (#0E5E86 on #FFFFFF) = 7.09:1 — AA body",
+    "White on Channel Blue (button) (#FFFFFF on #0E5E86) = 7.09:1 — AA body",
+    "Cream on Channel Blue (#F1E8D6 on #0E5E86) = 5.82:1 — AA body",
+    "Rain Teal on white (#167A76 on #FFFFFF) = 5.15:1 — AA body (4.23:1 on Cream: large text only)",
+    "Light Rain on Channel Blue (#9AD8E6 on #0E5E86) = 4.5:1 — AA body",
+    "Sunrise Gold on Channel Blue (#F4B63F on #0E5E86) = 3.92:1 — AA large/UI",
+    "Sunrise Gold on white (#F4B63F on #FFFFFF) = 1.81:1 — fill only"
+  ],
+  "fonts": {
+    "heading": "Nunito Sans (800)",
+    "body": "Atkinson Hyperlegible",
+    "fieldAppFallback": "system-ui"
+  },
+  "tagline": "A new day, built here.",
+  "brandLine": "Water at home. Kids in school. Local jobs.",
+  "whyItFits": [],
+  "risks": [
+    "Sunrise is a stock motif (tourism, weather apps); it's ownable only through the exact drawing and the wordmark.",
+    "Must stay plain: no rays, no pattern, no canoe, no island (Tourism Solomons / coat-of-arms territory).",
+    "Says 'Rise'; Care and the three pillars live in copy."
+  ],
+  "culturalCheck": "Low risk. Check that 'built here' reads as local agency, not construction only."
+}

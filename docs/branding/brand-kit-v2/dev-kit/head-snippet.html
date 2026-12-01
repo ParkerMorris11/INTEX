@@ -1,0 +1,49 @@
+<!--
+  SR&C head snippet (brand kit v2). Paste inside <head>.
+  Paths assume these files sit at the site root, e.g. app/public/:
+    assets/favicon/*        -> app/public/            (favicon.ico, favicon.svg, PNGs, site.webmanifest)
+    dev-kit/brand.css       -> app/public/css/tokens.css   (see README "Swap into the app")
+  Fonts follow decision C. Total about 72 KB, loaded with display=swap so text shows at once.
+-->
+
+<!-- ============ A. Public site and staff site ============ -->
+<meta name="theme-color" content="#0B3A7E">
+<meta name="color-scheme" content="light">
+
+<!-- Icons -->
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<!-- Fonts: League Spartan 700 (headings, numbers) + Fraunces italic 600 (pull quotes only)
+     + Montserrat 400-700 (one variable file). All SIL Open Font License. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,36,600&family=League+Spartan:wght@700&family=Montserrat:wght@400..700&display=swap">
+<!-- Page has no pull quote? Use this lighter line instead (drops Fraunces, about 23 KB less):
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700&family=Montserrat:wght@400..700&display=swap">
+-->
+
+<!-- Brand styles: tokens + base type + components in one file -->
+<link rel="stylesheet" href="/css/tokens.css">
+
+<!-- Link previews (optional). Export the share image from templates/social/og-image-1200x630.html -->
+<!--
+<meta property="og:site_name" content="Solomon Rise & Care Association">
+<meta property="og:image" content="https://srca.life/img/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Solomon Rise & Care Association">
+-->
+
+
+<!-- ============ B. Field app (/field) ============
+     No web fonts: the phone's system font is 0 KB. Add class="field-app" to <body>.
+     The manifest makes /field installable on Android (start_url is /field/). -->
+<!--
+<meta name="theme-color" content="#0B3A7E">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+-->

@@ -1,0 +1,62 @@
+{
+  "slug": "people-rising",
+  "name": "People Rising (original redraw of the kit mark)",
+  "model": "Claude Opus 5.5 — redrawn by Team 4-07",
+  "idea": "Three people rising together, arms up, over a shared open palm: local people standing on their own with support beneath them.",
+  "mark": "Original geometry: one symmetric 'arms-up' body drawn once and reused at 3 sizes (centre 100%, sides 72% tilted ±14°), circle heads, a flat open palm with no fingers, and a separate sun band. Not traced from the AI concept: different body silhouette, no fingers, no thumb cut, band separated from the palm.",
+  "palette": [
+    {
+      "name": "Flag navy",
+      "hex": "#0B3A7E",
+      "role": "primary · wordmark, palm, headings"
+    },
+    {
+      "name": "Ocean blue",
+      "hex": "#0051BA",
+      "role": "centre figure, links, buttons"
+    },
+    {
+      "name": "Forest green",
+      "hex": "#1E7B3A",
+      "role": "left figure"
+    },
+    {
+      "name": "Deep green",
+      "hex": "#1B6B33",
+      "role": "'ASSOCIATION', the '&'"
+    },
+    {
+      "name": "Lagoon blue",
+      "hex": "#0A8FC7",
+      "role": "right figure, icons (not text)"
+    },
+    {
+      "name": "Sun yellow",
+      "hex": "#FCD116",
+      "role": "the band under the palm, highlights (never text on white)"
+    }
+  ],
+  "aaPairs": [
+    "Flag navy on white = 10.93:1 — AA body",
+    "Ocean blue on white = 7.28:1 — AA body",
+    "Deep green on white = 6.57:1 — AA body",
+    "Forest green on white = 5.32:1 — AA body",
+    "Lagoon blue on white = 3.64:1 — AA large/UI",
+    "White on flag navy = 10.93:1 — AA body",
+    "Navy on sun yellow = 7.43:1 — AA body",
+    "Sun yellow on white = 1.47:1 — fill only"
+  ],
+  "fonts": {
+    "heading": "League Spartan (700)",
+    "body": "Montserrat",
+    "fieldAppFallback": "system-ui"
+  },
+  "tagline": null,
+  "risks": [
+    "Flag colours (navy/blue/green/yellow) may read as a government agency — the kit's own open question.",
+    "People-with-raised-arms over a hand is a very common NGO/community template genre; ownable only through our exact drawing.",
+    "5 colours + 5 shapes: at 16 px it becomes a blue cluster over a line; the side figures' heads drop out.",
+    "A hand beneath people can read as 'aid from above' if the palm is drawn large or realistic; kept flat and fingerless on purpose."
+  ],
+  "culturalCheck": "Ask Honiara staff: does the mark read as 'our people rising' or as 'being held up'? Are flag colours welcome for a nonprofit?"
+}

@@ -1,0 +1,113 @@
+<%#
+  Shared inquiry form. Posts to /api/inquiries (owned by the CRM lane).
+  A plain HTML POST, no JavaScript needed; the server redirects back to
+  /contact?thanks=1 (or ?error=missing).
+
+  Field names the CRM route reads:
+    full_name, email, phone, organization, inquiry_type, pillars (0+, DB slugs),
+    giving_range (USD category), university_program, message,
+    consent_to_contact ('on'), website (honeypot: must stay empty),
+    source_page, _csrf (only if the CSRF middleware gave us a token)
+
+  Locals: inquiryType, showTypeSelect, showGiving, givingRanges, pillars,
+          preselectPillar, sourcePage, sent, formError
+%>
+<% if (locals.sent) { %>
+  <p class="form-status ok" role="status">Thank you! We got your message. A person on our team will reply soon.</p>
+<% } %>
+<% if (locals.formError) { %>
+  <p class="form-status err" role="alert">Please add your name, a valid email, a message, and tick the "yes, you may contact me" box.</p>
+<% } %>
+<form class="form inquiry-form" method="post" action="/api/inquiries">
+  <input type="hidden" name="source_page" value="<%= sourcePage %>">
+  <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% } %>
+  <% if (!showTypeSelect) { %>
+    <input type="hidden" name="inquiry_type" value="<%= inquiryType %>">
+  <% } %>
+
+  <div class="field">
+    <label for="full_name">Your name</label>
+    <input type="text" id="full_name" name="full_name" autocomplete="name" required maxlength="150">
+  </div>
+
+  <div class="field">
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" autocomplete="email" required maxlength="255">
+  </div>
+
+  <div class="field">
+    <label for="phone">Phone <span class="hint">(optional)</span></label>
+    <input type="tel" id="phone" name="phone" autocomplete="tel" maxlength="50">
+  </div>
+
+  <div class="field">
+    <label for="organization"><%= inquiryType === 'university' ? 'University or school' : 'Organization' %> <span class="hint">(optional)</span></label>
+    <input type="text" id="organization" name="organization" autocomplete="organization" maxlength="150">
+  </div>
+
+  <% if (showTypeSelect) { %>
+  <div class="field">
+    <label for="inquiry_type">What is this about?</label>
+    <select id="inquiry_type" name="inquiry_type">
+      <option value="other">A general question</option>
+      <option value="donor">Giving as a donor</option>
+      <option value="funder">Grants or funding</option>
+      <option value="university">University partnership</option>
+      <option value="business">Business partnership</option>
+      <option value="volunteer_mentor">Volunteering or mentoring</option>
+    </select>
+  </div>
+  <% } %>
+
+  <% if (inquiryType === 'university') { %>
+  <div class="field">
+    <label for="university_program">Program or class <span class="hint">(optional)</span></label>
+    <input type="text" id="university_program" name="university_program" maxlength="150">
+  </div>
+  <% } %>
+
+  <fieldset class="field">
+    <legend>Which work interests you? <span class="hint">(pick any)</span></legend>
+    <% pillars.forEach(function (p) { %>
+      <label class="check">
+        <input type="checkbox" name="pillars" value="<%= p.slug %>"<% if (preselectPillar && preselectPillar === p.publicSlug) { %> checked<% } %>>
+        <span><%= p.name %></span>
+      </label>
+    <% }) %>
+  </fieldset>
+
+  <% if (showGiving) { %>
+  <div class="field">
+    <label for="giving_range">Giving range <span class="hint">(optional, in US dollars)</span></label>
+    <select id="giving_range" name="giving_range">
+      <option value="">Prefer not to say</option>
+      <% givingRanges.forEach(function (g) { %>
+        <option value="<%= g %>"><%= g %> USD</option>
+      <% }) %>
+    </select>
+  </div>
+  <% } %>
+
+  <div class="field">
+    <label for="message">Your message</label>
+    <textarea id="message" name="message" required maxlength="4000"></textarea>
+  </div>
+
+  <!-- Spam trap. People never see this; bots fill it in, and the server drops them. -->
+  <div class="hp-field" aria-hidden="true">
+    <label for="website">Leave this empty</label>
+    <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+  </div>
+
+  <label class="check">
+    <input type="checkbox" name="consent_to_contact" value="on" required>
+    <span>Yes, SR&amp;C may contact me about this message. We never sell your data. See our <a href="/privacy">privacy page</a>.</span>
+  </label>
+
+  <div>
+    <button class="btn btn-primary" type="submit">Send message</button>
+  </div>
+</form>
+

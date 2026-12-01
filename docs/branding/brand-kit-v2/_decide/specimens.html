@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Font Pairing Specimens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=League+Spartan:wght@600;700&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0B3A7E;--blue:#0051BA;--green:#1B6B33;--lagoon:#0A8FC7;--lagoon-text:#07729F;--sun:#FCD116;--ink:#16202A;--slate:#56636F;--sand:#F7F3EA;--white:#fff;--line:#E3DED2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sand);color:var(--ink);font:16px/1.6 Montserrat,system-ui,sans-serif}
+.top{padding:28px 32px 8px;max-width:1280px;margin:0 auto}
+.top h1{font:700 15px Montserrat;letter-spacing:.12em;text-transform:uppercase;color:var(--slate);margin:0}
+.top p{margin:4px 0 0;font-size:14px;color:var(--slate)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:16px 32px 40px;max-width:1280px;margin:0 auto}
+.col{background:var(--white);border-radius:14px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 10px 30px rgb(11 58 126 / .06)}
+.tag{display:flex;justify-content:space-between;align-items:baseline;padding:14px 20px;border-bottom:1px solid var(--line)}
+.tag b{font:600 13px Montserrat;letter-spacing:.1em;text-transform:uppercase;color:var(--navy)}
+.tag span{font-size:12px;color:var(--slate)}
+/* hero */
+.hero{background:var(--navy);color:#fff;padding:34px 24px 54px;position:relative}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:28px;background:var(--sun);clip-path:polygon(0 calc(100% - 6px),100% 0,100% 6px,0 100%)}
+.hero::before{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:#082C60;clip-path:polygon(0 calc(100% - 0px),0 calc(100% - 6px),100% 6px,100% 100%)}
+.eyebrow{font:600 12px Montserrat;letter-spacing:.14em;text-transform:uppercase;color:#C9D8EE}
+.hero h2{margin:10px 0 12px;color:#fff}
+.hero p{margin:0;color:#DCE6F3;font-size:15px;line-height:1.55}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);background:#082C60;color:#fff;padding:22px 16px 20px;gap:8px;margin-top:-1px}
+.stat .n{display:inline-block;line-height:1;position:relative;padding-bottom:8px}
+.stat .n::after{content:"";position:absolute;left:0;bottom:0;width:70%;height:4px;background:var(--sun);transform:skewY(-8deg);transform-origin:left}
+.stat .l{font-size:12.5px;line-height:1.35;color:#DCE6F3;margin-top:8px}
+.src{background:#082C60;color:#9FB4D3;font-size:11.5px;padding:0 20px 14px}
+.body{padding:24px}
+/* pillar */
+.pillar{border:1px solid var(--line);border-radius:12px;padding:18px;position:relative;overflow:hidden}
+.pillar::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--green)}
+.pillar .k{font:600 12px Montserrat;letter-spacing:.12em;text-transform:uppercase;color:var(--green)}
+.pillar h3{margin:6px 0 6px;color:var(--ink)}
+.pillar p{margin:0 0 10px;font-size:15px;color:var(--ink)}
+.pillar a{font-weight:600;color:var(--blue);text-decoration:none;font-size:15px}
+.para{font-size:16px;line-height:1.65;margin:20px 0 0}
+blockquote{margin:22px 0 0;padding:0 0 0 16px;border-left:4px solid var(--sun);color:var(--navy)}
+blockquote cite{display:block;font:500 12.5px Montserrat;font-style:normal;color:var(--slate);margin-top:8px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.btn{font:600 15px Montserrat;padding:12px 18px;border-radius:8px;border:2px solid transparent;text-decoration:none;display:inline-block}
+.btn.give{background:var(--sun);color:var(--ink)}
+.btn.pri{background:var(--navy);color:#fff}
+.btn.ghost{border-color:var(--navy);color:var(--navy)}
+.cap{font-size:14px;line-height:1.45;color:var(--slate);margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.mark{display:flex;align-items:center;gap:16px;padding:18px 24px;background:var(--sand);border-top:1px solid var(--line)}
+.mark img{height:46px;width:auto}
+.mark .ws{color:var(--navy);line-height:1}
+.mark .ws small{display:block;font:500 11px Montserrat;letter-spacing:.06em;color:var(--slate);margin-top:6px;text-transform:uppercase}
+.mark2{padding:16px 24px 22px;background:var(--sand)}
+.mark2 img{height:78px;width:auto;max-width:100%}
+
+/* ---- Pairing A: League Spartan + Montserrat ---- */
+.A .hero h2{font:700 40px/1.02 "League Spartan",sans-serif;letter-spacing:-.015em}
+.A .stat .n{font:700 40px "League Spartan",sans-serif}
+.A .pillar h3{font:700 24px/1.1 "League Spartan",sans-serif}
+.A blockquote p{margin:0;font:700 22px/1.2 "League Spartan",sans-serif}
+.A .ws{font:700 30px "League Spartan",sans-serif}
+/* ---- Pairing B: Fraunces + Montserrat ---- */
+.B .hero h2{font-family:Fraunces,serif;font-weight:650;font-size:40px;line-height:1.04;letter-spacing:-.01em;font-optical-sizing:auto;font-variation-settings:"opsz" 96}
+.B .stat .n{font-family:Fraunces,serif;font-weight:600;font-size:40px;font-variation-settings:"opsz" 72}
+.B .pillar h3{font-family:Fraunces,serif;font-weight:600;font-size:24px;line-height:1.12;font-variation-settings:"opsz" 36}
+.B blockquote p{margin:0;font-family:Fraunces,serif;font-style:italic;font-weight:600;font-size:21px;line-height:1.3;font-variation-settings:"opsz" 36}
+.B .ws{font-family:Fraunces,serif;font-weight:700;font-size:30px}
+/* ---- Pairing C: Spartan display/numbers + Fraunces editorial + Montserrat ---- */
+.C .hero h2{font:700 40px/1.02 "League Spartan",sans-serif;letter-spacing:-.015em}
+.C .stat .n{font:700 40px "League Spartan",sans-serif}
+.C .pillar h3{font:700 24px/1.1 "League Spartan",sans-serif}
+.C blockquote p{margin:0;font-family:Fraunces,serif;font-style:italic;font-weight:600;font-size:21px;line-height:1.3;font-variation-settings:"opsz" 36}
+.C .ws{font:700 30px "League Spartan",sans-serif}
+</style></head>
+<body>
+<div class="top"><h1>SR&amp;C type decision · 3 pairings, same content</h1><p>Palette from the flag. Logo files reused unchanged from brand guide v1. Rise line = 6px sun stripe on the hero cut and 4px slanted stat underline.</p></div>
+<div class="grid">
+<!-- TEMPLATE repeated per pairing -->
+<section class="col A">
+ <div class="tag"><b>A · v1</b><span>League Spartan 700 + Montserrat</span></div>
+ <div class="hero"><div class="eyebrow">Solomon Islands</div><h2>In school. Safe water. Steady work.</h2><p>We help families in the Solomon Islands build better lives, with dignity, faith and self-reliance.</p></div>
+ <div class="stats"><div class="stat"><span class="n">977</span><div class="l">kids in school</div></div><div class="stat"><span class="n">105</span><div class="l">WASH stations serving 450+ people</div></div><div class="stat"><span class="n">110</span><div class="l">local staff</div></div></div>
+ <div class="src">Source: SR&amp;C program records · Last updated Nov 2026</div>
+ <div class="body">
+  <div class="pillar"><div class="k">Pillar · Education</div><h3>Every child in a classroom</h3><p>We help kids get to school and stay there. Today, 977 kids are in school.</p><a href="#">Learn about Education →</a></div>
+  <p class="para">Our team in the Solomon Islands works with families every day. Local staff lead the work. Your gift helps kids stay in school, brings safe water to families and creates steady jobs.</p>
+  <blockquote><p>Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p><cite>Our mission</cite></blockquote>
+  <div class="btns"><a class="btn give" href="#">Donate</a><a class="btn pri" href="#">See our work</a><a class="btn ghost" href="#">Get involved</a></div>
+  <div class="cap">[First name], [role], [Province] — [Month Year] · Photo: SR&amp;C staff, shared with permission. (14px caption)</div>
+ </div>
+ <div class="mark"><img src="../../brand-guide-v1/kit/svg/srca-icon-solomon-flag.svg" alt=""><div class="ws">SR&amp;C<small>Typeset wordmark in heading font</small></div></div>
+ <div class="mark2"><img src="../../brand-guide-v1/kit/svg/srca-logo-horizontal-solomon-flag.svg" alt="Solomon Rise and Care Association logo"></div>
+</section>
+<section class="col B">
+ <div class="tag"><b>B · Spec v2</b><span>Fraunces 600–700 + Montserrat</span></div>
+ <div class="hero"><div class="eyebrow">Solomon Islands</div><h2>In school. Safe water. Steady work.</h2><p>We help families in the Solomon Islands build better lives, with dignity, faith and self-reliance.</p></div>
+ <div class="stats"><div class="stat"><span class="n">977</span><div class="l">kids in school</div></div><div class="stat"><span class="n">105</span><div class="l">WASH stations serving 450+ people</div></div><div class="stat"><span class="n">110</span><div class="l">local staff</div></div></div>
+ <div class="src">Source: SR&amp;C program records · Last updated Nov 2026</div>
+ <div class="body">
+  <div class="pillar"><div class="k">Pillar · Education</div><h3>Every child in a classroom</h3><p>We help kids get to school and stay there. Today, 977 kids are in school.</p><a href="#">Learn about Education →</a></div>
+  <p class="para">Our team in the Solomon Islands works with families every day. Local staff lead the work. Your gift helps kids stay in school, brings safe water to families and creates steady jobs.</p>
+  <blockquote><p>Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p><cite>Our mission</cite></blockquote>
+  <div class="btns"><a class="btn give" href="#">Donate</a><a class="btn pri" href="#">See our work</a><a class="btn ghost" href="#">Get involved</a></div>
+  <div class="cap">[First name], [role], [Province] — [Month Year] · Photo: SR&amp;C staff, shared with permission. (14px caption)</div>
+ </div>
+ <div class="mark"><img src="../../brand-guide-v1/kit/svg/srca-icon-solomon-flag.svg" alt=""><div class="ws">SR&amp;C<small>Typeset wordmark in heading font</small></div></div>
+ <div class="mark2"><img src="../../brand-guide-v1/kit/svg/srca-logo-horizontal-solomon-flag.svg" alt="Solomon Rise and Care Association logo"></div>
+</section>
+<section class="col C">
+ <div class="tag"><b>C · Hybrid</b><span>Spartan + Fraunces quotes + Montserrat</span></div>
+ <div class="hero"><div class="eyebrow">Solomon Islands</div><h2>In school. Safe water. Steady work.</h2><p>We help families in the Solomon Islands build better lives, with dignity, faith and self-reliance.</p></div>
+ <div class="stats"><div class="stat"><span class="n">977</span><div class="l">kids in school</div></div><div class="stat"><span class="n">105</span><div class="l">WASH stations serving 450+ people</div></div><div class="stat"><span class="n">110</span><div class="l">local staff</div></div></div>
+ <div class="src">Source: SR&amp;C program records · Last updated Nov 2026</div>
+ <div class="body">
+  <div class="pillar"><div class="k">Pillar · Education</div><h3>Every child in a classroom</h3><p>We help kids get to school and stay there. Today, 977 kids are in school.</p><a href="#">Learn about Education →</a></div>
+  <p class="para">Our team in the Solomon Islands works with families every day. Local staff lead the work. Your gift helps kids stay in school, brings safe water to families and creates steady jobs.</p>
+  <blockquote><p>Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p><cite>Our mission</cite></blockquote>
+  <div class="btns"><a class="btn give" href="#">Donate</a><a class="btn pri" href="#">See our work</a><a class="btn ghost" href="#">Get involved</a></div>
+  <div class="cap">[First name], [role], [Province] — [Month Year] · Photo: SR&amp;C staff, shared with permission. (14px caption)</div>
+ </div>
+ <div class="mark"><img src="../../brand-guide-v1/kit/svg/srca-icon-solomon-flag.svg" alt=""><div class="ws">SR&amp;C<small>Typeset wordmark in heading font</small></div></div>
+ <div class="mark2"><img src="../../brand-guide-v1/kit/svg/srca-logo-horizontal-solomon-flag.svg" alt="Solomon Rise and Care Association logo"></div>
+</section>
+</div>
+</body></html>

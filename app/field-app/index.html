@@ -1,0 +1,47 @@
+<!doctype html>
+<!--
+  SR&C Field — the offline-first app shell, served at /field/.
+  Kept tiny on purpose (whole app < 300 KB): system fonts, no frameworks,
+  no images except the small app icon. Every path is absolute (/field/...)
+  so the page works whether it was opened as /field or /field/.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SR&amp;C Field</title>
+  <meta name="theme-color" content="#0B3A7E">
+  <meta name="description" content="SR&C field staff app: record WASH, school, household and business entries offline.">
+  <link rel="manifest" href="/field/manifest.webmanifest">
+  <link rel="icon" href="/field/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/field/icons/icon-192.png">
+  <link rel="stylesheet" href="/field/css/field.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-row">
+      <h1>SR&amp;C Field</h1>
+      <button id="sync-btn" class="btn sync" type="button">Sync now</button>
+    </div>
+    <p id="pending" class="pending" aria-live="polite">Loading…</p>
+  </header>
+
+  <!-- Offline / signed-out / sync messages. Announced to screen readers. -->
+  <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
+
+  <main id="main" class="wrap">
+    <noscript><p>This app needs JavaScript turned on.</p></noscript>
+  </main>
+
+  <footer class="wrap foot">
+    <label class="check">
+      <input id="wifi-only" type="checkbox">
+      <span>Only sync on Wi-Fi (saves phone data)</span>
+    </label>
+    <p id="user" class="help"></p>
+    <button id="sign-out" class="btn link" type="button">Sign out</button>
+  </footer>
+
+  <script type="module" src="/field/js/app.js"></script>
+</body>
+</html>

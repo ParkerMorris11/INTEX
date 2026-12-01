@@ -1,0 +1,49 @@
+Card,Class,Points,Owner,Sprint day
+Copy Trello template & set up FigJam team box,401,1,Liam,Mon
+Populate full-week backlog & size all cards (Scrum Poker),401,2,Spencer,Mon
+Screenshot backlog BEFORE work,401,1,Liam,Mon
+Screenshot burndown,401,1,Spencer,Mon
+Complete Problem/Solution Matrix cols 1–2 (all wishlist),401,3,Liam,Mon
+Create 2 Personas + AI photos + justification,401,3,James,Mon
+"Build 10+ step Journey Map, 4 pain points & 5 Whys",401,5,Spencer,Mon
+Build MoSCoW table (5+ nice-to-haves) & Won't Have note,401,3,Parker,Mon
+"Write OKR (1 Objective, 2 Key Results + rationale)",401,2,Parker,Mon
+Hand-draw 5 screens on paper (1 each + Impact Map) & upload to FigJam,401,2,James,Mon
+Export Monday FigJam PNG & submit Figma + Trello links,401,1,Liam,Mon
+Screenshot Tuesday backlog BEFORE work,401,1,Liam,Tue
+Generate 3 AI UI design options (3 screens) & pick winner,401,5,Liam,Tue
+Build System Architecture & Data Flow diagrams on FigJam,401,3,Parker,Tue
+Create IS 402 3NF Excel workbook + Surrogate Keys tab,402,5,Spencer,Tue
+"Build ERD (fields, types, cardinality) & add to FigJam",402,3,Spencer,Tue
+Write PostgreSQL schema.sql & seed.sql scripts,402,3,Spencer,Tue
+Create SR&C logo kit (full+icon; color/B&W; SVG/PNG/PDF),Client,3,Liam,Tue
+"Provision AWS VPC (10.20.0.0/16), RDS Postgres & Secrets Mgr",404,5,Parker,Tue
+"Scaffold Node.js/Express repo, DB pool & brand CSS tokens",403,3,Parker,Tue
+Build PWA shell (Service Worker + IndexedDB offline outbox),403,5,James,Tue
+Build AI no-PII guardrails & 30-inquiry test dataset,Client,3,James,Tue
+Export Tuesday FigJam PNG & submit before midnight,401,1,Liam,Tue
+Deploy hello-world + DB write to Beanstalk on custom HTTPS domain,404,3,Parker,Tue
+Screenshot Wednesday burndown & backlog BEFORE work,401,1,Spencer,Wed
+"Deploy AWS Beanstalk (2+ AZs), is404.net DNS & HTTPS redirect",404,5,Parker,Wed
+"Build staff login, cookies, MFA & RBAC (admin/editor/viewer)",403,5,Parker,Wed
+"Build Public Site (Home live stats, Pillars, Businesses, Contact)",403,5,Liam,Wed
+Build Solomon Islands Impact Map (Map API + 9 provinces + Honiara),403,5,Liam,Wed
+Build Admin Field Review Queue (approve/reject/withdraw consent),403,5,Spencer,Wed
+"Build Admin Lite CRM (statuses, notes, 5-day flag, CSV export)",403,5,Spencer,Wed
+"Build Offline Field Entry form (photo compress, EXIF strip, sync)",403,8,James,Wed
+Capture Working Page Demo (live URL + UI + RDS table proof),401,2,Parker,Wed
+"Run 5-page review (Lighthouse, mobile, errors, heuristics)",401,3,Liam,Wed
+"Run real user test, log 5 changes & export Wednesday PNG",401,3,James,Wed
+Build pitch deck + demo script,401,3,Liam,Wed
+Screenshot Thursday backlog BEFORE work,401,1,Spencer,Thu
+"Implement 5 user-feedback changes, CMS editor & audit log",403,5,Spencer,Thu
+"Build AI triage, draft replies & source-linked donor updates",Client,5,James,Thu
+Run 30-inquiry AI accuracy test & document AI cost/fallback,Client,3,James,Thu
+"Pass 10-entry airplane-mode test, conflict UI & Slow 3G (<1 MB)",Client,3,James,Thu
+Merge GitHub feature PR to main & test daily RDS restore,404,3,Parker,Thu
+Write CloudFormation VPC IaC (+1 EC) & IS 404 Handoff PDF,404,5,Parker,Thu
+"Write Build-vs-Buy, cost range, privacy/threat model & runbook",Client,3,Spencer,Thu
+"Finish FigJam Thu (Matrix 3–5, Wireframe-vs-Final, Retro, Eval)",401,5,Liam,Thu
+"Comment IS 403 code, QA edge cases, zip repo & AI Disclosure",403,3,Parker,Thu
+Export Thursday FigJam PNG + submit all files & pitch prep,401,2,Liam,Thu
+Rehearse demo + cross-layer Q&A drill,401,2,Spencer,Thu

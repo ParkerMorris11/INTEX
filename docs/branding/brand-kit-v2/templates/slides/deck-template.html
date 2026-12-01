@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SR&amp;C · Pitch deck template (16:9)</title>
+<!--
+  HOW TO USE
+  - 16:9 slides that scale to any screen width. Present: open in Chrome, press F11 / ⌃⌘F for full screen,
+    then Page Down / Space to move slide to slide (each slide snaps into place).
+  - PDF: Print → Save as PDF → Margins: None, Background graphics ON. Page size is set to 13.333 × 7.5 in (one slide per page).
+  - Slide types: title · section · stat · quote · two-column · closing. Duplicate a <section class="slide"> to add more.
+  - Type: League Spartan = titles + numbers. Fraunces italic = the quote slide ONLY. Montserrat = everything else.
+  - Rise line (yellow diagonal stripe): title + closing slides only. Yellow is never text on white or sand.
+  - Numbers: SR&C program records, as of Nov 2026. Show the "As of" line on every slide with a number.
+  - Photos: consented adults at work only. No children as the main image.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Fraunces:ital,wght@1,600&family=Montserrat:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/templates.css">
+<style>
+  @page{size:13.333in 7.5in;margin:0}
+  html{background:#1B2026;scroll-snap-type:y mandatory}
+  body{display:flex;flex-direction:column;gap:0}
+  .slide{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;container-type:inline-size;scroll-snap-align:start;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;break-after:page;font-family:var(--f-body)}
+  @media screen{.slide + .slide{margin-top:2px}}
+  @media print{html{background:#fff}.slide{width:13.333in;height:7.5in;aspect-ratio:auto}}
+  /* shared slide furniture */
+  .pad{position:absolute;inset:6.5cqw 7cqw}
+  .eb{font:700 .95cqw/1.2 var(--f-body);letter-spacing:.16em;text-transform:uppercase}
+  .foot{position:absolute;left:7cqw;right:7cqw;bottom:2.6cqw;display:flex;justify-content:space-between;font:500 .85cqw var(--f-body);color:var(--slate)}
+  .on-dark .foot{color:rgb(255 255 255 / .6)}
+  .h2{font:700 4.6cqw/.98 var(--f-display);letter-spacing:-.02em;margin:0;color:var(--navy)}
+  .lead{font:500 1.6cqw/1.45 var(--f-body);margin:1.6cqw 0 0;max-width:44ch}
+
+  /* 1 TITLE */
+  .s-title{--rise-drop:7cqw;--rise-stripe:.6cqw;background:var(--sand)}
+  .s-title .field{position:absolute;inset:0 0 9cqw 0;background:var(--navy);color:#fff}
+  .s-title .logo{position:absolute;left:6.3cqw;top:5cqw;height:7.4cqw;width:auto}
+  .s-title h1{position:absolute;left:7cqw;top:14.5cqw;font-size:6.6cqw;line-height:.93;color:#fff}
+  .s-title h1 em{font-style:normal;color:var(--sun)}
+  .s-title .sub{position:absolute;left:7cqw;top:35cqw;font:500 1.7cqw/1.4 var(--f-body);color:var(--on-navy-2);max-width:40ch;margin:0}
+  .s-title .meta{position:absolute;left:7cqw;right:7cqw;bottom:2.8cqw;display:flex;justify-content:space-between;align-items:flex-end;font:600 1.05cqw/1.4 var(--f-body);color:var(--ink)}
+  .s-title .meta b{color:var(--navy)}
+  .s-title .ph{position:absolute;right:7cqw;top:6cqw;width:25cqw;height:31cqw;border-radius:4px}
+  .s-title .ph span{font-size:.95cqw}
+
+  /* 2 SECTION */
+  .s-section{background:var(--sand);display:grid;grid-template-columns:38% 1fr}
+  .s-section .left{background:var(--navy);color:#fff;position:relative}
+  .s-section .no{position:absolute;left:7cqw;bottom:6cqw;font-size:19cqw;line-height:.75;color:var(--sun)}
+  .s-section .left .eb{position:absolute;left:7cqw;top:6.5cqw;color:var(--on-navy-2)}
+  .s-section .right{position:relative;padding:0 7cqw 0 6cqw;display:flex;flex-direction:column;justify-content:center}
+  .s-section .right .eb{color:var(--green);margin-bottom:1.4cqw}
+  .s-section .h2{font-size:5.6cqw}
+
+  /* 3 STAT */
+  .s-stat{background:#fff}
+  .s-stat .eb{color:var(--slate)}
+  .s-stat .h2{margin-top:1.2cqw;font-size:3.6cqw;max-width:20ch}
+  .s-stat dl{position:absolute;left:7cqw;right:7cqw;top:22cqw;display:grid;grid-template-columns:repeat(3,1fr);margin:0}
+  .s-stat dl > div{padding-left:2.2cqw;border-left:1px solid var(--rule)}
+  .s-stat dl > div:first-child{padding-left:0;border-left:0}
+  .s-stat dd{margin:0;font-size:11.5cqw;color:var(--navy)}
+  .s-stat .rise-u{width:5cqw;height:.45cqw;margin:-.8cqw 0 1.6cqw}
+  .s-stat dt{font:700 1.5cqw/1.3 var(--f-body);color:var(--ink)}
+  .s-stat dt small{display:block;font:500 1.15cqw/1.45 var(--f-body);color:var(--slate);margin-top:.4cqw;max-width:26ch}
+  .s-stat .src{position:absolute;left:7cqw;bottom:6cqw;font:500 1cqw var(--f-body);color:var(--slate)}
+
+  /* 4 QUOTE */
+  .s-quote{background:var(--sand)}
+  .s-quote .pad{display:flex;flex-direction:column;justify-content:center}
+  .s-quote .eb{color:var(--green);margin-bottom:2cqw}
+  .s-quote blockquote{margin:0;padding-left:3cqw;border-left:.5cqw solid var(--sun);font-size:4.4cqw;line-height:1.16;color:var(--navy);max-width:30ch}
+  .s-quote cite{display:block;font:600 1.2cqw var(--f-body);font-style:normal;color:var(--slate);margin:2cqw 0 0 3.5cqw}
+
+  /* 5 TWO-COLUMN */
+  .s-two{background:#fff;display:grid;grid-template-columns:1fr 1fr}
+  .s-two .left{padding:6.5cqw 4cqw 6.5cqw 7cqw}
+  .s-two .left .eb{color:var(--blue);margin-bottom:1.2cqw}
+  .s-two .h2{font-size:3.8cqw}
+  .s-two ol{list-style:none;margin:2.6cqw 0 0;padding:0;counter-reset:s}
+  .s-two li{counter-increment:s;display:grid;grid-template-columns:4cqw 1fr;align-items:baseline;padding:1.1cqw 0;border-top:1px solid var(--rule);font:500 1.45cqw/1.4 var(--f-body);color:var(--ink)}
+  .s-two li:last-child{border-bottom:1px solid var(--rule)}
+  .s-two li::before{content:counter(s);font:700 2.2cqw/1 var(--f-display);color:var(--navy)}
+  .s-two li b{font-weight:700;color:var(--navy)}
+  .s-two .right{position:relative}
+  .s-two .ph{position:absolute;inset:0;clip-path:polygon(0 7cqw,100% 0,100% 100%,0 100%)}
+  .s-two .ph span{font-size:1cqw;max-width:40ch;padding:2cqw}
+
+  /* 6 CLOSING */
+  .s-close{--rise-drop:7cqw;--rise-stripe:.6cqw;background:var(--navy-deep);color:#fff}
+  .s-close .field{position:absolute;inset:0 0 9cqw 0;background:var(--navy)}
+  .s-close .logo{position:absolute;right:7cqw;top:7cqw;height:20cqw;width:auto}
+  .s-close h2{position:absolute;left:7cqw;top:9cqw;font-size:9cqw;line-height:.9;color:#fff;margin:0}
+  .s-close .ask{position:absolute;left:7cqw;top:22cqw;font:500 1.8cqw/1.45 var(--f-body);color:var(--on-navy-2);max-width:34ch;margin:0}
+  .s-close .url{position:absolute;left:7cqw;top:33cqw;font:700 3cqw var(--f-display);color:var(--sun);letter-spacing:-.01em}
+  .s-close .meta{position:absolute;left:7cqw;right:7cqw;bottom:2.8cqw;display:flex;justify-content:space-between;font:600 1.05cqw var(--f-body);color:rgb(255 255 255 / .75)}
+</style>
+</head>
+<body>
+
+<!-- 1 · TITLE -->
+<section class="slide s-title on-dark" aria-label="Title slide">
+  <div class="field rise-cut"></div>
+  <img class="logo" src="../assets/logo/srca-logo-horizontal-solomon-flag-reverse.svg" alt="Solomon Rise &amp; Care Association">
+  <h1 class="display">In school.<br>Safe water.<br><em>Steady work.</em></h1>
+  <p class="sub">A website and field app for Solomon Rise &amp; Care, built with the people who do the work.</p>
+  <div class="ph on-navy"><span>[Consented photo: adult SR&amp;C staff at work, 4:5]<br>First name, role · Place, Province</span></div>
+  <div class="meta"><span><b>BYU INTEX · Team 4-07</b> · [Presenter names]</span><span>[Date]</span></div>
+</section>
+
+<!-- 2 · SECTION -->
+<section class="slide s-section" aria-label="Section slide">
+  <div class="left on-dark"><div class="eb">Section</div><div class="no num">01</div></div>
+  <div class="right">
+    <div class="eb">The need</div>
+    <h2 class="h2">Families need school, water and work.</h2>
+    <p class="lead">[One line that sets up this part of the talk. Keep it under 20 words.]</p>
+  </div>
+  <div class="foot" style="left:auto;right:7cqw"><span>2</span></div>
+</section>
+
+<!-- 3 · STAT -->
+<section class="slide s-stat" aria-label="Stat slide">
+  <div class="pad" style="bottom:auto">
+    <div class="eb">Our work so far</div>
+    <h2 class="h2">Real numbers from SR&amp;C’s own records.</h2>
+  </div>
+  <dl>
+    <div><dd class="num">977<span class="rise-u"></span></dd><dt><span class="dot edu"></span>kids in school<small>School fees, uniforms and books paid.</small></dt></div>
+    <div><dd class="num">105<span class="rise-u"></span></dd><dt><span class="dot wash"></span>WASH stations<small>Serving 450+ people at home.</small></dt></div>
+    <div><dd class="num">110<span class="rise-u"></span></dd><dt><span class="dot jobs"></span>local staff<small>A job first, then a business.</small></dt></div>
+  </dl>
+  <div class="src">As of Nov 2026 · Source: SR&amp;C program records</div>
+  <div class="foot" style="left:auto"><span>3</span></div>
+</section>
+
+<!-- 4 · QUOTE (the only place Fraunces italic is used) -->
+<section class="slide s-quote" aria-label="Quote slide">
+  <div class="pad">
+    <div class="eb">Our mission</div>
+    <blockquote class="quote">“Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and <span style="white-space:nowrap">self-reliance.”</span></blockquote>
+    <cite>Solomon Rise &amp; Care Association</cite>
+  </div>
+  <div class="foot" style="left:auto"><span>4</span></div>
+</section>
+
+<!-- 5 · TWO-COLUMN -->
+<section class="slide s-two" aria-label="Two-column slide">
+  <div class="left">
+    <div class="eb">How it works</div>
+    <h2 class="h2">From the field to the website.</h2>
+    <ol>
+      <li><span><b>Staff log the work</b> on a low-cost phone, even offline.</span></li>
+      <li><span><b>SR&amp;C checks it.</b> Only approved reports count.</span></li>
+      <li><span><b>The website updates</b> every number, with a date.</span></li>
+    </ol>
+  </div>
+  <div class="right"><div class="ph"><span>[Screenshot of the field app or website, or a consented photo of adult staff at work]</span></div></div>
+  <div class="foot" style="left:auto;right:auto;left:7cqw"><span>5</span></div>
+</section>
+
+<!-- 6 · CLOSING -->
+<section class="slide s-close on-dark" aria-label="Closing slide">
+  <div class="field rise-cut"></div>
+  <img class="logo" src="../assets/logo/srca-logo-full-solomon-flag-reverse.svg" alt="Solomon Rise &amp; Care Association">
+  <h2 class="display">Thank you.</h2>
+  <p class="ask">Questions? We would love to show you the live site and the field app.</p>
+  <div class="url">srca.life</div>
+  <div class="meta"><span>BYU INTEX · Team 4-07 · [Presenter names]</span><span>[Date]</span></div>
+</section>
+
+</body>
+</html>

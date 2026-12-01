@@ -1,0 +1,393 @@
+// routes/public/index.js
+// The public website, mounted at '/'. No login needed for any of these pages.
+//
+// Pages: Home, Our Work (3 pillars), Impact Map, Businesses, Accountability,
+// Get Involved (+ donor / university / business paths), Contact, About, Privacy.
+//
+// Decisions worth knowing:
+//   - Numbers are never typed into a page. They come from services/stats.js,
+//     which only counts approved field entries and gives an "as of" date.
+//   - If the database is down, pages still load with a friendly
+//     "numbers unavailable" note instead of a crash.
+//   - Database rows are read with SELECT pb.* and only SAFE fields are passed
+//     to the views (never revenue, GPS or notes), so a schema tweak by the
+//     DB lane doesn't break the page and private columns never leak.
+//   - Copy is plain English at about a Grade 5-7 reading level.
+
+const express = require('express');
+const db = require('../../config/db');
+const stats = require('../../services/stats');
+
+const router = express.Router();
+
+// ---------------------------------------------------------------------------
+// Words for each pillar page. Kept here (not in the DB) because they're short
+// and rarely change; the numbers next to them are live.
+// ---------------------------------------------------------------------------
+const PILLAR_COPY = {
+  education: {
+    title: 'Education',
+    tagline: 'Helping kids stay in school.',
+    intro: 'School costs money for fees, books and uniforms. Many families cannot pay. SR&C helps kids start school and stay there.',
+    points: [
+      'We help pay school costs so kids can keep learning.',
+      'We work with local schools and teachers.',
+      'Our staff on the ground check in and report what they see.',
+    ],
+    peopleLabel: 'kids and students reached',
+  },
+  'water-shelter': {
+    title: 'Water & Shelter',
+    tagline: 'Clean water and safe homes.',
+    intro: 'Clean water keeps families healthy. A safe home keeps them dry in storms. SR&C builds WASH stations (water, sanitation and hygiene) and helps fix homes.',
+    points: [
+      'We build and fix WASH stations in villages.',
+      'We help families make their homes safer.',
+      'Local staff check each site and report back.',
+    ],
+    peopleLabel: 'people with clean water or safer homes',
+  },
+  jobs: {
+    title: 'Local Jobs',
+    tagline: 'Steady work for local people.',
+    intro: 'A steady job helps a whole family. SR&C hires local staff and helps small businesses grow, including businesses run by widows and single mothers.',
+    points: [
+      'We hire and train local staff.',
+      'We help small local businesses get started and grow.',
+      'We support widows and single mothers with work they can count on.',
+    ],
+    peopleLabel: 'people with work through SR&C',
+  },
+};
+
+// The three Get Involved paths. Each one pre-fills the inquiry form so the
+// rules-based triage knows the inquiry type without guessing.
+const INVOLVE_PATHS = {
+  donor: {
+    inquiryType: 'donor',
+    title: 'Give as a donor',
+    intro: 'Your gift helps kids go to school, families get clean water, and local people find work. Tell us a little about you and we will reach out.',
+    showGiving: true,
+  },
+  university: {
+    inquiryType: 'university',
+    title: 'Partner as a university',
+    intro: 'Students and teachers can help solve real problems in the Solomon Islands. Tell us about your program and what you would like to work on.',
+    showGiving: false,
+  },
+  business: {
+    inquiryType: 'business',
+    title: 'Partner as a business',
+    intro: 'Businesses can sponsor projects, share skills, or help local businesses grow. Tell us how you would like to help.',
+    showGiving: true,
+  },
+};
+
+// Giving ranges for the dropdown. USD only (team rule). These are categories,
+// never exact amounts, so the CRM can mask them for staff without permission.
+const GIVING_RANGES = [
+  'Under $100',
+  '$100 - $499',
+  '$500 - $999',
+  '$1,000 - $4,999',
+  '$5,000 - $9,999',
+  '$10,000+',
+  'Not sure yet',
+];
+
+// Pillar checkboxes for the form. Values must be the DATABASE slugs, because
+// the inquiry route links them with "pillars.slug = ANY(...)" and the triage
+// table matches on them. If the DB is down we fall back to our public list.
+async function formPillars() {
+  try {
+    const { rows } = await db.query('SELECT slug, name FROM pillars ORDER BY display_order, name');
+    if (rows.length) {
+      return rows.map((r) => {
+        const pub = stats.publicPillarFor(r.slug);
+        return { slug: r.slug, publicSlug: pub ? pub.slug : r.slug, name: r.name };
+      });
+    }
+  } catch (err) {
+    console.error('[public] pillar list failed:', err.message);
+  }
+  return Object.values(stats.PILLARS).map((p) => ({ slug: p.dbSlugs[0], publicSlug: p.slug, name: p.name }));
+}
+
+// Shared bits every inquiry form needs. `query` is req.query: the inquiry
+// route redirects back with ?thanks=1 or ?error=missing.
+async function formLocals(query, extra) {
+  return Object.assign({
+    givingRanges: GIVING_RANGES,
+    pillars: await formPillars(),
+    inquiryType: 'other',
+    showGiving: true,
+    showTypeSelect: false,
+    preselectPillar: null,
+    sent: query.thanks === '1' || query.sent === '1',
+    formError: query.error === 'missing',
+  }, extra);
+}
+
+// A CMS button link must be one of our own pages ("/get-involved") or a full
+// https:// address. Anything else (javascript:, data:, "//evil.com") is
+// dropped, because EJS escaping alone doesn't stop a javascript: link.
+function safeCtaUrl(url) {
+  const u = String(url || '').trim();
+  if (u.startsWith('/') && !u.startsWith('//') && !u.startsWith('/\\')) return u;
+  if (/^https:\/\/[^\s]+$/i.test(u)) return u;
+  return null;
+}
+
+// Pull the published CMS text blocks for a page, keyed by section_key. The
+// keys are the ones the Site Editor manages (seeded in 02_demo_data.sql):
+//   home:  hero, impact_intro      about: story, approach
+// If the table is empty or missing, each page falls back to its built-in text.
+async function cmsSections(pageSlug) {
+  try {
+    // Only the PUBLISHED copy is read here; drafts stay inside /admin.
+    const { rows } = await db.query(
+      `SELECT section_key, published_title, published_body, published_cta_label, published_cta_url
+         FROM cms_sections
+        WHERE page_slug = $1
+          AND is_visible = TRUE
+          AND published_at IS NOT NULL
+        ORDER BY display_order`,
+      [pageSlug]
+    );
+    const out = {};
+    rows.forEach((r) => {
+      const ctaUrl = safeCtaUrl(r.published_cta_url);
+      out[r.section_key] = {
+        title: r.published_title,
+        body_text: r.published_body,
+        // A button needs both a label and a safe link, or we show none.
+        cta_label: ctaUrl ? r.published_cta_label : null,
+        cta_url: r.published_cta_label ? ctaUrl : null,
+      };
+    });
+    return out;
+  } catch (err) {
+    console.error('[public] cms read failed:', err.message);
+    return {};
+  }
+}
+
+// Express 4 doesn't catch errors thrown inside async handlers, so every async
+// route is wrapped: any surprise error goes to the app's normal error page.
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+// Wraps a stats call so a DB hiccup shows "unavailable" instead of a 500.
+async function safely(fn, fallback) {
+  try {
+    return await fn();
+  } catch (err) {
+    console.error('[public] data read failed:', err.message);
+    return fallback;
+  }
+}
+
+// Only the public-safe fields of a project/business row.
+function safeProject(r) {
+  const pillar = stats.publicPillarFor(r.pillar_slug);
+  return {
+    id: r.id,
+    name: r.name,
+    summary: r.summary || '',
+    area: r.province_or_area || '',
+    status: r.sustainability_status || '',
+    pillar: pillar ? pillar.slug : null,
+    pillarName: pillar ? pillar.name : (r.pillar_name || ''),
+  };
+}
+
+// Reads public projects/businesses. Only rows staff marked is_public show.
+// We list the columns by name so private ones never reach the page.
+async function publicProjects({ kind, pillarSlug } = {}) {
+  const { rows } = await db.query(
+    `SELECT pb.id, pb.name, pb.summary, pb.province_or_area, pb.sustainability_status,
+            pb.record_kind, p.slug AS pillar_slug, p.name AS pillar_name
+       FROM projects_businesses pb
+       JOIN pillars p ON p.id = pb.pillar_id
+      WHERE pb.is_public = TRUE
+        AND pb.is_active = TRUE
+        AND ($1::text IS NULL OR pb.record_kind = $1)
+      ORDER BY pb.display_order, pb.name
+      LIMIT 500`,
+    [kind || null]
+  );
+  return rows
+    .map(safeProject)
+    .filter((p) => !pillarSlug || p.pillar === pillarSlug);
+}
+
+// ---------------------------------------------------------------------------
+// Home
+// ---------------------------------------------------------------------------
+router.get('/', wrap(async (req, res) => {
+  const [homeStats, cms] = await Promise.all([
+    safely(() => stats.getHomeStats(), null),
+    cmsSections('home'),
+  ]);
+  res.render('public/home', {
+    title: null,
+    active: 'home',
+    stats: homeStats,
+    cms,
+    pillarCopy: PILLAR_COPY,
+  });
+}));
+
+// ---------------------------------------------------------------------------
+// Our Work: one page per pillar
+// ---------------------------------------------------------------------------
+router.get('/our-work', (req, res) => res.redirect(302, '/our-work/education'));
+
+router.get('/our-work/:pillar', wrap(async (req, res, next) => {
+  const slug = req.params.pillar;
+  const copy = PILLAR_COPY[slug];
+  if (!copy) return next(); // unknown pillar -> the app's normal 404 page
+
+  const [pillarStats, projects] = await Promise.all([
+    safely(() => stats.getPillarStats(slug), null),
+    safely(() => publicProjects({ pillarSlug: slug }), []),
+  ]);
+
+  res.render('public/pillar', {
+    title: copy.title,
+    description: copy.tagline + ' ' + copy.intro,
+    active: 'work',
+    slug,
+    copy,
+    allPillars: PILLAR_COPY,
+    stats: pillarStats,
+    projectCount: projects.length,
+    projects,
+  });
+}));
+
+// ---------------------------------------------------------------------------
+// Impact map (Leaflet + OpenStreetMap, data from /api/public/map)
+// ---------------------------------------------------------------------------
+router.get('/map', (req, res) => {
+  res.render('public/map', {
+    title: 'Impact Map',
+    description: 'See where SR&C works across the Solomon Islands.',
+    active: 'map',
+    loadMap: true, // tells the layout to add Leaflet + map.js
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Businesses: real rows from projects_businesses (record_kind = 'business')
+// ---------------------------------------------------------------------------
+router.get('/businesses', wrap(async (req, res) => {
+  const businesses = await safely(() => publicProjects({ kind: 'business' }), null);
+  res.render('public/businesses', {
+    title: 'Local Businesses',
+    description: 'Local businesses SR&C helps start and grow.',
+    active: 'businesses',
+    businesses,
+  });
+}));
+
+// ---------------------------------------------------------------------------
+// Accountability: public documents if any are uploaded; otherwise a clearly
+// marked placeholder (we don't make anything up about SR&C's finances).
+// ---------------------------------------------------------------------------
+router.get('/accountability', wrap(async (req, res) => {
+  const docs = await safely(async () => {
+    const { rows } = await db.query(
+      `SELECT title, reporting_period, summary, doc_category, media_id, external_url
+         FROM accountability_documents
+        WHERE is_public = TRUE
+        ORDER BY display_order, created_at DESC
+        LIMIT 100`
+    );
+    return rows.map((d) => ({
+      title: d.title,
+      period: d.reporting_period || '',
+      summary: d.summary || '',
+      category: d.doc_category || '',
+      // Uploaded files go through the public media route, which checks they
+      // are still public; otherwise use the external link staff entered.
+      url: d.media_id ? `/api/public/media/${d.media_id}` : (d.external_url || null),
+    }));
+  }, []);
+  const homeStats = await safely(() => stats.getHomeStats(), null);
+  res.render('public/accountability', {
+    title: 'Accountability',
+    description: 'How SR&C counts its work and shares its reports.',
+    active: 'accountability',
+    docs,
+    stats: homeStats,
+  });
+}));
+
+// ---------------------------------------------------------------------------
+// Get Involved: overview + three pre-filled paths
+// ---------------------------------------------------------------------------
+router.get('/get-involved', (req, res) => {
+  res.render('public/get-involved', {
+    title: 'Get Involved',
+    description: 'Give, partner as a university, or partner as a business.',
+    active: 'involved',
+    paths: INVOLVE_PATHS,
+  });
+});
+
+router.get('/get-involved/:path', wrap(async (req, res, next) => {
+  const path = INVOLVE_PATHS[req.params.path];
+  if (!path) return next();
+  // ?pillar=education lets a pillar page link straight to a ticked box.
+  const preselectPillar = stats.PILLARS[req.query.pillar] ? req.query.pillar : null;
+  res.render('public/involve-form', await formLocals(req.query, {
+    title: path.title,
+    description: path.intro,
+    active: 'involved',
+    path,
+    pathKey: req.params.path,
+    inquiryType: path.inquiryType,
+    showGiving: path.showGiving,
+    preselectPillar,
+    sourcePage: '/get-involved/' + req.params.path,
+  }));
+}));
+
+// ---------------------------------------------------------------------------
+// Contact: same inquiry form, visitor picks the type
+// ---------------------------------------------------------------------------
+router.get('/contact', wrap(async (req, res) => {
+  res.render('public/contact', await formLocals(req.query, {
+    title: 'Contact',
+    description: 'Send SR&C a message.',
+    active: 'contact',
+    inquiryType: 'other',
+    showTypeSelect: true,
+    sourcePage: '/contact',
+  }));
+}));
+
+// ---------------------------------------------------------------------------
+// About + Privacy (static text; About is a marked placeholder)
+// ---------------------------------------------------------------------------
+router.get('/about', wrap(async (req, res) => {
+  const cms = await cmsSections('about');
+  res.render('public/about', {
+    title: 'About',
+    description: 'About Solomon Rise & Care (SR&C).',
+    active: 'about',
+    cms,
+  });
+}));
+
+router.get('/privacy', (req, res) => {
+  res.render('public/privacy', {
+    title: 'Privacy',
+    description: 'How SR&C protects your data and the families we serve.',
+    active: '',
+  });
+});
+
+module.exports = router;
+module.exports.PILLAR_COPY = PILLAR_COPY;
+module.exports.GIVING_RANGES = GIVING_RANGES;

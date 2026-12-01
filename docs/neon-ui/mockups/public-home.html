@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SR&amp;C · Solomon Rise &amp; Care — Public Home Mockup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700&family=Montserrat:wght@400;600;700&display=swap">
+  <style>
+    /* Exact brand tokens from docs/neon-ui/tokens.css (inlined for standalone viewing) */
+    :root {
+      --navy: #0B3A7E; --navy-deep: #072A5E; --blue: #0051BA; --blue-soft: #E6F0FA;
+      --green: #1B6B33; --green-2: #1E7B3A; --green-soft: #E6F4EA;
+      --lagoon: #0A8FC7; --lagoon-text: #076A94; --lagoon-soft: #E5F4FA;
+      --sun: #FCD116; --sun-soft: #FFF9DB;
+      --ink: #14181F; --slate: #5A6472; --mist: #F4F6F8; --white: #FFFFFF;
+      --line: #D9DEE4; --border-input: #6E7785;
+      --status-success-bg: #DCFCE7; --status-success-fg: #166534;
+      --focus: 3px solid var(--navy); --focus-halo: 0 0 0 6px var(--sun);
+      --font-head: "League Spartan", "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-body: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --space-1: 0.25rem; --space-2: 0.5rem; --space-2-5: 0.75rem; --space-3: 1rem;
+      --space-4: 1.5rem; --space-5: 2.5rem; --space-6: 4rem;
+      --radius-sm: 6px; --radius: 10px; --radius-lg: 16px; --radius-pill: 999px;
+      --shadow-sm: 0 1px 2px rgba(20, 24, 31, 0.06);
+      --shadow: 0 2px 10px rgba(20, 24, 31, 0.08);
+      --max-width: 1120px; --tap-min: 48px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--white);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 1rem;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    h1, h2, h3 {
+      font-family: var(--font-head);
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.14;
+      letter-spacing: -0.01em;
+      margin: 0 0 var(--space-3);
+    }
+    h2 { font-size: clamp(1.625rem, 2.5vw, 2.125rem); }
+    h3 { font-size: 1.3rem; }
+    p { margin: 0 0 var(--space-3); max-width: 64ch; }
+    a { color: var(--blue); text-underline-offset: 3px; }
+    a:hover { color: var(--navy); }
+    :focus-visible { outline: var(--focus); outline-offset: 2px; box-shadow: var(--focus-halo); border-radius: 4px; }
+
+    .container { width: 100%; max-width: var(--max-width); margin: 0 auto; padding: 0 var(--space-3); }
+    .icon { width: 20px; height: 20px; flex: none; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-sm { width: 16px; height: 16px; }
+
+    /* Skip link */
+    .skip-link {
+      position: absolute; left: var(--space-3); top: -100px; z-index: 1000;
+      background: var(--navy); color: var(--white); padding: 10px 16px;
+      border-radius: var(--radius); font-weight: 600; text-decoration: none;
+    }
+    .skip-link:focus { top: var(--space-3); }
+
+    /* Header */
+    .site-header {
+      background: var(--white);
+      border-bottom: 4px solid var(--sun);
+      position: sticky; top: 0; z-index: 500;
+    }
+    .header-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: var(--space-3); min-height: 70px; padding: 8px 0;
+    }
+    .brand-slot {
+      display: inline-flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--navy);
+    }
+    .brand-mark-slot {
+      width: 38px; height: 38px; border-radius: 9px;
+      background: var(--navy); color: var(--white);
+      display: grid; place-items: center; flex: none;
+      border-bottom: 3px solid var(--sun);
+      font-family: var(--font-head); font-size: 0.95rem; letter-spacing: 0.02em;
+    }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.05; }
+    .brand-wordmark { font-family: var(--font-head); font-weight: 700; font-size: 1.55rem; color: var(--navy); letter-spacing: 0.01em; }
+    .brand-wordmark span { color: var(--green); }
+    .brand-sub { font-size: 0.72rem; font-weight: 600; color: var(--slate); letter-spacing: 0.03em; text-transform: uppercase; }
+
+    .nav-check { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .nav-toggle {
+      display: inline-flex; align-items: center; gap: 8px;
+      min-height: 44px; padding: 8px 14px; border-radius: var(--radius);
+      background: var(--navy); color: var(--white); font-weight: 600; font-size: 0.95rem; cursor: pointer;
+    }
+    .nav-check:focus-visible + .nav-toggle { outline: var(--focus); outline-offset: 2px; box-shadow: var(--focus-halo); }
+    .site-nav { display: none; width: 100%; border-top: 1px solid var(--line); padding-top: var(--space-2); }
+    .nav-check:checked ~ .site-nav { display: block; }
+    .site-nav ul { list-style: none; margin: 0; padding: 0 0 var(--space-2); display: flex; flex-direction: column; gap: 2px; }
+    .site-nav a {
+      display: flex; align-items: center; min-height: 44px; padding: 8px 4px;
+      color: var(--ink); font-weight: 600; font-size: 0.95rem; text-decoration: none;
+    }
+    .site-nav a:hover { color: var(--blue); }
+    .site-nav a.nav-cta {
+      background: var(--green); color: var(--white); border-radius: var(--radius);
+      padding: 10px 18px; justify-content: center; margin-top: 6px;
+    }
+    .site-nav a.nav-cta:hover { background: var(--green-2); color: var(--white); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: var(--tap-min); padding: 12px 22px; border-radius: var(--radius);
+      font-family: var(--font-body); font-size: 1rem; font-weight: 600;
+      text-decoration: none; border: 2px solid transparent; cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+    .btn-primary { background: var(--green); color: var(--white); }
+    .btn-primary:hover { background: var(--green-2); color: var(--white); }
+    .btn-secondary { background: var(--white); color: var(--navy); border-color: var(--navy); }
+    .btn-secondary:hover { background: var(--mist); color: var(--navy); }
+    .btn-hero-secondary { background: transparent; color: var(--white); border-color: rgba(255,255,255,0.85); }
+    .btn-hero-secondary:hover { background: var(--white); color: var(--navy); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #092E66 0%, var(--navy) 58%, #0E478C 100%);
+      color: var(--white);
+      padding: var(--space-5) 0 var(--space-5);
+      position: relative;
+    }
+    .hero::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+      background: linear-gradient(90deg, var(--green) 0 28%, var(--lagoon) 28% 72%, var(--sun) 72% 100%);
+    }
+    .hero-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-4); align-items: center; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--sun); margin-bottom: var(--space-2-5);
+    }
+    .hero h1 {
+      color: var(--white);
+      font-size: clamp(2.125rem, 5.2vw, 3.125rem);
+      line-height: 1.08;
+      margin-bottom: var(--space-3);
+    }
+    .hero-lead {
+      color: #E6EFFA;
+      font-size: 1.08rem;
+      line-height: 1.6;
+      margin-bottom: var(--space-4);
+      max-width: 52ch;
+    }
+    .hero-trust {
+      display: flex; flex-wrap: wrap; gap: 8px 18px;
+      margin-top: var(--space-3); font-size: 0.875rem; color: #D5E0F0;
+    }
+    .hero-trust span { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* Dignified photo slot */
+    .photo-figure {
+      margin: 0; border-radius: var(--radius-lg); overflow: hidden;
+      background: #072A5E; border: 1px solid rgba(255,255,255,0.22);
+      box-shadow: 0 12px 32px rgba(5, 19, 44, 0.28);
+    }
+    .photo-canvas {
+      aspect-ratio: 4 / 3; width: 100%; position: relative;
+      background:
+        radial-gradient(circle at 82% 24%, rgba(252,209,22,0.22) 0, rgba(252,209,22,0) 36%),
+        linear-gradient(175deg, #0F5C99 0%, #0A8FC7 46%, #1B6B33 46.5%, #14532D 100%);
+      display: flex; flex-direction: column; justify-content: flex-end; padding: 20px;
+    }
+    .photo-slot-pill {
+      align-self: flex-start;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(11, 58, 126, 0.88); color: var(--white);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 6px 12px; border-radius: var(--radius-pill);
+      font-size: 0.8rem; font-weight: 600; margin-bottom: auto;
+    }
+    .photo-scene-note {
+      background: rgba(20, 24, 31, 0.78); color: var(--white);
+      padding: 12px 14px; border-radius: 10px; font-size: 0.85rem; line-height: 1.45;
+      border-left: 3px solid var(--sun);
+    }
+    .photo-caption {
+      background: #082654; color: #DCE6F4; padding: 10px 16px;
+      font-size: 0.82rem; line-height: 1.45; display: flex; align-items: center; gap: 8px;
+    }
+
+    /* Sections */
+    .section { padding: var(--space-5) 0; }
+    .section-mist { background: var(--mist); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: var(--space-4); }
+    .section-head h2 { margin: 0; }
+    .section-eyebrow {
+      display: block; font-size: 0.82rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--green); margin-bottom: 6px;
+    }
+    .lead { font-size: 1.06rem; color: var(--slate); margin: 0; }
+
+    /* Live Impact Stat Tiles */
+    .stats-grid {
+      list-style: none; margin: 0; padding: 0;
+      display: grid; grid-template-columns: 1fr; gap: var(--space-3);
+    }
+    .stat-tile {
+      background: var(--white); border: 1px solid var(--line); border-top: 4px solid var(--green);
+      border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .stat-tile--blue { border-top-color: var(--blue); }
+    .stat-tile--lagoon { border-top-color: var(--lagoon); }
+    .stat-tile--navy { border-top-color: var(--navy); }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .stat-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      display: grid; place-items: center; flex: none;
+    }
+    .stat-icon--blue { background: var(--blue-soft); color: var(--blue); }
+    .stat-icon--lagoon { background: var(--lagoon-soft); color: var(--lagoon-text); }
+    .stat-icon--green { background: var(--green-soft); color: var(--green); }
+    .stat-icon--navy { background: var(--mist); color: var(--navy); }
+    .stat-value {
+      font-family: var(--font-head); font-weight: 700;
+      font-size: clamp(2.1rem, 3.2vw, 2.65rem); line-height: 1;
+      color: var(--navy); font-variant-numeric: tabular-nums;
+      margin-top: 6px;
+    }
+    .stat-label { font-weight: 600; font-size: 0.98rem; color: var(--ink); line-height: 1.35; }
+    .stat-sub { font-size: 0.875rem; color: var(--slate); }
+    .stat-foot {
+      margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line);
+      font-size: 0.82rem; color: var(--slate);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
+    }
+    .stat-foot a { font-weight: 600; text-decoration: none; }
+    .stat-foot a:hover { text-decoration: underline; }
+    .proof-bar {
+      margin-top: var(--space-3); padding: 12px 16px; border-radius: var(--radius);
+      background: var(--blue-soft); color: var(--navy);
+      font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .proof-bar span { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+
+    /* Pillar Cards */
+    .card-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-3); }
+    .card {
+      background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg);
+      padding: var(--space-4); box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column;
+    }
+    .card-pillar { border-top: 4px solid var(--blue); }
+    .card-pillar--water { border-top-color: var(--lagoon); }
+    .card-pillar--jobs { border-top-color: var(--green); }
+    .card-head-row { display: flex; align-items: center; gap: 12px; margin-bottom: var(--space-2-5); }
+    .card-head-row h3 { margin: 0; }
+    .card-tagline { font-weight: 600; color: var(--navy); margin-bottom: var(--space-2); }
+    .card-link {
+      margin-top: auto; padding-top: var(--space-2);
+      display: inline-flex; align-items: center; gap: 6px;
+      font-weight: 600; text-decoration: none;
+    }
+    .card-link:hover { text-decoration: underline; }
+
+    /* Map Preview Split Card */
+    .map-split {
+      background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg);
+      overflow: hidden; box-shadow: var(--shadow-sm);
+      display: grid; grid-template-columns: 1fr;
+    }
+    .map-copy { padding: var(--space-4); display: flex; flex-direction: column; justify-content: center; }
+    .map-privacy-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--mist); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 10px 12px; font-size: 0.875rem; color: var(--ink); margin-bottom: var(--space-4);
+    }
+    .map-visual {
+      background: #E8F3FA; border-top: 1px solid var(--line);
+      padding: 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 240px;
+    }
+    .map-legend {
+      display: flex; flex-wrap: wrap; gap: 12px; background: var(--white);
+      border: 1px solid var(--border-input); border-radius: 8px; padding: 8px 12px;
+      font-size: 0.82rem; font-weight: 600; color: var(--ink); align-self: flex-start;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .shape-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--blue); }
+    .shape-diamond { width: 9px; height: 9px; background: var(--lagoon); transform: rotate(45deg); }
+    .shape-square { width: 10px; height: 10px; border-radius: 2px; background: var(--green); }
+
+    /* Get Involved Doors */
+    .reassure-strip {
+      display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center;
+      background: var(--white); border: 1px solid var(--line); border-left: 4px solid var(--green);
+      border-radius: var(--radius); padding: 12px 16px; margin-bottom: var(--space-4);
+      font-size: 0.9rem; font-weight: 600; color: var(--ink);
+    }
+    .reassure-strip span { display: inline-flex; align-items: center; gap: 7px; }
+    .door-card { justify-content: space-between; gap: var(--space-2); }
+    .door-card .btn { width: 100%; margin-top: var(--space-2); }
+
+    /* Footer */
+    .site-footer {
+      background: var(--ink); color: var(--white);
+      padding: var(--space-5) 0 var(--space-4);
+    }
+    .footer-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid rgba(255,255,255,0.16); }
+    .footer-brand { font-family: var(--font-head); font-size: 1.5rem; font-weight: 700; color: var(--white); margin-bottom: 8px; }
+    .footer-brand span { color: var(--sun); }
+    .footer-note { color: #D5DCE6; font-size: 0.9rem; margin: 0; max-width: 44ch; }
+    .footer-links { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 8px 20px; }
+    .footer-links a { color: var(--white); font-size: 0.92rem; text-decoration: none; display: inline-flex; min-height: 36px; align-items: center; }
+    .footer-links a:hover { color: var(--sun); text-decoration: underline; }
+    .footer-bottom {
+      padding-top: var(--space-3); display: flex; flex-wrap: wrap; justify-content: space-between;
+      gap: 8px; font-size: 0.85rem; color: #CBD4E1;
+    }
+
+    /* Responsive breakpoints */
+    @media (min-width: 540px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 860px) {
+      .nav-toggle, .nav-check { display: none; }
+      .header-inner { flex-wrap: nowrap; }
+      .site-nav { display: block; width: auto; border-top: 0; padding-top: 0; }
+      .site-nav ul { flex-direction: row; align-items: center; gap: 22px; padding: 0; }
+      .site-nav a.nav-cta { margin-top: 0; }
+      .hero { padding: var(--space-6) 0 var(--space-6); }
+      .hero-grid { grid-template-columns: 1.15fr 0.85fr; gap: var(--space-5); }
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+      .card-grid.three { grid-template-columns: repeat(3, 1fr); }
+      .map-split { grid-template-columns: 1fr 1.1fr; }
+      .map-visual { border-top: 0; border-left: 1px solid var(--line); }
+      .footer-grid { grid-template-columns: 1.2fr 1fr; align-items: start; }
+      .section { padding: var(--space-6) 0; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-slot" href="#" aria-label="SR&C home">
+        <span class="brand-mark-slot" aria-hidden="true">SR</span>
+        <span class="brand-text">
+          <span class="brand-wordmark">SR<span>&amp;</span>C</span>
+          <span class="brand-sub">Solomon Rise &amp; Care</span>
+        </span>
+      </a>
+
+      <input type="checkbox" id="nav-check" class="nav-check">
+      <label for="nav-check" class="nav-toggle">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+        Menu
+      </label>
+
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="#pillars">Our Work</a></li>
+          <li><a href="#map">Impact Map</a></li>
+          <li><a href="#pillars">Businesses</a></li>
+          <li><a href="#stats">Accountability</a></li>
+          <li><a href="#footer">About</a></li>
+          <li><a href="#involved" class="nav-cta">Get Involved</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="hero-eyebrow">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Solomon Islands · Locally Led
+          </span>
+          <h1>Solomon Islanders building clean water, schooling, and steady jobs.</h1>
+          <p class="hero-lead">Solomon Rise &amp; Care Association partners with local staff and communities across the Solomon Islands to uplift families with dignity, faith, and self-reliance.</p>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="#involved">Get involved</a>
+            <a class="btn btn-hero-secondary" href="#map">See our impact map</a>
+          </div>
+          <div class="hero-trust">
+            <span>
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              Live counts from checked field reports
+            </span>
+            <span>
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Real person replies in 5 business days
+            </span>
+          </div>
+        </div>
+
+        <figure class="photo-figure">
+          <div class="photo-canvas" role="img" aria-label="Placeholder slot for consented adult photo of local WASH crew at work">
+            <span class="photo-slot-pill">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Consented Adult Photo Slot
+            </span>
+            <div class="photo-scene-note">
+              <strong>Editorial photo rule:</strong> Local SR&amp;C crew building a WASH station or leading a community workshop. Eye-level, natural light, under 150 KB WebP. Never children as hero.
+            </div>
+          </div>
+          <figcaption class="photo-caption">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>[Caption slot: Local WASH crew, Guadalcanal — Nov 2026 · Photo: SR&amp;C staff, shared with permission]</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Live Verified Impact Stats -->
+    <section id="stats" class="section" aria-labelledby="stats-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">Verified impact</span>
+            <h2 id="stats-heading">Our work so far</h2>
+          </div>
+          <p class="lead">Every number is counted live from approved field reports.</p>
+        </div>
+
+        <ul class="stats-grid">
+          <li class="stat-tile stat-tile--blue">
+            <div class="stat-top">
+              <span class="stat-icon stat-icon--blue" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              </span>
+            </div>
+            <span class="stat-value">977</span>
+            <span class="stat-label">Kids in school</span>
+            <span class="stat-sub">Enrolled with school fee support</span>
+            <div class="stat-foot">
+              <span>As of Nov 2026</span>
+              <a href="#">How we count &rsaquo;</a>
+            </div>
+          </li>
+
+          <li class="stat-tile stat-tile--lagoon">
+            <div class="stat-top">
+              <span class="stat-icon stat-icon--lagoon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              </span>
+            </div>
+            <span class="stat-value">105</span>
+            <span class="stat-label">WASH stations built</span>
+            <span class="stat-sub">Serving 450+ people</span>
+            <div class="stat-foot">
+              <span>As of Nov 2026</span>
+              <a href="#">How we count &rsaquo;</a>
+            </div>
+          </li>
+
+          <li class="stat-tile">
+            <div class="stat-top">
+              <span class="stat-icon stat-icon--green" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+              </span>
+            </div>
+            <span class="stat-value">110</span>
+            <span class="stat-label">Local staff employed</span>
+            <span class="stat-sub">Solomon Islanders leading the work</span>
+            <div class="stat-foot">
+              <span>As of Nov 2026</span>
+              <a href="#">How we count &rsaquo;</a>
+            </div>
+          </li>
+
+          <li class="stat-tile stat-tile--navy">
+            <div class="stat-top">
+              <span class="stat-icon stat-icon--navy" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </span>
+            </div>
+            <span class="stat-value">65</span>
+            <span class="stat-label">Widows &amp; single mothers</span>
+            <span class="stat-sub">Receiving steady family support</span>
+            <div class="stat-foot">
+              <span>As of Nov 2026</span>
+              <a href="#">How we count &rsaquo;</a>
+            </div>
+          </li>
+        </ul>
+
+        <div class="proof-bar">
+          <span>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Pending entries are never counted. Only reports checked by SR&amp;C staff appear here.
+          </span>
+          <a href="#">Read our Accountability page &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Three Pillars -->
+    <section id="pillars" class="section section-mist" aria-labelledby="pillars-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">What we do</span>
+            <h2 id="pillars-heading">Three pillars of local work</h2>
+          </div>
+          <p class="lead">Every program is run by local crews and measured in the field.</p>
+        </div>
+
+        <div class="card-grid three">
+          <article class="card card-pillar">
+            <div class="card-head-row">
+              <span class="stat-icon stat-icon--blue" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              </span>
+              <h3>Education</h3>
+            </div>
+            <p class="card-tagline">Keeping 977 kids in school.</p>
+            <p>We help with school fees and supplies so parents do not have to choose between food and school.</p>
+            <a class="card-link" href="#">Learn about Education &rarr;</a>
+          </article>
+
+          <article class="card card-pillar card-pillar--water">
+            <div class="card-head-row">
+              <span class="stat-icon stat-icon--lagoon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              </span>
+              <h3>Clean Water &amp; Shelter</h3>
+            </div>
+            <p class="card-tagline">105 WASH stations close to home.</p>
+            <p>Local crews build water tanks, toilets, showers, and sinks that serve 450+ people with clean water every day.</p>
+            <a class="card-link" href="#">Learn about Clean Water &amp; Shelter &rarr;</a>
+          </article>
+
+          <article class="card card-pillar card-pillar--jobs">
+            <div class="card-head-row">
+              <span class="stat-icon stat-icon--green" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+              </span>
+              <h3>Job Creation</h3>
+            </div>
+            <p class="card-tagline">A job first, then a business.</p>
+            <p>With 110 local staff across our projects and enterprises, families build steady skills and lasting income.</p>
+            <a class="card-link" href="#">Learn about Job Creation &rarr;</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Impact Map Preview -->
+    <section id="map" class="section" aria-labelledby="map-heading">
+      <div class="container">
+        <div class="map-split">
+          <div class="map-copy">
+            <span class="section-eyebrow">Impact map</span>
+            <h2 id="map-heading">See where we work</h2>
+            <p>Explore checked WASH stations, education hubs, and local businesses across the Solomon Islands. Every pin links back to an approved field report.</p>
+            <div class="map-privacy-chip">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--navy)"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span><strong>Family privacy first:</strong> Pins are rounded to community level (~1 km to ~10 km), never exact homes.</span>
+            </div>
+            <div class="btn-row">
+              <a class="btn btn-secondary" href="#">Open the impact map &rarr;</a>
+            </div>
+          </div>
+
+          <div class="map-visual" aria-label="Simplified preview map of the Solomon Islands">
+            <svg viewBox="0 0 420 200" width="100%" height="165" role="img" aria-label="Schematic map of Solomon Islands provinces with pillar markers">
+              <rect width="420" height="200" rx="10" fill="#DCEEF9"/>
+              <!-- Simple archipelago silhouette -->
+              <path d="M46 58 Q62 46 84 56 Q96 66 78 74 Q54 72 46 58Z" fill="#C7DFCE" stroke="#1B6B33" stroke-width="1.5"/>
+              <path d="M108 82 Q132 72 162 84 Q174 96 150 104 Q118 100 108 82Z" fill="#C7DFCE" stroke="#1B6B33" stroke-width="1.5"/>
+              <path d="M174 68 Q208 58 242 74 Q248 90 218 96 Q184 90 174 68Z" fill="#C7DFCE" stroke="#1B6B33" stroke-width="1.5"/>
+              <path d="M196 116 Q236 106 278 124 Q284 146 244 150 Q204 142 196 116Z" fill="#B5D7BF" stroke="#1B6B33" stroke-width="1.8"/>
+              <path d="M270 84 Q300 88 320 116 Q314 134 290 120 Q272 104 270 84Z" fill="#C7DFCE" stroke="#1B6B33" stroke-width="1.5"/>
+              <path d="M312 146 Q344 142 368 158 Q360 172 326 164 Z" fill="#C7DFCE" stroke="#1B6B33" stroke-width="1.5"/>
+              <!-- Distinct shape markers (color + shape) -->
+              <circle cx="222" cy="126" r="7" fill="#0051BA" stroke="#FFFFFF" stroke-width="2"/>
+              <rect x="242" y="128" width="12" height="12" rx="2" fill="#1B6B33" stroke="#FFFFFF" stroke-width="2"/>
+              <polygon points="292,102 300,110 292,118 284,110" fill="#0A8FC7" stroke="#FFFFFF" stroke-width="2"/>
+              <polygon points="208,132 216,140 208,148 200,140" fill="#0A8FC7" stroke="#FFFFFF" stroke-width="2"/>
+              <circle cx="144" cy="90" r="7" fill="#0051BA" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="218" y="170" font-family="Montserrat, sans-serif" font-size="11" font-weight="600" fill="#0B3A7E">Honiara &amp; Guadalcanal</text>
+              <text x="278" y="76" font-family="Montserrat, sans-serif" font-size="11" font-weight="600" fill="#0B3A7E">Malaita</text>
+            </svg>
+            <div class="map-legend">
+              <span class="legend-item"><span class="shape-dot"></span> Education</span>
+              <span class="legend-item"><span class="shape-diamond"></span> Water &amp; Shelter</span>
+              <span class="legend-item"><span class="shape-square"></span> Local Jobs</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Get Involved Doors -->
+    <section id="involved" class="section section-mist" aria-labelledby="involve-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">Get involved</span>
+            <h2 id="involve-heading">Three ways to partner with SR&amp;C</h2>
+          </div>
+          <p class="lead">Pick the door that fits you. Each form takes about two minutes.</p>
+        </div>
+
+        <div class="reassure-strip">
+          <span>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--green)" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            A real person replies within 5 business days
+          </span>
+          <span>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--navy)" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            All amounts listed in US dollars (USD)
+          </span>
+          <a href="#stats">Accountability &rsaquo;</a>
+        </div>
+
+        <div class="card-grid three">
+          <article class="card door-card">
+            <div>
+              <h3>Give as a donor</h3>
+              <p>Support clean water stations, school fees, and local family care. Ask questions before you give.</p>
+            </div>
+            <a class="btn btn-primary" href="#">Start donor inquiry &rarr;</a>
+          </article>
+
+          <article class="card door-card">
+            <div>
+              <h3>Partner as a university</h3>
+              <p>Bring student teams and faculty to solve practical water, education, and enterprise challenges.</p>
+            </div>
+            <a class="btn btn-secondary" href="#">Start university inquiry &rarr;</a>
+          </article>
+
+          <article class="card door-card">
+            <div>
+              <h3>Partner as a business</h3>
+              <p>Co-fund a community WASH build, mentor local staff, or partner with an SR&amp;C enterprise.</p>
+            </div>
+            <a class="btn btn-secondary" href="#">Start business inquiry &rarr;</a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="footer" class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">SR<span>&amp;</span>C</div>
+          <p class="footer-note">Solomon Rise &amp; Care Association uplifts families in the Solomon Islands with dignity, faith, and self-reliance. All amounts are in USD.</p>
+        </div>
+        <ul class="footer-links">
+          <li><a href="#pillars">Our Work</a></li>
+          <li><a href="#involved">Get Involved</a></li>
+          <li><a href="#map">Impact Map</a></li>
+          <li><a href="#stats">Accountability</a></li>
+          <li><a href="#">Contact &amp; Report a Concern</a></li>
+          <li><a href="#">Privacy &amp; Photo Consent</a></li>
+          <li><a href="#">Staff Sign In</a></li>
+          <li><a href="#">Field App</a></li>
+        </ul>
+      </div>
+      <div class="footer-bottom">
+        <span>Solomon Rise &amp; Care Association (SR&amp;C) · srca.life</span>
+        <span>Help never depends on what anyone believes.</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SR&amp;C Rise Line</title>
+<meta name="description" content="The SR&amp;C rise line: meaning, construction, angles, sizes, where to use it (section edge, divider, stat underline, photo cut, print) and what never to do.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700&family=Montserrat:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="guidelines.css">
+<style>
+.diagram{background:var(--white);border:1px solid var(--line);padding:clamp(12px,2vw,24px)}
+.diagram svg{width:100%;height:auto}
+.diagram text{font-family:Montserrat,system-ui,sans-serif}
+/* demos */
+.demo-edge-wrap{position:relative;margin-bottom:8px}
+.demo-edge{background:var(--navy);color:#fff;padding:36px 28px calc(48px + 4vw);clip-path:polygon(0 0,100% 0,100% calc(100% - 4vw),0 100%)}
+.demo-edge-wrap::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(4vw + 6px);background:var(--sun);clip-path:polygon(0 calc(100% - 6px),100% 0,100% 6px,0 100%)}
+.demo-edge b{font:700 clamp(1.6rem,1.2rem + 1.5vw,2.4rem)/1 var(--display);display:block;max-width:16ch}
+.demo-edge span{color:var(--on-navy);font-size:15px}
+.demo-give-wrap{position:relative;margin-top:0}
+.demo-give{background:var(--navy);color:#fff;padding:calc(36px + 4vw) 28px 36px;clip-path:polygon(0 4vw,100% 0,100% 100%,0 100%)}
+.demo-give-wrap::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(4vw + 6px);background:var(--sun);z-index:1;clip-path:polygon(0 calc(100% - 6px),100% 0,100% 6px,0 100%)}
+.rule{display:block;width:96px;height:auto;margin:0 0 20px}
+.photo-cut{aspect-ratio:4/5;background:linear-gradient(155deg,#2a5d9e 0%,#0A8FC7 55%,#83b9a3 100%);clip-path:polygon(0 0,100% 0,100% calc(100% - 11.24%),0 100%);position:relative}
+.photo-cut .stand{position:absolute;top:10px;left:10px;font:600 11px var(--body);letter-spacing:.1em;text-transform:uppercase;background:rgb(255 255 255 / .9);color:var(--ink);padding:3px 8px;border-radius:4px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2vw,24px)}
+.tile svg{width:100%;height:auto;display:block;border:1px solid var(--line);background:var(--white)}
+.tile p{font-size:14.5px;line-height:1.4;margin:10px 0 0}
+.tile .tag{margin-top:10px}
+@media (max-width:860px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.print svg{width:100%;height:auto;display:block;box-shadow:0 8px 24px rgb(11 58 126 / .12);background:#fff}
+pre{margin:0;background:var(--ink);color:#E8EDF5;padding:20px;overflow-x:auto;font:400 13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;border-radius:4px}
+pre .c{color:#9FB0C3}
+</style>
+</head>
+<body>
+
+<header class="topbar on-navy">
+  <div class="in">
+    <a class="logo" href="../index.html"><img src="assets/srandc-short-horizontal-solomon-flag-reverse.svg" alt="SR&amp;C brand kit home" width="100" height="48"><span>Brand kit v2</span></a>
+    <nav aria-label="Guidelines">
+      <a href="voice.html">Voice</a>
+      <a href="photo.html">Photography</a>
+      <a href="culture.html">Cultural fit</a>
+      <a href="motif.html" aria-current="page">Rise line</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero-wrap">
+<section class="hero on-navy">
+  <div class="in">
+    <div>
+      <p class="eyebrow"><span class="num">G4</span> Guidelines · Motif</p>
+      <h1>The rise line. <em>One mark, used sparingly.</em></h1>
+      <p class="lead">A single yellow line that climbs from left to right. It means “Rise”: a student moving up a grade, a worker becoming an owner, the morning sun. You are looking at one now, on the edge below.</p>
+    </div>
+    <aside class="tldr" aria-label="In short">
+      <h2>In short</h2>
+      <ul>
+        <li>Always rises left to right. 8° for short marks, 4% of the width for full-width edges.</li>
+        <li>Flat ends, solid color: sun on navy, navy on light, black in 1-color print.</li>
+        <li>At most 2 section edges per page. Never the flag’s corner-to-corner band.</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+</div>
+
+<nav class="toc" aria-label="On this page">
+  <a href="#construction"><b>01</b>Construction</a>
+  <a href="#sizes"><b>02</b>Sizes and color</a>
+  <a href="#uses"><b>03</b>Where it goes</a>
+  <a href="#print"><b>04</b>In print</a>
+  <a href="#dodont"><b>05</b>Do and don’t</a>
+  <a href="#code"><b>06</b>Code</a>
+</nav>
+
+<!-- 01 CONSTRUCTION -->
+<section class="band" id="construction">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="eyebrow"><span class="num">01</span> Construction</p><h2>One direction, two angles</h2></div>
+      <p class="lead">The line always climbs from bottom-left to top-right. Short marks use 8°. Full-width edges use a gentler slope so a wide band never loses more than 4% of the screen width in height.</p>
+    </div>
+    <div class="g2" style="align-items:start">
+      <figure class="diagram">
+        <svg viewBox="0 0 520 280" role="img" aria-label="Construction drawing: a bar rising at 8 degrees, with vertical cut ends. Rise equals 14 percent of the run.">
+          <path d="M40 230H500" stroke="#C9CED4" stroke-width="1.5" stroke-dasharray="5 5"/>
+          <path d="M60 230L460 173.8V161.8L60 218z" fill="#FCD116" stroke="#16202A" stroke-width="1"/>
+          <path d="M140 230A80 80 0 0 0 139.2 218.9" fill="none" stroke="#0B3A7E" stroke-width="2"/>
+          <text x="146" y="246" font-size="16" font-weight="600" fill="#0B3A7E">8°</text>
+          <path d="M490 230V173.8" stroke="#0B3A7E" stroke-width="1.5"/>
+          <path d="M484 230h12M484 173.8h12" stroke="#0B3A7E" stroke-width="1.5"/>
+          <text x="400" y="205" font-size="13" fill="#16202A" text-anchor="end">rise = 0.14 × run</text>
+          <path d="M60 252H460" stroke="#0B3A7E" stroke-width="1.5"/>
+          <path d="M60 246v12M460 246v12" stroke="#0B3A7E" stroke-width="1.5"/>
+          <text x="260" y="272" font-size="13" fill="#16202A" text-anchor="middle">run (length of the line)</text>
+          <path d="M460 140v34" stroke="#B3261E" stroke-width="1.5"/>
+          <text x="452" y="132" font-size="13" fill="#B3261E" text-anchor="end">ends cut vertical</text>
+          <path d="M60 218v12" stroke="#B3261E" stroke-width="3"/>
+          <text x="40" y="60" font-size="13" fill="#56636F">Thickness is measured vertically.</text>
+          <text x="40" y="80" font-size="13" fill="#56636F">Corners are sharp. No round caps, no gradient.</text>
+        </svg>
+        <figcaption><b>Short rise · 8°.</b> For dividers, stat underlines, photo cuts and anything under about 480 px (or 120 mm) long.</figcaption>
+      </figure>
+      <figure class="diagram">
+        <svg viewBox="0 0 520 280" role="img" aria-label="Construction drawing: a full-width navy band whose bottom edge rises by 4 percent of the width, with a yellow line along the cut.">
+          <path d="M20 40H500V196L20 215.2z" fill="#0B3A7E"/>
+          <path d="M20 215.2L500 196V186L20 205.2z" fill="#FCD116"/>
+          <path d="M20 240H500" stroke="#0B3A7E" stroke-width="1.5"/>
+          <path d="M20 234v12M500 234v12" stroke="#0B3A7E" stroke-width="1.5"/>
+          <text x="260" y="266" font-size="13" fill="#16202A" text-anchor="middle">full width (100%)</text>
+          <path d="M510 215.2V196" stroke="#0B3A7E" stroke-width="1.5"/>
+          <text x="40" y="90" font-size="20" font-weight="600" fill="#fff">Long rise · 4% of width</text>
+          <text x="40" y="118" font-size="13" fill="#DCE6F3">Web: 4vw. Print: 4% of the page width</text>
+          <text x="40" y="138" font-size="13" fill="#DCE6F3">(8.4 mm across A4, 8.6 mm across US Letter).</text>
+          <text x="40" y="168" font-size="13" fill="#DCE6F3">Sun line sits on the navy side of the cut.</text>
+        </svg>
+        <figcaption><b>Long rise · 4% of width (about 2.3°).</b> For full-bleed section edges only: the hero bottom and the give band top.</figcaption>
+      </figure>
+    </div>
+    <p class="note"><b>Why two angles?</b> At 8°, a full-width edge on a 1440 px screen would cut 202 px off the band. 4% keeps the cut to 58 px and still reads as a climb. Both share the same direction, color and flat ends, so they read as one motif.</p>
+  </div>
+</section>
+
+<!-- 02 SIZES -->
+<section class="band sand" id="sizes">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="eyebrow"><span class="num">02</span> Sizes and color</p><h2>Thick enough to print, thin enough to whisper</h2></div>
+      <p class="lead">Thickness stays fixed per use. Never scale the line with the screen.</p>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th scope="col">Use</th><th scope="col">Angle</th><th scope="col">Thickness (web)</th><th scope="col">Thickness (print)</th><th scope="col">Length</th></tr></thead>
+        <tbody>
+          <tr><td>Section edge</td><td>Long rise · 4%</td><td>6 px</td><td>2 mm</td><td>Full bleed</td></tr>
+          <tr><td>Stat underline</td><td>8°</td><td>4 px</td><td>1.5 mm</td><td>70% of the numeral’s width, from its left edge</td></tr>
+          <tr><td>Divider</td><td>8°</td><td>4 px</td><td>1.5 mm</td><td>96 px desktop · 64 px phone · 25 mm print</td></tr>
+          <tr><td>Photo cut</td><td>8°</td><td>none, or a 4 px sun line on the cut</td><td>none</td><td>Full width of the photo</td></tr>
+          <tr><td>Smallest allowed</td><td>8°</td><td>3 px</td><td>1 mm (cheap printers lose finer lines)</td><td>32 px · 10 mm</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="g3" style="margin-top:48px">
+      <div class="col"><p class="k">On navy or a dark photo scrim</p><h3>Sun <code>#FCD116</code></h3><p>The default. 7.42:1 against navy.</p></div>
+      <div class="col"><p class="k">On white or sand, standing alone</p><h3>Navy <code>#0B3A7E</code></h3><p>Sun on white is too faint (1.47:1). Sun may touch white only where it edges a navy band.</p></div>
+      <div class="col slate"><p class="k">1-color print</p><h3>Black or white</h3><p>Solid ink only. No tints or screens; they band on cheap printers.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 USES -->
+<section class="band" id="uses">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="eyebrow"><span class="num">03</span> Where it goes</p><h2>Four places. Nowhere else.</h2></div>
+      <p class="lead">One ownable device, repeated with discipline. Limit: 2 section edges per page, 1 set of stat underlines, 1 cut photo per section.</p>
+    </div>
+
+    <div class="g2" style="align-items:start">
+      <div>
+        <p class="eyebrow"><span class="num">A</span> Section edge</p>
+        <div class="demo-edge-wrap"><div class="demo-edge on-navy"><b>In school. Safe water. Steady work.</b><span>Hero bottom edge · long rise</span></div></div>
+        <div class="demo-give-wrap" style="margin-top:40px"><div class="demo-give on-navy"><b style="font:700 1.6rem/1.05 var(--display);display:block">Keep a student in school this term.</b><span style="color:var(--on-navy);font-size:15px">Give band top edge · long rise</span></div></div>
+        <p class="small mute" style="margin-top:14px">Only two edges per page: the bottom of the hero and the top of the give band. Both rise left to right.</p>
+      </div>
+      <div>
+        <p class="eyebrow"><span class="num">B</span> Divider</p>
+        <div style="background:var(--sand);padding:28px">
+          <svg class="rule" viewBox="0 0 96 18" role="img" aria-label="Divider"><path d="M0 18L96 4.5V0.5L0 14z" fill="#0B3A7E"/></svg>
+          <h3>How we count</h3>
+          <p class="small">Use a divider to open a major block in long pages, reports and PDFs. Left-aligned with the text, above the heading. Not under every heading.</p>
+        </div>
+        <p class="eyebrow" style="margin-top:40px"><span class="num">C</span> Stat underline</p>
+        <div style="background:var(--navy);padding:28px 24px 20px;color:#fff" class="on-navy">
+          <div class="g3" style="gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))">
+            <div class="stat"><div class="n" style="color:#fff;font-size:clamp(2.2rem,1.6rem + 2vw,3.4rem)">977</div><p class="l" style="color:var(--on-navy);font-size:14px">children and youth in school</p></div>
+            <div class="stat"><div class="n" style="color:#fff;font-size:clamp(2.2rem,1.6rem + 2vw,3.4rem)">105</div><p class="l" style="color:var(--on-navy);font-size:14px">WASH stations serving 450+ people</p></div>
+            <div class="stat"><div class="n" style="color:#fff;font-size:clamp(2.2rem,1.6rem + 2vw,3.4rem)">110</div><p class="l" style="color:var(--on-navy);font-size:14px">local staff</p></div>
+          </div>
+          <p class="micro" style="color:var(--on-navy-mute);margin:18px 0 0">As of Nov 2026 · Source: SR&amp;C program data</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="g2" style="margin-top:56px;align-items:center">
+      <div style="max-width:320px">
+        <div class="photo-cut" role="img" aria-label="Photo placeholder with its bottom edge cut at 8 degrees"><span class="stand">Photo placeholder</span></div>
+      </div>
+      <div>
+        <p class="eyebrow"><span class="num">D</span> Photo cut</p>
+        <h3>The bottom edge of a feature photo</h3>
+        <p>Cut the bottom edge at 8°, so the bottom-right corner is clipped. Use it on story portraits and pillar photos, one per section. The cut depth is <code>tan(8°) × width</code>: 11.24% of the height on a 4:5 portrait, 21% on a 3:2 landscape.</p>
+        <p class="small mute">Never cut through a face or hands. Caption sits below the photo, never on the cut.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 PRINT -->
+<section class="band sand" id="print">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="eyebrow"><span class="num">04</span> In print</p><h2>Built for a cheap 1-color printer</h2></div>
+      <p class="lead">Most SR&amp;C printing will be black ink on plain paper. The rise line must survive a photocopy.</p>
+    </div>
+    <div class="g3" style="align-items:start">
+      <figure class="print">
+        <svg viewBox="0 0 210 297" role="img" aria-label="A4 flyer in one-color black: logo icon at top, headline, and a black rise line along the bottom">
+          <rect width="210" height="297" fill="#fff"/>
+          <image href="assets/srca-icon-black.svg" x="16" y="16" width="30" height="30"/>
+          <text x="16" y="96" font-family="League Spartan, sans-serif" font-weight="700" font-size="20" fill="#000">In school.</text>
+          <text x="16" y="118" font-family="League Spartan, sans-serif" font-weight="700" font-size="20" fill="#000">Safe water.</text>
+          <text x="16" y="140" font-family="League Spartan, sans-serif" font-weight="700" font-size="20" fill="#000">Steady work.</text>
+          <path d="M16 156L41 152.5V151L16 154.5z" fill="#000"/>
+          <rect x="16" y="166" width="150" height="2.4" fill="#000" opacity=".25"/><rect x="16" y="172" width="130" height="2.4" fill="#000" opacity=".25"/><rect x="16" y="178" width="140" height="2.4" fill="#000" opacity=".25"/>
+          <path d="M0 297L210 288.6V286.6L0 295z" fill="#000"/>
+          <text x="194" y="276" font-family="Montserrat, sans-serif" font-weight="600" font-size="6" fill="#000" text-anchor="end">srca.life</text>
+        </svg>
+        <figcaption><b>A4 flyer · 1-color.</b> 2 mm black long-rise line on the bottom edge (bleed 3 mm, or keep it 5 mm inside the trim on office printers). 1.5 mm divider under the headline. Gray bars stand in for body text.</figcaption>
+      </figure>
+      <figure class="print">
+        <svg viewBox="0 0 210 297" role="img" aria-label="A4 report cover in color: navy top band with a rising cut edge and yellow rise line">
+          <rect width="210" height="297" fill="#fff"/>
+          <path d="M0 0H210V171.6L0 180z" fill="#0B3A7E"/>
+          <path d="M0 180L210 171.6V169.6L0 178z" fill="#FCD116"/>
+          <image href="assets/srca-icon-white.svg" x="16" y="16" width="30" height="30"/>
+          <text x="16" y="120" font-family="League Spartan, sans-serif" font-weight="700" font-size="17" fill="#fff">Program update</text>
+          <text x="16" y="140" font-family="Montserrat, sans-serif" font-size="8" fill="#DCE6F3">As of Nov 2026</text>
+          <text x="16" y="216" font-family="League Spartan, sans-serif" font-weight="700" font-size="26" fill="#0B3A7E">977</text>
+          <path d="M16 222L36 219.2V217.7L16 220.5z" fill="#0B3A7E"/>
+          <text x="16" y="232" font-family="Montserrat, sans-serif" font-size="5.5" fill="#16202A">children and youth</text><text x="16" y="239" font-family="Montserrat, sans-serif" font-size="5.5" fill="#16202A">in school</text>
+          <text x="86" y="216" font-family="League Spartan, sans-serif" font-weight="700" font-size="26" fill="#0B3A7E">105</text>
+          <path d="M86 222L106 219.2V217.7L86 220.5z" fill="#0B3A7E"/>
+          <text x="86" y="232" font-family="Montserrat, sans-serif" font-size="5.5" fill="#16202A">WASH stations</text><text x="86" y="239" font-family="Montserrat, sans-serif" font-size="5.5" fill="#16202A">serving 450+ people</text>
+          <text x="156" y="216" font-family="League Spartan, sans-serif" font-weight="700" font-size="26" fill="#0B3A7E">110</text>
+          <path d="M156 222L176 219.2V217.7L156 220.5z" fill="#0B3A7E"/>
+          <text x="156" y="232" font-family="Montserrat, sans-serif" font-size="5.5" fill="#16202A">local staff</text>
+          <text x="16" y="282" font-family="Montserrat, sans-serif" font-size="5.5" fill="#56636F">Source: SR&amp;C program data</text>
+        </svg>
+        <figcaption><b>Report cover · color.</b> Navy band with a long-rise cut and a 2 mm sun line. On white paper, the stat underlines switch to navy.</figcaption>
+      </figure>
+      <figure class="print">
+        <svg viewBox="0 0 120 200" role="img" aria-label="80 mm receipt in black: logo, short rise divider, and line items">
+          <rect width="120" height="200" fill="#fff"/>
+          <image href="assets/srandc-short-horizontal-black.svg" x="30" y="10" width="60" height="29"/>
+          <path d="M45 52L75 47.8V46.3L45 50.5z" fill="#000"/>
+          <text x="60" y="64" font-family="Montserrat, sans-serif" font-weight="600" font-size="6" fill="#000" text-anchor="middle">Receipt · SRC-00073</text>
+          <g fill="#000" opacity=".3"><rect x="12" y="78" width="70" height="2.4"/><rect x="92" y="78" width="16" height="2.4"/><rect x="12" y="88" width="60" height="2.4"/><rect x="92" y="88" width="16" height="2.4"/><rect x="12" y="98" width="66" height="2.4"/><rect x="92" y="98" width="16" height="2.4"/></g>
+          <path d="M12 112H108" stroke="#000" stroke-width=".6"/>
+          <text x="12" y="126" font-family="Montserrat, sans-serif" font-weight="600" font-size="6.5" fill="#000">Total (USD)</text>
+          <rect x="92" y="121" width="16" height="3" fill="#000" opacity=".5"/>
+          <text x="60" y="186" font-family="Montserrat, sans-serif" font-size="5" fill="#000" text-anchor="middle">Solomon Rise &amp; Care Association · srca.life</text>
+        </svg>
+        <figcaption><b>Receipt · thermal, black.</b> One short-rise divider under the logo, at least 1 mm thick. No section edges on receipts, stamps or forms.</figcaption>
+      </figure>
+    </div>
+    <div class="dd" style="margin-top:48px">
+      <div class="do"><h3><span class="tag do">Print rules</span></h3><ul>
+        <li>Solid ink only: 100% black, or flat navy and sun in 2-color jobs</li>
+        <li>At least 1 mm thick; 2 mm on page edges</li>
+        <li>Bleed 3 mm for edge-to-edge, or keep 5 mm inside the trim</li>
+      </ul></div>
+      <div class="dont"><h3><span class="tag dont">Avoid in print</span></h3><ul>
+        <li>Gray tints, halftones or a thin hairline version</li>
+        <li>Putting the line inside the logo’s clear space</li>
+        <li>Shirts or stickers with a line and no logo; the line alone isn’t a logo</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 DO / DONT -->
+<section class="band" id="dodont">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="eyebrow"><span class="num">05</span> Do and don’t</p><h2>Keep it a whisper</h2></div>
+      <p class="lead">Used too often, at the wrong angle or with flag shapes, the line stops meaning “Rise” and starts meaning “template” or “the flag”.</p>
+    </div>
+    <div class="tiles">
+      <div class="tile"><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M0 0H160V74L0 86z" fill="#0B3A7E"/><path d="M0 86L160 74V70L0 82z" fill="#FCD116"/></svg><span class="tag do">Do</span><p>Rise left to right, sun on navy.</p></div>
+      <div class="tile"><svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#F7F3EA"/><path d="M20 40L56 35V32L20 37z" fill="#0B3A7E"/><rect x="20" y="48" width="90" height="7" fill="#16202A"/><rect x="20" y="62" width="110" height="4" fill="#56636F"/><rect x="20" y="70" width="96" height="4" fill="#56636F"/></svg><span class="tag do">Do</span><p>Navy divider on light backgrounds, above the heading.</p></div>
+      <div class="tile"><svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#0B3A7E"/><text x="20" y="58" font-family="League Spartan,sans-serif" font-weight="700" font-size="34" fill="#fff">977</text><path d="M20 70L64 63.8V59.8L20 66z" fill="#FCD116"/></svg><span class="tag do">Do</span><p>Underline 70% of a numeral at 8°.</p></div>
+      <div class="tile"><svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#fff"/><path d="M0 0H160V74L0 86z" fill="#000"/><path d="M0 96L160 84V81L0 93z" fill="#000"/></svg><span class="tag do">Do</span><p>Solid black in 1-color print.</p></div>
+      <div class="tile"><svg viewBox="0 0 160 100" aria-hidden="true"><path d="M0 0H160V86L0 74z" fill="#0B3A7E"/><path d="M0 74L160 86V82L0 70z" fill="#FCD116"/></svg><span class="tag dont">Don’t</span><p>Let it fall left to right. That reads as decline.</p></div>
+      <div class="tile"><svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#fff"/><path d="M0 92L150 0H160V8L10 100H0z" fill="#FCD116"/><path d="M0 0H150L0 92z" fill="#0051BA"/><path d="M160 8V100H10z" fill="#1B6B33"/></svg><span class="tag dont">Don’t</span><p>Run it corner to corner with blue and green. That is the flag.</p></div>
+      <div class="tile"><svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#0B3A7E"/><g fill="#FCD116"><path d="M0 50L160 30V36L0 56z"/><path d="M0 64L160 44V50L0 70z"/><path d="M0 78L160 58V64L0 84z"/></g></svg><span class="tag dont">Don’t</span><p>Stack lines or repeat them as a pattern.</p></div>
+      <div class="tile"><svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#fff"/><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#1B6B33"/><stop offset="1" stop-color="#FCD116"/></linearGradient></defs><path d="M20 70L140 30" stroke="url(#gg)" stroke-width="8" stroke-linecap="round"/></svg><span class="tag dont">Don’t</span><p>Use gradients, round caps or steep angles.</p></div>
+      <div class="tile"><svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#F7F3EA"/><path d="M0 62L160 40V44L0 66z" fill="#FCD116"/></svg><span class="tag dont">Don’t</span><p>Use sun yellow alone on white or sand. It disappears.</p></div>
+      <div class="tile"><svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#fff"/><rect x="20" y="30" width="110" height="10" fill="#0B3A7E"/><rect x="20" y="46" width="80" height="10" fill="#0B3A7E"/><path d="M10 64L150 34V38L10 68z" fill="#FCD116"/></svg><span class="tag dont">Don’t</span><p>Run it through text, faces or the logo.</p></div>
+      <div class="tile"><svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#0B3A7E"/><path d="M0 70L160 58V62L0 74z" fill="#FCD116"/><g fill="#fff"><path d="M24 22l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z"/><path d="M48 22l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z"/></g></svg><span class="tag dont">Don’t</span><p>Add stars, a sun, a canoe or any national symbol.</p></div>
+      <div class="tile"><svg viewBox="0 0 160 100" aria-hidden="true"><rect width="160" height="100" fill="#fff"/><path d="M0 0H160V20L0 26z" fill="#0B3A7E"/><path d="M0 26L160 20V18L0 24z" fill="#FCD116"/><path d="M0 40L160 34V36L0 42z" fill="#FCD116"/><path d="M0 56L160 50V52L0 58z" fill="#0B3A7E"/><path d="M0 74L160 68V70L0 76z" fill="#FCD116"/><path d="M0 92L160 86V88L0 94z" fill="#0B3A7E"/></svg><span class="tag dont">Don’t</span><p>Use more than 2 section edges on one page.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 CODE -->
+<section class="band sand" id="code">
+  <div class="wrap">
+    <div class="head">
+      <div><p class="eyebrow"><span class="num">06</span> Code</p><h2>Copy, paste, done</h2></div>
+      <p class="lead">Plain CSS. No images, no JavaScript. Motion is optional and turns off for people who ask for less motion.</p>
+    </div>
+    <div class="g2" style="align-items:start">
+<pre><span class="c">/* Tokens */</span>
+:root{
+  --rise: 8deg;          <span class="c">/* short rise */</span>
+  --rise-edge: 4vw;      <span class="c">/* long rise, full-bleed */</span>
+  --rise-weight: 6px;
+  --sun: #FCD116; --navy: #0B3A7E;
+}
+
+<span class="c">/* A. Hero bottom edge (rises left → right) */</span>
+.hero{
+  clip-path: polygon(0 0, 100% 0,
+    100% calc(100% - var(--rise-edge)), 0 100%);
+}
+.hero-wrap{ position: relative; }
+.hero-wrap::after{
+  content: ""; position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: calc(var(--rise-edge) + var(--rise-weight));
+  background: var(--sun);
+  clip-path: polygon(0 calc(100% - var(--rise-weight)),
+    100% 0, 100% var(--rise-weight), 0 100%);
+}</pre>
+<pre><span class="c">/* C. Stat underline */</span>
+.stat .n{ position: relative; padding-bottom: 14px; }
+.stat .n::after{
+  content: ""; position: absolute; left: 0; bottom: 0;
+  width: 70%; height: 4px; background: var(--sun);
+  transform: skewY(calc(-1 * var(--rise)));
+  transform-origin: left bottom;
+}
+
+<span class="c">/* D. Photo cut: depth = tan(8°) × width */</span>
+.photo-4x5{ clip-path: polygon(0 0, 100% 0,
+  100% 88.76%, 0 100%); }
+.photo-3x2{ clip-path: polygon(0 0, 100% 0,
+  100% 79%, 0 100%); }
+
+<span class="c">/* Optional: draw the underline in */</span>
+@media (prefers-reduced-motion: no-preference){
+  .stat .n::after{ animation: rise .5s ease-out both; }
+  @keyframes rise{ from{ width: 0 } }
+}</pre>
+    </div>
+    <p class="note flag"><b>Fix from spec v2:</b> its sample edge, <code>polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 4vw))</code>, makes the line <em>fall</em> to the right. Use the version above, where the left end is lower. Spec v2 also lists approval of the rise line as an open item for SR&amp;C leaders (see <a href="culture.html#review">Cultural fit</a>).</p>
+  </div>
+</section>
+
+<footer class="foot-band on-navy">
+  <div class="wrap">
+    <span>SR&amp;C brand kit v2 · Guidelines · Rise line</span>
+    <nav aria-label="More guidelines"><a href="voice.html">← Voice</a><a href="photo.html">← Photography</a><a href="culture.html">← Cultural fit</a></nav>
+  </div>
+</footer>
+</body>
+</html>

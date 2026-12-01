@@ -1,0 +1,18 @@
+<%- include('../layouts/public-top') %>
+
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow"><a href="/get-involved">Get involved</a></span>
+    <h1><%= path.title %></h1>
+    <p class="lead"><%= path.intro %></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <%# The form is pre-filled with this path's inquiry type (donor / university / business) %>
+    <%- include('_inquiry-form') %>
+  </div>
+</section>
+
+<%- include('../layouts/public-bottom') %>

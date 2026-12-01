@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SR&amp;C Brand Kit</title>
+<meta name="description" content="Solomon Rise &amp; Care Association brand kit v2: logo family, color, type, spacing, rise line, icons, UI components, voice, photo consent, cultural fit, templates and downloads.">
+<meta name="theme-color" content="#0B3A7E">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="assets/favicon/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="assets/favicon/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/favicon/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,36,600&family=League+Spartan:wght@700&family=Montserrat:wght@400..700&display=swap">
+<link rel="stylesheet" href="dev-kit/brand.css">
+<style>
+/* Page layout for the guide itself. Brand values come from dev-kit/brand.css. */
+:root{--k-side:272px;--k-pad:clamp(16px,4.5vw,64px);--k-max:1040px;color-scheme:light}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--white);overflow-x:clip}
+.k-wrap{max-width:var(--k-max)}
+.k-mono{font-family:var(--font-mono);font-size:.86em}
+code{background:var(--navy-50);padding:.08em .35em;border-radius:3px;color:var(--navy);overflow-wrap:anywhere}
+.on-dark code{background:rgb(255 255 255 / .12);color:#fff}
+
+/* ---------- Hero ---------- */
+.k-hero{background:var(--navy);padding:0 var(--k-pad) calc(var(--rise-edge) + 72px)}
+.k-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1360px;margin:0 auto;padding:20px 0;border-bottom:1px solid var(--rule-on-dark)}
+.k-bar__brand{display:flex;align-items:center;gap:14px;color:#fff;text-decoration:none}
+.k-bar__brand img{height:48px;width:auto}
+.k-bar__brand span{font:600 12px/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--text-on-dark-muted);padding-left:14px;border-left:1px solid var(--rule-on-dark)}
+.k-bar__meta{font:500 13px/1.3 var(--font-body);color:var(--text-on-dark-muted);text-align:right}
+.k-hero__in{max-width:1360px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,5vw,88px);align-items:center;padding-top:clamp(48px,7vw,104px)}
+.k-hero .eyebrow{color:var(--sun);display:flex;gap:10px;align-items:center}
+.k-hero .eyebrow::before{content:"";width:28px;height:3px;background:var(--sun);transform:skewY(-8deg)}
+.k-hero h1{font-size:clamp(2.75rem,1.2rem + 5.6vw,6.25rem);line-height:.98;letter-spacing:-.028em;margin:22px 0 0;max-width:11ch}
+.k-hero h1 em{font-style:normal;color:var(--sun)}
+.k-hero .lead{color:var(--text-on-dark-muted);margin:28px 0 0;max-width:46ch}
+.k-hero__cta{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:36px}
+.k-hero__logo{display:flex;justify-content:center}
+.k-hero__logo img{width:100%;max-width:520px;height:auto}
+.k-facts{max-width:1360px;margin:clamp(48px,6vw,88px) auto 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule-on-dark)}
+.k-facts div{padding:20px 24px 0 0}
+.k-facts b{display:block;font:700 clamp(28px,2.6vw,40px)/1 var(--font-display);color:#fff;letter-spacing:-.02em}
+.k-facts span{display:block;margin-top:8px;font:500 14px/1.45 var(--font-body);color:var(--text-on-dark-muted)}
+
+/* ---------- Shell: contents + main ---------- */
+.k-shell{display:grid;grid-template-columns:minmax(0,1fr);max-width:1440px;margin:0 auto}
+.k-toc{position:sticky;top:0;z-index:20;background:rgb(255 255 255 / .96);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+.k-toc__title{display:none}
+.k-toc ol{list-style:none;margin:0;padding:0 var(--k-pad);display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:none}
+.k-toc ol::-webkit-scrollbar{display:none}
+.k-toc li{max-width:none;flex:none}
+.k-toc a{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 10px;font:600 14px/1.2 var(--font-body);color:var(--ink);text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent}
+.k-toc a b{font:700 12px/1 var(--font-display);color:var(--slate);letter-spacing:.02em}
+.k-toc a:hover{color:var(--navy)}
+.k-toc a[aria-current="true"]{color:var(--navy);border-bottom-color:var(--navy)}
+.k-toc .k-sub{display:none}
+@media (min-width:1080px){
+  .k-shell{grid-template-columns:var(--k-side) minmax(0,1fr)}
+  .k-toc{top:0;align-self:start;max-height:100vh;overflow-y:auto;border-bottom:0;background:var(--white);padding:40px 0 32px}
+  .k-shell::before{content:"";grid-column:1;grid-row:1;border-right:1px solid var(--rule);pointer-events:none}
+  .k-toc{grid-column:1;grid-row:1}
+  .k-shell > main{grid-column:2;grid-row:1}
+  .k-toc__title{display:block;margin:0 28px 12px;font:700 12px/1.2 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--slate)}
+  .k-toc ol{display:block;padding:0 16px 0 18px;overflow:visible}
+  .k-toc li{display:flex;align-items:center;gap:6px}
+  .k-toc li > a:first-child{flex:1;min-height:38px;padding:6px 10px;border-bottom:0;border-left:3px solid transparent;white-space:normal}
+  .k-toc li > a:first-child[aria-current="true"]{border-left-color:var(--sun);background:var(--navy-50)}
+  .k-toc .k-sub{display:inline-flex;flex:none;min-height:26px;padding:0 7px;border:1px solid var(--rule);border-radius:3px;font:600 11px/1 var(--font-body);color:var(--slate);border-bottom:1px solid var(--rule)}
+  .k-toc .k-sub:hover{color:var(--blue);border-color:var(--blue)}
+}
+
+/* ---------- Sections ---------- */
+.k-sec{padding:clamp(64px,8vw,120px) var(--k-pad);border-bottom:1px solid var(--rule)}
+.k-sec--sand{background:var(--sand)}
+.k-head{display:grid;grid-template-columns:minmax(0,1fr);gap:16px 48px;margin-bottom:clamp(36px,4.5vw,56px);max-width:var(--k-max)}
+@media (min-width:900px){.k-head{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:end}}
+.k-head h2{margin:12px 0 0;max-width:18ch}
+.k-head .lead{margin:0;color:var(--slate)}
+.k-eyebrow{display:flex;align-items:center;gap:12px;margin:0;font:700 13px/1.2 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--slate)}
+.k-eyebrow b{font:700 15px/1 var(--font-display);color:var(--navy);letter-spacing:0;padding:5px 7px 3px;border:1.5px solid var(--navy);border-radius:3px}
+.k-h3{font-size:var(--text-h4);margin:clamp(48px,5vw,72px) 0 8px;max-width:30ch}
+.k-h3:first-child{margin-top:0}
+.k-note{margin:0 0 24px;color:var(--slate);max-width:62ch}
+.k-more{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:clamp(40px,4vw,56px);padding-top:24px;border-top:1.5px solid var(--navy);max-width:var(--k-max)}
+.k-more p{margin:0;font:700 12px/48px var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--slate)}
+.k-split{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(32px,5vw,72px);max-width:var(--k-max)}
+@media (min-width:900px){.k-split{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}.k-split--r{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.k-list{margin:0;padding:0;list-style:none;display:grid;gap:0;max-width:none}
+.k-list li{position:relative;padding:14px 0 14px 28px;border-top:1px solid var(--rule);max-width:none}
+.k-list li::before{content:"";position:absolute;left:0;top:25px;width:14px;height:3px;background:var(--navy);transform:skewY(-8deg)}
+.k-list b{color:var(--navy)}
+.k-tbl{overflow-x:auto;max-width:var(--k-max);border-top:1.5px solid var(--navy)}
+.k-tbl table{width:100%;min-width:560px;font-size:15px;line-height:1.45}
+.k-tbl th,.k-tbl td{padding:12px 16px 12px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}
+.k-tbl th{font:700 12px/1.3 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--slate)}
+.k-tbl td:first-child{font-weight:600;color:var(--navy)}
+.k-tbl .n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.k-grid{display:grid;gap:16px;max-width:var(--k-max)}
+.k-g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.k-g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.k-g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.k-dodo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px 40px;max-width:var(--k-max);margin-top:40px}
+.k-dodo h4{display:flex;align-items:center;gap:8px;font:700 13px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;margin:0 0 4px;color:var(--success)}
+.k-dodo .no h4{color:var(--error)}
+.k-dodo ul{margin:0;padding:0;list-style:none}
+.k-dodo li{padding:10px 0;border-top:1px solid var(--rule);font-size:16px;max-width:none}
+.k-dodo .i{width:18px;height:18px}
+
+/* ---------- Overview ---------- */
+.k-idea{font:700 clamp(1.75rem,1.1rem + 2.4vw,3rem)/1.08 var(--font-display);letter-spacing:-.02em;color:var(--navy);margin:0 0 24px;max-width:20ch}
+.k-idea span{box-shadow:inset 0 -.18em 0 var(--sun)}
+.k-mission{background:var(--sand);padding:clamp(28px,3.5vw,44px);align-self:start}
+@media (min-width:900px){.k-mission{position:sticky;top:32px}}
+.k-mission .pull-quote{max-width:none}
+.k-mission .pull-quote p{font-size:clamp(1.3rem,1rem + .6vw,1.6rem);line-height:1.3}
+.k-stats{margin-top:clamp(48px,6vw,80px);max-width:var(--k-max)}
+.k-stats .stat-band__inner{padding:clamp(40px,5vw,64px) clamp(20px,4vw,56px)}
+.k-stats .stat__num{font-size:clamp(3rem,1.8rem + 4.4vw,6rem)}
+@container stats (max-width:640px){.k-stats .stat-band__grid{grid-template-columns:minmax(0,1fr);gap:36px}.k-stats .stat{padding:0;border:0}}
+.k-req td:last-child a{font-weight:600}
+.k-tick{display:inline-flex;align-items:center;gap:6px;color:var(--success);font-weight:600;white-space:nowrap}
+.k-tick .i{width:18px;height:18px}
+
+/* ---------- Logo ---------- */
+.k-stage{display:flex;align-items:center;justify-content:center;background:var(--white);border:1px solid var(--rule);min-height:200px;padding:28px;position:relative}
+.k-stage--sand{background:var(--sand);border-color:var(--sand)}
+.k-stage--navy{background:var(--navy);border-color:var(--navy)}
+.k-stage--ink{background:var(--ink);border-color:var(--ink)}
+.k-stage img{max-width:100%;height:auto}
+.k-lock{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;max-width:var(--k-max)}
+.k-lock figure{margin:0;grid-column:span 2;display:flex;flex-direction:column}
+.k-lock .k-wide{grid-column:span 4}
+.k-lock .k-wide .k-stage{min-height:320px}
+.k-lock .k-tall .k-stage{min-height:320px}
+.k-lock figcaption{padding:14px 0 0}
+.k-lock figcaption b,.k-cap b{display:block;font:700 18px/1.2 var(--font-display);color:var(--navy)}
+.k-lock figcaption span,.k-cap span{display:block;margin-top:4px;font-size:14px;line-height:1.45;color:var(--slate)}
+.k-lock figcaption code,.k-cap code{display:inline-block;margin-top:6px;font-size:12px}
+@media (max-width:899px){.k-lock{grid-template-columns:repeat(2,minmax(0,1fr))}.k-lock figure,.k-lock .k-wide{grid-column:span 2}.k-lock .k-half{grid-column:span 1}}
+@media (max-width:479px){.k-lock .k-half{grid-column:span 2}}
+.k-ways figure{margin:0}
+.k-ways .k-stage{min-height:220px}
+.k-ways .k-stage img{width:min(100%,240px)}
+.k-cap{padding-top:12px}
+.k-clear{container-type:inline-size;background:var(--white);border:1px solid var(--rule);padding:clamp(24px,5cqi,56px);display:flex;justify-content:center}
+.k-clear__box{position:relative;padding:5.1cqi;outline:1.5px dashed var(--blue);background:repeating-linear-gradient(135deg,rgb(0 81 186 / .07) 0 6px,transparent 6px 12px)}
+.k-clear__box img{display:block;width:70cqi;max-width:none;height:auto;background:var(--white);outline:1px solid rgb(0 81 186 / .35)}
+.k-clear__x{position:absolute;display:grid;place-items:center;font:700 13px/1 var(--font-display);color:var(--blue)}
+.k-clear__x--t{top:0;left:50%;height:5.1cqi;transform:translateX(-50%)}
+.k-clear__x--l{left:0;top:50%;width:5.1cqi;transform:translateY(-50%)}
+.k-clear__x--r{right:0;top:50%;width:5.1cqi;transform:translateY(-50%)}
+.k-clear__x--b{bottom:0;left:50%;height:5.1cqi;transform:translateX(-50%)}
+.k-min{display:flex;flex-wrap:wrap;align-items:flex-end;gap:28px 40px;background:var(--white);border:1px solid var(--rule);padding:28px;max-width:var(--k-max)}
+.k-min figure{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.k-min figcaption{font:600 13px/1.35 var(--font-body);color:var(--slate)}
+.k-min figcaption b{display:block;color:var(--navy);font-size:14px}
+.k-fav{display:flex;flex-wrap:wrap;align-items:flex-end;gap:24px 32px}
+.k-fav figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;font:600 12px/1.2 var(--font-body);color:var(--slate)}
+.k-fav img{image-rendering:auto}
+.k-tab{display:inline-flex;align-items:center;gap:8px;background:#DEE3EA;border-radius:8px 8px 0 0;padding:9px 16px 9px 12px;font:500 13px/1 system-ui,sans-serif;color:#2A2F36}
+.k-tab--dark{background:#35363A;color:#E8EAED}
+.k-donts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:16px;max-width:var(--k-max)}
+.k-donts figure{margin:0}
+.k-donts .k-stage{min-height:150px;overflow:hidden;padding:20px}
+.k-donts .k-stage img{width:170px}
+.k-donts figcaption{display:flex;gap:8px;align-items:flex-start;padding-top:10px;font:600 14px/1.4 var(--font-body);color:var(--ink)}
+.k-donts figcaption .i{width:18px;height:18px;color:var(--error);margin-top:1px}
+.k-x::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent calc(50% - 1.5px),rgb(179 38 30 / .9) calc(50% - 1.5px),rgb(179 38 30 / .9) calc(50% + 1.5px),transparent calc(50% + 1.5px));pointer-events:none}
+.d-stretch img{transform:scaleX(1.45) scaleY(.8)}
+.d-recolor img{filter:hue-rotate(150deg) saturate(1.6)}
+.d-busy{background:repeating-linear-gradient(45deg,#1B6B33 0 16px,#E07B24 16px 32px,#0A8FC7 32px 48px,#FCD116 48px 64px)!important}
+.d-rotate img{transform:rotate(-14deg)}
+.d-fx img{filter:drop-shadow(5px 6px 0 #FCD116) drop-shadow(0 0 10px rgb(0 0 0 / .5))}
+.d-type{flex-direction:column;gap:6px}
+.d-type img{width:64px!important}
+.d-type span{font:italic 700 19px/1.1 Georgia,serif;color:#7A1F6A;text-align:center}
+.d-box img{background:var(--sun);padding:14px;border-radius:999px;width:180px!important}
+
+/* ---------- Color ---------- */
+.k-sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;max-width:var(--k-max)}
+.k-sw div{border:1px solid var(--rule);background:var(--white);display:flex;flex-direction:column}
+.k-sw i{display:flex;align-items:flex-end;height:112px;padding:12px 14px;font:700 18px/1 var(--font-display);font-style:normal}
+.k-sw p{margin:0;padding:12px 14px 14px;font-size:13px;line-height:1.45;color:var(--slate)}
+.k-sw p b{display:block;color:var(--ink);font:600 14px/1.3 var(--font-mono)}
+.k-sw p em{display:block;margin-top:6px;font-style:normal;font-weight:600;color:var(--navy)}
+.k-sw--big{grid-column:span 2}
+@media (max-width:340px){.k-sw--big{grid-column:auto}}
+.k-ratio{display:flex;height:56px;max-width:var(--k-max);margin:8px 0 10px;border:1px solid var(--rule)}
+.k-ratio span{display:flex;align-items:center;padding:0 12px;font:700 13px/1 var(--font-body);white-space:nowrap;overflow:hidden}
+.k-ratio-key{display:flex;flex-wrap:wrap;gap:6px 24px;margin:0;font-size:14px;color:var(--slate);max-width:none}
+.k-pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0;max-width:var(--k-max);border-top:1.5px solid var(--navy)}
+.k-pillars div{padding:20px 20px 20px 0;border-bottom:1px solid var(--rule);display:flex;flex-direction:column}
+.k-pillars .k-pe{display:block;font:700 12px/1.2 var(--font-body);letter-spacing:.14em;text-transform:uppercase}
+.k-pillars b{display:block;margin-top:8px;font:700 22px/1.15 var(--font-display);color:var(--navy)}
+.k-pillars p{margin:6px 0 0;font-size:14px;color:var(--slate)}
+.k-pillars s{display:block;width:44px;height:6px;margin-top:auto;position:relative;top:14px;margin-bottom:14px;text-decoration:none;transform:skewY(-8deg)}
+
+/* ---------- Type ---------- */
+.k-spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;max-width:var(--k-max)}
+.k-spec > div{background:var(--white);border:1px solid var(--rule);padding:24px;display:flex;flex-direction:column}
+.k-spec .k-aa{font-size:88px;line-height:.9;color:var(--navy);margin:0 0 18px}
+.k-spec h4{margin:0;font:700 20px/1.2 var(--font-display);color:var(--navy)}
+.k-spec p{margin:6px 0 0;font-size:14px;color:var(--slate)}
+.k-spec .k-kb{margin-top:auto;padding-top:16px;font:600 13px/1.3 var(--font-body);color:var(--ink);font-variant-numeric:tabular-nums}
+.k-decision{margin-top:24px;max-width:var(--k-max);background:var(--navy);color:#fff;padding:clamp(28px,4vw,48px);display:grid;grid-template-columns:minmax(0,1fr);gap:28px 48px}
+@media (min-width:900px){.k-decision{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.k-decision h3{color:#fff;font-size:var(--text-h4);margin:10px 0 12px}
+.k-decision .eyebrow{color:var(--sun)}
+.k-decision p,.k-decision li{color:var(--text-on-dark-muted);font-size:16px;max-width:none}
+.k-decision ul{margin:0;padding:0;list-style:none}
+.k-decision li{padding:10px 0 10px 24px;border-top:1px solid var(--rule-on-dark);position:relative}
+.k-decision li::before{content:"";position:absolute;left:0;top:20px;width:12px;height:3px;background:var(--sun);transform:skewY(-8deg)}
+.k-decision b{color:#fff}
+.k-scale{display:grid;gap:0;max-width:var(--k-max);border-top:1.5px solid var(--navy)}
+.k-scale div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--rule)}
+.k-scale span{font:500 13px/1.4 var(--font-body);color:var(--slate);white-space:nowrap;font-variant-numeric:tabular-nums}
+.k-scale p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--navy);max-width:none}
+
+/* ---------- Spacing ---------- */
+.k-space{display:grid;gap:6px;max-width:var(--k-max)}
+.k-space div{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:16px;font:500 13px/1 var(--font-body);color:var(--slate);font-variant-numeric:tabular-nums}
+.k-space i{display:block;height:14px;background:var(--navy);font-style:normal}
+.k-cols{display:grid;gap:10px;max-width:var(--k-max)}
+.k-cols div{display:grid;gap:6px}
+.k-cols div i{height:44px;background:rgb(0 81 186 / .12);border-top:3px solid var(--blue)}
+.k-cols p{margin:0 0 4px;font:600 13px/1.3 var(--font-body);color:var(--slate)}
+.k-radius{display:flex;flex-wrap:wrap;gap:16px}
+.k-radius div{width:124px;height:76px;padding:4px;background:var(--navy-50);border:1.5px solid var(--navy);display:grid;place-items:center;font:600 13px/1.2 var(--font-body);color:var(--navy);text-align:center}
+
+/* ---------- Rise line ---------- */
+.k-rise{position:relative;background:var(--navy);color:#fff;min-height:260px;padding:40px clamp(24px,4vw,48px) calc(var(--rise-edge) + 48px);max-width:var(--k-max);--c-rise-drop:clamp(28px,4vw,56px)}
+.k-rise h3{color:#fff;font-size:var(--text-h3);margin:12px 0 0;max-width:16ch}
+.k-rise .eyebrow{color:var(--sun)}
+.k-rise-uses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;max-width:var(--k-max);margin-top:16px}
+.k-rise-uses figure{margin:0}
+@media (max-width:900px){.k-rise-uses{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.k-rise-uses{grid-template-columns:1fr}}
+.k-rise-uses .k-stage{min-height:140px;padding:0;overflow:hidden;align-items:stretch;justify-content:stretch}
+.k-rise-uses figcaption{padding-top:10px;font-size:14px;color:var(--slate);line-height:1.45}
+.k-rise-uses figcaption b{display:block;font:700 17px/1.2 var(--font-display);color:var(--navy)}
+.u-edge{flex:1;background:var(--navy);clip-path:polygon(0 0,100% 0,100% calc(100% - 34px),0 100%);margin-bottom:24px}
+.u-div{flex:1;display:grid;place-items:center}
+.u-div i{display:block;width:70%;height:3px;background:var(--navy);transform:rotate(-8deg)}
+.u-num{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 24px;background:var(--navy)}
+.u-num b{font:700 56px/.95 var(--font-display);color:#fff;letter-spacing:-.03em}
+.u-num i{display:block;width:44px;height:4px;margin-top:10px;background:var(--sun);transform:skewY(-8deg);transform-origin:left}
+.u-photo{flex:1;background:linear-gradient(135deg,var(--lagoon-600),var(--navy));clip-path:polygon(0 0,100% 0,100% 80%,0 100%);display:grid;place-items:center;font:600 13px/1 var(--font-body);color:rgb(255 255 255 / .85);margin-bottom:12px}
+pre.k-code{margin:16px 0 0;padding:20px;background:var(--ink);color:#E6EDF5;font:13px/1.6 var(--font-mono);overflow-x:auto;max-width:var(--k-max);border-radius:4px}
+pre.k-code b{color:var(--sun);font-weight:400}
+
+/* ---------- Icons ---------- */
+.k-icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:0;max-width:var(--k-max);border-top:1px solid var(--rule);border-left:1px solid var(--rule);background:var(--white)}
+.k-icons figure{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:22px 8px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);color:var(--navy)}
+.k-icons figure:nth-child(-n+4) svg{color:var(--blue)}
+.k-icons figure:nth-child(2) svg,.k-icons figure:nth-child(5) svg{color:var(--lagoon-text)}
+.k-icons figure:nth-child(4) svg{color:var(--green)}
+.k-icons svg{width:32px;height:32px}
+.k-icons figcaption{font:500 12px/1.2 var(--font-mono);color:var(--slate);text-align:center}
+
+/* ---------- UI ---------- */
+.k-ui{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;max-width:var(--k-max)}
+.k-ui > div{background:var(--white);border:1px solid var(--rule);padding:24px;min-width:0}
+.k-ui h4{margin:0 0 16px;font:700 12px/1.2 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--slate)}
+.k-ui .btn-row{gap:10px}
+.k-badges{display:flex;flex-wrap:wrap;gap:8px}
+.k-ui .field{margin-bottom:0}
+
+/* ---------- Voice ---------- */
+.k-words{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0;max-width:var(--k-max);border-top:1.5px solid var(--navy)}
+.k-words div{padding:18px 20px 18px 0;border-bottom:1px solid var(--rule)}
+.k-words b{display:block;font:700 24px/1 var(--font-display);color:var(--navy)}
+.k-words p{margin:8px 0 0;font-size:15px;color:var(--ink)}
+.k-say td:nth-child(2){color:var(--error);text-decoration:line-through;text-decoration-thickness:1px}
+.k-say td:first-child{color:var(--success)}
+.k-say table{min-width:0}
+.k-name{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;max-width:var(--k-max)}
+.k-name div{background:var(--white);border:1px solid var(--rule);padding:20px}
+.k-name b{display:block;font:700 26px/1.1 var(--font-display);color:var(--navy)}
+.k-name p{margin:8px 0 0;font-size:14px;color:var(--slate)}
+
+/* ---------- Photo ---------- */
+.k-steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:0;max-width:none;border-top:1.5px solid var(--navy)}
+.k-steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--rule);max-width:none}
+.k-steps li::before{content:counter(s,decimal-leading-zero);font:700 18px/1.3 var(--font-display);color:var(--navy)}
+.k-capfmt{margin:16px 0 0;padding:18px 20px;background:var(--white);border-left:4px solid var(--navy);font-size:15px;max-width:none}
+.k-capfmt span{display:block;margin-top:6px;font-size:13px;color:var(--slate)}
+.k-nophoto{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px;max-width:var(--k-max);margin-top:16px}
+.k-nophoto figure{margin:0}
+.k-nophoto .k-stage{min-height:150px;padding:20px}
+.np-type{background:var(--navy)!important;border-color:var(--navy)!important;justify-content:flex-start!important;align-items:flex-end!important}
+.np-type b{font:700 30px/1 var(--font-display);color:#fff;letter-spacing:-.02em}
+.np-type b span{color:var(--sun)}
+.np-line svg{width:120px;height:auto;color:var(--lagoon-text)}
+.np-duo{background:linear-gradient(160deg,var(--navy) 10%,var(--lagoon) 100%)!important;border:0!important;font:600 13px/1.3 var(--font-body);color:rgb(255 255 255 / .9)}
+
+/* ---------- Culture ---------- */
+.k-san{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;max-width:var(--k-max)}
+.k-san > div{background:var(--white);border-top:6px solid var(--success);padding:20px 22px}
+.k-san > div.ask{border-top-color:var(--warning-border)}
+.k-san > div.never{border-top-color:var(--error)}
+.k-san h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 13px/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--success)}
+.k-san .ask h4{color:var(--warning)}.k-san .never h4{color:var(--error)}
+.k-san h4 .i{width:18px;height:18px}
+.k-san ul{margin:0;padding:0;list-style:none}
+.k-san li{padding:9px 0;border-top:1px solid var(--rule);font-size:15px;max-width:none}
+
+/* ---------- Templates ---------- */
+.k-tpl-group{margin:0 0 14px;font:700 13px/1.2 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--slate)}
+.k-tpl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 20px;max-width:var(--k-max);margin-bottom:44px}
+.k-tpl a{display:block;color:inherit;text-decoration:none}
+@media (max-width:900px){.k-tpl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.k-tpl{grid-template-columns:1fr}}
+.k-tpl .im{aspect-ratio:4/3;background:var(--white);border:1px solid var(--rule);display:flex;align-items:center;justify-content:center;overflow:hidden;padding:12px;transition:border-color var(--motion-fast)}
+.k-tpl img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;box-shadow:0 1px 3px rgb(22 32 42 / .12)}
+.k-tpl a:hover .im{border-color:var(--navy)}
+.k-tpl h4{margin:12px 0 2px;font:700 18px/1.2 var(--font-display);color:var(--navy)}
+.k-tpl a:hover h4{text-decoration:underline;text-underline-offset:.15em}
+.k-tpl p{margin:0;font-size:13px;line-height:1.45;color:var(--slate)}
+
+/* ---------- Downloads ---------- */
+.k-dl td{white-space:nowrap}
+.k-dl td:first-child{white-space:normal;min-width:130px}
+.k-dl a{font-weight:600;font-size:14px;margin-right:10px}
+.k-dl small{display:block;color:var(--slate);font-size:12px;font-weight:500}
+.k-dl .na{color:var(--slate);font-weight:400}
+.k-tree{margin:0;padding:22px 24px;background:var(--white);border:1px solid var(--rule);font:13px/1.75 var(--font-mono);color:var(--ink);overflow-x:auto;max-width:var(--k-max);white-space:pre}
+.k-tree b{color:var(--navy)}
+.k-tree i{color:var(--slate);font-style:normal}
+
+/* ---------- Ownership + footer ---------- */
+.k-own{background:var(--navy);color:#fff;padding:clamp(28px,4vw,48px);max-width:var(--k-max)}
+.k-own h3{color:#fff;font-size:var(--text-h3);margin:12px 0 12px;max-width:22ch}
+.k-own .eyebrow{color:var(--sun)}
+.k-own p{color:var(--text-on-dark-muted);max-width:60ch}
+.k-foot{background:var(--navy-deep);color:var(--text-on-dark-muted);padding:56px var(--k-pad)}
+.k-foot__in{max-width:1360px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px}
+.k-foot img{height:86px;width:auto}
+.k-foot p{margin:0;font-size:14px;max-width:none}
+.k-foot a{color:#fff}
+
+/* ---------- Responsive hero ---------- */
+@media (max-width:899px){
+  .k-hero__in{grid-template-columns:minmax(0,1fr)}
+  .k-hero__logo{order:-1;justify-content:flex-start}
+  .k-hero__logo img{max-width:300px}
+  .k-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .k-bar__meta{display:none}
+}
+@media print{.k-toc,.k-hero__cta{display:none}.k-shell{display:block}.k-sec{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the guide</a>
+
+<header class="k-hero on-dark rise-bottom has-stripe">
+  <div class="k-bar">
+    <a class="k-bar__brand" href="#top" id="top"><img src="assets/logo/svg/srandc-short-horizontal-solomon-flag-reverse.svg" alt="SR&amp;C" width="100" height="48"><span>Brand kit v2</span></a>
+    <p class="k-bar__meta">Solomon Rise &amp; Care Association<br>Version 2 · November 2026</p>
+  </div>
+  <div class="k-hero__in">
+    <div>
+      <p class="eyebrow">The SR&amp;C brand guide</p>
+      <h1>People rise. <em>Care</em> holds them up.</h1>
+      <p class="lead">One guide for how Solomon Rise &amp; Care Association looks and sounds: on the website, in the field app, in print and on social media. Start here, then open the page you need.</p>
+      <div class="k-hero__cta">
+        <a class="btn btn--on-dark" href="#downloads">Get the logo files</a>
+        <a class="link-arrow" href="#logo">See the logo rules <svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg></a>
+      </div>
+    </div>
+    <div class="k-hero__logo"><img src="assets/logo/svg/srca-logo-full-solomon-flag-reverse.svg" alt="Solomon Rise &amp; Care Association logo: three people rising above a supporting hand" width="520" height="299"></div>
+  </div>
+  <div class="k-facts">
+    <div><b>23</b><span>logo files, each as SVG, PNG and PDF</span></div>
+    <div><b>9</b><span>core colors built on the flag; every approved text pair passes WCAG AA</span></div>
+    <div><b>3</b><span>free Google fonts. The field app uses 0 KB</span></div>
+    <div><b>12</b><span>ready templates for social, print, email and slides</span></div>
+  </div>
+</header>
+
+<div class="k-shell">
+<nav class="k-toc" aria-label="Contents">
+  <p class="k-toc__title">Contents</p>
+  <ol>
+    <li><a href="#overview"><b>01</b>Overview</a></li>
+    <li><a href="#logo"><b>02</b>Logo family</a></li>
+    <li><a href="#color"><b>03</b>Color</a><a class="k-sub" href="foundations/color.html" aria-label="Open: Color page">Page ↗</a></li>
+    <li><a href="#type"><b>04</b>Typography</a><a class="k-sub" href="foundations/typography.html" aria-label="Open: Typography page">Page ↗</a></li>
+    <li><a href="#space"><b>05</b>Spacing &amp; grid</a><a class="k-sub" href="foundations/spacing-grid.html" aria-label="Open: Spacing &amp; grid page">Page ↗</a></li>
+    <li><a href="#rise"><b>06</b>Rise line</a><a class="k-sub" href="guidelines/motif.html" aria-label="Open: Rise line page">Page ↗</a></li>
+    <li><a href="#icons"><b>07</b>Iconography</a><a class="k-sub" href="icons/index.html" aria-label="Open: Icon set">Page ↗</a></li>
+    <li><a href="#ui"><b>08</b>UI components</a><a class="k-sub" href="ui/components.html" aria-label="Open: Components page">Page ↗</a></li>
+    <li><a href="#voice"><b>09</b>Voice &amp; tone</a><a class="k-sub" href="guidelines/voice.html" aria-label="Open: Voice page">Page ↗</a></li>
+    <li><a href="#photo"><b>10</b>Photo &amp; consent</a><a class="k-sub" href="guidelines/photo.html" aria-label="Open: Photo page">Page ↗</a></li>
+    <li><a href="#culture"><b>11</b>Cultural fit</a><a class="k-sub" href="guidelines/culture.html" aria-label="Open: Cultural fit page">Page ↗</a></li>
+    <li><a href="#templates"><b>12</b>Templates</a><a class="k-sub" href="templates/index.html" aria-label="Open: All templates">Page ↗</a></li>
+    <li><a href="#downloads"><b>13</b>Downloads</a><a class="k-sub" href="README.md" aria-label="Open the README">README ↗</a></li>
+    <li><a href="#files"><b>14</b>Files &amp; ownership</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+
+<!-- 01 OVERVIEW -->
+<section class="k-sec" id="overview" aria-labelledby="overview-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>01</b> Overview</p><h2 id="overview-h">The brand idea</h2></div>
+    <p class="lead">Three people stand up with their arms raised. A hand holds them from below. That is SR&amp;C in one picture.</p>
+  </div>
+  <div class="k-split">
+    <div>
+      <p class="k-idea"><span>Rise</span> is people standing on their own. <span>Care</span> is the steady support that makes it possible.</p>
+      <p>SR&amp;C helps families in the Solomon Islands keep kids in school, bring clean water home and turn a first job into a business. Local staff do the work. The brand puts them first and keeps SR&amp;C in the background as the support.</p>
+      <h3 class="k-h3">Why it looks this way</h3>
+      <ul class="k-list">
+        <li><b>Flag colors, not the flag.</b> Navy, blue, green and yellow come from the Solomon Islands flag, so SR&amp;C reads as local. We never redraw the flag.</li>
+        <li><b>Letters that match the logo.</b> League Spartan is the same geometric style as the logo's lettering, so headings and the mark look like one family.</li>
+        <li><b>One signature shape.</b> The rise line climbs from bottom left to top right, taken from the flag's diagonal. It is used sparingly.</li>
+        <li><b>Proof, not pity.</b> Real numbers with a date and a source. Consented photos of adults at work. No children as the main image.</li>
+      </ul>
+    </div>
+    <aside class="k-mission" aria-label="Our mission">
+      <blockquote class="pull-quote">
+        <p>Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
+        <cite>Our mission</cite>
+      </blockquote>
+    </aside>
+  </div>
+
+  <div class="k-stats">
+    <section class="stat-band on-dark" aria-labelledby="sb-h">
+      <div class="stat-band__inner">
+        <div class="stat-band__head">
+          <h3 class="eyebrow" id="sb-h">Our work so far</h3>
+          <p class="stat-band__meta">As of Nov 2026 · Source: SR&amp;C program records</p>
+        </div>
+        <dl class="stat-band__grid">
+          <div class="stat pillar-edu"><dt class="stat__label">Kids in school</dt><dd class="stat__num">977</dd><dd class="stat__text">Kept in class with help paying school fees.</dd></div>
+          <div class="stat pillar-water"><dt class="stat__label">WASH stations</dt><dd class="stat__num">105</dd><dd class="stat__text">Serving 450+ people with clean water close to home.</dd></div>
+          <div class="stat pillar-jobs"><dt class="stat__label">Local staff</dt><dd class="stat__num">110</dd><dd class="stat__text">Solomon Islanders with paid jobs through SR&amp;C.</dd></div>
+        </dl>
+        <p class="stat-band__foot stat-band__meta">Also: 65 widows and single mothers receive food support. Always show these numbers with “As of Nov 2026”, and update the number and the date together.</p>
+      </div>
+    </section>
+  </div>
+
+  <h3 class="k-h3">What the brief asked for, and where it is</h3>
+  <div class="k-tbl k-req">
+    <table>
+      <thead><tr><th scope="col">Requirement</th><th scope="col">Status</th><th scope="col">Where</th></tr></thead>
+      <tbody>
+        <tr><td>Full logo and compact icon, each in color, 1-color black and 1-color white</td><td><span class="k-tick"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Done</span></td><td><a href="#logo">02 Logo family</a></td></tr>
+        <tr><td>Legible as a favicon and app icon; prints in 1 color on low-cost printers</td><td><span class="k-tick"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Done</span></td><td><a href="#min-size">Minimum sizes</a> · <a href="#one-color">One color</a></td></tr>
+        <tr><td>Color palette with accessible contrast</td><td><span class="k-tick"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Done</span></td><td><a href="#color">03 Color</a> · <a href="foundations/color.html#matrix">contrast matrix</a></td></tr>
+        <tr><td>Typography using free web fonts</td><td><span class="k-tick"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Done</span></td><td><a href="#type">04 Typography</a></td></tr>
+        <tr><td>Guidance on photo style</td><td><span class="k-tick"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Done</span></td><td><a href="#photo">10 Photo &amp; consent</a></td></tr>
+        <tr><td>Reflects the Solomon Islands respectfully</td><td><span class="k-tick"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Done</span></td><td><a href="#culture">11 Cultural fit</a></td></tr>
+        <tr><td>Editable source plus SVG, PNG and PDF exports</td><td><span class="k-tick"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Done</span></td><td><a href="#downloads">13 Downloads</a></td></tr>
+        <tr><td>SR&amp;C owns all rights</td><td><span class="k-tick"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Done</span></td><td><a href="#files">14 Files &amp; ownership</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 02 LOGO -->
+<section class="k-sec k-sec--sand" id="logo" aria-labelledby="logo-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>02</b> Logo family</p><h2 id="logo-h">One mark, five lockups</h2></div>
+    <p class="lead">Use the full name wherever there is room. Use SR&amp;C or the icon only when space is tight or people already know us.</p>
+  </div>
+  <div class="k-lock">
+    <figure class="k-wide"><div class="k-stage"><img src="assets/logo/svg/srca-logo-full-solomon-flag.svg" alt="Full logo, stacked" width="440" height="253"></div>
+      <figcaption><b>Full, stacked</b><span>The default. Reports, posters, the About page, title slides.</span><code>srca-logo-full-*</code></figcaption></figure>
+    <figure class="k-tall"><div class="k-stage"><img src="assets/logo/svg/srandc-short-stacked-solomon-flag.svg" alt="SR&amp;C logo, stacked" width="150" height="208"></div>
+      <figcaption><b>SR&amp;C, stacked</b><span>Shirts, stickers, name badges, square spaces.</span><code>srandc-short-stacked-*</code></figcaption></figure>
+    <figure><div class="k-stage"><img src="assets/logo/svg/srca-logo-horizontal-solomon-flag.svg" alt="Full logo, horizontal" width="300" height="92"></div>
+      <figcaption><b>Full, horizontal</b><span>Desktop website header, letterhead, email signature, banners.</span><code>srca-logo-horizontal-*</code></figcaption></figure>
+    <figure class="k-half"><div class="k-stage"><img src="assets/logo/svg/srandc-short-horizontal-solomon-flag.svg" alt="SR&amp;C logo, horizontal" width="200" height="96"></div>
+      <figcaption><b>SR&amp;C, horizontal</b><span>Phone header, field app top bar, social posts.</span><code>srandc-short-horizontal-*</code></figcaption></figure>
+    <figure class="k-half"><div class="k-stage"><img src="assets/logo/svg/srca-icon-solomon-flag.svg" alt="Icon" width="120" height="120"></div>
+      <figcaption><b>Icon</b><span>Favicon, map pins, loading screens, photo watermark.</span><code>srca-icon-*</code></figcaption></figure>
+  </div>
+
+  <h3 class="k-h3">Four colorways for every lockup</h3>
+  <p class="k-note">Pick the file by the background. “Reverse” files have white lettering and brighter people for navy. 1-color files are pure black or pure white.</p>
+  <div class="k-grid k-g2 k-ways">
+    <figure><div class="k-stage"><img src="assets/logo/svg/srca-logo-full-solomon-flag.svg" alt="Color logo on white" width="210" height="121"></div><figcaption class="k-cap"><b>Color</b><span>White, sand, light photos.</span><code>-solomon-flag</code></figcaption></figure>
+    <figure><div class="k-stage k-stage--navy"><img src="assets/logo/svg/srca-logo-full-solomon-flag-reverse.svg" alt="Color reverse logo on navy" width="210" height="121"></div><figcaption class="k-cap"><b>Color reverse</b><span>Flag navy and dark photos.</span><code>-solomon-flag-reverse</code></figcaption></figure>
+    <figure id="one-color"><div class="k-stage"><img src="assets/logo/svg/srca-logo-full-black.svg" alt="1-color black logo" width="210" height="121"></div><figcaption class="k-cap"><b>1-color black</b><span>Photocopies, receipts, stamps, cheap printers.</span><code>-black</code></figcaption></figure>
+    <figure><div class="k-stage k-stage--ink"><img src="assets/logo/svg/srca-logo-full-white.svg" alt="1-color white logo on dark" width="210" height="121"></div><figcaption class="k-cap"><b>1-color white</b><span>Navy, dark photos, shirts, watermarks.</span><code>-white</code></figcaption></figure>
+  </div>
+  <p class="k-note" style="margin-top:20px"><b>One-color print rule:</b> on low-cost local printers, use the black file for anything smaller than 25 mm so the colors don’t blur together. Print from the PDF, where every letter is already a shape.</p>
+
+  <h3 class="k-h3" id="clear-space">Clear space</h3>
+  <div class="k-split k-split--r">
+    <div><p class="k-note">Keep empty space on every side at least as big as <b>x</b>: the height of the center person’s head (about a quarter of the mark’s height). Nothing goes inside it: no text, no edges, no other logos.</p>
+      <p class="k-note">The clear space is part of the logo. If it doesn’t fit, use a smaller lockup, not a squeezed one.</p></div>
+    <div class="k-clear" aria-label="Clear space diagram">
+      <div class="k-clear__box">
+        <img src="assets/logo/svg/srca-logo-horizontal-solomon-flag.svg" alt="Horizontal logo with its clear space marked" width="440" height="134">
+        <span class="k-clear__x k-clear__x--t">x</span><span class="k-clear__x k-clear__x--b">x</span><span class="k-clear__x k-clear__x--l">x</span><span class="k-clear__x k-clear__x--r">x</span>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="k-h3" id="min-size">Minimum sizes</h3>
+  <p class="k-note">Below these sizes the name or the fingers stop reading. Switch to the next smaller lockup. The logos below are shown at their real minimum screen size.</p>
+  <div class="k-min">
+    <figure><img src="assets/logo/svg/srca-logo-horizontal-solomon-flag.svg" alt="Full horizontal at 280 pixels" width="280" height="86"><figcaption><b>Full, horizontal</b>280 px · 70 mm</figcaption></figure>
+    <figure><img src="assets/logo/svg/srca-logo-full-solomon-flag.svg" alt="Full stacked at 200 pixels" width="200" height="115"><figcaption><b>Full, stacked</b>200 px · 50 mm</figcaption></figure>
+    <figure><img src="assets/logo/svg/srandc-short-horizontal-solomon-flag.svg" alt="SR&amp;C at 96 pixels" width="96" height="46"><figcaption><b>SR&amp;C</b>96 px · 20 mm</figcaption></figure>
+    <figure><img src="assets/logo/svg/srca-icon-solomon-flag.svg" alt="Icon at 32 pixels" width="32" height="32"><figcaption><b>Icon</b>32 px · 10 mm</figcaption></figure>
+  </div>
+  <div class="k-tbl" style="margin-top:24px">
+    <table>
+      <thead><tr><th scope="col">Lockup</th><th scope="col">Smallest on screen</th><th scope="col">Smallest in print</th><th scope="col">Below that, use</th></tr></thead>
+      <tbody>
+        <tr><td>Full, horizontal</td><td class="n">280 px wide</td><td class="n">70 mm wide</td><td>SR&amp;C, horizontal</td></tr>
+        <tr><td>Full, stacked</td><td class="n">200 px wide</td><td class="n">50 mm wide</td><td>SR&amp;C, stacked</td></tr>
+        <tr><td>SR&amp;C (either)</td><td class="n">96 px wide</td><td class="n">20 mm wide</td><td>Icon</td></tr>
+        <tr><td>Icon</td><td class="n">32 px</td><td class="n">10 mm</td><td>16 px favicon file, browser tabs only</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="k-h3">Favicon and app icon</h3>
+  <p class="k-note">The browser tab and phone home screen use ready-made files from <code>assets/favicon/</code>. Paste <a href="dev-kit/head-snippet.html">dev-kit/head-snippet.html</a> into the page head to wire them up.</p>
+  <div class="k-fav">
+    <figure><span class="k-tab"><img src="assets/favicon/favicon-16.png" alt="" width="16" height="16">SR&amp;C</span>Light tab, 16 px</figure>
+    <figure><span class="k-tab k-tab--dark"><img src="assets/favicon/favicon-16.png" alt="" width="16" height="16">SR&amp;C</span>Dark tab, 16 px</figure>
+    <figure><img src="assets/favicon/favicon-32.png" alt="32 pixel favicon" width="32" height="32">32 px</figure>
+    <figure><img src="assets/favicon/favicon-48.png" alt="48 pixel favicon" width="48" height="48">48 px</figure>
+    <figure><img src="assets/logo/svg/srca-app-icon-solomon-flag.svg" alt="App icon on white tile" width="76" height="76">App icon</figure>
+    <figure><img src="assets/logo/svg/srca-app-icon-solomon-flag-reverse.svg" alt="App icon on navy tile" width="76" height="76">App icon, navy</figure>
+    <figure><img src="assets/favicon/apple-touch-icon.png" alt="Apple touch icon" width="76" height="76">Apple touch</figure>
+  </div>
+
+  <h3 class="k-h3">Colors inside the logo</h3>
+  <div class="k-tbl">
+    <table>
+      <thead><tr><th scope="col">Color</th><th scope="col">Hex</th><th scope="col">Where in the logo</th><th scope="col">Use outside the logo?</th></tr></thead>
+      <tbody>
+        <tr><td>Flag navy</td><td class="k-mono">#0B3A7E</td><td>Hand, lettering</td><td>Yes, the main brand color</td></tr>
+        <tr><td>Flag blue</td><td class="k-mono">#0051BA</td><td>Center person</td><td>Yes, Education and links</td></tr>
+        <tr><td>Lagoon</td><td class="k-mono">#0A8FC7</td><td>Right person</td><td>Graphics only. Text uses #07729F</td></tr>
+        <tr><td>Leaf</td><td class="k-mono">#1E7B3A</td><td>Left person</td><td>No. Use flag green #1B6B33</td></tr>
+        <tr><td>Flag green</td><td class="k-mono">#1B6B33</td><td>“ASSOCIATION” line</td><td>Yes, Job Creation</td></tr>
+        <tr><td>Flag yellow</td><td class="k-mono">#FCD116</td><td>Hand stripe</td><td>Accent only, never text on white</td></tr>
+        <tr><td>Reverse sky</td><td class="k-mono">#3DB8F0</td><td>Right person, reverse files</td><td>No. Logo on navy only</td></tr>
+        <tr><td>Reverse leaf</td><td class="k-mono">#5CC97F</td><td>Left person, reverse files</td><td>No. Logo on navy only</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="k-h3">Don’t</h3>
+  <p class="k-note">Always use the files as they are. Never redraw, recolor or rebuild the logo.</p>
+  <div class="k-donts">
+    <figure><div class="k-stage k-x d-stretch"><img src="assets/logo/svg/srca-logo-full-solomon-flag.svg" alt="" width="170" height="98"></div><figcaption><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>Stretch or squash it</figcaption></figure>
+    <figure><div class="k-stage k-x d-recolor"><img src="assets/logo/svg/srca-logo-full-solomon-flag.svg" alt="" width="170" height="98"></div><figcaption><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>Change its colors</figcaption></figure>
+    <figure><div class="k-stage k-x d-busy"><img src="assets/logo/svg/srca-logo-full-solomon-flag.svg" alt="" width="170" height="98"></div><figcaption><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>Put it on a busy background</figcaption></figure>
+    <figure><div class="k-stage k-x d-rotate"><img src="assets/logo/svg/srca-logo-full-solomon-flag.svg" alt="" width="170" height="98"></div><figcaption><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>Rotate or tilt it</figcaption></figure>
+    <figure><div class="k-stage k-x d-fx"><img src="assets/logo/svg/srca-logo-full-solomon-flag.svg" alt="" width="170" height="98"></div><figcaption><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>Add shadows, glows or outlines</figcaption></figure>
+    <figure><div class="k-stage k-x d-type"><img src="assets/logo/svg/srca-icon-solomon-flag.svg" alt="" width="64" height="64"><span>Solomon Rise and Care</span></div><figcaption><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>Retype the name in another font</figcaption></figure>
+    <figure><div class="k-stage k-stage--navy k-x"><img src="assets/logo/svg/srca-logo-full-solomon-flag.svg" alt="" width="170" height="98"></div><figcaption><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>Use the color file on navy (use reverse)</figcaption></figure>
+    <figure><div class="k-stage k-x d-box"><img src="assets/logo/svg/srca-logo-horizontal-solomon-flag.svg" alt="" width="180" height="55"></div><figcaption><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>Put it in a yellow badge or box</figcaption></figure>
+  </div>
+  <p class="k-note" style="margin-top:20px">Alt text for every logo image: <code>alt="Solomon Rise &amp; Care Association"</code>.</p>
+</section>
+
+<!-- 03 COLOR -->
+<section class="k-sec" id="color" aria-labelledby="color-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>03</b> Color</p><h2 id="color-h">Colors from the flag, used with restraint</h2></div>
+    <p class="lead">Navy leads. Blue, lagoon and green code the three pillars. Sun yellow is a signal, never a background and never text on white.</p>
+  </div>
+  <div class="k-sw">
+    <div class="k-sw--big"><i style="background:#0B3A7E;color:#fff">Navy</i><p><b>#0B3A7E</b>Headings, header, dark bands. <em>10.93:1 on white</em></p></div>
+    <div><i style="background:#0051BA;color:#fff">Blue</i><p><b>#0051BA</b>Education, links. <em>7.27:1 on white</em></p></div>
+    <div><i style="background:#1B6B33;color:#fff">Green</i><p><b>#1B6B33</b>Job Creation, success. <em>6.56:1 on white</em></p></div>
+    <div><i style="background:#0A8FC7;color:#fff">Lagoon</i><p><b>#0A8FC7</b>Water &amp; Shelter graphics, text 24 px+. <em>3.64:1, not body text</em></p></div>
+    <div><i style="background:#07729F;color:#fff">Lagoon text</i><p><b>#07729F</b>Lagoon for body text and focus rings. <em>5.36:1 on white</em></p></div>
+    <div><i style="background:#FCD116;color:#0B3A7E">Sun</i><p><b>#FCD116</b>Donate button, map dots, rise line. <em>7.42:1 with navy · never text on white</em></p></div>
+    <div><i style="background:#16202A;color:#fff">Ink</i><p><b>#16202A</b>Body text. <em>16.48:1 on white</em></p></div>
+    <div><i style="background:#56636F;color:#fff">Slate</i><p><b>#56636F</b>Captions, second-level text. <em>6.15:1 on white</em></p></div>
+    <div><i style="background:#F7F3EA;color:#16202A;box-shadow:inset 0 -1px 0 var(--rule)">Sand</i><p><b>#F7F3EA</b>Warm section bands. <em>Ink on sand 14.88:1</em></p></div>
+  </div>
+
+  <h3 class="k-h3">How much of each</h3>
+  <div class="k-ratio" role="img" aria-label="About 70 percent white and sand, 20 percent navy, 8 percent pillar colors, 2 percent sun yellow">
+    <span style="flex:70;background:linear-gradient(90deg,#fff 0 55%,#F7F3EA 55%);color:var(--ink)">70% white + sand</span>
+    <span style="flex:20;background:#0B3A7E;color:#fff">20% navy</span>
+    <span style="flex:2.7;background:#0051BA"></span><span style="flex:2.7;background:#0A8FC7"></span><span style="flex:2.6;background:#1B6B33"></span>
+    <span style="flex:2;background:#FCD116"></span>
+  </div>
+  <p class="k-ratio-key"><span>8% pillar colors (blue, lagoon, green)</span><span>2% sun yellow</span></p>
+
+  <h3 class="k-h3">One color per pillar, everywhere</h3>
+  <div class="k-pillars">
+    <div><span class="k-pe" style="color:#0051BA">Pillar 01</span><b>Education</b><p>Blue #0051BA</p><s style="background:#0051BA"></s></div>
+    <div><span class="k-pe" style="color:#07729F">Pillar 02</span><b>Water &amp; Shelter</b><p>Lagoon #0A8FC7 · text #07729F</p><s style="background:#0A8FC7"></s></div>
+    <div><span class="k-pe" style="color:#1B6B33">Pillar 03</span><b>Job Creation</b><p>Green #1B6B33</p><s style="background:#1B6B33"></s></div>
+    <div><span class="k-pe" style="color:#0B3A7E">Whole org</span><b>SR&amp;C</b><p>Navy #0B3A7E</p><s style="background:#0B3A7E"></s></div>
+  </div>
+  <div class="k-dodo">
+    <div><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Do</h4><ul><li>Use navy or ink for text. Check every new pair at 4.5:1.</li><li>Pair every status color with an icon and a word.</li><li>Put yellow on navy, or use it as a fill behind navy text.</li></ul></div>
+    <div class="no"><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg> Don’t</h4><ul><li>Set yellow text on white or sand (1.47:1).</li><li>Use lagoon #0A8FC7 for body text. Use #07729F.</li><li>Add orange, red or new brand colors.</li></ul></div>
+  </div>
+  <div class="k-more"><p>Go deeper</p><a class="link-arrow" href="foundations/color.html">Ramps, status colors, data-viz, contrast matrix <svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg></a></div>
+</section>
+
+<!-- 04 TYPE -->
+<section class="k-sec k-sec--sand" id="type" aria-labelledby="type-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>04</b> Typography</p><h2 id="type-h">Three free fonts, each with one job</h2></div>
+    <p class="lead">All three are free on Google Fonts under the SIL Open Font License. The field app uses the phone’s own font.</p>
+  </div>
+  <div class="k-spec">
+    <div><p class="k-aa num">Aa 977</p><h4>League Spartan 700</h4><p>Every heading, the big numbers and any typed “SR&amp;C”. It matches the letters in the logo.</p><p class="k-kb">12.9 KB · weight 700 only</p></div>
+    <div><p class="k-aa" style="font:italic 600 88px/.9 var(--font-quote)">Aa</p><h4>Fraunces italic 600</h4><p>The mission and story pull quotes. Nowhere else: never headings, buttons or numbers.</p><p class="k-kb">23.2 KB · about 6 KB with <code>&amp;text=</code></p></div>
+    <div><p class="k-aa" style="font:400 88px/.9 var(--font-body)">Aa</p><h4>Montserrat 400 / 600</h4><p>Body text, labels, buttons, navigation, tables. Everything that isn’t a heading or a quote.</p><p class="k-kb">35.5 KB · one file covers 400 to 700</p></div>
+  </div>
+
+  <div class="k-decision">
+    <div>
+      <p class="eyebrow">Font decision C · approved</p>
+      <h3>League Spartan + Fraunces quotes + Montserrat</h3>
+      <p>This is an <b>approved exception</b> to design spec v2’s two-family rule. We tested three pairings with the same content and chose this one for brand consistency.</p>
+      <ul>
+        <li><b>It matches the logo.</b> The hero headline, the 977 / 105 / 110 numbers and any typed “SR&amp;C” sit in the same geometric letters as the mark, so the brand speaks with one voice.</li>
+        <li><b>Warmth where it helps.</b> The Fraunces italic appears only in the mission quote, so it reads as a deliberate accent, not a mixed system.</li>
+        <li><b>Light enough.</b> About 72 KB for the public site, loaded with <code>display=swap</code>. 0 KB in the field app.</li>
+      </ul>
+    </div>
+    <div>
+      <p class="eyebrow">Guardrails</p>
+      <h3>Three rules staff must keep</h3>
+      <ul>
+        <li><b>League Spartan</b> for all headings, numbers and the typed wordmark. Weight 700 only.</li>
+        <li><b>Fraunces italic</b> only for mission and story pull quotes. One per page at most. Never headings, buttons or UI.</li>
+        <li><b>Montserrat</b> for everything else. Tables and dashboards use it with tabular numbers, because League Spartan has none.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="k-h3">Type scale</h3>
+  <p class="k-note">Sizes grow smoothly from phone (390 px) to desktop (1280 px). Sentence case everywhere; capitals only for small eyebrow labels.</p>
+  <div class="k-scale">
+    <div><p style="font:700 44px/1 var(--font-display);letter-spacing:-.025em">Display</p><span>44–96 px · hero only</span></div>
+    <div><p style="font:700 38px/1.05 var(--font-display);letter-spacing:-.02em">Heading 1</p><span>38–72 px · page titles</span></div>
+    <div><p style="font:700 30px/1.08 var(--font-display);letter-spacing:-.015em">Heading 2</p><span>30–52 px · sections</span></div>
+    <div><p style="font:700 24px/1.15 var(--font-display)">Heading 3</p><span>24–34 px · panels</span></div>
+    <div><p style="font:italic 600 24px/1.25 var(--font-quote)">Pull quote</p><span>24–44 px · Fraunces italic</span></div>
+    <div><p style="font:400 19px/1.5 var(--font-body)">Lead text under a heading</p><span>19–24 px</span></div>
+    <div><p style="font:400 17px/1.65 var(--font-body)">Body text, 68 characters per line at most</p><span>17–18 px</span></div>
+    <div><p style="font:500 14px/1.45 var(--font-body);color:var(--slate)">Photo caption</p><span>14 px</span></div>
+    <div><p style="font:700 13px/1.2 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--slate)">Eyebrow label</p><span>13 px · the smallest size</span></div>
+  </div>
+  <div class="k-more"><p>Go deeper</p><a class="link-arrow" href="foundations/typography.html">Full scale, loading code, fallbacks, field app sizes <svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg></a></div>
+</section>
+
+<!-- 05 SPACING -->
+<section class="k-sec" id="space" aria-labelledby="space-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>05</b> Spacing &amp; grid</p><h2 id="space-h">An 8-point rhythm on a 12-column grid</h2></div>
+    <p class="lead">Every gap is a step on one scale. Generous space between sections, tight space inside them.</p>
+  </div>
+  <div class="k-split">
+    <div>
+      <h3 class="k-h3">Spacing scale</h3>
+      <div class="k-space" role="img" aria-label="Spacing scale from 4 to 160 pixels">
+        <div>4<i style="width:4px"></i></div><div>8<i style="width:8px"></i></div><div>12<i style="width:12px"></i></div><div>16<i style="width:16px"></i></div><div>24<i style="width:24px"></i></div><div>32<i style="width:32px"></i></div><div>40<i style="width:40px"></i></div><div>48<i style="width:48px"></i></div><div>64<i style="width:64px"></i></div><div>80<i style="width:80px"></i></div><div>96<i style="width:96px"></i></div><div>128<i style="width:128px"></i></div><div>160<i style="width:160px;max-width:100%"></i></div>
+      </div>
+      <p class="k-note" style="margin-top:16px">Token names are the pixel value: <code>--space-24</code> is 24 px.</p>
+    </div>
+    <div>
+      <h3 class="k-h3">Columns and breakpoints</h3>
+      <div class="k-cols">
+        <div><p>12 columns · 1280 px and up</p><i style="background:repeating-linear-gradient(90deg,rgb(0 81 186 / .14) 0 calc((100% - 11*8px)/12),transparent 0 calc((100% - 11*8px)/12 + 8px));border-top:0"></i></div>
+        <div><p>8 columns · 768 to 1279 px</p><i style="background:repeating-linear-gradient(90deg,rgb(0 81 186 / .14) 0 calc((100% - 7*8px)/8),transparent 0 calc((100% - 7*8px)/8 + 8px));border-top:0"></i></div>
+        <div><p>4 columns · phones (design at 390 px, test at 360 px)</p><i style="background:repeating-linear-gradient(90deg,rgb(0 81 186 / .14) 0 calc((100% - 3*8px)/4),transparent 0 calc((100% - 3*8px)/4 + 8px));border-top:0"></i></div>
+      </div>
+      <h3 class="k-h3" style="margin-top:40px">Corners</h3>
+      <div class="k-radius"><div style="border-radius:0">0<br>bands, photos</div><div style="border-radius:4px">4 px<br>buttons, inputs</div><div style="border-radius:8px">8 px<br>menus, popups</div><div style="border-radius:999px">pill<br>chips</div></div>
+    </div>
+  </div>
+  <div class="k-dodo">
+    <div><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Do</h4><ul><li>Use full-width color bands and uneven 7/5 splits.</li><li>Keep every tap target 48 px or larger.</li><li>Use one shadow, only on floating parts like a sticky header.</li></ul></div>
+    <div class="no"><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg> Don’t</h4><ul><li>Put stats, pillars or the mission in equal bordered cards.</li><li>Round content cards or photos.</li><li>Invent new gap sizes outside the scale.</li></ul></div>
+  </div>
+  <div class="k-more"><p>Go deeper</p><a class="link-arrow" href="foundations/spacing-grid.html">Live grid, layout recipes, borders, touch targets <svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg></a></div>
+</section>
+
+<!-- 06 RISE LINE -->
+<section class="k-sec k-sec--sand" id="rise" aria-labelledby="rise-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>06</b> Rise-line motif</p><h2 id="rise-h">One rising line, used sparingly</h2></div>
+    <p class="lead">A gentle climb from bottom left to top right, taken from the flag’s diagonal. It means “rise”. It is a line, never the flag.</p>
+  </div>
+  <div class="k-rise on-dark rise-bottom has-stripe">
+    <p class="eyebrow">Section edge</p>
+    <h3>The hero ends on a rising cut</h3>
+  </div>
+  <div class="k-rise-uses">
+    <figure><div class="k-stage"><div class="u-edge"></div></div><figcaption><b>1 · Section edge</b>Bottom of the hero, top of the give band. Sun stripe on the cut.</figcaption></figure>
+    <figure><div class="k-stage"><div class="u-div"><i></i></div></div><figcaption><b>2 · Divider</b>A short navy line at 8° on white or sand.</figcaption></figure>
+    <figure><div class="k-stage"><div class="u-num"><b>977</b><i></i></div></div><figcaption><b>3 · Number underline</b>4 px sun stripe under big numbers on navy.</figcaption></figure>
+    <figure><div class="k-stage"><div class="u-photo">Consented photo</div></div><figcaption><b>4 · Photo cut</b>One rising edge on feature photos only.</figcaption></figure>
+  </div>
+  <div class="k-dodo">
+    <div><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Do</h4><ul><li>Use the sun stripe in 2 places per page at most.</li><li>Keep one angle: 8° for short marks, a 4% rise across full-width edges.</li><li>Use sun yellow on navy; use navy on white or sand.</li></ul></div>
+    <div class="no"><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg> Don’t</h4><ul><li>Run it corner to corner or add triangles or stars. That rebuilds the flag.</li><li>Put it on cards, buttons, badges or table rows.</li><li>Let it fall to the right. It always rises.</li></ul></div>
+  </div>
+<pre class="k-code"><b>/* Section edge that rises left to right (uses tokens.css) */</b>
+.rise-bottom {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--rise-edge)), 0 100%);
+}</pre>
+  <div class="k-more"><p>Go deeper</p><a class="link-arrow" href="guidelines/motif.html">Construction, sizes, print mockups, copy-paste CSS <svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg></a></div>
+</section>
+
+<!-- 07 ICONS -->
+<section class="k-sec" id="icons" aria-labelledby="icons-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>07</b> Iconography</p><h2 id="icons-h">24 line icons, always with a word</h2></div>
+    <p class="lead">Drawn on a 24&nbsp;px grid with a 2&nbsp;px round stroke, in the current text color. Simple enough for a cheap phone in bright sun.</p>
+  </div>
+  <div class="k-icons">
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5H8a4 4 0 0 1 4 4V20a3 3 0 0 0-3-3H2.5z"/><path d="M21.5 4.5H16a4 4 0 0 0-4 4V20a3 3 0 0 1 3-3h6.5z"/></svg><figcaption>education</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c3.6 4.4 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0c0-3.5 2.9-7.1 6.5-11.5z"/><path d="M9 14.5a3 3 0 0 0 3 3"/></svg><figcaption>water</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11.5h14V9"/><path d="M10 20.5V15h4v5.5"/></svg><figcaption>shelter</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10.5" width="18" height="10" rx="2"/><path d="M3 15h18"/><path d="M12 10.5V5.5"/><path d="M12 7.5C12 5.3 10.4 3.8 7.8 3.8c0 2.4 1.6 3.7 4.2 3.7z"/><path d="M12 6.2c0-2.2 1.6-3.7 4.2-3.7 0 2.4-1.6 3.7-4.2 3.7z"/></svg><figcaption>jobs</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5v7"/><path d="M3 9h11a3 3 0 0 1 3 3v1.5"/><path d="M9 9V5"/><path d="M6.5 5h5"/><path d="M15.5 13.5h3"/><path d="M17 17.2c.8 1 1.2 1.7 1.2 2.3a1.2 1.2 0 0 1-2.4 0c0-.6.4-1.3 1.2-2.3z"/></svg><figcaption>wash-tap</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s-7-6.2-7-11.5a7 7 0 0 1 14 0c0 5.3-7 11.5-7 11.5z"/><circle cx="12" cy="10" r="2.5"/></svg><figcaption>map-pin</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20.5v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 14.7a5 5 0 0 1 3 4.6v1.2"/></svg><figcaption>people</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10.5c-2.6-1.6-4.5-3.3-4.5-5.2a2.3 2.3 0 0 1 4.5-.8 2.3 2.3 0 0 1 4.5.8c0 1.9-1.9 3.6-4.5 5.2z"/><path d="M2.5 14h3.2c.8 0 1.6-.3 2.3-.7l1-.6a3 3 0 0 1 1.6-.4h3.4a1.5 1.5 0 0 1 0 3H11"/><path d="m14.3 16.2 4.3-2.2a1.6 1.6 0 0 1 1.8 2.6l-4 3.5a3 3 0 0 1-2 .7H2.5"/></svg><figcaption>hand-heart</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10.5c-2.6-1.6-4.5-3.3-4.5-5.2a2.3 2.3 0 0 1 4.5-.8 2.3 2.3 0 0 1 4.5.8c0 1.9-1.9 3.6-4.5 5.2z"/><path d="M9 13.5H5A1.5 1.5 0 0 0 3.5 15v4.5A1.5 1.5 0 0 0 5 21h14a1.5 1.5 0 0 0 1.5-1.5V15a1.5 1.5 0 0 0-1.5-1.5h-4"/></svg><figcaption>donate</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9h19L12 3.5z"/><path d="M5.5 12v6"/><path d="M10 12v6"/><path d="M14 12v6"/><path d="M18.5 12v6"/><path d="M2.5 21h19"/></svg><figcaption>university</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5h16L21.5 9h-19z"/><path d="M4 9v11.5h16V9"/><path d="M9.5 20.5v-5h5v5"/><path d="M9 3.5 8.5 9"/><path d="M15 3.5l.5 5.5"/></svg><figcaption>business</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z"/><path d="M14 2.5v5h5"/><path d="m8.5 14.5 2.5 2.5 4.5-5"/></svg><figcaption>consent</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h3L8.5 5h7L17 7.5h3a1.5 1.5 0 0 1 1.5 1.5v9.5A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5V9A1.5 1.5 0 0 1 4 7.5z"/><circle cx="12" cy="13.5" r="3.5"/></svg><figcaption>camera</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M11 18.5h2"/></svg><figcaption>phone</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H7a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.47 1.5A3.75 3.75 0 0 1 17.5 19z"/><path d="M3 3l18 18"/></svg><figcaption>offline</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5l1.9-2"/><path d="M20.5 20.5v-5h-5"/></svg><figcaption>sync</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5h13v19l-2.2-1.5-2.1 1.5-2.2-1.5-2.2 1.5-2.1-1.5-2.2 1.5z"/><path d="M9 7.5h6"/><path d="M9 11h6"/><path d="M9 14.5h3.5"/></svg><figcaption>receipt</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="1.5"/><path d="m3 6.5 9 6.5 9-6.5"/></svg><figcaption>email</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></svg><figcaption>clock</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.1 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.1a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><path d="M12 17h.01"/></svg><figcaption>alert</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg><figcaption>check</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg><figcaption>close</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h17"/><path d="M3.5 12h17"/><path d="M3.5 17.5h17"/></svg><figcaption>menu</figcaption></figure>
+    <figure><svg class="" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg><figcaption>arrow-right</figcaption></figure>
+  </div>
+  <div class="k-dodo">
+    <div><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Do</h4><ul><li>Pair every icon with a short label. Icons help; words explain.</li><li>Use 24 px in the UI, 20 px in buttons, 16 px only in badges.</li><li>Color pillar icons with their pillar color.</li></ul></div>
+    <div class="no"><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg> Don’t</h4><ul><li>Fill, stretch or change the stroke width.</li><li>Mix in icons from other sets.</li><li>Use an icon as the only way to show a status.</li></ul></div>
+  </div>
+  <div class="k-more"><p>Go deeper</p><a class="link-arrow" href="icons/index.html">Preview every size and background, sprite, embed code <svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg></a></div>
+</section>
+
+<!-- 08 UI -->
+<section class="k-sec k-sec--sand" id="ui" aria-labelledby="ui-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>08</b> UI components</p><h2 id="ui-h">Built from the tokens, ready for the app</h2></div>
+    <p class="lead">These parts are live: they use <code>dev-kit/brand.css</code>, the same file the website will load.</p>
+  </div>
+  <div class="k-ui">
+    <div>
+      <h4>Buttons</h4>
+      <div class="btn-row"><a class="btn btn--donate" href="#ui">Donate</a><a class="btn btn--primary" href="#ui">See our work</a><a class="btn btn--secondary" href="#ui">Get involved</a></div>
+      <p class="caption" style="margin:16px 0 0">Yellow is for Donate only, one per screen, always with navy text.</p>
+    </div>
+    <div>
+      <h4>Status badges</h4>
+      <div class="k-badges">
+        <span class="badge badge--neutral"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H7a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.47 1.5A3.75 3.75 0 0 1 17.5 19z"/><path d="M3 3l18 18"/></svg> Saved on phone</span>
+        <span class="badge badge--navy"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></svg> Waiting for review</span>
+        <span class="badge badge--success"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Approved</span>
+        <span class="badge badge--warn"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.1 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.1a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><path d="M12 17h.01"/></svg> Needs a check</span>
+      </div>
+      <p class="caption" style="margin:16px 0 0">Every status has an icon and a word, never color alone.</p>
+    </div>
+    <div>
+      <h4>Form field</h4>
+      <div class="field field--error">
+        <label class="label" for="k-email">Your email</label>
+        <input class="input" id="k-email" type="email" value="name@" aria-describedby="k-email-err" aria-invalid="true">
+        <p class="error-msg" id="k-email-err"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.1 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.1a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><path d="M12 17h.01"/></svg> Enter an email like name@example.com</p>
+      </div>
+    </div>
+    <div>
+      <h4>Notice</h4>
+      <div class="notice notice--info" role="note">
+        <svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></svg>
+        <div><p class="notice__title">A real person replies</p><p class="notice__body">We answer every message within 5 business days.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="k-dodo">
+    <div><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Do</h4><ul><li>Show a visible label above every field.</li><li>Keep the lagoon focus ring (sun yellow on navy).</li><li>Write buttons as short verbs in sentence case.</li></ul></div>
+    <div class="no"><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg> Don’t</h4><ul><li>Use yellow for links, badges, chips or focus rings.</li><li>Use placeholder text as the only label.</li><li>Use jargon like “Submit”, “Sync” or “Pipeline”.</li></ul></div>
+  </div>
+  <div class="k-more"><p>Go deeper</p><a class="link-arrow" href="ui/components.html">16 components with states, markup and rules <svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg></a></div>
+</section>
+
+<!-- 09 VOICE -->
+<section class="k-sec" id="voice" aria-labelledby="voice-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>09</b> Voice &amp; tone</p><h2 id="voice-h">Plain words. Real people. Proof.</h2></div>
+    <p class="lead">Write so a 12-year-old can read it and a grant officer can trust it. Solomon Islanders are the subject of the sentence.</p>
+  </div>
+  <div class="k-words">
+    <div><b>Steady</b><p>We show, we don’t shout. Claims come with a date and a source.</p></div>
+    <div><b>Warm</b><p>Kind and personal. Faith shows in how we act, not in symbols.</p></div>
+    <div><b>Plain</b><p>Grade 5–7 English. About 15 words a sentence. “We” and “you”.</p></div>
+    <div><b>Local</b><p>Local staff and families are the heroes. SR&amp;C is the support.</p></div>
+  </div>
+  <div class="k-split" style="margin-top:48px">
+    <div>
+      <h3 class="k-h3">Words to use</h3>
+      <div class="k-tbl k-say">
+        <table>
+          <thead><tr><th scope="col">Say</th><th scope="col">Not</th></tr></thead>
+          <tbody>
+            <tr><td>families, students, workers, crews</td><td>beneficiaries, the poor, victims, villagers</td></tr>
+            <tr><td>Send</td><td>Submit</td></tr>
+            <tr><td>Saved on phone · Sending</td><td>Sync pending</td></tr>
+            <tr><td>Local crews built 105 WASH stations.</td><td>We transformed a nation!</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <h3 class="k-h3">Numbers and money</h3>
+      <ul class="k-list">
+        <li>Only use approved numbers: <b>977</b> kids in school, <b>105</b> WASH stations serving 450+ people, <b>110</b> local staff, <b>65</b> widows and single mothers.</li>
+        <li>Always add “As of Nov 2026” and a source. Never round, never guess.</li>
+        <li>Money is in <b>USD</b>. Write “$” and say “USD” once.</li>
+      </ul>
+    </div>
+  </div>
+  <h3 class="k-h3">Our name</h3>
+  <div class="k-name">
+    <div><b>Solomon Rise &amp; Care Association</b><p>First mention, legal lines, the footer. Always with “&amp;”.</p></div>
+    <div><b>SR&amp;C</b><p>Every mention after the first. Never “SRCA” in visible text.</p></div>
+    <div><b class="k-mono" style="font-size:22px">srca</b><p>Only in the domain <code>srca.life</code>, email addresses, code and file names.</p></div>
+    <div><b style="color:var(--error);text-decoration:line-through;text-decoration-thickness:2px">Care</b><p>Never shorten the name to “Care”. It is another organization’s name.</p></div>
+  </div>
+  <div class="k-more"><p>Go deeper</p><a class="link-arrow" href="guidelines/voice.html">Tone by audience, word list, sample copy, taglines <svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg></a></div>
+</section>
+
+<!-- 10 PHOTO -->
+<section class="k-sec k-sec--sand" id="photo" aria-labelledby="photo-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>10</b> Photo &amp; consent</p><h2 id="photo-h">Consent first, then the camera</h2></div>
+    <p class="lead">Show Solomon Islanders as the workers, owners and leaders of their own projects. Every photo records who agreed, and when.</p>
+  </div>
+  <div class="k-split">
+    <div>
+      <h3 class="k-h3">Before you publish a photo</h3>
+      <ol class="k-steps">
+        <li>Ask first, in the person’s own language. Say where the photo will appear.</li>
+        <li>Record who agreed and the date in the app. Group photos also need the community leader’s OK.</li>
+        <li>For any child, get a parent or guardian’s consent. Children are never the main image.</li>
+        <li>Remove GPS and other hidden data from the file.</li>
+        <li>If someone withdraws consent, take the photo off the site and the map at once.</li>
+      </ol>
+      <p class="k-capfmt">[First name], [role], [Province] — [Month Year] · Photo: SR&amp;C staff, shared with permission<span>Caption format for every published photo. Use a first name only, and only if the person agreed.</span></p>
+    </div>
+    <div>
+      <h3 class="k-h3">Do and don’t</h3>
+      <div class="k-dodo" style="margin-top:0;grid-template-columns:minmax(0,1fr)">
+        <div><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Do</h4><ul><li>Adults at work: building, teaching, selling, leading.</li><li>Natural daylight, eye level, real places.</li><li>WebP, under 150 KB per photo and 40 KB per thumbnail.</li></ul></div>
+        <div class="no"><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg> Don’t</h4><ul><li>Pity framing, crying children, “helpless” poses.</li><li>A full name, face and village together.</li><li>Stock or AI-made people, or photos from other countries.</li></ul></div>
+      </div>
+    </div>
+  </div>
+  <h3 class="k-h3">No photo yet? Use one of these</h3>
+  <div class="k-nophoto">
+    <figure><div class="k-stage np-type"><b>977 kids<br>in <span>school</span>.</b></div><figcaption class="k-cap"><b>Typographic</b><span>A big number or line on navy.</span></figcaption></figure>
+    <figure><div class="k-stage np-line"><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5v7"/><path d="M3 9h11a3 3 0 0 1 3 3v1.5"/><path d="M9 9V5"/><path d="M6.5 5h5"/><path d="M15.5 13.5h3"/><path d="M17 17.2c.8 1 1.2 1.7 1.2 2.3a1.2 1.2 0 0 1-2.4 0c0-.6.4-1.3 1.2-2.3z"/></svg></div><figcaption class="k-cap"><b>Line illustration</b><span>One icon-style drawing, lagoon or navy.</span></figcaption></figure>
+    <figure><div class="k-stage np-duo">Navy to lagoon duotone</div><figcaption class="k-cap"><b>Duotone</b><span>Unifies uneven phone photos in bands.</span></figcaption></figure>
+  </div>
+  <div class="k-more"><p>Go deeper</p><a class="link-arrow" href="guidelines/photo.html">Full consent steps, crops, captions, alt text <svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg></a></div>
+</section>
+
+<!-- 11 CULTURE -->
+<section class="k-sec" id="culture" aria-labelledby="culture-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>11</b> Cultural fit</p><h2 id="culture-h">Local, not tourist. Echo, don’t copy.</h2></div>
+    <p class="lead">The Solomon Islands are nearly 1,000 islands with many languages and customs. Use everyday cues that belong to everyone, and let SR&amp;C’s local leaders decide the rest.</p>
+  </div>
+  <div class="k-san">
+    <div><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Safe</h4><ul><li>Rain, a water tank, a tap</li><li>Garden shoots and leaves</li><li>Calm lagoon water, morning light</li><li>People working, learning, building (with consent)</li></ul></div>
+    <div class="ask"><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.1 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.1a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><path d="M12 17h.01"/></svg> Ask first</h4><ul><li>A plain paddle or simple canoe</li><li>Weave patterns, the frangipani</li><li>Blue, green and gold together, large</li><li>Any Pijin word or local plant name</li></ul></div>
+    <div class="never"><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg> Never</h4><ul><li>The flag layout or its stars</li><li>Shell money, carvings, war canoes</li><li>Any part of the coat of arms</li><li>Island or map outlines as decoration</li></ul></div>
+  </div>
+  <div class="k-dodo">
+    <div><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg> Do</h4><ul><li>Keep faith warm and quiet: in our actions and the mission words, not in symbols.</li><li>Write in plain English. Add Pijin only when SR&amp;C’s Honiara staff write or approve it.</li><li>Show a draft to SR&amp;C leaders before anything new is printed.</li></ul></div>
+    <div class="no"><h4><svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg> Don’t</h4><ul><li>Use orange as a brand color. It belongs to a well-known aid group.</li><li>Use tiki, hibiscus or “tropical paradise” looks. That isn’t the Solomons.</li><li>Show a named place without its owners’ OK.</li></ul></div>
+  </div>
+  <div class="k-more"><p>Go deeper</p><a class="link-arrow" href="guidelines/culture.html">Land and kastom, language, look-alikes, sign-off questions <svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg></a></div>
+</section>
+
+<!-- 12 TEMPLATES -->
+<section class="k-sec k-sec--sand" id="templates" aria-labelledby="templates-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>12</b> Templates</p><h2 id="templates-h">Change the words, keep the design</h2></div>
+    <p class="lead">Open a template, replace the words in [brackets], then save it as an image or print to PDF. Click any preview to open it.</p>
+  </div>
+  <p class="k-tpl-group">Social</p>
+  <div class="k-tpl">
+    <a href="templates/social/facebook-post-1080.html"><div class="im"><img src="templates/_renders/social--facebook-post-1080.png" alt="" loading="lazy"></div><h4>Impact post</h4><p>1080 × 1080 · Facebook, Instagram</p></a>
+    <a href="templates/social/facebook-cover-1640x624.html"><div class="im"><img src="templates/_renders/social--facebook-cover-1640x624.png" alt="" loading="lazy"></div><h4>Facebook cover</h4><p>1640 × 624 · text in the safe area</p></a>
+    <a href="templates/social/og-image-1200x630.html"><div class="im"><img src="templates/_renders/social--og-image-1200x630.png" alt="" loading="lazy"></div><h4>Share image</h4><p>1200 × 630 · link previews</p></a>
+    <a href="templates/social/story-1080x1920.html"><div class="im"><img src="templates/_renders/social--story-1080x1920.png" alt="" loading="lazy"></div><h4>Story</h4><p>1080 × 1920 · top and bottom kept clear</p></a>
+  </div>
+  <p class="k-tpl-group">Print</p>
+  <div class="k-tpl">
+    <a href="templates/print/letterhead-letter.html"><div class="im"><img src="templates/_renders/print--letterhead-letter.png" alt="" loading="lazy"></div><h4>Letterhead</h4><p>US Letter</p></a>
+    <a href="templates/print/business-card-3.5x2.html"><div class="im"><img src="templates/_renders/print--business-card-3.5x2.png" alt="" loading="lazy"></div><h4>Business card</h4><p>3.5 × 2 in · front and back</p></a>
+    <a href="templates/print/one-page-impact-sheet.html"><div class="im"><img src="templates/_renders/print--one-page-impact-sheet.png" alt="" loading="lazy"></div><h4>Impact fact sheet</h4><p>US Letter · donors and partners</p></a>
+    <a href="templates/print/flyer-1color.html"><div class="im"><img src="templates/_renders/print--flyer-1color.png" alt="" loading="lazy"></div><h4>One-color flyer</h4><p>Black only · photocopy-safe</p></a>
+  </div>
+  <p class="k-tpl-group">Email, slides and app</p>
+  <div class="k-tpl" style="margin-bottom:0">
+    <a href="templates/email/email-signature.html"><div class="im"><img src="templates/_renders/email--email-signature.png" alt="" loading="lazy"></div><h4>Email signature</h4><p>Table layout, inline styles, plain-text version</p></a>
+    <a href="templates/email/auto-reply.html"><div class="im"><img src="templates/_renders/email--auto-reply.png" alt="" loading="lazy"></div><h4>Inquiry auto-reply</h4><p>HTML plus a plain-text version</p></a>
+    <a href="templates/slides/deck-template.html"><div class="im"><img src="templates/_renders/slides--deck-template.png" alt="" loading="lazy"></div><h4>Slide deck</h4><p>16:9 slides</p></a>
+    <a href="templates/app/field-splash.html"><div class="im"><img src="templates/_renders/app--field-splash.png" alt="" loading="lazy"></div><h4>Field app splash</h4><p>Phone · system fonts</p></a>
+  </div>
+  <div class="k-more"><p>Go deeper</p><a class="link-arrow" href="templates/index.html">All templates with usage rules <svg class="i" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M13.5 5.5 20 12l-6.5 6.5"/></svg></a></div>
+</section>
+
+<!-- 13 DOWNLOADS -->
+<section class="k-sec" id="downloads" aria-labelledby="downloads-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>13</b> Downloads</p><h2 id="downloads-h">Every file, in every format</h2></div>
+    <p class="lead">Pick the lockup and the background, then the format. SVG for the web, PDF for printers, PNG for Word, slides and social.</p>
+  </div>
+  <div class="k-tbl k-dl">
+    <table>
+      <thead><tr><th scope="col">Lockup</th><th scope="col">Color<small>white or sand</small></th><th scope="col">Color reverse<small>on navy</small></th><th scope="col">1-color black</th><th scope="col">1-color white</th></tr></thead>
+      <tbody>
+        <tr><td>Full, stacked</td><td><a href="assets/logo/svg/srca-logo-full-solomon-flag.svg" download>SVG</a><a href="assets/logo/pdf/srca-logo-full-solomon-flag.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-logo-full-solomon-flag-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srca-logo-full-solomon-flag-reverse.svg" download>SVG</a><a href="assets/logo/pdf/srca-logo-full-solomon-flag-reverse.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-logo-full-solomon-flag-reverse-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srca-logo-full-black.svg" download>SVG</a><a href="assets/logo/pdf/srca-logo-full-black.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-logo-full-black-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srca-logo-full-white.svg" download>SVG</a><a href="assets/logo/pdf/srca-logo-full-white.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-logo-full-white-1024w.png" download>PNG</a></td></tr>
+        <tr><td>Full, horizontal</td><td><a href="assets/logo/svg/srca-logo-horizontal-solomon-flag.svg" download>SVG</a><a href="assets/logo/pdf/srca-logo-horizontal-solomon-flag.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-logo-horizontal-solomon-flag-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srca-logo-horizontal-solomon-flag-reverse.svg" download>SVG</a><a href="assets/logo/pdf/srca-logo-horizontal-solomon-flag-reverse.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-logo-horizontal-solomon-flag-reverse-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srca-logo-horizontal-black.svg" download>SVG</a><a href="assets/logo/pdf/srca-logo-horizontal-black.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-logo-horizontal-black-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srca-logo-horizontal-white.svg" download>SVG</a><a href="assets/logo/pdf/srca-logo-horizontal-white.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-logo-horizontal-white-1024w.png" download>PNG</a></td></tr>
+        <tr><td>SR&amp;C, horizontal</td><td><a href="assets/logo/svg/srandc-short-horizontal-solomon-flag.svg" download>SVG</a><a href="assets/logo/pdf/srandc-short-horizontal-solomon-flag.pdf" download>PDF</a><a href="assets/logo/png/1024w/srandc-short-horizontal-solomon-flag-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srandc-short-horizontal-solomon-flag-reverse.svg" download>SVG</a><a href="assets/logo/pdf/srandc-short-horizontal-solomon-flag-reverse.pdf" download>PDF</a><a href="assets/logo/png/1024w/srandc-short-horizontal-solomon-flag-reverse-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srandc-short-horizontal-black.svg" download>SVG</a><a href="assets/logo/pdf/srandc-short-horizontal-black.pdf" download>PDF</a><a href="assets/logo/png/1024w/srandc-short-horizontal-black-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srandc-short-horizontal-white.svg" download>SVG</a><a href="assets/logo/pdf/srandc-short-horizontal-white.pdf" download>PDF</a><a href="assets/logo/png/1024w/srandc-short-horizontal-white-1024w.png" download>PNG</a></td></tr>
+        <tr><td>SR&amp;C, stacked</td><td><a href="assets/logo/svg/srandc-short-stacked-solomon-flag.svg" download>SVG</a><a href="assets/logo/pdf/srandc-short-stacked-solomon-flag.pdf" download>PDF</a><a href="assets/logo/png/1024w/srandc-short-stacked-solomon-flag-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srandc-short-stacked-solomon-flag-reverse.svg" download>SVG</a><a href="assets/logo/pdf/srandc-short-stacked-solomon-flag-reverse.pdf" download>PDF</a><a href="assets/logo/png/1024w/srandc-short-stacked-solomon-flag-reverse-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srandc-short-stacked-black.svg" download>SVG</a><a href="assets/logo/pdf/srandc-short-stacked-black.pdf" download>PDF</a><a href="assets/logo/png/1024w/srandc-short-stacked-black-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srandc-short-stacked-white.svg" download>SVG</a><a href="assets/logo/pdf/srandc-short-stacked-white.pdf" download>PDF</a><a href="assets/logo/png/1024w/srandc-short-stacked-white-1024w.png" download>PNG</a></td></tr>
+        <tr><td>Icon</td><td><a href="assets/logo/svg/srca-icon-solomon-flag.svg" download>SVG</a><a href="assets/logo/pdf/srca-icon-solomon-flag.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-icon-solomon-flag-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srca-icon-solomon-flag-reverse.svg" download>SVG</a><a href="assets/logo/pdf/srca-icon-solomon-flag-reverse.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-icon-solomon-flag-reverse-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srca-icon-black.svg" download>SVG</a><a href="assets/logo/pdf/srca-icon-black.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-icon-black-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srca-icon-white.svg" download>SVG</a><a href="assets/logo/pdf/srca-icon-white.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-icon-white-1024w.png" download>PNG</a></td></tr>
+        <tr><td>App icon<small>on a tile</small></td><td><a href="assets/logo/svg/srca-app-icon-solomon-flag.svg" download>SVG</a><a href="assets/logo/pdf/srca-app-icon-solomon-flag.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-app-icon-solomon-flag-1024w.png" download>PNG</a></td><td><a href="assets/logo/svg/srca-app-icon-solomon-flag-reverse.svg" download>SVG</a><a href="assets/logo/pdf/srca-app-icon-solomon-flag-reverse.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-app-icon-solomon-flag-reverse-1024w.png" download>PNG</a></td><td><span class="na">Not needed</span></td><td><a href="assets/logo/svg/srca-app-icon-white-on-navy.svg" download>SVG</a><a href="assets/logo/pdf/srca-app-icon-white-on-navy.pdf" download>PDF</a><a href="assets/logo/png/1024w/srca-app-icon-white-on-navy-1024w.png" download>PNG</a><small>white on navy tile</small></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="k-note" style="margin-top:16px">PNG links open the 1024 px file. 512 px and 2048 px versions sit next to it in <code>assets/logo/png/512w/</code> and <code>2048w/</code>.</p>
+
+  <h3 class="k-h3">What’s in the brand kit download</h3>
+  <p class="k-note">The kit ships as one folder (or one zip of it). Everything works offline; no installs needed.</p>
+<pre class="k-tree"><b>brand-kit-v2/</b>   (inside SRandC_Brand_Kit_v2.zip)
+├─ <b>index.html</b>              <i>this guide</i>
+├─ <b>README.md</b>               <i>what's inside and how to use it</i>
+├─ <b>assets/</b>
+│  ├─ logo/svg/            <i>23 lockups, vector (web, design apps)</i>
+│  ├─ logo/pdf/            <i>23 lockups, vector (print shops, Word)</i>
+│  ├─ logo/png/            <i>23 lockups + 512w/ 1024w/ 2048w/ (transparent)</i>
+│  ├─ favicon/             <i>.ico, .svg, 16/32/48 px, Apple and Android icons, manifest</i>
+│  └─ source/              <i>mark-master.svg + paths.json (editable master)</i>
+├─ <b>foundations/</b>            <i>color, typography, spacing pages + tokens.css / tokens.json</i>
+├─ <b>ui/</b>                     <i>components page + components.css</i>
+├─ <b>icons/</b>                  <i>24 SVG icons + sprite.svg + preview page</i>
+├─ <b>guidelines/</b>             <i>voice, photo, cultural fit, rise line</i>
+├─ <b>templates/</b>              <i>12 templates + PNG previews</i>
+└─ <b>dev-kit/</b>                <i>brand.css, head-snippet.html, build.sh</i></pre>
+  <div class="k-grid k-g3" style="margin-top:24px">
+    <a class="btn btn--secondary" href="assets/logo/svg/srandc-short-horizontal-solomon-flag.svg" download>Website header logo (SVG)</a>
+    <a class="btn btn--secondary" href="assets/MANIFEST.md">Full file list</a>
+    <a class="btn btn--secondary" href="dev-kit/brand.css" download>brand.css</a>
+    <a class="btn btn--secondary" href="dev-kit/head-snippet.html" download>head-snippet.html</a>
+    <a class="btn btn--secondary" href="assets/source/mark-master.svg" download>Editable master (SVG)</a>
+    <a class="btn btn--secondary" href="foundations/typography.html#loading">Font loading code</a>
+  </div>
+</section>
+
+<!-- 14 FILES & OWNERSHIP -->
+<section class="k-sec k-sec--sand" id="files" aria-labelledby="files-h">
+  <div class="k-head">
+    <div><p class="k-eyebrow"><b>14</b> Files &amp; ownership</p><h2 id="files-h">SR&amp;C owns the brand</h2></div>
+    <p class="lead">The logo, the artwork, this guide and every template belong to Solomon Rise &amp; Care Association.</p>
+  </div>
+  <div class="k-own on-dark">
+    <p class="eyebrow">Rights</p>
+    <h3>All rights to the brand belong to SR&amp;C</h3>
+    <p>Solomon Rise &amp; Care Association owns all rights to the logo family, the icon set, the rise-line motif, the templates and this guide. SR&amp;C may use, change, print and license them anywhere, with no fee and no credit line.</p>
+    <p>The three fonts are free under the SIL Open Font License. Use them for anything. If you share the font files themselves, keep their license file with them.</p>
+  </div>
+  <div class="k-split" style="margin-top:48px">
+    <div>
+      <h3 class="k-h3">Editable source</h3>
+      <ul class="k-list">
+        <li><b>Master mark:</b> <code>assets/source/mark-master.svg</code>. Opens in Figma, Illustrator, Inkscape or Affinity.</li>
+        <li><b>Shape data:</b> <code>assets/source/paths.json</code>, the raw path of each shape.</li>
+        <li><b>Every lockup</b> as SVG, PDF and PNG. Lettering is already turned into shapes, so no font is needed to open them.</li>
+        <li><b>Design tokens:</b> <code>foundations/tokens.json</code> is the single source for colors, type and spacing.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="k-h3">What changed in version 2</h3>
+      <ul class="k-list">
+        <li>Font decision C: League Spartan, Fraunces quotes, Montserrat.</li>
+        <li>New text-safe lagoon (#07729F) and a lagoon focus ring that passes contrast.</li>
+        <li>The white-on-navy app icon now uses flag navy #0B3A7E.</li>
+        <li>New: rise-line motif, icon set, UI components, templates and a dev kit.</li>
+        <li>PNG logos now also come in 512, 1024 and 2048 px widths.</li>
+      </ul>
+    </div>
+  </div>
+  <h3 class="k-h3">Brand contact</h3>
+  <p class="k-note">Questions about using the brand go to SR&amp;C’s communications contact: <b>[SR&amp;C will add this]</b>. When in doubt, ask before you print.</p>
+</section>
+
+</main>
+</div>
+
+<footer class="k-foot">
+  <div class="k-foot__in">
+    <img src="assets/logo/svg/srca-logo-horizontal-solomon-flag-reverse.svg" alt="Solomon Rise &amp; Care Association" width="282" height="86">
+    <p>Solomon Rise &amp; Care Association (SR&amp;C) · srca.life<br>Brand kit version 2 · November 2026 · <a href="#top">Back to top</a></p>
+  </div>
+</footer>
+
+<script>
+/* Highlights the current section in the contents. The page works without it. */
+(function(){
+  if(!('IntersectionObserver' in window))return;
+  var links={};document.querySelectorAll('.k-toc ol > li > a:first-child').forEach(function(a){links[a.getAttribute('href').slice(1)]=a});
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){
+    Object.keys(links).forEach(function(k){links[k].removeAttribute('aria-current')});
+    var a=links[e.target.id];if(a){a.setAttribute('aria-current','true');var ol=a.closest('ol');if(window.innerWidth<1080&&ol)ol.scrollTo({left:a.offsetLeft-ol.clientWidth/2+a.offsetWidth/2})}}})},{rootMargin:'-30% 0px -65% 0px'});
+  document.querySelectorAll('main > section[id]').forEach(function(s){io.observe(s)});
+})();
+</script>
+</body>
+</html>

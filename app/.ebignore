@@ -1,0 +1,10 @@
+# Keep local-only files out of the Beanstalk bundle (eb deploy reads this instead of .gitignore).
+node_modules/
+.localpg/
+uploads/
+.env
+.env.*
+!.env.example
+tests/
+*.log
+.DS_Store

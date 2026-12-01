@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1640">
+<title>SR&amp;C · Facebook cover (1640×624)</title>
+<!--
+  HOW TO USE
+  - Size: 1640 × 624 px (Facebook shows it at 820 × 312 on desktop and crops the sides on phones).
+  - Keep words and numbers inside the dashed SAFE AREA (center 1200 × 464). To see it, add class="guides" to <body>.
+  - The profile picture covers the lower-left corner on desktop, so nothing important goes there.
+    Use srca-icon-solomon-flag (icon on white) as the profile picture, not the full logo.
+  - Numbers: SR&C program records, as of Nov 2026. Update the date when numbers change.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Fraunces:ital,wght@1,600&family=Montserrat:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/templates.css">
+<style>
+  html,body{width:1640px;height:624px;overflow:hidden;background:var(--sand)}
+  .cover{--rise-drop:84px;--rise-stripe:10px;position:absolute;inset:0;background:var(--navy);color:#fff}
+  .safe{position:absolute;left:220px;top:80px;width:1200px;height:464px;display:grid;grid-template-columns:.9fr 1.1fr;align-items:center;gap:64px}
+  .eyebrow{font-size:17px;color:var(--on-navy-2);margin-bottom:22px}
+  h1{font-size:84px;line-height:.95;color:#fff}
+  h1 em{font-style:normal;color:var(--sun)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding-bottom:20px}
+  .stats div{padding:0 0 0 28px;border-left:1px solid var(--rule-on-navy)}
+  dt{font:600 15px/1.35 var(--f-body);color:var(--on-navy-2);margin-top:22px;max-width:15ch}
+  dd{margin:0;font-size:84px;color:#fff}
+  dd .rise-u{width:62px;height:6px;margin-top:10px}
+  .src{position:absolute;right:220px;top:476px;font:500 14px/1.4 var(--f-body);color:rgb(255 255 255 / .62)}
+  .src b{color:#fff;font-weight:700}
+  body.guides .safe{outline:2px dashed rgb(252 209 22 / .7)}
+</style>
+</head>
+<body>
+<div class="cover rise-cut on-dark">
+  <div class="safe">
+    <div>
+      <div class="eyebrow">Solomon Rise &amp; Care · Solomon Islands</div>
+      <h1 class="display">In school.<br>Safe water.<br><em>Steady work.</em></h1>
+    </div>
+    <dl class="stats">
+      <div><dd class="num">977<span class="rise-u"></span></dd><dt><span class="dot edu"></span>kids in school</dt></div>
+      <div><dd class="num">105<span class="rise-u"></span></dd><dt><span class="dot wash"></span>WASH stations serving 450+ people</dt></div>
+      <div><dd class="num">110<span class="rise-u"></span></dd><dt><span class="dot jobs"></span>local staff</dt></div>
+    </dl>
+  </div>
+  <div class="src"><b>srca.life</b> · As of Nov 2026 · SR&amp;C program records</div>
+</div>
+</body>
+</html>

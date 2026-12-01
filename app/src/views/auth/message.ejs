@@ -1,0 +1,21 @@
+<%#
+  message.ejs — small page for 403 / 404 / 500 and expired forms.
+  Uses the light layout so error pages are cheap on slow connections too.
+%>
+<%- include('../layouts/fieldLogin-top') %>
+<div class="card">
+  <h1><%= heading %></h1>
+  <p><%= message %></p>
+  <% if (typeof link !== 'undefined' && link) { %>
+    <p><a href="<%= link.href %>"><%= link.text %></a></p>
+  <% } %>
+  <%# A preview can land on a 403 (the previewed role can't open this page or
+      can't make changes). Always offer the way out. %>
+  <% if (locals.user && user.previewing) { %>
+    <form method="post" action="/admin/preview/stop">
+      <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+      <button type="submit">Stop previewing <%= user.previewRoleName %></button>
+    </form>
+  <% } %>
+</div>
+<%- include('../layouts/fieldLogin-bottom') %>

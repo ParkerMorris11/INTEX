@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SR&amp;C · One-color flyer (black, US Letter / A4-safe)</title>
+<!--
+  HOW TO USE — built for cheap local printers and photocopiers
+  - ONE color only: solid black on white paper. No grays, no tints, no photos, no thin hairlines (all lines ≥ 1.5 pt),
+    so it survives a photocopy of a photocopy.
+  - Logo: srca-logo-full-black / srca-logo-horizontal-black only. Never print the color logo in grayscale.
+  - Fits US Letter and A4 (content stays inside 7.5 × 10 in). Print → Margins: None.
+  - Fill in the [brackets]. Keep English at Grade 5–7: short words, short sentences.
+    Pijin only if SR&C's Honiara staff write or approve it.
+  - Tear-off strips at the bottom: cut along the dashed lines so people can take the contact details.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700&family=Montserrat:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/templates.css">
+<style>
+  @page{size:letter;margin:0}
+  html{background:#D9D6CF}
+  body{padding:32px 0;color:#000}
+  .page{width:8.5in;height:11in;margin:0 auto;background:#fff;position:relative;overflow:hidden;box-shadow:0 10px 40px rgb(0 0 0 / .18);font-family:var(--f-body)}
+  @media print{html{background:#fff}body{padding:0}.page{box-shadow:none;margin:0}}
+  .in{position:absolute;left:.6in;right:.6in;top:.55in}
+  .logo{height:.95in;width:auto;margin-left:-.12in}
+  .rise{height:6pt;background:#000;margin:.22in -.6in 0;transform:skewY(-3deg);transform-origin:left}
+  .eyebrow{font-size:10pt;margin-top:.42in}
+  h1{font-size:60pt;line-height:.92;margin-top:.12in;color:#000}
+  .lead{font:500 15pt/1.4 var(--f-body);margin:.2in 0 0;max-width:6.2in}
+  .box{border:2.5pt solid #000;margin-top:.32in;display:grid;grid-template-columns:repeat(3,1fr)}
+  .box div{padding:.16in .2in;border-left:2pt solid #000}
+  .box div:first-child{border-left:0}
+  .box b{display:block;font:700 9pt var(--f-body);letter-spacing:.14em;text-transform:uppercase}
+  .box span{display:block;font:700 17pt/1.15 var(--f-display);margin-top:.05in}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:.25in;margin-top:.34in}
+  .nums .n{font-size:44pt}
+  .nums .u{display:block;width:.5in;height:5pt;background:#000;transform:skewY(-8deg);transform-origin:left;margin:.05in 0 .07in}
+  .nums .l{font:600 11pt/1.3 var(--f-body)}
+  .src{font:500 8.5pt var(--f-body);margin-top:.12in}
+  .tear{position:absolute;left:0;right:0;bottom:0;height:1.55in;border-top:2pt dashed #000;display:grid;grid-template-columns:repeat(8,1fr)}
+  .tear div{border-left:1.5pt dashed #000;display:flex;align-items:center;justify-content:center;padding:.08in 0}
+  .tear div span{writing-mode:vertical-rl;transform:rotate(180deg);font:600 8.5pt/1.3 var(--f-body);text-align:left}
+  .tear div:first-child{border-left:0}
+  .tear b{display:block;font:700 11pt/1.2 var(--f-display)}
+  .ask{font:600 12pt/1.4 var(--f-body);margin-top:.28in}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="in">
+    <img class="logo" src="../assets/logo/srca-logo-horizontal-black.svg" alt="Solomon Rise &amp; Care Association">
+    <div class="rise"></div>
+    <div class="eyebrow">[Notice · Honiara]</div>
+    <h1 class="display">[Short, clear headline here.]</h1>
+    <p class="lead">[One or two short sentences. Say what is happening and who it is for. Use “we” and “you”.]</p>
+    <div class="box">
+      <div><b>When</b><span>[Day, Date]<br>[Time]</span></div>
+      <div><b>Where</b><span>[Place,<br>Province]</span></div>
+      <div><b>Ask</b><span>[Name, SR&amp;C]<br>[Phone]</span></div>
+    </div>
+    <div class="nums">
+      <div><div class="n num">977</div><span class="u"></span><div class="l">kids in school</div></div>
+      <div><div class="n num">105</div><span class="u"></span><div class="l">WASH stations serving 450+ people</div></div>
+      <div><div class="n num">110</div><span class="u"></span><div class="l">local staff</div></div>
+    </div>
+    <div class="src">As of Nov 2026 · SR&amp;C program records</div>
+    <p class="ask">Solomon Rise &amp; Care helps families with school, clean water and local jobs. srca.life</p>
+  </div>
+  <div class="tear">
+    <div><span><b>SR&amp;C</b>[Phone]<br>srca.life</span></div><div><span><b>SR&amp;C</b>[Phone]<br>srca.life</span></div><div><span><b>SR&amp;C</b>[Phone]<br>srca.life</span></div><div><span><b>SR&amp;C</b>[Phone]<br>srca.life</span></div>
+    <div><span><b>SR&amp;C</b>[Phone]<br>srca.life</span></div><div><span><b>SR&amp;C</b>[Phone]<br>srca.life</span></div><div><span><b>SR&amp;C</b>[Phone]<br>srca.life</span></div><div><span><b>SR&amp;C</b>[Phone]<br>srca.life</span></div>
+  </div>
+</div>
+</body>
+</html>

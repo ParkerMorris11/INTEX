@@ -1,0 +1,69 @@
+{
+  "slug": "water-close-to-home",
+  "name": "Water Close to Home",
+  "model": "Claude Opus 5.5 (Round 2 story brief)",
+  "idea": "Rain runs off a family's roof into one clean drop: water at home, caught and set up by local crews.",
+  "mark": "Channel Blue rounded square; a thick Cream roofline and one Light Rain drop falling from the right eave (rain → roof → tank). Two separate solid shapes; one-color version is the roof and drop alone.",
+  "palette": [
+    {
+      "name": "Channel Blue",
+      "hex": "#0E5E86",
+      "role": "primary · icon ground, buttons, headings"
+    },
+    {
+      "name": "Deep Navy",
+      "hex": "#0B3A63",
+      "role": "wordmark, text on light, dark mode"
+    },
+    {
+      "name": "Rain Teal",
+      "hex": "#167A76",
+      "role": "the '&', links, accents"
+    },
+    {
+      "name": "Light Rain",
+      "hex": "#9AD8E6",
+      "role": "fill on Channel Blue (drop)"
+    },
+    {
+      "name": "Sunrise Gold",
+      "hex": "#F4B63F",
+      "role": "fill accent only, never text on light"
+    },
+    {
+      "name": "Cream",
+      "hex": "#F1E8D6",
+      "role": "background, shapes on blue"
+    },
+    {
+      "name": "Ink",
+      "hex": "#17242D",
+      "role": "body text"
+    }
+  ],
+  "aaPairs": [
+    "Ink on Cream (#17242D on #F1E8D6) = 13.01:1 — AA body",
+    "Deep Navy on white (#0B3A63 on #FFFFFF) = 11.67:1 — AA body",
+    "Channel Blue on white (#0E5E86 on #FFFFFF) = 7.09:1 — AA body",
+    "White on Channel Blue (button) (#FFFFFF on #0E5E86) = 7.09:1 — AA body",
+    "Cream on Channel Blue (#F1E8D6 on #0E5E86) = 5.82:1 — AA body",
+    "Rain Teal on white (#167A76 on #FFFFFF) = 5.15:1 — AA body (4.23:1 on Cream: large text only)",
+    "Light Rain on Channel Blue (#9AD8E6 on #0E5E86) = 4.5:1 — AA body",
+    "Sunrise Gold on Channel Blue (#F4B63F on #0E5E86) = 3.92:1 — AA large/UI",
+    "Sunrise Gold on white (#F4B63F on #FFFFFF) = 1.81:1 — fill only"
+  ],
+  "fonts": {
+    "heading": "Nunito Sans (800)",
+    "body": "Atkinson Hyperlegible",
+    "fieldAppFallback": "system-ui"
+  },
+  "tagline": "Clean water, close to home.",
+  "brandLine": "Water at home. Kids in school. Local jobs.",
+  "whyItFits": [],
+  "risks": [
+    "Roof + drop can read as a plumbing / home-services company or a 'home' button (Round 2 flagged roof marks as real-estate).",
+    "Must never become a bare blue drop + swoosh (Solomon Water). The roof is what keeps it distinct.",
+    "Says water and shelter. Education and jobs must live in the copy ('Water at home. Kids in school. Local jobs.')."
+  ],
+  "culturalCheck": "Low risk (generic rain, roof). Compare against Solomon Water and Live & Learn marks; ask Honiara staff what they see first."
+}

@@ -58,7 +58,9 @@ test('first sign-in goes through MFA setup and saves the secret', async () => {
 
   const { rows } = await h.db.query('SELECT totp_secret, mfa_enabled FROM users WHERE id = $1', [user.id]);
   assert.equal(rows[0].mfa_enabled, true);
-  assert.equal(rows[0].totp_secret, pending.setupSecret);
+  assert.ok(rows[0].totp_secret.startsWith('enc:v1:'), 'the secret is stored encrypted at rest');
+  assert.ok(!rows[0].totp_secret.includes(pending.setupSecret), 'the plaintext seed is not in the column');
+  assert.equal(await h.storedSecret(user.id), pending.setupSecret, 'it decrypts back to the enrolled seed');
   assert.ok(browser.cookies.has(`srca_td_${user.id}`), 'ticking "trust this device" sets the device cookie');
 
   const dash = await browser.get('/admin');
@@ -81,7 +83,7 @@ test('a new browser needs a code from the saved secret; a trusted one does not',
   assert.equal(pw.location, '/mfa/verify');
   const verify = await second.get('/mfa/verify');
   const done = await second.request('POST', '/mfa/verify', {
-    form: { _csrf: h.csrfFromHtml(verify.text), code: h.authenticator.generate(secret) },
+    form: { _csrf: h.csrfFromHtml(verify.text), code: await h.freshCode(user.id, secret) },
   });
   assert.equal(done.status, 303);
   assert.equal(done.location, '/admin');
@@ -117,4 +119,55 @@ test('a wrong password and an unknown email get the same answer', async () => {
   const message = (html) => (/<div class="error"[^>]*>([^<]*)</.exec(html) || [])[1];
   assert.ok(message(bad.text), 'an error message is shown');
   assert.equal(message(bad.text), message(unknown.text), 'no hint about which emails have accounts');
+});
+
+test('a code can only be used once: replay inside its 30-second window is refused', async () => {
+  const user = await h.createUser('mfa-replay', ['Viewer']);
+  assert.equal(await h.login(h.client(), user), '/admin'); // enrolls; burns one step
+  const secret = await h.storedSecret(user.id);
+
+  async function passwordStep() {
+    const b = h.client();
+    const page = await b.get('/login');
+    const pw = await b.request('POST', '/login', {
+      form: { _csrf: h.csrfFromHtml(page.text), email: user.email, password: user.password },
+    });
+    assert.equal(pw.location, '/mfa/verify');
+    const verify = await b.get('/mfa/verify');
+    return { b, csrf: h.csrfFromHtml(verify.text) };
+  }
+
+  // A fresh code works once...
+  const code = await h.freshCode(user.id, secret);
+  const one = await passwordStep();
+  const ok = await one.b.request('POST', '/mfa/verify', { form: { _csrf: one.csrf, code } });
+  assert.equal(ok.status, 303);
+
+  // ...and the very same code on another browser is refused, with an audit row.
+  const failsBefore = await h.auditCount('MFA_FAILED', { targetId: user.id });
+  const two = await passwordStep();
+  const replay = await two.b.request('POST', '/mfa/verify', { form: { _csrf: two.csrf, code } });
+  assert.equal(replay.status, 401);
+  assert.match(replay.text, /already used/);
+  assert.equal(await h.auditCount('MFA_FAILED', { targetId: user.id }), failsBefore + 1);
+
+  // An older code than the last accepted one is refused too.
+  const { rows } = await h.db.query('SELECT totp_last_used_step FROM users WHERE id = $1', [user.id]);
+  const older = h.codeAtStep(secret, Number(rows[0].totp_last_used_step) - 1);
+  const three = await passwordStep();
+  assert.equal((await three.b.request('POST', '/mfa/verify', { form: { _csrf: three.csrf, code: older } })).status, 401);
+});
+
+test('MFA secrets: AES-256-GCM round trip, tamper detection, plaintext rows still readable', () => {
+  const { encryptTotpSecret, decryptTotpSecret, isEncrypted } = require('../src/services/totpCrypto');
+  const seed = h.authenticator.generateSecret();
+  const a = encryptTotpSecret(seed);
+  const b = encryptTotpSecret(seed);
+  assert.ok(isEncrypted(a));
+  assert.notEqual(a, b, 'a fresh IV every time');
+  assert.equal(decryptTotpSecret(a), seed);
+  const tampered = a.slice(0, -2) + (a.slice(-2) === 'AA' ? 'BB' : 'AA');
+  assert.throws(() => decryptTotpSecret(tampered), 'a changed ciphertext must not decrypt');
+  assert.equal(decryptTotpSecret(seed), seed, 'pre-009 plaintext rows still work');
+  assert.equal(encryptTotpSecret(null), null);
 });

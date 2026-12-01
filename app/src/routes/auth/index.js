@@ -50,6 +50,21 @@ const router = express.Router();
 // Accept codes from the previous/next 30-second window too: cheap Android
 // phones often have clocks that drift a little.
 const totp = authenticator.clone({ window: 1 });
+const { encryptTotpSecret, decryptTotpSecret, isEncrypted } = require('../../services/totpCrypto');
+
+const TOTP_STEP_MS = 30000;
+
+/**
+ * Check a 6-digit code (window: 1 = the previous, current or next 30 s step).
+ * Returns the matched time step number, or null. The step is what the replay
+ * guard compares: each step can be used once per user.
+ */
+function verifyTotpStep(code, plaintextSecret) {
+  if (!/^\d{6}$/.test(code) || !plaintextSecret) return null;
+  const delta = totp.checkDelta(code, plaintextSecret);
+  if (delta === null || delta === undefined) return null;
+  return Math.floor(Date.now() / TOTP_STEP_MS) + delta;
+}
 
 const ISSUER = 'SR&C';
 const PENDING_TTL_MS = 10 * 60 * 1000; // a half-finished login expires after 10 minutes
@@ -415,7 +430,8 @@ router.post('/mfa/setup', loginLimiter, csrf.verify, async (req, res, next) => {
     }
 
     const code = String(req.body.code || '').replace(/\s/g, '');
-    if (!/^\d{6}$/.test(code) || !totp.check(code, pending.setupSecret)) {
+    const setupStep = verifyTotpStep(code, pending.setupSecret);
+    if (setupStep === null) {
       if (await recordFailure(req, pending.userId, 'MFA_FAILED', 'setup_bad_code')) {
         delete req.session.pending;
         return renderLogin(res.status(429), pending.entry, { error: LOCKED_MESSAGE });
@@ -432,10 +448,13 @@ router.post('/mfa/setup', loginLimiter, csrf.verify, async (req, res, next) => {
       });
     }
 
-    // Code works: save the secret. (Stored as the spec's totp_secret column.)
+    // Code works: save the secret, encrypted at rest, and burn this code's step
+    // so the same code can't be replayed on /mfa/verify.
     await db.query(
-      'UPDATE users SET totp_secret = $1, mfa_enabled = TRUE, mfa_enrolled_at = NOW() WHERE id = $2',
-      [pending.setupSecret, pending.userId]
+      `UPDATE users
+          SET totp_secret = $1, totp_last_used_step = $2, mfa_enabled = TRUE, mfa_enrolled_at = NOW()
+        WHERE id = $3`,
+      [encryptTotpSecret(pending.setupSecret), setupStep, pending.userId]
     );
     await logAudit(req, 'MFA_ENROLLED', 'users', pending.userId, { actorUserId: pending.userId });
 
@@ -470,16 +489,45 @@ router.post('/mfa/verify', loginLimiter, csrf.verify, async (req, res, next) => 
     if (!account || !account.totp_secret) return res.redirect('/mfa/setup');
 
     const code = String(req.body.code || '').replace(/\s/g, '');
-    if (!/^\d{6}$/.test(code) || !totp.check(code, account.totp_secret)) {
-      if (await recordFailure(req, pending.userId, 'MFA_FAILED', 'bad_code')) {
+    const plaintextSecret = decryptTotpSecret(account.totp_secret);
+    const step = verifyTotpStep(code, plaintextSecret);
+
+    // Claim the step atomically: only a step newer than the last accepted one
+    // wins, so a replayed code (or two parallel posts of it) fails.
+    let accepted = false;
+    if (step !== null) {
+      const claimed = await db.query(
+        `UPDATE users SET totp_last_used_step = $2
+          WHERE id = $1 AND (totp_last_used_step IS NULL OR totp_last_used_step < $2)
+          RETURNING id`,
+        [pending.userId, step]
+      );
+      accepted = claimed.rowCount === 1;
+    }
+
+    if (!accepted) {
+      const reason = step === null ? 'bad_code' : 'replayed_code';
+      if (await recordFailure(req, pending.userId, 'MFA_FAILED', reason)) {
         delete req.session.pending;
         return renderLogin(res.status(429), pending.entry, { error: LOCKED_MESSAGE });
       }
       return res.status(401).render('auth/mfa-verify', {
         title: 'Enter your code',
         entry: pending.entry,
-        error: 'That code didn’t match. Codes change every 30 seconds — try the newest one.',
+        error:
+          reason === 'replayed_code'
+            ? 'That code was already used. Wait for the next code in your app and try again.'
+            : 'That code didn’t match. Codes change every 30 seconds — try the newest one.',
       });
+    }
+
+    // Rows saved before migration 009 are plaintext: encrypt them now.
+    if (!isEncrypted(account.totp_secret)) {
+      await db.query('UPDATE users SET totp_secret = $1 WHERE id = $2 AND totp_secret = $3', [
+        encryptTotpSecret(plaintextSecret),
+        pending.userId,
+        account.totp_secret,
+      ]);
     }
 
     const user = await fetchUser(pending.userId);

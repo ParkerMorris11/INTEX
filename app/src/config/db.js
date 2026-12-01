@@ -63,4 +63,25 @@ async function ping() {
   return Date.now() - started;
 }
 
-module.exports = { query, pool, withTransaction, ping };
+/**
+ * Start-up check: prove the database answers before we accept traffic, so a
+ * wrong secret or security-group rule shows up as a clear log line and a
+ * failed deploy instead of 500s on the first request. Retries a few times
+ * because RDS can take a moment after an instance boots.
+ */
+async function verifyConnection({ attempts = 5, delayMs = 2000, log = console.log } = {}) {
+  for (let i = 1; i <= attempts; i += 1) {
+    try {
+      const { rows } = await pool.query('SELECT current_user AS db_user, current_database() AS db_name');
+      log(`[db] connected to ${rows[0].db_name} as ${rows[0].db_user}`);
+      return rows[0];
+    } catch (err) {
+      log(`[db] connection attempt ${i}/${attempts} failed: ${err.message}`);
+      if (i === attempts) throw err;
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+  return null;
+}
+
+module.exports = { query, pool, withTransaction, ping, verifyConnection };

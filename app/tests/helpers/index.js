@@ -22,6 +22,7 @@ require('./env'); // must run before anything in src/ is loaded
 const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const { authenticator } = require('otplib');
+const { decryptTotpSecret } = require('../../src/services/totpCrypto');
 
 const db = require('../../src/config/db');
 const { migrate } = require('../../src/db/migrate');
@@ -213,9 +214,42 @@ async function pendingFromSessionRow(c) {
   return rows[0] && rows[0].sess ? rows[0].sess.pending || null : null;
 }
 
-async function storedSecret(userId) {
+/** The raw column value (ciphertext "enc:v1:..." since migration 009). */
+async function rawStoredSecret(userId) {
   const { rows } = await db.query('SELECT totp_secret FROM users WHERE id = $1', [userId]);
   return rows[0] ? rows[0].totp_secret : null;
+}
+
+/** The authenticator seed, decrypted, i.e. what the user's phone holds. */
+async function storedSecret(userId) {
+  const raw = await rawStoredSecret(userId);
+  return raw ? decryptTotpSecret(raw) : null;
+}
+
+const TOTP_STEP_MS = 30000;
+
+/** A code for a given 30-second step number. */
+function codeAtStep(secret, step) {
+  return authenticator.clone({ epoch: step * TOTP_STEP_MS + 1000 }).generate(secret);
+}
+
+/**
+ * A code the server will accept for this user right now. The replay guard
+ * only takes a step newer than users.totp_last_used_step, and the server
+ * accepts steps now-1..now+1, so pick the first unused one; if all are used
+ * (several sign-ins inside one window), wait for the next step.
+ */
+async function freshCode(userId, secret) {
+  for (;;) {
+    const { rows } = await db.query('SELECT totp_last_used_step FROM users WHERE id = $1', [userId]);
+    const last = rows[0] && rows[0].totp_last_used_step !== null ? Number(rows[0].totp_last_used_step) : -Infinity;
+    const now = Math.floor(Date.now() / TOTP_STEP_MS);
+    for (const step of [now - 1, now, now + 1]) {
+      // Leave a little margin on now+1 / now-1 so the window doesn't move under us.
+      if (step > last && (step !== now - 1 || Date.now() % TOTP_STEP_MS < 20000)) return codeAtStep(secret, step);
+    }
+    await new Promise((r) => setTimeout(r, TOTP_STEP_MS - (Date.now() % TOTP_STEP_MS) + 50));
+  }
 }
 
 /**
@@ -256,7 +290,7 @@ async function login(c, user, { entry = 'desktop', trust = true } = {}) {
     const verify = await c.get('/mfa/verify');
     const secret = await storedSecret(user.id);
     const done = await c.request('POST', '/mfa/verify', {
-      form: { _csrf: csrfFromHtml(verify.text), code: authenticator.generate(secret), ...(trust ? { trust: 'on' } : {}) },
+      form: { _csrf: csrfFromHtml(verify.text), code: await freshCode(user.id, secret), ...(trust ? { trust: 'on' } : {}) },
     });
     if (done.status !== 303) throw new Error(`POST /mfa/verify gave ${done.status}`);
     destination = done.location;
@@ -278,6 +312,9 @@ module.exports = {
   RUN,
   db,
   authenticator,
+  codeAtStep,
+  freshCode,
+  rawStoredSecret,
   start,
   stop,
   client,

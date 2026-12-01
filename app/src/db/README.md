@@ -24,9 +24,10 @@ node src/db/seeds/seed.js
 | `PGSSL=true` | RDS in AWS |
 | `MIGRATE_DATABASE_URL` | optional separate **migration login** that can change tables (B02). If set, migrate.js and seed.js use it instead of `src/config/db` |
 | `SEED_DATABASE_URL` | optional, seed only |
-| `SEED_DEMO_PASSWORD` | demo login password (default `ChangeMe!2026`) |
+| `SEED_DEMO_PASSWORD` | demo login password, 12+ chars. **Required in production.** Unset locally = a random password, printed once by `npm run seed` |
+| `DB_SECRET_ARN` / `MIGRATE_SECRET_ARN` | AWS only: Secrets Manager ARNs for the `srca_app` / `srca_migrator` logins. migrate.js and seed.js load `MIGRATE_SECRET_ARN` first (see `src/config/loadSecrets.js`) |
 
-**Demo logins** (all use `ChangeMe!2026`, MFA not enrolled yet, so they set it up on first sign-in):
+**Demo logins** (all use `SEED_DEMO_PASSWORD`, MFA not enrolled yet, so they set it up on first sign-in; grader passwords go through the submission portal only):
 
 | Email | Role | Brief name |
 |---|---|---|
@@ -41,7 +42,7 @@ node src/db/seeds/seed.js
 cat src/db/migrations/*.sql src/db/seeds/01_reference.sql src/db/seeds/02_demo_data.sql > srca_full.sql
 createdb srca_check && psql -v ON_ERROR_STOP=1 -d srca_check -f srca_full.sql
 ```
-(Run by hand like this, the users get the pre-computed bcrypt hash of `ChangeMe!2026` that is stored in the seed.)
+(Run by hand like this, the users get the pre-computed bcrypt hash stored in `02_demo_data.sql`, the old publicly known demo password. Only ever do that on a throwaway database; on RDS use `npm run seed` with `SEED_DEMO_PASSWORD`, or reset every demo password right after.)
 
 ## 2. Conventions (for every lane)
 

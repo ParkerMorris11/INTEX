@@ -62,6 +62,9 @@ const env = {
 
   // Security switches
   MFA_ENFORCED: bool(process.env.MFA_ENFORCED, true),
+  // 64 hex chars (32 bytes) used to encrypt authenticator seeds at rest.
+  // Comes from Secrets Manager in AWS; see services/totpCrypto.js.
+  TOTP_ENCRYPTION_KEY: process.env.TOTP_ENCRYPTION_KEY || '',
   TRUSTED_DEVICE_DAYS: int(process.env.TRUSTED_DEVICE_DAYS, 30),
   // Only redirect to HTTPS where a load balancer actually terminates TLS.
   FORCE_HTTPS: bool(process.env.FORCE_HTTPS, isProduction),
@@ -87,6 +90,11 @@ const env = {
 // Fail fast: a guessable session secret in production would let anyone forge logins.
 if (isProduction && env.SESSION_SECRET.length < 32) {
   throw new Error('SESSION_SECRET must be set (32+ characters) in production.');
+}
+// Fail fast: without a real key, MFA seeds would be encrypted with a key derived
+// from SESSION_SECRET, so one leaked value would expose both.
+if (isProduction && !/^[0-9a-fA-F]{64}$/.test(env.TOTP_ENCRYPTION_KEY)) {
+  throw new Error('TOTP_ENCRYPTION_KEY must be set (64 hex characters) in production.');
 }
 if (!env.SESSION_SECRET) {
   // Local-only fallback so `npm run dev` works out of the box. Sessions reset on restart.

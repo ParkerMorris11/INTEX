@@ -120,14 +120,19 @@ async function migrate({ pool, log = console.log, statusOnly = false } = {}) {
 
 // Run from the command line (npm run db:migrate).
 if (require.main === module) {
-  const { pool } = getPool();
   const statusOnly = process.argv.includes('--status');
-  migrate({ pool, statusOnly })
-    .then(() => pool.end())
+  // In AWS, MIGRATE_SECRET_ARN (srca_migrator) is loaded first so the runtime
+  // srca_app login never needs DDL rights. No-op locally.
+  require('../config/loadSecrets')
+    .loadSecrets({ mode: 'migrate' })
+    .then(() => {
+      const { pool } = getPool();
+      return migrate({ pool, statusOnly }).finally(() => pool.end());
+    })
     .then(() => process.exit(0))
     .catch((err) => {
       console.error(err.message);
-      pool.end().finally(() => process.exit(1));
+      process.exit(1);
     });
 }
 

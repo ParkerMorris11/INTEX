@@ -1,5 +1,7 @@
 # AWS: what's live and what's left (as of Tue Dec 1, 2026, ~2 PM MT)
 
+> **Snapshot from Mon Nov 30, about 10 PM.** Current AWS state and evidence: [`is404/IS404_PDF.md`](is404/IS404_PDF.md) and [`is404/evidence/`](is404/evidence/).
+
 **TL;DR**
 - ✅ **Live:** https://srca.life runs on Elastic Beanstalk `srca-prod` in Sydney (`ap-southeast-2`), Ready/Green on version `srca-30efa09-20261201120737`. HTTPS works and `http://` redirects (301). RDS PostgreSQL is up. Smoke checks pass (`/health`, `/`, `/login`, `/field/`).
 - ✅ **Hardened today (Dec 1):** target group health check is `/health` (matcher 200); `DB_SECRET_ARN` is gone from EB; the deploy hook only checks the database as `srca_app` (no master access); two unused managed policies were detached from the instance role.

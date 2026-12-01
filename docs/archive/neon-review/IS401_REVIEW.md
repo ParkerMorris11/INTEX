@@ -3,7 +3,7 @@
 **Reviewer:** Neon Sub-Agent (IS 401)  
 **Timestamp:** Mon Nov 30, 2026 — ~10:00 PM MST  
 **Scope:** IS 401 (20% of INTEX grade — Dr. Cutler): Scrum, design thinking, FigJam (Mon–Thu), daily PNGs, time-sensitive screenshots, Problem/Solution Matrix, Trello backlog/burndown/time-tracking, and PO/SM roles.  
-**Sources Reviewed:** [`R1_is401.md`](../rubric/R1_is401.md), [`INTEX_REQUIREMENTS_AND_RUBRIC.md`](../rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md), [`WEBSITE_BRIEF_ARCHIVE.md`](../WEBSITE_BRIEF_ARCHIVE.md), `docs/figjam/*`, [`FIGJAM_SNAPSHOT.md`](../grading/FIGJAM_SNAPSHOT.md), [`BOARD_LIVE_TEXT.md`](../grading/BOARD_LIVE_TEXT.md), [`FIGJAM_REVIEW_MON_NIGHT.md`](../grading/FIGJAM_REVIEW_MON_NIGHT.md), [`TRELLO_SNAPSHOT.md`](../grading/TRELLO_SNAPSHOT.md), [`SCORECARD.md`](../grading/SCORECARD.md), [`TONIGHT_PLAN.md`](../TONIGHT_PLAN.md), [`INTEX_WEEK_CHECKLIST.md`](../INTEX_WEEK_CHECKLIST.md), [`COMMAND_CENTER.md`](../COMMAND_CENTER.md), [`REQUIREMENTS_PROGRESS.md`](../REQUIREMENTS_PROGRESS.md).
+**Sources Reviewed:** [`R1_is401.md`](../../rubric/R1_is401.md), [`INTEX_REQUIREMENTS_AND_RUBRIC.md`](../../rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md), [`WEBSITE_BRIEF_ARCHIVE.md`](../../context/WEBSITE_BRIEF_ARCHIVE.md), `docs/figjam/*`, [`FIGJAM_SNAPSHOT.md`](../grading/FIGJAM_SNAPSHOT.md), [`BOARD_LIVE_TEXT.md`](../grading/BOARD_LIVE_TEXT.md), [`FIGJAM_REVIEW_MON_NIGHT.md`](../grading/FIGJAM_REVIEW_MON_NIGHT.md), [`TRELLO_SNAPSHOT.md`](../grading/TRELLO_SNAPSHOT.md), [`SCORECARD.md`](../grading/SCORECARD.md), [`TONIGHT_PLAN.md`](../TONIGHT_PLAN.md), [`INTEX_WEEK_CHECKLIST.md`](../../INTEX_WEEK_CHECKLIST.md), [`COMMAND_CENTER.md`](../../COMMAND_CENTER.md), [`REQUIREMENTS_PROGRESS.md`](../../REQUIREMENTS_PROGRESS.md).
 
 ---
 
@@ -97,8 +97,8 @@
 | 401-51 | ⬜ | Depends on `401-48`–`401-50`. | Medium — pick winner by Tue 6:00 PM so PNG export isn't rushed. |
 | 401-52 | ⬜ | Depends on `401-51`. | Medium — tie justification to WCAG AA, <1 MB / slow 3G, Grade 5–7 clarity, and NGO trust. |
 | 401-53 | ⬜ | Merged schema exists in `app/src/db/migrations/` (`FIGJAM_REVIEW_MON_NIGHT.md`); ERD not yet drawn on FigJam. | Medium — must match IS 402 ERD and be submitted in both 401 & 402 (`401-08`). |
-| 401-54 | 🟡 | Sol drafted Mermaid architecture in `docs/sol-plan/APP_STRUCTURE.md` (`FIGJAM_REVIEW_MON_NIGHT.md`); not yet on FigJam. | Medium — must reflect Spencer's actual AWS setup (`srca.life`, `ap-southeast-2`, no NAT, S3 presigned) and match IS 404 PDF. |
-| 401-55 | 🟡 | Sol drafted Mermaid DFD in `docs/sol-plan/APP_STRUCTURE.md`; not yet on FigJam. | Medium — must trace offline PWA sync → Review Queue → live public stats + AI triage. |
+| 401-54 | 🟡 | Sol drafted Mermaid architecture in `docs/archive/sol-plan/APP_STRUCTURE.md` (`FIGJAM_REVIEW_MON_NIGHT.md`); not yet on FigJam. | Medium — must reflect Spencer's actual AWS setup (`srca.life`, `ap-southeast-2`, no NAT, S3 presigned) and match IS 404 PDF. |
+| 401-55 | 🟡 | Sol drafted Mermaid DFD in `docs/archive/sol-plan/APP_STRUCTURE.md`; not yet on FigJam. | Medium — must trace offline PWA sync → Review Queue → live public stats + AI triage. |
 | 401-56 | ⬜ | Due Tue 11:59 PM (Liam, PO). | High — hard nightly deadline; export even if AWS hello-world is still finishing. |
 | 401-57 | ⬜ | Due Wed morning **before** starting Wednesday's work. | **High** — irreversible time-sensitive screenshot. |
 | 401-58 | ⬜ | Drafted in `05_trello_wireframes_week.md`; due Wed. | Low. |

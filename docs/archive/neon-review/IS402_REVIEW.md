@@ -2,7 +2,7 @@
 
 **Reviewer:** Neon Review Sub-Agent (IS 402 Database)  
 **Date:** 2026-11-30  
-**Scope:** `app/src/db/migrations/*`, `app/src/db/seeds/*`, `app/src/db/README.md`, `docs/rubric/R2_is402.md`, `docs/rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md`, `docs/WEBSITE_BRIEF_ARCHIVE.md`, `docs/specs/*.md`, `docs/grading/BUILD_REVIEW_2.md`, and live SQL usage in `app/src/`.
+**Scope:** `app/src/db/migrations/*`, `app/src/db/seeds/*`, `app/src/db/README.md`, `docs/rubric/R2_is402.md`, `docs/rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md`, `docs/context/WEBSITE_BRIEF_ARCHIVE.md`, `docs/specs/*.md`, `docs/archive/grading/BUILD_REVIEW_2.md`, and live SQL usage in `app/src/`.
 
 ---
 
@@ -11,7 +11,7 @@
 - **The live PostgreSQL schema is strong, well-normalized, and properly wired to the Express app.** Across 8 migrations (`001`–`008`), Team 4-07 built a 27-table PostgreSQL 16 schema (plus `schema_migrations` managed by `migrate.js`) with 5 views, 5 triggers/functions, parameterized SQL (`$1, $2`) throughout `app/src/`, live DB-backed public metrics (`public_impact_stats`, `public_pillar_stats`, `public_map_pins`) gated on `review_status = 'approved'`, email deduplication, append-only `audit_logs`, consent-withdrawal auto-unpublishing, optimistic locking, and a dedicated `field_entry_conflicts` table.
 - **The grade risk is almost entirely in the four missing IS 402 turn-in deliverables (worth 60% of the IS 402 rubric):** there is currently **no Excel 3NF workbook** (`402-02`, 20%), **no separate Surrogate Keys tab** (`402-03`, 10%), **no complete ERD** (`402-04`/`402-05`, 15% — also due **Tue Dec 1, 11:59 PM** for IS 401 FigJam), and **no standalone, tested create+populate `.sql` file** (`402-06`/`402-07`, 15%).
 - **Secondary gaps:** 4 brief inquiry fields exist in the DB/API but are omitted from `_inquiry-form.ejs`; `additional_contacts` is missing from the schema; `review_status` uses `returned` instead of `rejected` (defensible client-fit improvement — must be justified explicitly); multi-person photo consent is supported in the schema but restricted to 1 person in the phone UI/API; least-privilege DB roles (`srca_app`, `srca_migrator`) are documented in `README.md` but not yet scripted or verified on RDS.
-- **Client-data note:** The brief (`docs/WEBSITE_BRIEF_ARCHIVE.md:13`) states *"about 115 employees"*, while the client deck and seed (`app/src/db/seeds/02_demo_data.sql:12,91`) state **`110` local staff**. Flagged here without picking — confirm with SR&C before Thursday freeze. Also note a minor doc mismatch: `app/src/db/README.md:6` says `455` WASH people while `02_demo_data.sql:9,88` seeds `450`.
+- **Client-data note:** The brief (`docs/context/WEBSITE_BRIEF_ARCHIVE.md:13`) states *"about 115 employees"*, while the client deck and seed (`app/src/db/seeds/02_demo_data.sql:12,91`) state **`110` local staff**. Flagged here without picking — confirm with SR&C before Thursday freeze. Also note a minor doc mismatch: `app/src/db/README.md:6` says `455` WASH people while `02_demo_data.sql:9,88` seeds `450`.
 
 ### Estimated Score Today (Team Rubric in `docs/rubric/R2_is402.md`)
 
@@ -62,7 +62,7 @@ Statuses: **Done** · **Partial** · **Missing** · **Policy / Verify**.
 
 ## 3. Field-by-Field Coverage of Brief's Draft Fields
 
-### A. Inquiry Form (`docs/WEBSITE_BRIEF_ARCHIVE.md:111-127` — 14 Fields)
+### A. Inquiry Form (`docs/context/WEBSITE_BRIEF_ARCHIVE.md:111-127` — 14 Fields)
 
 | # | Brief Draft Field | Brief Req? | Actual Table & Column (`file:line`) | App Form / API Status | Verdict |
 |---|---|---|---|---|---|
@@ -81,7 +81,7 @@ Statuses: **Done** · **Partial** · **Missing** · **Policy / Verify**.
 | 13 | Consent to be contacted | Yes | `inquiries.consent_to_contact` (`005_crm.sql:54`, `BOOLEAN NOT NULL DEFAULT TRUE`) | Form required checkbox (`_inquiry-form.ejs:105`) + API enforces `consent === true` (`api/inquiries.js:75,91`). **No DB `CHECK (consent_to_contact = TRUE)` or `consent_recorded_at` timestamp.** | **Covered** *(minor DB constraint gap)* |
 | 14 | Source page (auto) | Yes (Hidden) | `inquiries.source_page` (`005_crm.sql:55`, `NOT NULL DEFAULT 'get-involved'`) | Form hidden input (`_inquiry-form.ejs:22`) + API (`api/inquiries.js:149`) | **Covered** |
 
-### B. Field Entries (`docs/WEBSITE_BRIEF_ARCHIVE.md:129-142` — 11 Fields)
+### B. Field Entries (`docs/context/WEBSITE_BRIEF_ARCHIVE.md:129-142` — 11 Fields)
 
 | # | Brief Draft Field | Brief Req? | Actual Table & Column (`file:line`) | App / Schema Notes | Verdict |
 |---|---|---|---|---|---|
@@ -101,8 +101,8 @@ Statuses: **Done** · **Partial** · **Missing** · **Policy / Verify**.
 
 ## 4. Schema & SQL Problems (with `file:line`)
 
-1. **Missing `additional_contacts` table (Medium — Rubric `402-12` / Brief §Admin Site > Lite CRM):** `app/src/db/migrations/005_crm.sql:16-28` stores one `contacts` row per email, with no child table for additional contacts on a partner/donor organization (`docs/WEBSITE_BRIEF_ARCHIVE.md:59`). Adding `contact_additional_people` (or normalizing `organizations` → `contacts`) closes this cleanly in migration `009`.
-2. **`review_status` uses `'returned'` instead of `'rejected'` (Medium — Rubric `402-13`):** `app/src/db/migrations/002_programs_field.sql:137` restricts `review_status` to `('pending', 'approved', 'returned')`, whereas `docs/WEBSITE_BRIEF_ARCHIVE.md:142` specifies `pending, approved, rejected`. Operationally, `'returned'` is better for Solomon Islands field staff who need to fix a typo rather than lose an entry. **Action:** either keep `'returned'` and explicitly justify the change as a problem-first improvement in the presentation/handoff, OR add `'rejected'` to the CHECK constraint in `009` for hard-discarding invalid entries.
+1. **Missing `additional_contacts` table (Medium — Rubric `402-12` / Brief §Admin Site > Lite CRM):** `app/src/db/migrations/005_crm.sql:16-28` stores one `contacts` row per email, with no child table for additional contacts on a partner/donor organization (`docs/context/WEBSITE_BRIEF_ARCHIVE.md:59`). Adding `contact_additional_people` (or normalizing `organizations` → `contacts`) closes this cleanly in migration `009`.
+2. **`review_status` uses `'returned'` instead of `'rejected'` (Medium — Rubric `402-13`):** `app/src/db/migrations/002_programs_field.sql:137` restricts `review_status` to `('pending', 'approved', 'returned')`, whereas `docs/context/WEBSITE_BRIEF_ARCHIVE.md:142` specifies `pending, approved, rejected`. Operationally, `'returned'` is better for Solomon Islands field staff who need to fix a typo rather than lose an entry. **Action:** either keep `'returned'` and explicitly justify the change as a problem-first improvement in the presentation/handoff, OR add `'rejected'` to the CHECK constraint in `009` for hard-discarding invalid entries.
 3. **`field_entries.pillar_id` transitive dependency (Low in runtime, High in IS 402 Q&A):** `app/src/db/migrations/002_programs_field.sql:112-113,148-149` stores both `project_id` and `pillar_id`. The composite FK `(project_id, pillar_id) → projects_businesses(id, pillar_id)` prevents update anomalies, which is a great engineering choice, **but** Prof. Hilton will spot `entry → project → pillar` in 3NF grading. In the Excel 3NF tab, either drop `pillar_id` from `field_entries` (pure 3NF) or annotate the controlled exception + composite FK explicitly.
 4. **Redundant `inquiries.pillar_id` vs `inquiry_pillars` with no consistency constraint (Low):** `app/src/db/migrations/005_crm.sql:50,81-85`. `inquiries.pillar_id` is the primary routing pillar, while `inquiry_pillars` stores all ticked pillars, with nothing enforcing that `inquiries.pillar_id` appears in `inquiry_pillars`. Document as `primary_pillar_id` (routing) in the ERD/workbook.
 5. **Four brief inquiry fields missing from form UI + missing `'expertise'` support type (Medium — Rubric `402-11`):** `005_crm.sql:22-24,89-101` and `app/src/routes/api/inquiries.js:85-88` support `organization_role`, `country_state`, `newsletter_opt_in`, and `support_types`, but `app/src/views/public/_inquiry-form.ejs:21-112` renders none of them, and `app/src/db/seeds/01_reference.sql:173-181` omits `'expertise'` from `support_types`. Also `inquiries.consent_to_contact` (`005_crm.sql:54`) defaults to `TRUE` without a `CHECK (consent_to_contact = TRUE)` or `consent_recorded_at` column.

@@ -45,7 +45,7 @@
 ## 3. Day-by-Day Execution Schedule
 
 ### Monday, Nov 30 (Today — Strategy, Scope & Sprint 1)
-- **By 2:00 PM (`[Due]`):** Upload [Simpli_Soap_Service_Project_Pitch_Team_4-07.pdf](file:///Users/parkermorris/Documents/Personal/INTEX/docs/Simpli_Soap_Service_Project_Pitch_Team_4-07.pdf) to `intex.schuetzler.net`.
+- **By 2:00 PM (`[Due]`):** Upload [context/Simpli_Soap_Service_Project_Pitch_Team_4-07.pdf](file:///Users/parkermorris/Documents/Personal/INTEX/docs/Simpli_Soap_Service_Project_Pitch_Team_4-07.pdf) to `intex.schuetzler.net`.
 - **2:00 – 4:00 PM (Setup & Critical Screenshots):**
   - Fix FigJam Team Number (`4-17` → `4-07`).
   - Copy Trello template; populate backlog across **all 4 classes** with Scrum Poker points (`1–8`) and 1 owner per Sprint Monday card.

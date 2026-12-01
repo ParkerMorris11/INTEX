@@ -12,14 +12,14 @@
 - **Weight / Demo Value:** The Architecture + Data Flow diagrams are required on **Tuesday's FigJam PNG (due 11:59 PM MT)** and reused in both the **IS 404 Handoff PDF (15 pts)** and **Friday's presentation (15 pts)**. Preparing the prose, diagrams, cost skeleton, and `[PASTE]` slots now lets Parker assemble the final IS 404 PDF in minutes once live AWS captures are ready.
 - **Suggested Timing:** **Tue PM** (diagrams by 8:00 PM MT for FigJam), **Wed** (handoff cleanup + evidence checklist + PDF template).
 
-## Current State (Verified on `feat/eb-runtime-config` / PR #3 & PR #9)
+## Current State (Verified on `feat/eb-runtime-config`, merged as PR #9; PR #3 merged; diagram and CFN items updated for merged PRs #14, #21, #26)
 - `docs/is404/IS404_HANDOFF_DRAFT.md` (133 lines): Good structure (§1–§8), **but has internal contradictions and missing visuals**:
   - Line 44 says `⏳ RDS not created` while line 18 says RDS `srca-db` is `available` (Tue Dec 1).
   - Line 106 says `t3.small` while §6 line 97 says `t3.micro` (must reconcile against `app/.ebextensions/01_node.config` and live EB).
-  - §4 line 62 has `[INSERT LABELED ARCHITECTURE DIAGRAM ...]`; no diagram source or PNG exists.
+  - §4 line 62 has `[INSERT LABELED ARCHITECTURE DIAGRAM ...]`; diagram sources and PNGs now exist in `docs/is404/diagrams/` (PR #14) but are not yet embedded here.
   - §8 slots A–D (`[ATTACH SANITIZED SAVED CONFIGURATION]`, CloudShell `describe-subnets`/`describe-vpcs`, uncropped RDS screenshot, `validate-template`) await live AWS capture.
 - `docs/AWS_STATUS_AND_NEXT_STEPS.md` (47 lines): Stale Mon Nov 30 snapshot (lists ACM/RDS/EB as `⬜ none` and says `min 2 instances` vs. `MinSize: 1 / MaxSize: 1` in `.ebextensions/01_node.config`).
-- `app/infra/cloudformation/srca-vpc.yaml` (224 lines): Defines `10.20.0.0/16`, 2 public + 2 private subnets across 2 AZs, IGW, no NAT, S3 Gateway Endpoint, 3 SGs, `DbSubnetGroup`. **Known drift vs. live `srca-network` stack:** live uses `srca-db-a`/`srca-db-b` and `srca-network-AlbSg`/`AppSg`/`DbSg`, while YAML uses `srca-private-a`/`b` and `srca-alb-sg`/`web-sg`/`db-sg`.
+- `app/infra/cloudformation/srca-vpc.yaml` (135 lines): Defines `10.20.0.0/16`, 2 public + 2 private subnets across 2 AZs, IGW, no NAT, S3 Gateway Endpoint, 3 SGs, `DbSubnetGroup`. **No drift:** since merged PR #21 the file is the deployed `srca-network` template (header: byte-identical to `get-template`, drift detection IN_SYNC on 2026-12-01; subnets `srca-db-a`/`srca-db-b`, SGs `AlbSg`/`AppSg`/`DbSg`).
 
 ## Files to Touch
 - `docs/is404/diagrams/architecture.mmd` (or `.svg`) + `docs/is404/diagrams/architecture.png` (new)
@@ -78,5 +78,5 @@
 
 ## Out of Scope
 - Running any AWS CLI command, deploying to Elastic Beanstalk, or modifying AWS resources.
-- Editing `.ebextensions/` or `.platform/` (owned by the deploy worker / PR #9).
+- Editing `.ebextensions/` or `.platform/` (owned by the deploy worker; PR #9 is merged, open PR #30 aligns `app/.ebextensions/01_node.config` with live srca-prod).
 - Visual/UI polish on the web app.

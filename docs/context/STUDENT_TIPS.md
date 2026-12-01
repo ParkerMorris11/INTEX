@@ -10,7 +10,7 @@
 |---|---|---|
 | Rubrics = points | Make it super clear to the TAs that you hit every point. In videos, read the rubric and go **point by point**. | Each class video and the IS 404 PDF follow the rubric order, with rubric IDs as headings. `REQUIREMENTS_PROGRESS.md` is the checklist. |
 | How winning works | Winners are "literally which team receives the best grade point-wise." | Rank work by points per hour. Don't gold-plate anything the rubric doesn't score. |
-| Story | Problem → why it matters → solution → impact, as a story. | Fable's run of show (`FABLE_WIN_PLAN.md`) plus the Neon pitch plan. |
+| Story | Problem → why it matters → solution → impact, as a story. | Fable's run of show (`archive/FABLE_WIN_PLAN.md`) plus the Neon pitch plan. |
 | Business impact | Tech is similar across teams, so lead with impact on SR&C. | Lead with the accountability spine: field → review → live proof for donors and World Vision. |
 | Data viz | Visualize the data you were given. | Live stat band, impact map, and an "as of" trend or pillar breakdown chart on Home and Accountability, plus 1–2 charts in the deck from approved entries. |
 | Rehearse on video | Record the full presentation, watch it several times, and fix awkward moments, flow and body language. | Thu evening: record a full run. Fri morning: second run. Spencer (SM) owns it. |

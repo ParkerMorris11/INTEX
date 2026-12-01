@@ -453,13 +453,24 @@ router.post('/mfa/setup', loginLimiter, csrf.verify, async (req, res, next) => {
     }
 
     // Code works: save the secret, encrypted at rest, and burn this code's step
-    // so the same code can't be replayed on /mfa/verify.
-    await db.query(
+    // so the same code can't be replayed on /mfa/verify. First writer wins:
+    // the row must still be unenrolled and on the password version this login
+    // started with, so a second setup page open elsewhere can't overwrite a
+    // secret that was just enrolled.
+    const enrolled = await db.query(
       `UPDATE users
           SET totp_secret = $1, totp_last_used_step = $2, mfa_enabled = TRUE, mfa_enrolled_at = NOW()
-        WHERE id = $3`,
-      [encryptTotpSecret(pending.setupSecret), setupStep, pending.userId]
+        WHERE id = $3 AND mfa_enabled = FALSE AND totp_secret IS NULL AND credential_version = $4
+        RETURNING id`,
+      [encryptTotpSecret(pending.setupSecret), setupStep, pending.userId, pending.credVersion]
     );
+    if (enrolled.rowCount !== 1) {
+      // Someone (another tab or device) finished setup first, or the password
+      // changed: this secret is thrown away and the login starts again.
+      delete req.session.pending;
+      await logAudit(req, 'MFA_SETUP_SUPERSEDED', 'users', pending.userId, { actorUserId: pending.userId });
+      return res.redirect(303, '/login');
+    }
     await logAudit(req, 'MFA_ENROLLED', 'users', pending.userId, { actorUserId: pending.userId });
 
     const user = await fetchUser(pending.userId);

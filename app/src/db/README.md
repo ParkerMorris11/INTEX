@@ -212,3 +212,5 @@ RETURNING *;   -- 0 rows → respond 409 with the server copy
 - **Consent withdrawal:** `UPDATE consent_records SET withdrawn_at = NOW(), withdrawn_by = $1 WHERE id = $2`, plus an `audit_logs` row. The trigger does the unpublishing.
 - **AI:** read `ai_settings` with `SELECT ... FOR UPDATE` before each call, and count this month's `ai_call_logs` against `monthly_call_limit`. Log fallbacks with status `disabled` / `fallback_rules`.
 - Changing the schema later means adding `008_<name>.sql`. Never edit a migration that has already run (migrate.js warns on checksum changes).
+
+**MFA secrets:** no seed and no bootstrap step ever writes `users.totp_secret`; every secret is created at enrollment and stored encrypted (`enc:v1:…`, AES-256-GCM, migration 009). Enrollment is first-writer-wins (the save requires the row to still be unenrolled). Plaintext secrets can only exist in a dev database enrolled before migration 009; they are encrypted the next time that user enters a correct code, or an admin can reset their MFA. A fresh RDS database has none.

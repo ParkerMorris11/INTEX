@@ -31,9 +31,10 @@ let pillarSlugs;
 before(async () => {
   await h.start();
   anon = h.client();
-  const { rows } = await h.db.query('SELECT slug FROM pillars ORDER BY display_order, id');
+  // Retired pillars (Local Jobs) are not on the form, so only current ones are sent.
+  const { rows } = await h.db.query('SELECT slug FROM pillars WHERE NOT is_retired ORDER BY display_order, id');
   pillarSlugs = rows.map((r) => r.slug);
-  assert.ok(pillarSlugs.length >= 3, 'the three pillars are seeded');
+  assert.ok(pillarSlugs.length >= 4, 'the four program areas are seeded');
 });
 after(() => h.stop());
 

@@ -21,7 +21,7 @@ const stubClient = {
   async send(cmd) {
     sent.push(cmd.input);
     return {
-      output: { message: { content: [{ text: '{"suggested_inquiry_type":"donor","suggested_pillar_slug":"education","is_spam_suspected":false}' }] } },
+      output: { message: { content: [{ text: '{"suggested_inquiry_type":"donor","suggested_pillar_slug":"education-support","is_spam_suspected":false}' }] } },
       usage: { inputTokens: 1, outputTokens: 1 },
     };
   },
@@ -57,7 +57,7 @@ test('the Bedrock request holds only resolved and validated values, never text o
     organization: 'Fielding Family Trust',
     message: 'My name is Anna Fielding, call me on 555 123 4567. Secret phrase: purple-otter.',
     inquiry_type: 'donor',
-    pillars: ['anna-fielding-555', 'education'],
+    pillars: ['anna-fielding-555', 'job-creation', 'education-support'],
     support_types: ['one_time_gift', 'anna_fielding'],
     giving_range: '$1,000 - $4,999',
     consent_to_contact: true,
@@ -73,7 +73,7 @@ test('the Bedrock request holds only resolved and validated values, never text o
   const facts = JSON.parse(prompt.slice(prompt.indexOf('Inquiry facts: ') + 'Inquiry facts: '.length));
   assert.deepEqual(facts, {
     inquiry_type: 'donor',
-    pillar: 'education',
+    pillar: 'education-support', // the retired job-creation box is ignored
     support_types: ['one_time_gift'],
     giving_range: '$1,000 - $4,999',
     message_length: 79,

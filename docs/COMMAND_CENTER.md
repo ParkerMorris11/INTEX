@@ -169,11 +169,12 @@ Everything about building the app lives on the **[build board](BUILD_COMMAND_CEN
 |---|---|
 | 1. Brand kit v2 swapped in (tokens, favicons, logos, head tags) | ✅ `bfd4083` |
 | Font decision (B vs C) | ✅ **C** (36/40 vs B 31/40), see `docs/branding/README.md` |
-| 2. Header option A + 6 fixes | ⬜ next |
-| 3. Content slots (`TODO(Liam)` for missing facts) | ⬜ |
-| 4. Accessibility (axe 0 serious/critical, table twin) | 🟡 audit script + baseline in `docs/a11y/` |
-| 5. Privacy page copy | ⬜ |
+| 2. Header option A + 6 fixes | ✅ `b4d22d1` (done before the 9:06 stop) |
+| 3. Content slots (`TODO(Liam)` for missing facts) | ⏸ Wednesday |
+| 4. Accessibility (axe 0 serious/critical, table twin) | 🟡 table twin ✅ `d4a90cc`; final full audit + Lighthouse Wednesday |
+| 5. Privacy page copy | ⏸ Wednesday |
 
+- Tue 9:17 AM · ⏸ **Parked until Wednesday** (Parker 9:06: bare working site today, UI later). Builder #3 (content + privacy) cancelled before any edits. Pushed: `bfd4083` kit swap, `478044a` font C, `b4d22d1` header A + footer, `d4a90cc` map table twin. `npm test` (Node 22, Neon test DB): **67/68**; the 1 failure (`bootstrap.test.js` "no duplicate rows") also fails on the pre-D4 base `627d5f4` because other threads write to the shared Neon test DB during the run. Page weight 58 → 80–85 KB (logo, favicon, kit CSS). Handoffs to Wave 0: `csrf.js` `enumerable: true` sets a session cookie on every public page; `res.locals.proofStats` for the menu proof strip on every page.
 - Tue 8:47 AM · Font decision: **C** (League Spartan headings, Fraunces italic quotes only, Montserrat body). Scored 36/40 vs B 31/40. Same typeface as the logo wordmark, lighter (12.6 KB vs 18–66 KB), matches every kit template. Screenshots: `docs/screenshots/font-{B,C}{,-mobile}.png`.
 - Tue 8:45 AM · T1 done: kit v2 tokens, favicons and svgo-optimized logos (13 → 3 KB gzipped each) in the app. Baseline: 58 KB per public page, 0 serious/critical axe issues.
 

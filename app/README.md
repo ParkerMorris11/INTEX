@@ -103,11 +103,12 @@ field-app/                the PWA served at /field
    # username/password (and SESSION_SECRET) from Secrets Manager at start-up
    # via src/config/loadSecrets.js, using the EB instance role.
    eb setenv DB_SECRET_ARN=<arn of the srca_app secret> \
-     APP_SECRET_ARN=<arn of the secret holding SESSION_SECRET> \
+     MIGRATE_SECRET_ARN=<arn of the srca_migrator secret> \
+     APP_SECRET_ARN=<arn of the secret holding SESSION_SECRET + TOTP_ENCRYPTION_KEY> \
      PGHOST=<rds endpoint> PGPORT=5432 PGDATABASE=srca \
      PGSSL=true AWS_REGION=ap-southeast-2 S3_BUCKET=<bucket>
    ```
-   Give the EB instance profile `secretsmanager:GetSecretValue` on those two secret ARNs only (plus `AmazonSSMManagedInstanceCore` for step 6). Never put `PGPASSWORD`, `DATABASE_URL` with a password, or `SESSION_SECRET` in env properties: the saved configuration text goes into the IS 404 PDF and must show zero plaintext secrets. For local dev, `.env` still works (the loader is skipped when `DB_SECRET_ARN` is unset).
+   Give the EB instance profile `secretsmanager:GetSecretValue` on those three secret ARNs only (plus `AmazonSSMManagedInstanceCore` for step 6). Never put `PGPASSWORD`, `DATABASE_URL` with a password, or `SESSION_SECRET` in env properties: the saved configuration text goes into the IS 404 PDF and must show zero plaintext secrets. For local dev, `.env` still works (the loader is skipped when `DB_SECRET_ARN` is unset).
    `.ebextensions/01_node.config` sets the rest: production mode, `PGSSL=true`, the `/health` check, 1–2 instances and log streaming. To turn on HTTPS, uncomment its `443` listener block and paste the certificate ARN.
 5. **Deploy:** `eb deploy`. After each deploy, `.platform/hooks/postdeploy/01_migrate.sh` runs `npm run migrate` on the server, inside the VPC where RDS is reachable. A database lock stops two servers from migrating at the same time.
 6. **Seed once:** no SSH port is open, so connect to one web server with SSM Session Manager (add `AmazonSSMManagedInstanceCore` to the EB instance profile). Then run `cd /var/app/current && npm run seed -- --yes` with the same `DB_SECRET_ARN`/`PG*` variables the app uses. Then **change all five seeded passwords** (the repo is public, so the default demo password is known) and share grader logins only through the submission portal.

@@ -13,10 +13,11 @@
  * Both .sql files run inside ONE transaction: either all the seed data lands
  * or none of it does.
  *
- * Demo password: the five demo logins share SEED_DEMO_PASSWORD (default
- * 'ChangeMe!2026', the password given to graders). We hash it here with bcrypt
- * and hand the hash to the SQL through a transaction-local setting
- * (srca.demo_password_hash), so the plain password never appears in SQL.
+ * Demo password: the five demo logins share SEED_DEMO_PASSWORD. There is no
+ * default in code any more (the repo is public): in production seeding refuses
+ * to run without it; locally a random one is generated and printed once. We
+ * hash it with bcrypt and hand the hash to the SQL through a transaction-local
+ * setting (srca.demo_password_hash), so the plain password never appears in SQL.
  */
 'use strict';
 
@@ -40,7 +41,8 @@ function getPool() {
 /**
  * Hash the demo password. Prefers the native 'bcrypt' package (the app's
  * login code uses it too); falls back to 'bcryptjs'. If neither is installed
- * we return null and the SQL uses its pre-computed hash of 'ChangeMe!2026'.
+ * we stop: silently falling back to the SQL file's pre-computed hash would give
+ * every demo account the old, publicly known password.
  */
 async function hashDemoPassword(password) {
   for (const lib of ['bcrypt', 'bcryptjs']) {
@@ -50,13 +52,28 @@ async function hashDemoPassword(password) {
       if (err.code !== 'MODULE_NOT_FOUND') throw err;
     }
   }
-  console.warn('bcrypt not installed: using the pre-computed hash in 02_demo_data.sql.');
-  return null;
+  throw new Error('bcrypt is not installed; run npm install before seeding.');
+}
+
+/** SEED_DEMO_PASSWORD, or (outside production) a random one shown once. */
+function demoPassword({ log = console.log } = {}) {
+  const fromEnv = process.env.SEED_DEMO_PASSWORD;
+  if (fromEnv) {
+    if (fromEnv.length < 12) throw new Error('SEED_DEMO_PASSWORD must be at least 12 characters.');
+    return fromEnv;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Set SEED_DEMO_PASSWORD (12+ characters, from the team password manager) before seeding production.');
+  }
+  const generated = `Dev-${require('crypto').randomBytes(9).toString('base64url')}`;
+  if (process.env.NODE_ENV !== 'test') {
+    log(`SEED_DEMO_PASSWORD not set: new demo users get this local-only password: ${generated}`);
+  }
+  return generated;
 }
 
 async function seed({ pool, log = console.log } = {}) {
-  const password = process.env.SEED_DEMO_PASSWORD || 'ChangeMe!2026';
-  const hash = await hashDemoPassword(password);
+  const hash = await hashDemoPassword(demoPassword({ log }));
 
   const client = await pool.connect();
   try {
@@ -87,14 +104,19 @@ if (require.main === module) {
     console.error('Refusing to seed a production database without --yes.');
     process.exit(1);
   }
-  const pool = getPool();
-  seed({ pool })
+  let pool;
+  require('../../config/loadSecrets')
+    .loadSecrets({ mode: 'migrate' })
+    .then(() => {
+      pool = getPool();
+      return seed({ pool });
+    })
     .then(() => pool.end())
     .then(() => process.exit(0))
     .catch((err) => {
       console.error('Seed failed and was rolled back:', err.message);
-      pool.end().finally(() => process.exit(1));
+      (pool ? pool.end() : Promise.resolve()).finally(() => process.exit(1));
     });
 }
 
-module.exports = { seed };
+module.exports = { seed, demoPassword };

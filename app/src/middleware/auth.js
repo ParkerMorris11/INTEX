@@ -196,7 +196,7 @@ async function signOutEverywhere(req, userId) {
  */
 async function resetMfa(req, userId) {
   const actorId = (req.realUser && req.realUser.id) || (req.user && req.user.id) || null;
-  await db.query('UPDATE users SET totp_secret = NULL, mfa_enabled = FALSE, mfa_enrolled_at = NULL WHERE id = $1', [userId]);
+  await db.query('UPDATE users SET totp_secret = NULL, totp_last_used_step = NULL, mfa_enabled = FALSE, mfa_enrolled_at = NULL WHERE id = $1', [userId]);
   await db.query(
     'UPDATE trusted_devices SET revoked_at = NOW(), revoked_by = $2 WHERE user_id = $1 AND revoked_at IS NULL',
     [userId, actorId]

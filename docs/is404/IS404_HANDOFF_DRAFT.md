@@ -1,7 +1,7 @@
 # IS 404 Infrastructure Handoff Documentation — Solomon Rise & Care Association (SR&C)
 
 **Team 4-07** · Liam Tanaka, Spencer Warren, James Richardson, Parker Morris  
-**Live Custom DNS URL:** `https://srca.life` — ✅ *live: the SR&C app runs on EB `srca-prod` (version `srca-1723c91-20261201150445`, Immutable deploy Tue Dec 1, 2026 15:27 MST, smoke 15/15 PASS; `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` → Result)*  
+**Live Custom DNS URL:** `https://srca.life` — ✅ *live: the SR&C app runs on EB `srca-prod` (version `srca-6fc6643-20261201163725`, Immutable deploy Tue Dec 1, 2026 16:37–16:47 MST, smoke 13/14 — the one miss is the ALB port-80 redirect keeping an explicit `:443`; previous release `srca-1723c91-20261201150445` (CRM) smoke 15/15)*  
 **GitHub PR (`feature → main`):** `https://github.com/ParkerMorris11/INTEX/pull/1` — ✅ merged (Tue Dec 1, 2026)  
 **Status:** Draft — paste Spencer's live AWS outputs in the `[PASTE ...]` slots before exporting to PDF by **Thu Dec 3, 9:00 PM**.
 
@@ -14,7 +14,7 @@
 > | ACM certificate | ✅ issued (Tue Dec 1, 2026) |
 > | ALB 443 listener with that certificate, 80→443 redirect, HSTS | ✅ 443 HTTPS (`ELBSecurityPolicy-TLS13-1-2-2021-06`, ACM cert) and 80 → 301 HTTPS (`lb-listeners.txt`; smoke checks HTTP→HTTPS 301). HSTS header: capture in §8 |
 > | DNS `srca.life` → load balancer | ✅ public HTTPS on `https://srca.life` passed (`vpc-subnets.txt`); screenshot the Route 53 alias for §8 |
-> | Elastic Beanstalk env `srca-prod` | ✅ Ready/Green on the SR&C app `srca-1723c91-20261201150445` (Immutable deploy 15:18–15:27 MST, 0 ERROR events, 0 ALB 5xx) |
+> | Elastic Beanstalk env `srca-prod` | ✅ Ready/Green on the SR&C app `srca-6fc6643-20261201163725` (Immutable deploy 16:37–16:47 MST, 0 ERROR events, 0 ALB 5xx; built from `main` at `6fc6643`) |
 > | RDS PostgreSQL `srca-db` | ✅ available, not publicly accessible, in private subnets `srca-db-a`/`srca-db-b`; 5432 open only to the app SG (`rds-srca-db.txt`, `rds-sg-ingress.txt`). Schema at 15 migrations, applied by the bootstrap runner outside the web instance (runbook) |
 > | DB credentials + `SESSION_SECRET` from Secrets Manager | ✅ app reads `srca/app` at boot and connects as `srca_app`; EB properties hold ARNs only; `DB_SECRET_ARN` removed from EB on Dec 1 (`eb-env-var-names.txt`, `post-deploy-hardening.txt`) |
 > | `srca_app` runtime role | ✅ live on RDS; exact grants and `db:preflight` as `srca_app` verified by the bootstrap runner (runbook G4/G5) |
@@ -41,7 +41,7 @@
 
 ### Security
 - **HTTPS Everywhere** ✅ *(live, `lb-listeners.txt`)*: ACM TLS certificate on ALB port `443` (`ELBSecurityPolicy-TLS13-1-2-2021-06`) with HTTP (`80`) → HTTPS (`443`) redirect and HSTS; `TRUST_PROXY=2` ensures secure `HttpOnly`/`SameSite` cookies behind ALB + nginx.
-- **Network Isolation** ✅ *(live, `rds-sg-ingress.txt`)*: Custom VPC (`10.20.0.0/16`, strictly non-overlapping with IS 404 lab CIDR `10.10.0.0/16`); RDS PostgreSQL sits in private subnets with Security Group ingress allowed **only** from the app security group (`AppSg`, attached to the EB instance) on port `5432`.
+- **Network Isolation** ✅ *(live, `rds-sg-ingress.txt`)*: Custom VPC (`10.20.0.0/16`, strictly non-overlapping with IS 404 lab CIDR `10.10.0.0/16`); RDS PostgreSQL sits in private subnets with Security Group ingress on port `5432` allowed **only** from a security group attached to the EB instance (live source since 14:40 MST Dec 1 is the EB-managed instance SG; the CloudFormation template still says `AppSg`, see `evidence/prod-verify-2026-12-01-1635.md`).
 - **Secrets Management & Least Privilege** ✅ *(live)*: The app signs in as `srca_app` with a password and `SESSION_SECRET` from **AWS Secrets Manager** via a scoped EC2 IAM instance role that can read the app secret only (the RDS master secret is denied; bootstrap runs outside the web instance); RDS TLS verified with the `ap-southeast-2` CA bundle (🔧 deployed, PR #8; confirm the EB `PGSSL_REJECT_UNAUTHORIZED` value).
 - **Application Security:** Staff RBAC (`admin`/`editor`/`viewer`/`field`), mandatory TOTP MFA with revocable 30-day trusted devices (🔧 deployed with encryption at rest + 30 s replay protection, PR #4; admin MFA enforcement check pending Thu Dec 3), CSRF tokens, rate limiting, parameterized SQL (`$1, $2`), and append-only `audit_logs` protected by DB triggers.
 
@@ -96,7 +96,7 @@
 Earlier builds ran `npm run db:bootstrap` in the predeploy hook on the web instance, so the EC2 instance role needed `secretsmanager:GetSecretValue` on the RDS master secret. That is now closed in IAM, not just in code:
 - **IAM:** the inline policy `srca-read-secrets` on `aws-elasticbeanstalk-ec2-role` allows `GetSecretValue` on `srca/app-*` only. A read-only `iam simulate-principal-policy` returns `implicitDeny` for the RDS master secret, and no secret resource policy grants it another way (`docs/is404/evidence/eb-instance-role.txt`).
 - **Code (PR #13):** the predeploy and config-deploy hooks (`01_db_preflight.sh`) need only `DB_HOST` and `APP_SECRET_ARN`, `unset DB_SECRET_ARN`, and run `npm run db:preflight` as `srca_app`, which fails the deploy if any bundled migration is not applied. At boot the app also removes `DB_SECRET_ARN` from its environment and never requests the master secret (tested).
-- **Bootstrap** runs as the master **outside** the web instance, from a short-lived runner with its own role (`docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`); CodeBuild in the VPC is the planned replacement.
+- **Bootstrap** runs as the master **outside** the web instance, from a short-lived runner with its own role (`docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`); CodeBuild in the VPC is a possible future replacement (not scheduled).
 - **Also done:** `DB_SECRET_ARN` removed from the EB environment, and the unneeded `AWSElasticBeanstalkWorkerTier` and `AWSElasticBeanstalkMulticontainerDocker` policies detached from the instance role (Dec 1, 13:54–13:58 MST, `docs/is404/evidence/post-deploy-hardening.txt`).
 - **Still open:** splitting `SEED_PASSWORD` out of the runtime app secret.
 

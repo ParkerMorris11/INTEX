@@ -26,4 +26,4 @@ Auto-tracking coverage across the **115** items in `simple-requirements.md`:
 Fail-closed guarantees:
 - `main` commit SHA is resolved once (`/git/ref/heads/main`) and pinned for the recursive tree call, all raw/contents file fetches, and all GitHub permalinks (`blob/<sha>/...` and `tree/<sha>/...`).
 - If `main` ref resolution fails, the tree fetch fails or returns `truncated: true`, a raw/contents file fetch fails (including 404/403/429/5xx), live PR data is unavailable for a PR clause, or a rule's `id`/`text` does not exactly match `simple-requirements.md`, affected items are marked `status: 'unknown'` (`autoChecked: false`, `unknown: true`) and emit a build warning — never auto-checked on error.
-- `docs/plans/BUILD_ORDER.md` on `docs/next-plans` is read-only and optional; any fetch failure hides it quietly with zero warnings.
+- `docs/plans/BUILD_ORDER.md` on `main` (same pinned SHA) is read-only and optional; any fetch failure hides it quietly with zero warnings.

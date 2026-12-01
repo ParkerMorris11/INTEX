@@ -7,7 +7,8 @@ const { textHash } = require('./check-client');
 const DEFAULT_OWNER = 'ParkerMorris11';
 const DEFAULT_REPO = 'INTEX';
 const DEFAULT_REF = 'main';
-const DEFAULT_BUILD_ORDER_REF = 'docs/next-plans';
+// Read from main (pinned to the same resolved main SHA). docs/next-plans is superseded.
+const DEFAULT_BUILD_ORDER_REF = DEFAULT_REF;
 const DEFAULT_BUILD_ORDER_PATH = 'docs/plans/BUILD_ORDER.md';
 const DEFAULT_TIMEOUT_MS = 10_000;
 

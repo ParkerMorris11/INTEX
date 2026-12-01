@@ -53,6 +53,7 @@ before(async () => {
   inquiryId = await postInquiry({
     full_name: 'RBAC Test Donor',
     email: inquiryEmail,
+    country_state: 'Utah, USA',
     message: 'Test inquiry for the permission tests.',
     inquiry_type: 'donor',
     giving_range: '$10,000+',

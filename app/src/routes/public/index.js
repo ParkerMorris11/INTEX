@@ -156,7 +156,7 @@ async function formLocals(query, extra) {
     showTypeSelect: false,
     preselectPillar: null,
     sent: query.thanks === '1' || query.sent === '1',
-    formError: ['missing', 'organization', 'giving_range', 'university_program'].includes(query.error) ? query.error : null,
+    formError: ['missing', 'country_state', 'organization', 'giving_range', 'university_program'].includes(query.error) ? query.error : null,
   }, extra);
 }
 

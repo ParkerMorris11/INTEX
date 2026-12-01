@@ -55,6 +55,7 @@ test('the Bedrock request holds only resolved and validated values, never text o
     email,
     phone: '+677 7412345',
     organization: 'Fielding Family Trust',
+    country_state: 'Utah, USA',
     message: 'My name is Anna Fielding, call me on 555 123 4567. Secret phrase: purple-otter.',
     inquiry_type: 'donor',
     pillars: ['anna-fielding-555', 'education'],

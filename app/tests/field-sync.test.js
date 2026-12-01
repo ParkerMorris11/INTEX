@@ -268,6 +268,28 @@ test('photo_uuid is idempotent on the same entry and rejected across different e
   });
   assert.equal(crossUser.status, 409);
 
+  // Skipping presign and posting the bytes straight to entry B must hit the
+  // service-level check too (a resumed upload, or a client that ignores presign).
+  const tokenSource = await worker.client.postJson(`/api/field/entries/${entryB.id}/photos/presign`, {
+    photo_uuid: h.uuid(),
+    content_type: 'image/jpeg',
+    size: TINY_JPEG.length,
+  });
+  assert.equal(tokenSource.json().mode, 'direct');
+  const form = new FormData();
+  form.append('photo_uuid', photoUuid);
+  form.append('content_type', 'image/jpeg');
+  form.append('width', '1');
+  form.append('height', '1');
+  form.append('consent', JSON.stringify({ no_people: true, kind: 'site' }));
+  form.append('photo', new Blob([TINY_JPEG], { type: 'image/jpeg' }), `${photoUuid}.jpg`);
+  const directCross = await worker.client.request('POST', `/api/field/entries/${entryB.id}/photos`, {
+    body: form,
+    headers: { 'x-csrf-token': tokenSource.json().csrf_token, accept: 'application/json' },
+  });
+  assert.equal(directCross.status, 409, directCross.text);
+  assert.equal(directCross.json().error, 'photo_conflict');
+
   const { rows } = await h.db.query('SELECT COUNT(*)::int AS n, MIN(entry_id) AS eid FROM field_entry_photos WHERE photo_uuid = $1', [photoUuid]);
   assert.equal(rows[0].n, 1);
   assert.equal(rows[0].eid, entryA.id);

@@ -92,6 +92,22 @@ async function headObject(key) {
 }
 
 /**
+ * Best-effort delete of an S3 object nothing references (e.g. the losing upload
+ * of a photo_uuid that belongs to another entry). Never throws: if the role
+ * lacks s3:DeleteObject the object just stays private and unlisted.
+ */
+async function deleteObjectQuietly(key) {
+  try {
+    const { DeleteObjectCommand } = require('@aws-sdk/client-s3');
+    await getS3().send(new DeleteObjectCommand({ Bucket: bucketName(), Key: key }));
+    return true;
+  } catch (err) {
+    console.warn('[photos] could not delete orphan upload:', err && err.name);
+    return false;
+  }
+}
+
+/**
  * Multer middleware for the direct (non-S3) upload. Memory storage: the photo
  * is small, and we validate the UUID + consent before anything is saved.
  */
@@ -259,6 +275,7 @@ module.exports = {
   buildKey,
   presignPut,
   headObject,
+  deleteObjectQuietly,
   directUploadMiddleware,
   validateConsent,
   findPhoto,

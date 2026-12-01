@@ -700,18 +700,26 @@ router.post('/entries/:id/photos/complete', requirePermission('field:submit_own'
       return res.status(400).json({ error: 'validation', messages: ['Photo is too large.'] });
     }
 
-    const result = await photos.recordPhoto({
-      entryId: pre.id,
-      photoUuid: pre.photoUuid,
-      key,
-      size: head.size,
-      contentType: pre.contentType,
-      width: Number(req.body.width),
-      height: Number(req.body.height),
-      userId: req.user.id,
-      consent: consent.value,
-      caption: caption(req.body),
-    });
+    let result;
+    try {
+      result = await photos.recordPhoto({
+        entryId: pre.id,
+        photoUuid: pre.photoUuid,
+        key,
+        size: head.size,
+        contentType: pre.contentType,
+        width: Number(req.body.width),
+        height: Number(req.body.height),
+        userId: req.user.id,
+        consent: consent.value,
+        caption: caption(req.body),
+      });
+    } catch (err) {
+      // This photo_uuid is already recorded on another entry, so the bytes we
+      // just HEADed at this entry's key belong to nothing. Remove them.
+      if (err && err.code === 'PHOTO_ENTRY_MISMATCH') await photos.deleteObjectQuietly(key);
+      throw err;
+    }
     return res.status(result.duplicate ? 200 : 201).json({ ok: true, duplicate: result.duplicate });
   } catch (err) {
     next(err);

@@ -62,6 +62,7 @@ async function submitForm(c, fields, sourcePath = '/contact') {
     form: {
       _csrf: h.csrfFromHtml(page.text),
       source_page: sourcePath,
+      country_state: 'Utah, USA',
       ...fields,
     },
   });
@@ -171,6 +172,7 @@ test('consent required (HTTP): HTML and JSON reject missing/false consent and ac
   const rJsonOk = await anon.postJson('/api/inquiries', {
     full_name: 'TEST JSON Consent OK',
     email: jsonOk,
+    country_state: 'Utah, USA',
     inquiry_type: 'other',
     message: 'TEST valid JSON consent',
     consent_to_contact: true,
@@ -262,6 +264,7 @@ test('organization required for funder, university, business (JSON + HTML) and o
     const rJson = await anon.postJson('/api/inquiries', {
       full_name: `TEST Missing Org ${type}`,
       email: addrJson,
+      country_state: 'Utah, USA',
       inquiry_type: type,
       message: `TEST ${type} without org`,
       consent_to_contact: true,
@@ -293,6 +296,7 @@ test('organization required for funder, university, business (JSON + HTML) and o
     const rJson = await anon.postJson('/api/inquiries', {
       full_name: `TEST Valid Org ${type}`,
       email: addrJson,
+      country_state: 'Utah, USA',
       inquiry_type: type,
       organization: orgName,
       message: `TEST ${type} with org`,
@@ -334,6 +338,7 @@ test('organization required for funder, university, business (JSON + HTML) and o
     const res = await anon.postJson('/api/inquiries', {
       full_name: `TEST Individual ${type}`,
       email: addr,
+      country_state: 'Utah, USA',
       inquiry_type: type,
       message: `TEST individual ${type} without org`,
       consent_to_contact: true,
@@ -380,6 +385,7 @@ test('giving_range is stored for donor and funder, rejected for all other types,
     const payload = {
       full_name: `TEST Giving ${type}`,
       email: addr,
+      country_state: 'Utah, USA',
       inquiry_type: type,
       giving_range: sampleRange,
       message: `TEST ${type} with giving range`,
@@ -407,6 +413,7 @@ test('giving_range is stored for donor and funder, rejected for all other types,
     const rJson = await anon.postJson('/api/inquiries', {
       full_name: `TEST Bad Giving JSON ${type}`,
       email: addrJson,
+      country_state: 'Utah, USA',
       inquiry_type: type,
       giving_range: sampleRange,
       message: `TEST ${type} with giving range`,
@@ -454,6 +461,7 @@ test('university_program is stored for university and rejected for all other inq
   const rUniJson = await anon.postJson('/api/inquiries', {
     full_name: 'TEST University JSON',
     email: uniJsonEmail,
+    country_state: 'Utah, USA',
     inquiry_type: 'university',
     organization: 'TEST State University',
     university_program: sampleProgram,
@@ -499,6 +507,7 @@ test('university_program is stored for university and rejected for all other inq
     const rJson = await anon.postJson('/api/inquiries', {
       full_name: `TEST Bad UniProg JSON ${type}`,
       email: addrJson,
+      country_state: 'Utah, USA',
       inquiry_type: type,
       university_program: sampleProgram,
       message: `TEST ${type} with university_program`,
@@ -696,4 +705,90 @@ test('field story entry requires person consent on create, keeps consent on edit
   );
   assert.equal(stillVisit[0].entry_type, 'visit');
   assert.equal(stillVisit[0].version_number, 1);
+});
+
+// ===========================================================================
+// (f) Server-side country_state validation + /contact CSP-safe toggle
+// ===========================================================================
+
+test('country_state is required on POST /api/inquiries (JSON and HTML) and stored when valid', async () => {
+  const c = h.client();
+
+  // JSON: omitted and whitespace-only -> 400 country_state_required, nothing saved.
+  for (const [label, extra] of [['omitted', {}], ['blank', { country_state: '   ' }]]) {
+    const addr = trackedEmail(`country-json-${label}`);
+    const res = await anon.postJson('/api/inquiries', {
+      full_name: 'TEST Missing Country JSON',
+      email: addr,
+      inquiry_type: 'other',
+      message: `TEST country_state ${label}`,
+      consent_to_contact: true,
+      ...extra,
+    }, { ip: nextIp() });
+    assert.equal(res.status, 400, `JSON country_state ${label}`);
+    assert.equal(res.json().error, 'country_state_required');
+    assert.deepEqual(await countsForEmail(addr), { contacts: 0, inquiries: 0 });
+  }
+
+  // HTML: empty country_state -> 303 ?error=country_state + alert, nothing saved.
+  const htmlMiss = trackedEmail('country-html-miss');
+  const rHtmlMiss = await submitForm(c, {
+    full_name: 'TEST Missing Country HTML',
+    email: htmlMiss,
+    country_state: '   ',
+    inquiry_type: 'other',
+    message: 'TEST missing country_state via HTML',
+    consent_to_contact: 'on',
+  });
+  assert.equal(rHtmlMiss.status, 303);
+  assert.match(rHtmlMiss.location, /\/contact\?error=country_state$/);
+  const follow = await c.get(rHtmlMiss.location);
+  assert.equal(follow.status, 200);
+  assert.match(follow.text, /<p[^>]*role="alert"[^>]*>[^<]*country and state or province/i);
+  assert.deepEqual(await countsForEmail(htmlMiss), { contacts: 0, inquiries: 0 });
+
+  // Valid country_state -> 201 and stored on contacts.
+  const jsonOk = trackedEmail('country-json-ok');
+  const rOk = await anon.postJson('/api/inquiries', {
+    full_name: 'TEST Valid Country',
+    email: jsonOk,
+    country_state: 'Guadalcanal, Solomon Islands',
+    inquiry_type: 'other',
+    message: 'TEST valid country_state',
+    consent_to_contact: true,
+  }, { ip: nextIp() });
+  assert.equal(rOk.status, 201, rOk.text);
+  const { rows } = await h.db.query('SELECT country_state FROM contacts WHERE email = $1', [jsonOk]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].country_state, 'Guadalcanal, Solomon Islands');
+});
+
+test('/contact serves conditional field markup, external inquiry-form.js, and strict CSP without inline scripts', async () => {
+  const page = await anon.get('/contact');
+  assert.equal(page.status, 200);
+
+  // Conditional containers exist and start hidden for default inquiry_type="other".
+  assert.match(page.text, /<div[^>]*data-conditional="university_program"[^>]*\bhidden\b[^>]*>/);
+  assert.match(page.text, /<div[^>]*data-conditional="giving_range"[^>]*\bhidden\b[^>]*>/);
+  assert.match(page.text, /name="university_program"/);
+  assert.match(page.text, /name="giving_range"/);
+
+  // External deferred script loaded; no inline event handlers or inline script bodies.
+  assert.match(page.text, /<script src="\/js\/inquiry-form\.js" defer><\/script>/);
+  assert.doesNotMatch(page.text, /\bon(change|click|submit|input)=/i);
+  assert.doesNotMatch(page.text, /<script(?![^>]*\bsrc=)[^>]*>/i);
+
+  // Strict CSP header remains intact (no unsafe-inline in script-src).
+  const csp = page.headers.get('content-security-policy') || '';
+  assert.match(csp, /script-src[^;]*'self'/);
+  assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/);
+  assert.match(csp, /object-src 'none'/);
+  assert.match(csp, /frame-ancestors 'none'/);
+
+  // External JS asset is served cleanly.
+  const js = await anon.get('/js/inquiry-form.js');
+  assert.equal(js.status, 200);
+  assert.match(js.headers.get('content-type') || '', /javascript/i);
+  assert.match(js.text, /data-conditional="giving_range"/);
+  assert.match(js.text, /data-conditional="university_program"/);
 });

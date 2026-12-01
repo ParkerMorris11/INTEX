@@ -45,6 +45,7 @@ Use [BUILD_ORDER.md](BUILD_ORDER.md) for the only execution sequence, prerequisi
 | 10 | [10-is401-figjam-and-handoff-drafts.md](10-is401-figjam-and-handoff-drafts.md) | Prepare written IS 401 FigJam drafts (Tue/Wed/Thu), Matrix cols 3–5, nightly PNG checklist, user-test script, and non-developer handoff acceptance test script (`CL-F11`). | `IS 401 \| IS 403` | `401-2`, `401-5`–`401-9`, `CL-F11` | 2 |
 | 11 | [11-presentation-ai-disclosure-and-zip.md](11-presentation-ai-disclosure-and-zip.md) | Full 20% Friday presentation prep plan (20 min pitch + visitor/staff/offline demo, 5 min Q&A, backup video, 40-Q cross-training drill), finalized `AI_DISCLOSURE_DRAFT.md`, and `scripts/make-submission-zip.sh`. | `Presentation \| IS 403` | `P-1`–`P-8`, `403-1`, `AI-03`–`AI-07` | 4 |
 | 12 | [12-donations-pathway-and-sample.md](12-donations-pathway-and-sample.md) | Keep donors on the inquiry flow, say plainly that no gift is taken online, document what real donations would take; optional sample page. | `IS 403 \| Presentation` | `CL-B09`, `CL-B12`, `CL-C03` | 3 |
+| 13 | [13-plain-words.md](13-plain-words.md) | Reword field and staff screens to 3rd-grade English and check staff screens at Chromebook size (from the Dec 1 mission leaders call). | `IS 403 \| Presentation` | `CL-B01`, `CL-D01`, `CL-D06`, `CL-F11` | 3 |
 
 **Status check, Tue Dec 1 evening:** [DEC2_WORKSTREAMS.md](DEC2_WORKSTREAMS.md) (donations, AI, low bandwidth, security). Which docs are current: [`../README.md`](../README.md).
 

@@ -8,7 +8,7 @@ Sorted Tue Dec 1. Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); tha
 |---|---|
 | Why we are building this: SR&C's mission, the problem, our strategy | [`STRATEGY.md`](STRATEGY.md) |
 | What to build next, in order | [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md) |
-| The plan for each slice | [`plans/README.md`](plans/README.md) (plans 01–12) |
+| The plan for each slice | [`plans/README.md`](plans/README.md) (plans 01–13) |
 | Wednesday's four follow-on areas: donations, AI, low bandwidth, security | [`plans/DEC2_WORKSTREAMS.md`](plans/DEC2_WORKSTREAMS.md) |
 | Status of every graded requirement | [`REQUIREMENTS_PROGRESS.md`](REQUIREMENTS_PROGRESS.md) |
 | Requirement text and rubric IDs | [`rubric/`](rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md) |
@@ -27,7 +27,7 @@ Sorted Tue Dec 1. Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); tha
 | [`admin/`](admin/) | Staff how-tos and the email runbook |
 | [`specs/`](specs/), [`layout/`](layout/), [`neon-ui/`](neon-ui/) | Design specs written before the build. Check the code before trusting a detail |
 | [`branding/`](branding/), [`client-photos/`](client-photos/) | Brand kit and client-supplied material |
-| [`context/`](context/) | Background that is still true: the client brief, kickoff notes, client deck digest, Solomon Islands research, founders research, the Monday service pitch |
+| [`context/`](context/) | Background that is still true: the client brief, kickoff notes, client deck digest, Solomon Islands research, founders research, the Monday service pitch, and the [Dec 1 call with the Solomon Islands mission leaders](context/MISSION_PRESIDENT_CALL_2026-12-01.md) |
 | [`updates/`](updates/) | Drafts of messages to the client |
 | [`archive/`](archive/) | History. Nothing there drives work now. See [`archive/README.md`](archive/README.md) |
 | [`build-plan/`](build-plan/), [`neon-baseline/`](neon-baseline/) | History too (the Nov 30 build plan and baseline). Left in place because the secret scrubber allows SR&C's public contact details by these paths |

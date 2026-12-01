@@ -5,7 +5,7 @@
 **Base & PR Target:** For merged and open PRs, see `gh pr list`. Branch each new slice from current `origin/main` after its explicit prerequisites merge, and target `main`. To catch up, merge `origin/main`; never rewrite published history or force-push. Merge and deploy only with Parker’s explicit approval.
 
 **Migration Rule (updated Tue Dec 1, evening):** Migrations `001`–`015` are on `main` (`013_crm_contacts_notes.sql` PR #20, `014_email_outbox.sql` PR #23, `015_crm_followups.sql` PR #25). `016_consent_coverage.sql` is reserved by draft PR #27. Optional `06.3` owns **`017_university_board.sql`**. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.  
-**Open PRs (Tue Dec 1, evening):** `#35` (`08.3`), `#36` (this status update), `#30` (EB config, out of sequence), `#27` (draft, consent coverage, out of sequence). Status of four client-list areas: [DEC2_WORKSTREAMS.md](DEC2_WORKSTREAMS.md).  
+**Open PRs (Tue Dec 1, late evening):** field app fixes `#41`–`#44` and field docs `#45` (not in the table; check them against `08.2`, `08.4`, `08.5` before starting those), docs stack `#36`–`#38`, `#30` (EB config), `#27` (draft, consent coverage). `#34` and `#35` are merged. Status of four client-list areas: [DEC2_WORKSTREAMS.md](DEC2_WORKSTREAMS.md).  
 **Scope note:** The 4-program-area switch (PR #16) was **CANCELLED**. The site keeps the 3 pillars: Education, Water & Shelter, Local Jobs.  
 **Grade Balance:** Five equal **20% slices** — IS 401 (20%), IS 402 (20%), IS 403 (20%), IS 404 (20%), Presentation (20%). All five buckets’ required work and evidence are due by **Thu Dec 3, 11:59 PM MT** (target **9:00 PM MT**); Presentation is **Fri Dec 4, 3:00–3:45 PM MT, TNRB 1216** (20-minute pitch/demo + 5-minute Q&A).
 
@@ -50,7 +50,7 @@
 | 20 | `07.4` | [07-ai-draft-replies-donor-updates-and-spec.md](07-ai-draft-replies-donor-updates-and-spec.md) | Document shipped AI behavior in `AI_PRODUCT_SPEC.md`. | IS 403 \| Presentation | `07.1`, `07.2`, `07.3` | Neon implements · Opus directs · Codex Sol reviews | not started |
 | 21 | `05.1` | [05-public-content-slots-and-map-a11y.md](05-public-content-slots-and-map-a11y.md) | Upgrade `/map` fallback to semantic accessible `<table>` twin fed by `/api/public/map` + document external Map API (`403-06`). | IS 403 \| Presentation | None | Neon implements · Opus directs · Codex Sol reviews | not started |
 | 22 | `05.2` | [05-public-content-slots-and-map-a11y.md](05-public-content-slots-and-map-a11y.md) | Complete honest content/placeholder slots on About, Accountability, Contact (named contact), and Businesses (zero invented facts). | IS 403 \| Presentation | `05.1` | Neon implements · Opus directs · Codex Sol reviews · Parallel (Human: Liam sends Devin content email) | not started |
-| 23 | `08.3` | [08-field-pwa-offline-and-perf-proof.md](08-field-pwa-offline-and-perf-proof.md) | Add the one-person-per-photo consent guidance. | IS 403 | None | Neon implements · Opus directs · Codex Sol reviews | PR #35 open |
+| 23 | `08.3` | [08-field-pwa-offline-and-perf-proof.md](08-field-pwa-offline-and-perf-proof.md) | Add the one-person-per-photo consent guidance. | IS 403 | None | Neon implements · Opus directs · Codex Sol reviews | merged (PR #35) |
 | 24 | `08.4` | [08-field-pwa-offline-and-perf-proof.md](08-field-pwa-offline-and-perf-proof.md) | Add Node coverage for 10-entry batch retry and idempotency. | IS 403 | None | Neon implements · Opus directs · Codex Sol reviews | not started |
 | 25 | `09.2` | [09-security-hardening-hostile-tests-and-ops-docs.md](09-security-hardening-hostile-tests-and-ops-docs.md) | Write `docs/SECURITY.md` with control, secret-scrub, and dependency-audit evidence. | IS 403 \| IS 404 | `09.1` | Neon implements · Opus directs · Codex Sol reviews · Parallel (Human: Parker enables GitHub secret scanning) | not started |
 | 26 | `09.4` | [09-security-hardening-hostile-tests-and-ops-docs.md](09-security-hardening-hostile-tests-and-ops-docs.md) | Capture admin axe evidence on the Neon-backed test app. | IS 403 | `03.2` | Neon implements · Opus directs · Codex Sol reviews | not started |
@@ -71,6 +71,9 @@
 | `12.1` | [12-donations-pathway-and-sample.md](12-donations-pathway-and-sample.md) | Say plainly on the donor path that no gift is taken online. | IS 403 | None | not started |
 | `12.2` | [12-donations-pathway-and-sample.md](12-donations-pathway-and-sample.md) | Write `docs/ops/DONATIONS_OPTIONS.md`: what real donations would take. | Presentation \| IS 403 | None | not started |
 | `12.3` | [12-donations-pathway-and-sample.md](12-donations-pathway-and-sample.md) | *(Optional, needs Parker's OK)* Labelled non-working sample giving page. | Presentation | `12.1` | not started |
+| `13.1` | [13-plain-words.md](13-plain-words.md) | Reword the field app to 3rd-grade English (from the Dec 1 mission leaders call). | IS 403 \| Presentation | Field PRs `#41`–`#44` merged | not started |
+| `13.2` | [13-plain-words.md](13-plain-words.md) | Reword staff screens and check them at Chromebook size. | IS 403 | `03.2` | not started |
+| `13.3` | [13-plain-words.md](13-plain-words.md) | Put the plain-words rules and word list in `docs/guidelines/`. | IS 403 | None | not started |
 
 ---
 

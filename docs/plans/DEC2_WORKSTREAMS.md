@@ -55,7 +55,9 @@ Do not add any tax wording until Devin confirms it.
 | No in-country feature needs video or big downloads | done | No `<video>`, iframe or media file in views, `public/` or `field-app/` | One written paragraph saying so | `08.5` |
 | Offline capture, queue, sync, 10-entry proof | partial | Service worker, IndexedDB outbox, conflict handling on `main`; `tests/field-sync.test.js` covers replay and 409s | 10-entry batch test (`08.4`); phone runbook and the real airplane-mode run (`08.2`) | `08.4`, `08.2` |
 
-PR #35 (`08.3`, photo consent note) is open and bumps the service worker cache. Merge it **before** the phone install, or the phone will hold the old shell.
+PR #35 (`08.3`, photo consent note) merged Tue evening. Field fixes #41–#44 are open and touch the same files; let them land before the phone install so the phone does not hold an old shell.
+
+**Added after the Dec 1 call with the Solomon Islands mission leaders:** SR&C workers read English at about a 3rd-grade level, use Android phones and Chromebook-level laptops, and reach Wi-Fi about daily. The wording pass is plan [13](13-plain-words.md). Notes: [`../context/MISSION_PRESIDENT_CALL_2026-12-01.md`](../context/MISSION_PRESIDENT_CALL_2026-12-01.md).
 
 ## 4. Security and ops (plan 09, plus `03.2`)
 
@@ -81,14 +83,15 @@ PR #35 (`08.3`, photo consent note) is open and bumps the service worker cache. 
 Start the two human jobs first; they have waiting time nobody can shorten.
 
 1. **Morning, humans:** Parker starts SES domain verification and DNS (SPF, DKIM, DMARC). Spencer starts the RDS restore test.
-2. **Merge PR #35** (`08.3`). PR #34 (`04.2`) merged Tue evening.
+2. **Land the open field fixes** (#41–#44) and check which of `08.4` and `08.5` they already cover. PRs #34 and #35 merged Tue evening.
 3. **`08.5`** fix the `/field` 5-second miss and re-measure. Small, and it protects the Friday demo.
 4. **`03.2`** audit log screen. It unblocks `09.4` and `03.3`.
 5. **`07.1`** draft replies, then **`07.2`** donor updates (the biggest AI piece).
 6. **`09.3`** the `docs/ops/` pack. Docs only, so it can run beside the code slices.
 7. **`08.4`** batch test, then the **`08.2`** phone run (James) before the 9 PM rehearsal.
-8. **`12.1`** donation wording and **`12.2`** options doc. Small; fit them around the above.
-9. Then `07.3`, `09.1`, `09.2`, `09.4`, and `07.4` last.
+8. **`13.1`** field app wording at 3rd-grade English, once the field fixes land, and before the phone run if possible.
+9. **`12.1`** donation wording and **`12.2`** options doc. Small; fit them around the above.
+10. Then `13.2`, `07.3`, `09.1`, `09.2`, `09.4`, and `07.4` last.
 
 ## What was not checked
 

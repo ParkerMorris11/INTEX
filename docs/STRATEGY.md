@@ -26,8 +26,8 @@ Sources: [`context/PRESENTATION_DECKS_DIGEST.md`](context/PRESENTATION_DECKS_DIG
 
 1. **Proof is hard.** Field officers register children, collect receipts, take photos and record WASH stations. Corey: "tracking all of that is really important and really hard for them today... So the simpler you can make it, the better." He called this "the core of what we're doing today".
 2. **No website.** Partners such as World Vision, and donors, ask for one.
-3. **Staff need it simple.** About 110 local staff, roughly a 7th-grade education.
-4. **Bad signal.** Cheap Android phones; slow, costly or no data outside Honiara.
+3. **Staff need it simple.** About 110 local staff. The client said roughly a 7th-grade education; people on the ground say to write for **3rd-grade English** (see §7).
+4. **Bad signal.** Cheap Android phones; slow, costly or no data outside Honiara. SR&C workers reach Wi-Fi about once a day; outer islands only by Starlink (see §7).
 5. **No way to give yet.** Donors go through the inquiry form (Devin, via Prof Cutler).
 
 The brief's warning applies: the client "has already jumped to solutions. Your job is to work out the problems he's trying to solve."
@@ -64,7 +64,7 @@ Ranked by how directly the client asked for it.
 **Rules we keep**
 - No invented facts. Public figures come from approved entries.
 - Honest status beats a longer feature list.
-- Simple enough for the staff who will use it.
+- Simple enough for the staff who will use it: 3rd-grade English, hard words explained, never talking down.
 - AI stays off by default and never sends anything on its own.
 
 **What this means for Wednesday**
@@ -72,6 +72,7 @@ Ranked by how directly the client asked for it.
 2. Write the handoff pack (`09.3`) and build the audit log screen (`03.2`). They rank above new features.
 3. In AI, donor updates with source links (`07.2`) serve the mission more than draft replies (`07.1`). BUILD_ORDER has `07.1` first; if only one fits, Parker should consider swapping them.
 4. Fix the giving words (`12.1`). It is ten lines and removes the one place the site overstates.
+5. Reword the field app to 3rd-grade English (`13.1`) before the phone run if the open field fixes have landed.
 
 **What changed since the Nov 30 strategy docs**
 - The switch to four program areas was cancelled; three pillars stay.
@@ -91,3 +92,20 @@ Ranked by how directly the client asked for it.
 | Our words, not theirs | "Helping families in the Solomon Islands rise"; "only report work we can check"; "Every number on this page comes from field reports our staff have reviewed". These describe our product, not something SR&C has said. |
 | Giving | How donors give, and any tax wording. Nothing goes on the site until Devin answers. |
 | Contact email | We proposed a `srca.life` address; their papers show a Gmail address. |
+
+## 7. What the Dec 1 call with the mission leaders added
+
+The Solomon Islands mission president and his wife are not SR&C staff, but they live in Honiara and work with SR&C's people daily. Full notes: [`context/MISSION_PRESIDENT_CALL_2026-12-01.md`](context/MISSION_PRESIDENT_CALL_2026-12-01.md).
+
+| They said | What it means for us |
+|---|---|
+| Write at a 3rd-grade English level. A worker read "premature" as "immature" and felt insulted | Plan [13](plans/13-plain-words.md). Also our best Friday proof that we listened to real users |
+| Explain a hard word right after using it; people want to learn | Simple, not childish |
+| Proper English, no Pijin interface; a Pijin greeting is fine | Settles the language question |
+| Android phones **and** Chromebook-level laptops | Check staff screens at small-laptop size |
+| Wi-Fi about daily for SR&C workers; Starlink only on outer islands | Offline-first is right; "sync later" means hours or days |
+| Email or phone is the stable identifier; Messenger profiles change | Confirms email login |
+| Most SR&C projects they see are water tanks, carrying the Church's logo, not SR&C's | The site is where SR&C's own work becomes visible |
+| "One person being helped is worth it" | A closing thought for Friday, paraphrased |
+
+Photos they send must still pass our consent rule before going on the site.

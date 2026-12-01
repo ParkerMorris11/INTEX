@@ -193,5 +193,83 @@ describe('lib/render renderPage', () => {
     assert.equal(matches.length, 289, `expected 289 <tr data-status rows, got ${matches.length}`);
     assert.ok(html.includes('30 done · 169 partial · 90 missing of 289'));
     assert.ok(html.includes('aria-label="IS 403: 10 done, 107 partial, 35 missing of 152"'));
+    assert.ok(html.includes('Due today · Tue Dec 1'));
+    assert.ok(html.includes('Due in the next 48 h'));
+    assert.ok(
+      html.indexOf('Due today · Tue Dec 1') < html.indexOf('Next steps (all classes)'),
+      'Due today panel must appear above Next steps'
+    );
+    assert.ok(
+      html.indexOf('Due in the next 48 h') < html.indexOf('Next steps (all classes)'),
+      'Due in the next 48 h panel must appear above Next steps'
+    );
+  });
+
+  it('renders due panels with dot sr-only labels, overdue tag, kind, and Nothing due when empty', () => {
+    const state = makeRenderStateFixture();
+    state.panels.due = {
+      todayLabel: 'Tue Dec 1',
+      today: [
+        {
+          id: 'Tue FJ-01',
+          text: 'Screenshot backlog',
+          className: 'IS 401',
+          owner: 'Spencer',
+          status: 'missing',
+          dueAt: '2026-12-01T15:00:00.000Z',
+          dueMT: '8:00 AM MT',
+          kind: 'internal target',
+          overdue: true,
+          dot: 'red',
+        },
+        {
+          id: 'Tue FJ-04',
+          text: 'Add ERD diagram',
+          className: 'IS 401',
+          owner: 'Spencer',
+          status: 'partial',
+          dueAt: '2026-12-02T01:00:00.000Z',
+          dueMT: '6:00 PM MT',
+          kind: 'official deadline',
+          overdue: false,
+          dot: 'amber',
+        },
+      ],
+      next48: [],
+    };
+
+    const html = renderPage(state);
+    assert.ok(html.includes('<h2 id="heading-due-today">Due today · Tue Dec 1</h2>'));
+    assert.ok(html.includes('<h2 id="heading-due-next48">Due in the next 48 h</h2>'));
+    assert.ok(html.includes('Red: missing or due within 3 h'));
+    assert.ok(html.includes('Amber: partial'));
+    assert.ok(html.includes('internal target'));
+    assert.ok(html.includes('official deadline'));
+    assert.ok(html.includes('Nothing due'));
+  });
+
+  it('renders static mode header snapshot label and external app.js without location.reload', () => {
+    const state = makeRenderStateFixture();
+    state.mode = 'static';
+    state.build = {
+      commit: '57efe19',
+      branch: 'feat/project-dashboard',
+      generatedAtMT: 'Tue, Dec 1, 8:35 AM MT',
+    };
+    state.panels.deploy = {
+      ...state.panels.deploy,
+      reachable: null,
+      message: 'Checked in your browser',
+    };
+
+    const html = renderPage(state);
+    assert.ok(
+      html.includes('Read-only · hosted snapshot · built Tue, Dec 1, 8:35 AM MT from 57efe19')
+    );
+    assert.equal(html.includes('local only'), false);
+    assert.ok(html.includes('<script src="app.js" defer></script>'));
+    assert.equal(html.includes('location.reload'), false);
+    assert.equal(html.includes('http-equiv="refresh"'), false);
+    assert.ok(html.includes('badge-neutral">Checked in your browser</span>'));
   });
 });

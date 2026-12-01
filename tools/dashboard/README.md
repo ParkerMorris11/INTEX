@@ -1,8 +1,8 @@
 # INTEX Project Dashboard
 
-Local, read-only status dashboard for the INTEX Team 4-07 repo. It is a standalone developer tool in `tools/dashboard/` — **not part of the SR&C app (`app/`) and never deployed**.
+Read-only status dashboard for the INTEX Team 4-07 repo. It is a standalone project tracker in `tools/dashboard/` — **not part of the SR&C app (`app/`)**. It runs locally via `server.js` and also builds a static public snapshot for Vercel (`dist/`).
 
-Zero dependencies, plain Node.js 22 (CommonJS), no build step.
+Zero dependencies, plain Node.js 22 (CommonJS).
 
 ## Run
 
@@ -31,10 +31,30 @@ npm run test:dashboard
 
 ## Page layout
 
-1. **Header (navy band)** — project title, current branch chip, refresh and `requirements.json` timestamps (Mountain Time), warning banner (`role="status"`) if any source degraded, and overall completion counts with a stacked progress bar.
-2. **Next steps (all classes)** — not-done requirements with a dated `next_due`, sorted soonest first (missing before partial on ties), with explicit `Overdue` tags. Shows the first 12 rows and folds the rest into a `<details>` block.
-3. **Requirements by class (main view)** — client-side filter bar (`status`, `owner`, `domain`, text search, live result count, URL query-string sync, and Reset), followed by one card per class (`IS 401`, `IS 402`, `IS 403`, `IS 404`, `Presentation`, `Other`) with stacked bars and full tables sorted not-done first.
-4. **Project status (secondary panels)** — two-column grid on wide screens containing the PR stack (`#1`–`#9`), live Deploy status, Next up list, Domains & waves table, Update log (latest 15), and Recent commits.
+1. **Header (navy band)** — project title, current branch chip, refresh and `requirements.json` timestamps (Mountain Time), mode label (`local only` or `hosted snapshot · built … from …`), warning banner (`role="status"`) if any source degraded, and overall completion counts with a stacked progress bar.
+2. **Due today + Due in the next 48 h** — two top-of-page tables computed in Mountain Time (`America/Denver`) from each non-done requirement's earliest in-window `next_due` (`internal target`) or `deadline` (`official deadline`), with urgency dots (red for missing or `< 3 h` / overdue, amber for partial `≥ 3 h`), explicit `Overdue` tags, and automatic midnight MT rollover in the hosted browser view.
+3. **Next steps (all classes)** — not-done requirements with a dated `next_due`, sorted soonest first (missing before partial on ties), with explicit `Overdue` tags. Shows the first 12 rows and folds the rest into a `<details>` block.
+4. **Requirements by class (main view)** — client-side filter bar (`status`, `owner`, `domain`, text search, live result count, URL query-string sync, and Reset), followed by one card per class (`IS 401`, `IS 402`, `IS 403`, `IS 404`, `Presentation`, `Other`) with stacked bars and full tables sorted not-done first.
+5. **Project status (secondary panels)** — two-column grid on wide screens containing the PR stack (`#1`–`#9`), live Deploy status, Next up list, Domains & waves table, Update log (latest 15), and Recent commits.
+
+## Hosted on Vercel
+
+The dashboard can be deployed as a static team tracker on Vercel with **Root Directory** set to `tools/dashboard` (configured in `vercel.json`):
+
+- **What the static build does (`npm run build`):** `scripts/build-static.js` reads `../../docs/requirements.json` and `../../docs/COMMAND_CENTER.md`, fetches public PRs and recent branch commits from the GitHub REST API (falling back to `COMMAND_CENTER.md` with a `live PR data unavailable` warning on failure), checks `https://srca.life/health` once at build time, runs every string through `util.scrubPublic()`, renders the hosted layout with `lib/render-static.js`, and writes `dist/index.html` + `dist/state.json`. Two independent leak gates (`scripts/scrub-check.js` before writing, `scripts/scan-dist.js` after) fail the build on any finding. In the browser, `lib/due-client.js` (inlined) recomputes Due today / Next 48 h / overdue / days left in America/Denver, so those roll over without a redeploy; everything else is as of the last push.
+- **Environment variables read:** `VERCEL_GIT_COMMIT_SHA` and `VERCEL_GIT_COMMIT_REF` (for commit/branch metadata; falls back to `git rev-parse`), plus an optional `GITHUB_TOKEN` sent only as a `Bearer` header to the GitHub API to raise rate limits. Env values are never logged, written to `dist/`, or echoed in errors.
+- **Public data boundary:** The hosted site is **public** — only team names, requirement text, statuses, PR titles, and commit subjects belong in it. Never put credentials, emails, phone numbers, AWS account IDs/ARNs, or database URLs in `docs/requirements.json` or `docs/COMMAND_CENTER.md`.
+- **Scrubber and dist scan:** Every string in static state is scrubbed by `util.scrubPublic()` (tokens, DB URLs, private keys, emails, phone numbers, AWS ARNs, and bare 12-digit AWS account IDs). After writing `dist/`, the build runs `scripts/scan-dist.js` (`npm run check:dist`) recursively over every generated file and **fails the build (exit 1)** if any leak pattern or the runtime `GITHUB_TOKEN` value is detected.
+- **Preview locally:**
+
+```sh
+cd tools/dashboard
+npm run build
+npm run check:dist
+npx --yes serve dist -l 4748
+# Or with plain Node (no npx needed):
+node -e "const h=require('http'),f=require('fs'),p=require('path'),m={'.html':'text/html','.js':'application/javascript','.json':'application/json'};h.createServer((q,s)=>{const fp=path.join('dist',q.url==='/'?'index.html':q.url.split('?')[0]);f.readFile(fp,(e,d)=>{s.writeHead(e?404:200,{'Content-Type':m[path.extname(fp)]||'text/plain'});s.end(e?'Not found':d);});}).listen(4748,'127.0.0.1',()=>console.log('http://127.0.0.1:4748'));"
+```
 
 ## How agents edit docs/requirements.json
 
@@ -60,10 +80,14 @@ npm run test:dashboard
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the full module contract and state schema.
 
-- `server.js` — HTTP server (`GET /`, `GET /api/state`, `GET /healthz`) and security headers
-- `lib/sources.js` — parallel data collection, 10 s cache, PR merge, git/health normalization
-- `lib/util.js` — HTML escaping, secret scrubbing, inline markdown stripping, MT timestamps, section/table helpers
-- `lib/requirements.js` — `docs/requirements.json` loader, Mountain Time `parseDue`, validation, and sorting
+- `server.js` — local HTTP server (`GET /`, `GET /api/state`, `GET /healthz`) and security headers
+- `lib/sources.js` — shared `assembleState` + local parallel data collection (`getState`), 10 s cache, PR merge, safe git ref listing, and health normalization
+- `lib/util.js` — HTML escaping, `scrub` + `scrubPublic`, inline markdown stripping, MT timestamps, section/table helpers
+- `lib/requirements.js` — `docs/requirements.json` loader, Mountain Time `parseDue` + `parseLoose`, validation, and sorting
+- `lib/due.js` — browser-safe Mountain Time due-window calculator (`Due today` and `Due in the next 48 h`)
 - `lib/parse-command-center.js` — `docs/COMMAND_CENTER.md` parser
-- `lib/render.js` — pure, self-contained HTML page renderer (no Node built-ins; uses only `./util`)
-- `test/` — `node:test` suites (`util.test.js`, `requirements.test.js`, `parse-command-center.test.js`, `degrade-parse.test.js`, `sources.test.js`, `render.test.js`, `server.test.js`)
+- `lib/render.js` — pure, browser-safe HTML renderer (`renderPage`, `renderBody`, `renderMain`)
+- `scripts/build-static.js` — static Vercel build (`dist/index.html`, `dist/state.json`), hosted layout from `lib/render-static.js`
+- `scripts/scan-dist.js` — recursive leak scanner (`npm run check:dist`) that gates static builds
+- `vercel.json` — Vercel build, CSP, and `/state.json` cache headers
+- `test/` — `node:test` suites (`util.test.js`, `requirements.test.js`, `due.test.js`, `parse-command-center.test.js`, `degrade-parse.test.js`, `sources.test.js`, `render.test.js`, `server.test.js`, `scrub-public.test.js`, `static-build.test.js`, `scrub-check.test.js`)

@@ -23,10 +23,29 @@ const SCRUB_PATTERNS = [
   /\bsk-(?:proj-|ant-)?[A-Za-z0-9]{20,}/g,
   // Slack tokens
   /\bxox[abpr]-\S+/g,
-  // HTTP Bearer tokens
+  // HTTP auth headers
   /\bBearer\s+\S+/g,
-  // Key-value secret assignments (e.g. password=..., api_key: ..., PGPASSWORD=...)
+  // PEM private key blocks
+  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g,
+  // Key-value secret assignments
   /\b[A-Za-z0-9_]*(?:password|passwd|pwd|secret|token|api[_-]?key)\s*[=:]\s*\S+/gi,
+];
+
+const PUBLIC_SCRUB_PATTERNS = [
+  // AWS ARNs
+  /\barn:aws[a-z-]*:[^\s"'<>)]+/gi,
+  // Email addresses
+  /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g,
+  // International phone numbers with leading plus
+  /(?<![A-Za-z0-9_])\+\d{1,3}(?:[\s.-]\(\d{2,4}\)[\s.-]?\d{3,4}[\s.-]?\d{3,4}|[\s.-]\d{5,10}|(?:[\s.-]\d{2,4}){2,4})(?![A-Za-z0-9_:])/g,
+  // Compact international E.164 numbers
+  /(?<![A-Za-z0-9_])\+\d{10,15}(?![A-Za-z0-9_:])/g,
+  // Parenthesized area-code phone numbers
+  /(?<![A-Za-z0-9_])\(\d{3}\)[\s.-]?\d{3}[\s.-]\d{4}\b/g,
+  // Ten-digit separated phone numbers
+  /(?<![A-Za-z0-9_.-])\d{3}[-.\s]\d{3}[-.\s]\d{4}(?![A-Za-z0-9_.-])/g,
+  // Bare 12-digit AWS account IDs
+  /\b\d{12}\b/g,
 ];
 
 function escapeHtml(s) {
@@ -41,6 +60,14 @@ function escapeHtml(s) {
 function scrub(s) {
   let out = String(s ?? '');
   for (const re of SCRUB_PATTERNS) {
+    out = out.replace(re, '[redacted]');
+  }
+  return out;
+}
+
+function scrubPublic(s) {
+  let out = scrub(s);
+  for (const re of PUBLIC_SCRUB_PATTERNS) {
     out = out.replace(re, '[redacted]');
   }
   return out;
@@ -270,6 +297,7 @@ function parseTable(lines) {
 module.exports = {
   escapeHtml,
   scrub,
+  scrubPublic,
   stripInline,
   formatMT,
   findSection,

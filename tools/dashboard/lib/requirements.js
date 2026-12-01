@@ -49,11 +49,33 @@ const MONTHS = Object.freeze({
   december: 12,
 });
 
+const WEEKDAY_PATTERN =
+  '(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)';
+
 const DUE_RE = new RegExp(
-  '^(?:(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs?(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?),?\\s+)?' +
+  `^(?:${WEEKDAY_PATTERN},?\\s+)?` +
     '([a-z]+)\\s+(\\d{1,2})' +
     '(?:(?:\\s*,\\s*|\\s+)(\\d{1,2}):(\\d{2})\\s*(am|pm))?' +
     '(?:\\s+mt)?$',
+  'i'
+);
+
+const LOOSE_MORNING_RE = new RegExp(
+  `^(?:${WEEKDAY_PATTERN},?\\s+)?` +
+    '([a-z]+)\\s+(\\d{1,2})' +
+    '(?:\\s*,\\s*|\\s+)morning(?:\\s+mt)?$',
+  'i'
+);
+
+const LOOSE_RANGE_RE = new RegExp(
+  `^(?:${WEEKDAY_PATTERN},?\\s+)?` +
+    '([a-z]+)\\s+(\\d{1,2})' +
+    '(?:\\s*,\\s*|\\s+)(\\d{1,2}):(\\d{2})(?:\\s*(am|pm))?\\s*[-–—]\\s*(\\d{1,2}):(\\d{2})\\s*(am|pm)(?:\\s+mt)?$',
+  'i'
+);
+
+const LOOSE_WEEKDAY_PREFIX_RE = new RegExp(
+  `^${WEEKDAY_PATTERN},?\\s+([a-z]+)\\s+(\\d{1,2})(?=$|[\\s,(—–-])`,
   'i'
 );
 
@@ -68,7 +90,7 @@ const ZONE_PARTS_FORMATTER = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23',
 });
 
-function getTimeZoneOffsetMs(utcMs) {
+function getDenverParts(utcMs) {
   const parts = ZONE_PARTS_FORMATTER.formatToParts(new Date(utcMs));
   const map = {};
   for (const part of parts) {
@@ -76,8 +98,19 @@ function getTimeZoneOffsetMs(utcMs) {
       map[part.type] = Number(part.value);
     }
   }
-  const hour = map.hour === 24 ? 0 : map.hour;
-  const asUtc = Date.UTC(map.year, map.month - 1, map.day, hour, map.minute, map.second);
+  return {
+    year: map.year,
+    month: map.month,
+    day: map.day,
+    hour: map.hour === 24 ? 0 : map.hour,
+    minute: map.minute,
+    second: map.second,
+  };
+}
+
+function getTimeZoneOffsetMs(utcMs) {
+  const map = getDenverParts(utcMs);
+  const asUtc = Date.UTC(map.year, map.month - 1, map.day, map.hour, map.minute, map.second);
   return asUtc - utcMs;
 }
 
@@ -92,18 +125,11 @@ function zonedWallTimeToDate(year, month, day, hour, minute) {
   return new Date(candidate);
 }
 
-function parseDue(str) {
-  if (typeof str !== 'string') return null;
-  const trimmed = str.trim();
-  if (!trimmed) return null;
-
-  const match = DUE_RE.exec(trimmed);
-  if (!match) return null;
-
-  const month = MONTHS[match[1].toLowerCase()];
+function parseMonthDay(monthStr, dayStr) {
+  const month = MONTHS[String(monthStr || '').toLowerCase()];
   if (!month) return null;
 
-  const day = Number(match[2]);
+  const day = Number(dayStr);
   if (!Number.isInteger(day) || day < 1 || day > 31) return null;
 
   const calendarCheck = new Date(Date.UTC(TARGET_YEAR, month - 1, day));
@@ -114,6 +140,20 @@ function parseDue(str) {
   ) {
     return null;
   }
+
+  return { month, day };
+}
+
+function parseDue(str) {
+  if (typeof str !== 'string') return null;
+  const trimmed = str.trim();
+  if (!trimmed) return null;
+
+  const match = DUE_RE.exec(trimmed);
+  if (!match) return null;
+
+  const md = parseMonthDay(match[1], match[2]);
+  if (!md) return null;
 
   let hour24 = 23;
   let minute = 59;
@@ -129,7 +169,64 @@ function parseDue(str) {
     hour24 = (hour12 % 12) + (meridiem === 'PM' ? 12 : 0);
   }
 
-  return zonedWallTimeToDate(TARGET_YEAR, month, day, hour24, minute);
+  return zonedWallTimeToDate(TARGET_YEAR, md.month, md.day, hour24, minute);
+}
+
+function parseLoose(str) {
+  if (typeof str !== 'string') return null;
+  const trimmed = str.trim();
+  if (!trimmed) return null;
+
+  const strict = parseDue(trimmed);
+  if (strict) return strict;
+
+  const morningMatch = LOOSE_MORNING_RE.exec(trimmed);
+  if (morningMatch) {
+    const md = parseMonthDay(morningMatch[1], morningMatch[2]);
+    if (!md) return null;
+    return zonedWallTimeToDate(TARGET_YEAR, md.month, md.day, 9, 0);
+  }
+
+  const rangeMatch = LOOSE_RANGE_RE.exec(trimmed);
+  if (rangeMatch) {
+    const md = parseMonthDay(rangeMatch[1], rangeMatch[2]);
+    if (!md) return null;
+
+    const startHour12 = Number(rangeMatch[3]);
+    const startMinute = Number(rangeMatch[4]);
+    const endHour12 = Number(rangeMatch[6]);
+    const endMinute = Number(rangeMatch[7]);
+    const startMeridiem = (rangeMatch[5] || rangeMatch[8]).toUpperCase();
+
+    if (
+      !Number.isInteger(startHour12) ||
+      startHour12 < 1 ||
+      startHour12 > 12 ||
+      !Number.isInteger(startMinute) ||
+      startMinute < 0 ||
+      startMinute > 59 ||
+      !Number.isInteger(endHour12) ||
+      endHour12 < 1 ||
+      endHour12 > 12 ||
+      !Number.isInteger(endMinute) ||
+      endMinute < 0 ||
+      endMinute > 59
+    ) {
+      return null;
+    }
+
+    const hour24 = (startHour12 % 12) + (startMeridiem === 'PM' ? 12 : 0);
+    return zonedWallTimeToDate(TARGET_YEAR, md.month, md.day, hour24, startMinute);
+  }
+
+  const prefixMatch = LOOSE_WEEKDAY_PREFIX_RE.exec(trimmed);
+  if (prefixMatch) {
+    const md = parseMonthDay(prefixMatch[1], prefixMatch[2]);
+    if (!md) return null;
+    return zonedWallTimeToDate(TARGET_YEAR, md.month, md.day, 23, 59);
+  }
+
+  return null;
 }
 
 function statusRank(status) {
@@ -404,5 +501,8 @@ function loadRequirements(text) {
 module.exports = {
   loadRequirements,
   parseDue,
+  parseLoose,
+  getDenverParts,
+  zonedWallTimeToDate,
   STATUS_ORDER,
 };

@@ -70,6 +70,8 @@ function renderDeployBadge(deploy) {
     cls = 'badge-success';
   } else if (deploy && deploy.reachable) {
     cls = 'badge-warning';
+  } else if (deploy && deploy.reachable === null) {
+    cls = 'badge-neutral';
   }
   return `<span class="badge badge-lg ${cls}">${escapeHtml(msg)}</span>`;
 }
@@ -174,6 +176,20 @@ function renderHeader(state, reqs) {
       `</div>`;
   }
 
+  let headerNote = 'Read-only · local only · auto-refreshes every 45 s';
+  if (state.mode === 'static') {
+    const buildObj = state.build && typeof state.build === 'object' ? state.build : {};
+    const builtAt =
+      typeof buildObj.generatedAtMT === 'string' && buildObj.generatedAtMT.trim()
+        ? buildObj.generatedAtMT.trim()
+        : generatedAtMT;
+    const commit =
+      typeof buildObj.commit === 'string' && buildObj.commit.trim()
+        ? buildObj.commit.trim()
+        : 'unknown';
+    headerNote = `Read-only · hosted snapshot · built ${builtAt} from ${commit}`;
+  }
+
   return (
     `<header class="site-header">` +
     `<div class="container">` +
@@ -182,7 +198,7 @@ function renderHeader(state, reqs) {
     `<h1>INTEX 4-07 · Project dashboard</h1>` +
     `<span class="chip chip-branch">Branch: <code>${escapeHtml(branch)}</code></span>` +
     `</div>` +
-    `<p class="header-note">Read-only · local only · auto-refreshes every 45 s</p>` +
+    `<p class="header-note">${escapeHtml(headerNote)}</p>` +
     `</div>` +
     `<div class="header-meta tabular">` +
     `<span>Last refreshed ${escapeHtml(generatedAtMT)}</span>` +
@@ -193,6 +209,117 @@ function renderHeader(state, reqs) {
     summaryHtml +
     `</div>` +
     `</header>`
+  );
+}
+
+function renderDueDot(dot) {
+  const normalized = typeof dot === 'string' ? dot.trim().toLowerCase() : '';
+  if (normalized === 'amber') {
+    return (
+      `<span class="due-dot due-dot-amber" aria-hidden="true"></span>` +
+      `<span class="sr-only">Amber: partial</span>`
+    );
+  }
+  if (normalized === 'green') {
+    return (
+      `<span class="due-dot due-dot-green" aria-hidden="true"></span>` +
+      `<span class="sr-only">Green: done</span>`
+    );
+  }
+  return (
+    `<span class="due-dot due-dot-red" aria-hidden="true"></span>` +
+    `<span class="sr-only">Red: missing or due within 3 h</span>`
+  );
+}
+
+function renderDueRow(row) {
+  if (!row || typeof row !== 'object') return '';
+  const overdue = Boolean(row.overdue);
+  const rowClass = overdue ? ' class="row-overdue"' : '';
+  const overdueTag = overdue ? ' <span class="badge badge-overdue">Overdue</span>' : '';
+  const dueText = typeof row.dueMT === 'string' && row.dueMT.trim() ? row.dueMT.trim() : '—';
+  const idText = typeof row.id === 'string' && row.id.trim() ? row.id.trim() : '—';
+  const reqText = typeof row.text === 'string' ? row.text : '';
+  const clsName =
+    typeof row.className === 'string' && row.className.trim() ? row.className.trim() : '—';
+  const owner = typeof row.owner === 'string' && row.owner.trim() ? row.owner.trim() : '—';
+  const kind =
+    typeof row.kind === 'string' && row.kind.trim() ? row.kind.trim() : 'internal target';
+  const kindClass = kind === 'official deadline' ? 'chip chip-deadline' : 'chip chip-neutral';
+
+  return (
+    `<tr${rowClass}>` +
+    `<td class="col-dot">${renderDueDot(row.dot)}</td>` +
+    `<td class="col-due tabular">${escapeHtml(dueText)}${overdueTag}</td>` +
+    `<td class="col-req"><code class="id-code">${escapeHtml(idText)}</code> ${escapeHtml(reqText)}</td>` +
+    `<td class="col-class">${escapeHtml(clsName)}</td>` +
+    `<td class="col-owner">${escapeHtml(owner)}</td>` +
+    `<td class="col-status">${renderStatusBadge(row.status)}</td>` +
+    `<td class="col-kind"><span class="${kindClass}">${escapeHtml(kind)}</span></td>` +
+    `</tr>`
+  );
+}
+
+function renderDueCard({ id, title, rows, regionLabel }) {
+  const list = Array.isArray(rows) ? rows.filter((r) => r && typeof r === 'object') : [];
+  const metaText = `${list.length} due`;
+
+  let bodyHtml;
+  if (list.length === 0) {
+    bodyHtml = `<p class="empty-msg">Nothing due</p>`;
+  } else {
+    const rowsHtml = list.map((row) => renderDueRow(row)).join('');
+    bodyHtml =
+      `<div class="table-wrap" tabindex="0" role="region" aria-label="${escapeHtml(regionLabel)}">` +
+      `<table class="data-table due-table">` +
+      `<caption class="sr-only">${escapeHtml(title)}</caption>` +
+      `<thead><tr>` +
+      `<th scope="col"><span class="sr-only">Urgency</span></th>` +
+      `<th scope="col">Time (MT)</th>` +
+      `<th scope="col">Requirement</th>` +
+      `<th scope="col">Class</th>` +
+      `<th scope="col">Owner</th>` +
+      `<th scope="col">Status</th>` +
+      `<th scope="col">Kind</th>` +
+      `</tr></thead>` +
+      `<tbody>${rowsHtml}</tbody>` +
+      `</table>` +
+      `</div>`;
+  }
+
+  return (
+    `<section class="card due-card" aria-labelledby="${escapeHtml(id)}">` +
+    `<div class="card-head">` +
+    `<h2 id="${escapeHtml(id)}">${escapeHtml(title)}</h2>` +
+    `<span class="card-meta tabular">${escapeHtml(metaText)}</span>` +
+    `</div>` +
+    bodyHtml +
+    `</section>`
+  );
+}
+
+function renderDuePanels(due) {
+  const safeDue = due && typeof due === 'object' ? due : {};
+  const todayLabel =
+    typeof safeDue.todayLabel === 'string' && safeDue.todayLabel.trim()
+      ? safeDue.todayLabel.trim()
+      : '';
+  const todayTitle = todayLabel ? `Due today · ${todayLabel}` : 'Due today';
+
+  return (
+    renderDueCard({
+      id: 'heading-due-today',
+      title: todayTitle,
+      rows: safeDue.today,
+      regionLabel: todayTitle,
+    }) +
+    `\n` +
+    renderDueCard({
+      id: 'heading-due-next48',
+      title: 'Due in the next 48 h',
+      rows: safeDue.next48,
+      regionLabel: 'Due in the next 48 h',
+    })
   );
 }
 
@@ -952,12 +1079,16 @@ code {
 }
 
 .container {
+  width: 100%;
   max-width: 1320px;
+  min-width: 0;
   margin-inline: auto;
   padding-inline: 16px;
 }
 
 .site-header {
+  width: 100%;
+  max-width: 100%;
   background: linear-gradient(180deg, var(--navy) 0%, var(--navy-deep) 100%);
   color: #FFFFFF;
   padding: 20px 0 22px;
@@ -979,6 +1110,8 @@ code {
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .header-title-group {
@@ -986,6 +1119,8 @@ code {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .site-header h1 {
@@ -993,12 +1128,16 @@ code {
   font-size: 1.35rem;
   line-height: 1.25;
   letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
 }
 
 .header-note {
   margin: 0;
   font-size: 0.85rem;
   color: #DCE9F7;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .header-meta {
@@ -1008,6 +1147,8 @@ code {
   margin-top: 8px;
   font-size: 0.875rem;
   color: #EAF4F9;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .meta-sep {
@@ -1021,6 +1162,9 @@ code {
   background: var(--warning-bg);
   color: var(--warning);
   border: 1px solid var(--warning);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .warnings-title {
@@ -1100,6 +1244,8 @@ code {
 }
 
 .main-content {
+  width: 100%;
+  min-width: 0;
   padding-top: 20px;
   padding-bottom: 40px;
   display: flex;
@@ -1108,6 +1254,8 @@ code {
 }
 
 .card {
+  width: 100%;
+  max-width: 100%;
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: 10px;
@@ -1122,6 +1270,8 @@ code {
   justify-content: space-between;
   gap: 8px 12px;
   margin-bottom: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card-head h2,
@@ -1129,11 +1279,14 @@ code {
   margin: 0;
   font-size: 1.05rem;
   line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .card-meta {
   font-size: 0.85rem;
   color: var(--slate);
+  min-width: 0;
 }
 
 .section-heading {
@@ -1145,6 +1298,7 @@ code {
 .stacked-bar {
   display: flex;
   width: 100%;
+  max-width: 100%;
   height: 10px;
   border-radius: 999px;
   overflow: hidden;
@@ -1175,6 +1329,10 @@ code {
   background: rgba(255, 255, 255, 0.14);
   color: #FFFFFF;
   border: 1px solid rgba(255, 255, 255, 0.25);
+  max-width: 100%;
+  white-space: normal;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 
 .chip-domain {
@@ -1184,10 +1342,46 @@ code {
   font-family: var(--font-mono);
 }
 
+.chip-deadline {
+  background: var(--info-bg);
+  color: var(--info);
+  border: 1px solid var(--info);
+}
+
 .chip-neutral {
   background: var(--surface-alt);
   color: var(--slate);
   border: 1px solid var(--rule);
+}
+
+.due-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.due-dot-red {
+  background: var(--error);
+}
+
+.due-dot-amber {
+  background: var(--warning);
+}
+
+.due-dot-green {
+  background: var(--success);
+}
+
+.col-dot {
+  width: 24px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.col-kind {
+  white-space: nowrap;
 }
 
 .badge {
@@ -1604,6 +1798,50 @@ code {
   color: var(--slate);
   font-style: italic;
 }
+
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+}
+
+.more-details,
+.class-head,
+.class-title-row,
+.overall-stats,
+.header-summary,
+.status-grid,
+.deploy-dl,
+.dl-row,
+.next-up-list,
+.next-up-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.next-up-item,
+.class-title-row h2,
+.warnings-list li {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding-inline: 12px;
+  }
+
+  .card {
+    padding: 12px;
+  }
+
+  .class-counts {
+    display: inline-block;
+    margin-left: 0;
+  }
+
+  .dl-row {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+}
 `;
 
 const CLIENT_SCRIPT = `(() => {
@@ -1757,34 +1995,77 @@ const CLIENT_SCRIPT = `(() => {
   }, 45000);
 })();`;
 
+function renderMain(state) {
+  const safeState = state && typeof state === 'object' ? state : {};
+  const panels =
+    safeState.panels && typeof safeState.panels === 'object' ? safeState.panels : {};
+
+  const reqs =
+    panels.requirements && typeof panels.requirements === 'object'
+      ? panels.requirements
+      : { found: false };
+  const generatedMs =
+    typeof safeState.generatedAt === 'string' ? Date.parse(safeState.generatedAt) : Number.NaN;
+
+  const dueHtml = renderDuePanels(panels.due);
+  const nextStepsHtml = renderNextStepsSection(reqs, generatedMs);
+  const requirementsHtml = renderRequirementsSection(reqs, generatedMs);
+
+  const secondaryHtml =
+    `<section class="project-status" aria-labelledby="heading-project-status">` +
+    `<h2 id="heading-project-status" class="section-heading">Project status</h2>` +
+    `<div class="status-grid">` +
+    renderPrsPanel(panels.prs) +
+    renderDeployPanel(panels.deploy) +
+    renderNextUpPanel(panels.nextUp, safeState.commandCenterUpdated) +
+    renderDomainsPanel(panels.domains) +
+    renderLogPanel(panels.log) +
+    renderCommitsPanel(panels.commits) +
+    `</div>` +
+    `</section>`;
+
+  return (
+    dueHtml +
+    `\n` +
+    nextStepsHtml +
+    `\n` +
+    requirementsHtml +
+    `\n` +
+    secondaryHtml
+  );
+}
+
+function renderBody(state) {
+  const safeState = state && typeof state === 'object' ? state : {};
+  const panels =
+    safeState.panels && typeof safeState.panels === 'object' ? safeState.panels : {};
+  const reqs =
+    panels.requirements && typeof panels.requirements === 'object'
+      ? panels.requirements
+      : { found: false };
+
+  const headerHtml = renderHeader(safeState, reqs);
+  const mainHtml = renderMain(safeState);
+
+  return (
+    headerHtml +
+    `\n<main class="container main-content">\n` +
+    mainHtml +
+    `\n</main>`
+  );
+}
+
 function renderPage(state) {
   try {
     const safeState = state && typeof state === 'object' ? state : {};
-    const panels =
-      safeState.panels && typeof safeState.panels === 'object' ? safeState.panels : {};
-
-    const reqs = panels.requirements && typeof panels.requirements === 'object'
-      ? panels.requirements
-      : { found: false };
-    const generatedMs =
-      typeof safeState.generatedAt === 'string' ? Date.parse(safeState.generatedAt) : Number.NaN;
-
-    const headerHtml = renderHeader(safeState, reqs);
-    const nextStepsHtml = renderNextStepsSection(reqs, generatedMs);
-    const requirementsHtml = renderRequirementsSection(reqs, generatedMs);
-
-    const secondaryHtml =
-      `<section class="project-status" aria-labelledby="heading-project-status">` +
-      `<h2 id="heading-project-status" class="section-heading">Project status</h2>` +
-      `<div class="status-grid">` +
-      renderPrsPanel(panels.prs) +
-      renderDeployPanel(panels.deploy) +
-      renderNextUpPanel(panels.nextUp, safeState.commandCenterUpdated) +
-      renderDomainsPanel(panels.domains) +
-      renderLogPanel(panels.log) +
-      renderCommitsPanel(panels.commits) +
-      `</div>` +
-      `</section>`;
+    const isStatic = safeState.mode === 'static';
+    const bodyHtml = renderBody(safeState);
+    const noscriptHtml = isStatic
+      ? ''
+      : `<noscript><meta http-equiv="refresh" content="45"></noscript>\n`;
+    const scriptHtml = isStatic
+      ? `<script src="app.js" defer></script>\n`
+      : `<script>${CLIENT_SCRIPT}</script>\n`;
 
     return (
       `<!doctype html>\n` +
@@ -1793,19 +2074,14 @@ function renderPage(state) {
       `<meta charset="utf-8">\n` +
       `<meta name="viewport" content="width=device-width, initial-scale=1">\n` +
       `<title>INTEX 4-07 · Project dashboard</title>\n` +
-      `<noscript><meta http-equiv="refresh" content="45"></noscript>\n` +
+      noscriptHtml +
       `<style>${STYLES}</style>\n` +
       `</head>\n` +
       `<body>\n` +
-      headerHtml +
-      `\n<main class="container main-content">\n` +
-      nextStepsHtml +
-      `\n` +
-      requirementsHtml +
-      `\n` +
-      secondaryHtml +
-      `\n</main>\n` +
-      `<script>${CLIENT_SCRIPT}</script>\n` +
+      `<div id="app-root">\n` +
+      bodyHtml +
+      `\n</div>\n` +
+      scriptHtml +
       `</body>\n` +
       `</html>\n`
     );
@@ -1824,4 +2100,6 @@ function renderPage(state) {
 
 module.exports = {
   renderPage,
+  renderBody,
+  renderMain,
 };

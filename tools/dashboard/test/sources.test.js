@@ -6,7 +6,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
-const { getState } = require('../lib/sources');
+const { getState, assembleState } = require('../lib/sources');
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 const FIXED_NOW = () => new Date('2026-12-01T15:30:00.000Z');
@@ -16,13 +16,29 @@ const SAMPLE_GIT_LOG = [
   'e4f5a6b\x1fHEAD, origin/main\x1f2026-12-01T07:10:00-07:00\x1fInitial app baseline',
 ].join('\n');
 
-function makeExecStub({ ghOutput, ghError, gitLog = SAMPLE_GIT_LOG, branch = 'feat/project-dashboard' } = {}) {
+const SAMPLE_GIT_REFS = [
+  'refs/heads/feat/project-dashboard',
+  'refs/remotes/origin/main',
+].join('\n');
+
+function makeExecStub({
+  ghOutput,
+  ghError,
+  gitLog = SAMPLE_GIT_LOG,
+  gitRefs = SAMPLE_GIT_REFS,
+  branch = 'feat/project-dashboard',
+  onGitLog,
+} = {}) {
   return async (cmd, args) => {
     if (cmd === 'gh') {
       if (ghError) throw ghError;
       return typeof ghOutput === 'string' ? ghOutput : JSON.stringify(ghOutput ?? []);
     }
+    if (cmd === 'git' && args[0] === 'for-each-ref') {
+      return gitRefs;
+    }
     if (cmd === 'git' && args[0] === 'log') {
+      if (typeof onGitLog === 'function') onGitLog(args);
       return gitLog;
     }
     if (cmd === 'git' && args[0] === 'rev-parse') {
@@ -223,7 +239,7 @@ describe('lib/sources getState', () => {
     assert.equal(commits.rows[1].subject, 'Initial app baseline');
   });
 
-  it('returns all 7 panel keys and top-level metadata', async () => {
+  it('returns all 8 panel keys (including due) and top-level metadata', async () => {
     const state = await getState({
       repoRoot: REPO_ROOT,
       exec: makeExecStub({ ghOutput: [] }),
@@ -232,10 +248,15 @@ describe('lib/sources getState', () => {
       cache: false,
     });
 
+    assert.equal(state.mode, 'local');
     assert.deepEqual(
       Object.keys(state.panels).sort(),
-      ['commits', 'deploy', 'domains', 'log', 'nextUp', 'prs', 'requirements']
+      ['commits', 'deploy', 'domains', 'due', 'log', 'nextUp', 'prs', 'requirements']
     );
+    assert.equal(state.panels.due.todayLabel, 'Tue Dec 1');
+    assert.ok(Array.isArray(state.panels.due.today));
+    assert.ok(Array.isArray(state.panels.due.next48));
+    assert.ok(state.panels.due.today.length > 0);
     assert.equal(state.panels.requirements.found, true);
     assert.equal(state.panels.requirements.total, 289);
     assert.equal(state.branch, 'feat/project-dashboard');
@@ -243,6 +264,93 @@ describe('lib/sources getState', () => {
     assert.equal(typeof state.commandCenterUpdated, 'string');
     assert.ok(Array.isArray(state.warnings));
     assert.match(state.panels.deploy.lastDeploy, /deploy/i);
+  });
+
+  it('filters broken git ref names (e.g. spaces) from for-each-ref before calling git log', async () => {
+    let capturedGitLogArgs = null;
+    const brokenRef = 'refs/heads/docs/command-center-domains 2';
+    const gitRefs = [
+      'refs/heads/feat/project-dashboard',
+      brokenRef,
+      'refs/heads/bad..ref',
+      'refs/heads/bad~1',
+      'refs/heads/bad:ref',
+      'refs/heads/bad?ref',
+      'refs/heads/bad*ref',
+      'refs/heads/bad[ref',
+      'refs/heads/bad\\ref',
+      '-bad-flag-ref',
+      'refs/remotes/origin/main',
+    ].join('\n');
+
+    const state = await getState({
+      repoRoot: REPO_ROOT,
+      exec: makeExecStub({
+        ghOutput: [],
+        gitRefs,
+        onGitLog: (args) => {
+          capturedGitLogArgs = args;
+        },
+      }),
+      fetchImpl: makeOkFetch(),
+      now: FIXED_NOW,
+      cache: false,
+    });
+
+    assert.equal(state.panels.commits.found, true);
+    assert.ok(Array.isArray(capturedGitLogArgs), 'expected git log to be called');
+    assert.equal(capturedGitLogArgs.includes('--all'), false, 'must not pass --all');
+    assert.equal(capturedGitLogArgs.includes(brokenRef), false, 'must not pass broken ref with space');
+    assert.equal(capturedGitLogArgs.includes('refs/heads/bad..ref'), false);
+    assert.equal(capturedGitLogArgs.includes('refs/heads/bad~1'), false);
+    assert.equal(capturedGitLogArgs.includes('-bad-flag-ref'), false);
+    assert.ok(capturedGitLogArgs.includes('refs/heads/feat/project-dashboard'));
+    assert.ok(capturedGitLogArgs.includes('refs/remotes/origin/main'));
+    assert.ok(capturedGitLogArgs.includes('HEAD'));
+  });
+
+  it('assembleState supports static mode and computes panels.due', () => {
+    const state = assembleState({
+      ccText: '# Command Center\nLast updated: **Tue Dec 1, 8:25 AM MT**\n',
+      reqText: JSON.stringify({
+        schema_version: 1,
+        updated: '2026-12-01T08:35:00-07:00',
+        classes: ['IS401'],
+        status_values: ['done', 'partial', 'missing'],
+        domains: {},
+        requirements: [
+          {
+            id: 'R-1',
+            cls: 'IS401',
+            section: 'S',
+            text: 'Check static assemble',
+            status: 'missing',
+            deadline: 'Tue Dec 1, 11:59 PM MT',
+            owner: 'Parker',
+            domain: null,
+            evidence: '',
+            next_step: 'Ship',
+            next_due: 'Tue Dec 1, 6:00 PM',
+          },
+        ],
+      }),
+      prsLive: null,
+      prsError: 'live PR data unavailable',
+      commits: [],
+      commitsError: null,
+      deploy: { url: 'https://srca.life/health', reachable: null, message: 'Checked in your browser' },
+      branch: 'feat/project-dashboard',
+      now: FIXED_NOW(),
+      mode: 'static',
+    });
+
+    assert.equal(state.mode, 'static');
+    assert.equal(state.panels.deploy.reachable, null);
+    assert.equal(state.panels.deploy.message, 'Checked in your browser');
+    assert.equal(state.panels.due.todayLabel, 'Tue Dec 1');
+    assert.equal(state.panels.due.today.length, 1);
+    assert.equal(state.panels.due.today[0].id, 'R-1');
+    assert.ok(state.warnings.includes('live PR data unavailable'));
   });
 
   it('caches state for 10s per repoRoot and refreshes after TTL or when cache:false', async () => {

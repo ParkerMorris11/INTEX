@@ -7,6 +7,8 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test"
+    "test": "node --test test",
+    "build": "node scripts/build-static.js",
+    "check:dist": "node scripts/scan-dist.js dist"
   }
 }

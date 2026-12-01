@@ -8,6 +8,7 @@ const { performance } = require('node:perf_hooks');
 const { scrub, formatMT } = require('./util');
 const { parseCommandCenter } = require('./parse-command-center');
 const { loadRequirements } = require('./requirements');
+const { computeDueWindows } = require('./due');
 
 const DEFAULT_REPO_ROOT = path.resolve(__dirname, '../../..');
 const HEALTH_URL = 'https://srca.life/health';
@@ -348,12 +349,53 @@ function formatGitRefs(raw) {
   return parts.length > 0 ? parts.join(', ') : '—';
 }
 
-async function fetchGitCommits(execFn, repoRoot) {
+function isValidGitRef(ref) {
+  if (typeof ref !== 'string') return false;
+  if (!ref || ref.startsWith('-') || ref === '@') return false;
+  if (/[\s\x00-\x1f\x7f]/.test(ref)) return false;
+  if (ref.includes('..') || ref.includes('@{') || ref.includes('//')) return false;
+  if (ref.startsWith('/') || ref.endsWith('/') || ref.endsWith('.')) return false;
+  if (/[~^:?*[\\]/.test(ref)) return false;
+  const segments = ref.split('/');
+  for (const seg of segments) {
+    if (!seg || seg.startsWith('.') || seg.endsWith('.lock')) return false;
+  }
+  return true;
+}
+
+async function listValidGitRefs(execFn, repoRoot) {
   try {
     const raw = normalizeExecOutput(
       await execFn(
         'git',
-        ['log', '--all', '-n', '15', '--date=iso-strict', '--format=%h%x1f%D%x1f%ad%x1f%s'],
+        ['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes'],
+        { cwd: repoRoot, timeout: GIT_TIMEOUT_MS }
+      )
+    );
+    const seen = new Set();
+    const valid = [];
+    for (const line of raw.split(/\r?\n/)) {
+      const ref = line.trim();
+      if (!ref || !isValidGitRef(ref)) continue;
+      if (!seen.has(ref)) {
+        seen.add(ref);
+        valid.push(ref);
+      }
+    }
+    return valid;
+  } catch {
+    return [];
+  }
+}
+
+async function fetchGitCommits(execFn, repoRoot) {
+  try {
+    const validRefs = await listValidGitRefs(execFn, repoRoot);
+    const refArgs = [...new Set([...validRefs, 'HEAD'])];
+    const raw = normalizeExecOutput(
+      await execFn(
+        'git',
+        ['log', '-n', '15', '--date=iso-strict', '--format=%h%x1f%D%x1f%ad%x1f%s', ...refArgs],
         { cwd: repoRoot, timeout: GIT_TIMEOUT_MS }
       )
     );
@@ -589,6 +631,132 @@ function findLastDeploy(logEntries, nextUpItems, prRows) {
   return 'unknown';
 }
 
+function assembleState({
+  ccText,
+  ccWarning = null,
+  reqText,
+  reqWarning = null,
+  prsLive = null,
+  prsError = null,
+  commits = null,
+  commitsError = null,
+  deploy = null,
+  branch = null,
+  now,
+  mode = 'local',
+  build = null,
+  warnings: extraWarnings = null,
+} = {}) {
+  const generatedDate = toDate(typeof now === 'function' ? now() : now ?? new Date());
+  const warnings = [];
+  if (Array.isArray(extraWarnings)) {
+    for (const w of extraWarnings) {
+      if (typeof w === 'string' && w.trim()) {
+        warnings.push(scrub(w.trim()));
+      }
+    }
+  }
+
+  let ccContent = '';
+  if (ccText === null || ccText === undefined) {
+    warnings.push(ccWarning ? scrub(String(ccWarning)) : 'docs/COMMAND_CENTER.md not found');
+  } else {
+    if (ccWarning) warnings.push(scrub(String(ccWarning)));
+    ccContent = String(ccText);
+  }
+
+  let reqDoc;
+  if (reqText === null || reqText === undefined) {
+    const warn = reqWarning ? scrub(String(reqWarning)) : 'docs/requirements.json not found';
+    warnings.push(warn);
+    reqDoc = { found: false, content: null, warning: warn };
+  } else {
+    if (reqWarning) warnings.push(scrub(String(reqWarning)));
+    reqDoc = { found: true, content: String(reqText), warning: null };
+  }
+
+  const cc = safeParseCommandCenter(ccContent, warnings);
+  const requirements = safeLoadRequirements(reqDoc, warnings);
+
+  const hasLivePrs = Array.isArray(prsLive);
+  const ghResult = {
+    ok: hasLivePrs,
+    items: hasLivePrs ? prsLive : [],
+    warning: prsError ? scrub(String(prsError)) : null,
+  };
+  if (ghResult.warning) {
+    warnings.push(ghResult.warning);
+  }
+
+  const prs = mergePrRows(cc.prs, ghResult);
+
+  if (commitsError) {
+    warnings.push(scrub(String(commitsError)));
+  }
+  const commitsPanel = Array.isArray(commits)
+    ? { found: true, rows: commits }
+    : { found: false, rows: [] };
+
+  const allReqItems =
+    requirements && requirements.found && Array.isArray(requirements.classes)
+      ? requirements.classes.flatMap((bucket) =>
+          Array.isArray(bucket && bucket.requirements) ? bucket.requirements : []
+        )
+      : [];
+  const due = computeDueWindows(allReqItems, generatedDate);
+
+  const deployInput = deploy && typeof deploy === 'object' ? deploy : {};
+  const lastDeploy =
+    typeof deployInput.lastDeploy === 'string' && deployInput.lastDeploy.trim()
+      ? scrub(deployInput.lastDeploy.trim())
+      : findLastDeploy(cc.log.entries, cc.nextUp.items, prs.rows);
+
+  const deployPanel = {
+    url: HEALTH_URL,
+    reachable: false,
+    httpStatus: null,
+    ok: false,
+    isApp: false,
+    dbUp: null,
+    responseMs: null,
+    checkedAt: null,
+    checkedAtMT: '—',
+    message: 'Status unknown',
+    reason: null,
+    ...deployInput,
+    lastDeploy,
+  };
+
+  const resolvedMode = mode === 'static' ? 'static' : 'local';
+  const resolvedBranch =
+    typeof branch === 'string' && branch.trim() ? scrub(branch.trim()) : null;
+
+  const state = {
+    mode: resolvedMode,
+    generatedAt: generatedDate.toISOString(),
+    generatedAtMT: formatMT(generatedDate),
+    branch: resolvedBranch,
+    commandCenterUpdated: cc.lastUpdated,
+    warnings,
+    panels: {
+      due,
+      prs,
+      nextUp: cc.nextUp,
+      domains: cc.domains,
+      requirements,
+      deploy: deployPanel,
+      log: cc.log,
+      commits: commitsPanel,
+    },
+  };
+
+  if (build && typeof build === 'object') {
+    state.build = build;
+  }
+
+  return state;
+}
+
 async function getState(opts = {}) {
   const options = opts && typeof opts === 'object' ? opts : {};
   const resolvedRoot = path.resolve(options.repoRoot || DEFAULT_REPO_ROOT);
@@ -607,8 +775,6 @@ async function getState(opts = {}) {
     }
   }
 
-  const warnings = [];
-
   try {
     const [ccDoc, reqDoc, ghResult, gitResult, branch, health] = await Promise.all([
       readRepoFile(resolvedRoot, 'docs/COMMAND_CENTER.md'),
@@ -619,41 +785,20 @@ async function getState(opts = {}) {
       fetchHealth(fetchFn, nowFn),
     ]);
 
-    if (ccDoc.warning) warnings.push(ccDoc.warning);
-    if (reqDoc.warning) warnings.push(reqDoc.warning);
-
-    const cc = safeParseCommandCenter(ccDoc.content ?? '', warnings);
-    const requirements = safeLoadRequirements(reqDoc, warnings);
-
-    if (ghResult.warning) {
-      warnings.push(ghResult.warning);
-    }
-    if (gitResult.warning) {
-      warnings.push(gitResult.warning);
-    }
-
-    const prs = mergePrRows(cc.prs, ghResult);
-    const lastDeploy = findLastDeploy(cc.log.entries, cc.nextUp.items, prs.rows);
-
-    const state = {
-      generatedAt: generatedDate.toISOString(),
-      generatedAtMT: formatMT(generatedDate),
+    const state = assembleState({
+      ccText: ccDoc.found ? ccDoc.content : null,
+      ccWarning: ccDoc.warning,
+      reqText: reqDoc.found ? reqDoc.content : null,
+      reqWarning: reqDoc.warning,
+      prsLive: ghResult.ok ? ghResult.items : null,
+      prsError: ghResult.warning,
+      commits: gitResult.commits.found ? gitResult.commits.rows : null,
+      commitsError: gitResult.warning,
+      deploy: health,
       branch,
-      commandCenterUpdated: cc.lastUpdated,
-      warnings,
-      panels: {
-        prs,
-        nextUp: cc.nextUp,
-        domains: cc.domains,
-        requirements,
-        deploy: {
-          ...health,
-          lastDeploy,
-        },
-        log: cc.log,
-        commits: gitResult.commits,
-      },
-    };
+      now: generatedDate,
+      mode: 'local',
+    });
 
     if (useCache) {
       stateCache.set(resolvedRoot, { ts: nowMs, state });
@@ -661,14 +806,16 @@ async function getState(opts = {}) {
 
     return state;
   } catch (err) {
-    warnings.push(`state collection failed (${shortReason(err, 120)})`);
+    const reason = shortReason(err, 120);
     return {
+      mode: 'local',
       generatedAt: generatedDate.toISOString(),
       generatedAtMT: formatMT(generatedDate),
       branch: null,
       commandCenterUpdated: null,
-      warnings,
+      warnings: [`state collection failed (${reason})`],
       panels: {
+        due: computeDueWindows([], generatedDate),
         prs: { found: false, source: 'md', rows: [] },
         nextUp: { found: false, items: [] },
         domains: { found: false, rows: [] },
@@ -684,7 +831,7 @@ async function getState(opts = {}) {
           checkedAt: generatedDate.toISOString(),
           checkedAtMT: formatMT(generatedDate),
           message: 'Not deployed yet / unreachable',
-          reason: shortReason(err, 120),
+          reason,
           lastDeploy: 'unknown',
         },
         log: { found: false, entries: [] },
@@ -696,4 +843,7 @@ async function getState(opts = {}) {
 
 module.exports = {
   getState,
+  assembleState,
+  fetchHealth,
+  isValidGitRef,
 };

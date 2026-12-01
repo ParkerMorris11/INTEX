@@ -167,3 +167,13 @@ G8 PASS: srca-prod Ready/Green/Ok on srca-<sha7>-<ts> via Immutable (policy-hono
   - manual snapshot `srca-db-pre-012-*` (20 GB), about $0–2/month until it's deleted;
   - two bundle zips in the EB bucket, under $0.01.
 - No cost-related AWS writes (budgets, lifecycle rules, deletions) are made here. They are proposed in `aws-cost.md` only.
+
+## 9. Result (Dec 1, 2026)
+
+Completed and verified (full log: `~/.srca-work/status/bootstrap-deploy-log.md`):
+
+- **Bootstrap & gates (12:03–12:22 MST):** G0–G7 passed. Encrypted snapshot `srca-db-pre-012-202612011204` created. Migration `012_migration_status_fn.sql` applied once (ledger at 12 migrations; `srca_app` role and seed accounts unchanged). Runner `i-019640e4350bfc936` terminated and temporary IAM role, policy, profile, and volume deleted.
+- **Recovery version (13:30 MST):** `srca-82bc9d3-recovery-202612011330` registered and `PROCESSED` (not deployed).
+- **Deploy (13:36–13:45 MST):** Deployed `srca-30efa09-20261201120737` to `srca-prod` via `DeploymentPolicy=Immutable` (`policy-honored:y`; instance replaced `i-08af7bab8cdcd645a` → `i-0ce0fab329107889e`; 0 ERROR events; 0 ALB 5xx during the deploy window and post-deploy).
+- **Smoke (13:48 MST):** 12/12 PASS (`/health`, `/`, `/login`, `/field/` 200; `/admin` 302→`/login`; HTTP→HTTPS 301; EB Ready/Green on new label; `npm run smoke` ok; `eb-hooks` `schema up to date (12 migrations)`; 0 `web.stdout` ERROR lines; ALB requests live; 0 ALB 5xx).
+- **Policy revert (13:50 MST):** `DeploymentPolicy` reverted to `AllAtOnce`; `srca-prod` Ready/Green/Ok on `srca-30efa09-20261201120737`.

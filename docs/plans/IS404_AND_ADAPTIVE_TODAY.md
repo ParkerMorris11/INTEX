@@ -18,7 +18,7 @@ Written ~12:10 PM MT. This doc changes nothing in AWS.
 - **HIGH risk:** the deployed bundle (`82bc9d3`) runs `db:bootstrap` in its hooks with the master secret, and the role lost access to that secret at 10:31. **Any config change, instance replacement or scale-out (ASG max is 2) now fails.** The fix is the approved ops runbook (bootstrap 012 from a temporary EC2 runner, then deploy `main`), but its Sol round 1 came back **NO-GO (4 HIGH)**. Fix those, then run it ASAP.
 - **AWS order:** A1 runbook (**approved 11:46 AM, executing** in the ops thread) (bootstrap + deploy main) → A2 one `update-environment` (remove `DB_SECRET_ARN`, health check `/health`, optional native env secret) → A3 detach 2 unneeded managed policies → A4 PDF evidence (CloudShell, saved config, screenshots) → A5 evening deploy.
 - **Code order:** IS 404 docs (D1, P2, C1, P1), then hardening (S1 CSP, S2 www→apex), **then** adaptive (A1 is already in progress; A2 `enhance.js` and A3 page-weight come last).
-- **CloudFront: skip.** **Cost: ~$60–$100/month** (t3.micro confirmed). No NAT Gateway; public IPv4 charges are ~$11.
+- **CloudFront: skip.** **Cost: ~$63/month now** (up to ~$97 if the ASG scales to 2). No NAT Gateway. Savings and a budget alert (C-1, separate approval) are in §6.
 
 ## 2. Rubric table
 
@@ -61,7 +61,7 @@ If you want the literal "EB injects the value" version, it is config only, with 
 | Step | When | What / exact command | Changes | Rollback |
 |---|---|---|---|---|
 | **A0** read-only verify | ✅ done 11:42 | Evidence in `~/.srca-work/is404-evidence/` | nothing | — |
-| **A1 = approval #1** bootstrap 012 → deploy `main` → smoke → (A2) remove `DB_SECRET_ARN` | **Approved 11:46 AM, executing** (separate ops thread) | Runbook: `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` on `ops/bootstrap-012-deploy-main` (**PR #18** (`RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` + driver `bootstrap-012.sh`, every gate enforced). Parker approved its writes at 11:46: temp runner + role, one RDS snapshot, deploy `main`. Sequence: snapshot → temporary EC2 runner (public subnet + AppSg; phased role, no secret access during `dnf`/`npm ci`) → read-only precheck → `db:bootstrap` once → verify as `srca_app` → terminate the runner → deploy the **same bundle** → smoke.<br>**Runner choice:**<br>• Not Parker's Mac: RDS has `PubliclyAccessible=false` and `DbSg` admits 5432 only from AppSg (`ev:rds-sg-ingress.txt`).<br>• Not CloudShell VPC: no public IP and no endpoints, so it can't reach Secrets Manager or npm.<br>• Not the web instance: its role is correctly denied the master secret.<br>**Gate:** #18's Sol round 1 was NO-GO; the operator's round-1 fixes are in `add96d7`. Merge only after its high/medium findings are closed (R9). | RDS schema (012 + re-applied grants; the precheck asserts no password/seed change), app version | DB: the RDS snapshot. Code: a failed predeploy leaves `82bc9d3` serving. **A broken-but-booted `main` cannot be rolled back to `82bc9d3`** without temporarily re-granting the master secret (a separate IAM write; #18 says don't). So the honest options are fix forward or snapshot restore (R7) |
+| **A1 = approval #1** bootstrap 012 → deploy `main` → smoke → (A2) remove `DB_SECRET_ARN` | **Approved 11:46 AM, executing** (separate ops thread) | Runbook: `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` on `ops/bootstrap-012-deploy-main` (**PR #18** (`RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` + driver `bootstrap-012.sh`, every gate enforced). Parker approved its writes at 11:46: temp runner + role, one RDS snapshot, deploy `main`. Sequence: snapshot → temporary EC2 runner (public subnet + AppSg; phased role, no secret access during `dnf`/`npm ci`) → read-only precheck → `db:bootstrap` once → verify as `srca_app` → terminate the runner → deploy the **same bundle** → smoke.<br>**Runner choice:**<br>• Not Parker's Mac: RDS has `PubliclyAccessible=false` and `DbSg` admits 5432 only from AppSg (`ev:rds-sg-ingress.txt`).<br>• Not CloudShell VPC: no public IP and no endpoints, so it can't reach Secrets Manager or npm.<br>• Not the web instance: its role is correctly denied the master secret.<br>**Gate:** #18's Sol round 1 was NO-GO; the operator's round-1 fixes are in `add96d7`. Merge only after its high/medium findings are closed (R9). | RDS schema (012 + re-applied grants; the precheck asserts no password/seed change), app version | DB: the RDS snapshot. Code: **plan changed (approved 12:05 PM):**<br>• The deploy is **Immutable**: new instances in a temporary ASG, and the old instance keeps serving until they pass health. A failed new version never takes traffic.<br>• A **registered recovery version `srca-82bc9d3-recovery-<ts>`** is the code rollback target. Plain `srca-82bc9d3-20261201094639` can't pass its hooks any more (R7). |
 | **A2** one env update | right after A1 smoke | `aws elasticbeanstalk update-environment --environment-name srca-prod --options-to-remove Namespace=aws:elasticbeanstalk:application:environment,OptionName=DB_SECRET_ARN --option-settings Namespace=aws:elasticbeanstalk:environment:process:default,OptionName=HealthCheckPath,Value=/health` and optionally `Namespace=aws:elasticbeanstalk:application:environmentsecrets,OptionName=DB_APP_PASSWORD,Value=<srca/app ARN>:DB_APP_PASSWORD`. **Only after A1:** a config change on `82bc9d3` fails its confighook. | One config restart; the new confighook runs the preflight as `srca_app` | The same command with the reverse options |
 | **A3** IAM cleanup | after A2 | `aws iam detach-role-policy --role-name aws-elasticbeanstalk-ec2-role --policy-arn arn:aws:iam::aws:policy/AWSElasticBeanstalkWorkerTier` and the same for `.../AWSElasticBeanstalkMulticontainerDocker`. Keep `AWSElasticBeanstalkWebTier` (logs, the EB bucket). Then `aws iam simulate-principal-policy …`: `srca/app` allowed, master implicitDeny. Then `eb health` stays Ok. | Role permissions shrink | `attach-role-policy` with the same ARNs |
 | **A4** PDF evidence | ~2:00–2:30 PM | Lane (c) below: CloudShell commands, then `eb config save srca-prod --cfg srca-prod-final` (low-risk write) **after A2**, screenshots | A saved-config object | Delete the saved config |
@@ -146,9 +146,9 @@ Labels: **(new)** = found while writing this plan; **(ev)** = from the live evid
 | R4 | **M (ev, new)** | The live target group health-checks `/`, not `/health` (`ev:eb-environment.txt`), even though `.ebextensions` sets `/health`. ASG health-check type is `EC2`, so an app that hangs is never replaced | A2 sets `HealthCheckPath=/health`. Optional follow-up: ASG `HealthCheckType: ELB` via `.ebextensions` Resources | Parker / small slice |
 | R5 | L | CSP allows all of unpkg + jsDelivr; `style-src 'unsafe-inline'` | S1 | Agent |
 | R6 | M (ev) | CloudFormation drift: live `srca-network` ≠ repo template (logical IDs, S3 endpoint, IPv6 ingress). **Do NOT `update-stack` `srca-network` with main's template**: it would replace the VPC, subnets and SGs in use | C1: keep the repo file as reference/IaC evidence, with a drift note (or add the exported live template) | Agent C1 |
-| R7 | **M (new)** | There is no code rollback to `82bc9d3` (or any pre-#13 version): its hook needs the master secret | The rollback target is the A1 label; register a recovery version first (the runbook Sol HIGH says the same); P1 runbook says so | Ops / P1 |
+| R7 | **M (new)** | There is no code rollback to the plain `82bc9d3` label (or any pre-#13 version): its hook needs the master secret | **Mitigated (12:05 PM):** registered recovery version `srca-82bc9d3-recovery-<ts>` + Immutable deploy. After A1 the rollback target is the A1 label or the recovery version; the P1 runbook says so | Ops / P1 |
 | R8 | L | HTTP redirect `Location: https://srca.life:443/` | It comes from the **ALB redirect action** (port 80 never reaches Node). Accept it as cosmetic; keep it, since it is the graded `404-11` evidence | — |
-| R9 | **H (ev)** | The ops runbook's Sol round 1 = NO-GO. Findings: (1) writes outside the approved set; (2) no rollback version; (3) bootstrap isn't migration-only (reapplies grants; may reset the app password or seed logins if their fingerprints changed; reinserts demo rows); (4) secret read while npm/dnf run on an internet host; plus 4 MEDIUM | The operator's round-1 fixes are in `add96d7` (phased secrets, read-only precheck, pinning, bounded gates). One residual: no pre-registered recovery version, which ties to R7 and was escalated to Parker. Run A1 only after PR #18 records high/medium closed | Ops thread (PR #18) |
+| R9 | **H (ev)** | The ops runbook's Sol round 1 = NO-GO. Findings: (1) writes outside the approved set; (2) no rollback version; (3) bootstrap isn't migration-only (reapplies grants; may reset the app password or seed logins if their fingerprints changed; reinserts demo rows); (4) secret read while npm/dnf run on an internet host; plus 4 MEDIUM | The operator's round-1 fixes are in `add96d7` (phased secrets, read-only precheck, pinning, bounded gates). The residual (no recovery version) was closed at 12:05 PM: a registered recovery version + Immutable deploy. Run A1 only after PR #18 records high/medium closed | Ops thread (PR #18) |
 | R10 | L (new) | `CloudFront-Viewer-Country` can be spoofed (no CloudFront; the ALB is public) | Use it only for the lite default | A1 |
 | R11 | L (new) | CSP has no `media-src`, so an S3 video is blocked | Add the bucket host with A5 | S1/A2 |
 | R12 | L (new) | The app's HTTPS redirect echoes the client `Host` (`app.js:56`). Not reachable today because the ALB redirects port 80 first | S2 builds redirects from the `APP_BASE_URL` host | S2 |
@@ -161,36 +161,86 @@ Labels: **(new)** = found while writing this plan; **(ev)** = from the live evid
 | R18 | L | www and apex both serve 200 with no canonical; stale predeploy docs | S2, D1 | Agents |
 | R19 | M (carried) | `parker-intex-user` has AdministratorAccess, its password was shared in chat Nov 30, MFA unknown | Rotate the password + turn on MFA | Parker |
 
-## 6. Monthly cost (estimate: ap-southeast-2, on-demand, 730 h; live sizes from `ev:*`)
 
-**Range: ~$60–$100 / month.** Confirm in <https://calculator.aws/>.
+## 6. Cost (keep it low; source for the PDF's `404-30` section)
 
-| Item | Low | High | Assumption |
+These are estimates: ap-southeast-2 on-demand, 730 h, sizes from `ev:*`. Replace the line items with the real counts from `~/.srca-work/status/aws-cost.md` (ops thread, read-only) when it lands; it didn't exist at writing time. Confirm in <https://calculator.aws/>.
+
+### Current monthly estimate by service: **~$63 now, up to ~$97 if the ASG ever runs 2 instances**
+
+| Service | Now | If it scales to max | Assumption |
 |---|---:|---:|---|
-| EC2 (EB) t3.micro | ~$10 (1) | ~$19 (2, ASG max) | Live: 1 × t3.micro |
+| EB EC2 1 × t3.micro | ~$10 | ~$19 (2, ASG max) | Live: 1 instance in 2b |
 | Application Load Balancer | ~$19 | ~$25 | ~$0.025/h + 0.1–1 LCU |
-| RDS PostgreSQL db.t4g.micro, Single-AZ | ~$18 | ~$21 | Multi-AZ would roughly double it |
-| RDS 20 GiB gp3 + backups | ~$3 | ~$4 | 7-day backups ≤ DB size are free |
-| **Public IPv4** | ~$11 (3) | ~$15 (4) | $0.005/h each: ALB × 2 AZ + 1–2 instances |
-| NAT Gateway | **$0** | **$0** | None. One would be ~$43/mo + per-GB, **the biggest single line**. Avoided with public-subnet web servers whose SG admits only the ALB |
-| Route 53 | ~$0.50 | ~$1 | 1 zone (domain renewal is yearly, not here) |
+| RDS PostgreSQL db.t4g.micro, Single-AZ | ~$18 | ~$21 | 1 instance in 2b |
+| RDS storage 20 GiB gp3 + 7-day backups | ~$3 | ~$4 | Automated backups up to the DB size are free; manual snapshots count too |
+| Public IPv4 addresses | ~$11 (3) | ~$15 (4) | $0.005/h each: ALB × 2 AZ + each instance |
 | Secrets Manager | ~$0.80 | ~$1.20 | `srca/app` + RDS-managed master, $0.40 each |
-| CloudWatch Logs | ~$0.50 | ~$3 | 7 log groups, 7-day retention |
+| CloudWatch Logs, 7-day retention | ~$0.50 | ~$3 | 7 log groups |
+| Route 53 | ~$0.50 | ~$1 | 1 hosted zone (domain renewal is yearly, not monthly) |
+| S3 (EB bundles; media only if A5 happens) | ~$0.10 | ~$1 | Few MB to <1 GB |
 | Data transfer out | $0 | ~$5 | First 100 GB/mo free |
-| S3 media / CloudFront | ~$0 | ~$3 | Only if A5 or CloudFront ever happens |
-| **Total** | **~$63** | **~$97** | Bedrock off; SES cents |
+| **NAT Gateway** | **$0** | **$0** | None. One would be ~$43/mo + per-GB, the biggest single line. Avoided with public-subnet web servers whose SG admits only the ALB |
+| **Total** | **~$63** | **~$97** | Bedrock off, SES cents, CloudFront not used |
 
-**Reliability upgrades (put these in the PDF tradeoffs):**
+During an **Immutable deploy**, a second instance (+1 public IPv4) runs for about 10–15 minutes. That costs cents.
 
-| Upgrade | Adds per month | What it buys |
-|---|---:|---|
-| ASG Min 2 (2 × t3.micro, one per AZ) | ~+$14 (EC2 ~$10 + 1 public IPv4 ~$4) | Survives an instance or AZ loss; deploys could go rolling instead of AllAtOnce |
-| RDS Multi-AZ (standby in the other AZ) | ~+$20 (2× instance + 2× storage) | Automatic DB failover (~1–2 min) instead of a snapshot restore |
-| Both | ~+$34 → total ~$97–$131 | No single point of failure in the AWS tiers |
+### Tradeoffs we chose (state these in the PDF)
 
-Assumptions:
-- Prices are approximate Sydney list prices. Free-tier credits are ignored.
-- Low traffic (≪100 GB out per month).
+| Choice | Saves | Cost of the choice | Upgrade later |
+|---|---:|---|---|
+| ASG Min 1 (one instance) | ~$14/mo | An instance or AZ failure = a few minutes down until Auto Scaling replaces it | Min 2: ~+$14/mo |
+| RDS Single-AZ | ~$20/mo | An AZ failure = restore from backup (minutes to an hour; up to ~5 min of data loss with point-in-time restore) | Multi-AZ: ~+$20/mo |
+| No NAT Gateway | ~$43+/mo | Web servers need public IPs (inbound still ALB-only) | NAT + private app subnets |
+| 7-day log retention | ~$1–3/mo | Older logs are gone | Raise retention |
+
+### Low-risk savings (keep doing these)
+- Keep **Min 1** instance, **Single-AZ** RDS, **7-day** logs, **no NAT**.
+- Bedrock off, no CloudFront.
+- After INTEX grading, delete what was only for the build: old EB application versions, the temporary RDS snapshot, the temporary runner and its role (and the old Oct us-east-1 EB bucket if unused). Commands below.
+- Later, not today: Graviton `t4g.micro` for EB is ~20% cheaper, but the instance architecture changes (bcrypt's native module gets rebuilt), so it needs its own test.
+
+### Cost writes: each is a **separate approval** (Parker), exact commands
+
+**C-1 · AWS Budgets alert (do today).**
+- Parker asked for ~$15/mo. The baseline is ~$63, so a $15 budget would alert every month by about day 7.
+- **Proposal:** a $75 monthly budget with an **actual > 20% ($15)** early heads-up, plus a **forecast > 100%** overrun alert.
+- The Budgets API is global. Use Parker's email; never commit it.
+```bash
+aws budgets create-budget --account-id <ACCOUNT_ID> \
+  --budget '{"BudgetName":"srca-monthly","BudgetLimit":{"Amount":"75","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' \
+  --notifications-with-subscribers '[
+    {"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":20,"ThresholdType":"PERCENTAGE"},
+     "Subscribers":[{"SubscriptionType":"EMAIL","Address":"<PARKER_EMAIL>"}]},
+    {"Notification":{"NotificationType":"FORECASTED","ComparisonOperator":"GREATER_THAN","Threshold":100,"ThresholdType":"PERCENTAGE"},
+     "Subscribers":[{"SubscriptionType":"EMAIL","Address":"<PARKER_EMAIL>"}]}]'
+```
+- Check: `aws budgets describe-budgets --account-id <ACCOUNT_ID>`.
+- Undo: `aws budgets delete-budget --account-id <ACCOUNT_ID> --budget-name srca-monthly`.
+- Pricing: <https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/> (monitoring budgets are free; verify).
+
+**C-2 · EB application-version lifecycle (optional, today or after INTEX).**
+- Keeps the newest 10 versions and deletes older bundles from S3.
+- The A1 label and the recovery version are both new, so they stay.
+```bash
+aws elasticbeanstalk update-application-resource-lifecycle --application-name srca \
+  --resource-lifecycle-config '{"ServiceRole":"arn:aws:iam::<ACCOUNT_ID>:role/aws-elasticbeanstalk-service-role","VersionLifecycleConfig":{"MaxCountRule":{"Enabled":true,"MaxCount":10,"DeleteSourceFromS3":true}}}'
+```
+- Undo: the same command with `"Enabled":false`.
+
+**C-3 · After INTEX grading (not before Fri Dec 4), cleanup deletes.**
+```bash
+# list first, then delete only what is clearly old (never the running label or the recovery version)
+aws elasticbeanstalk describe-application-versions --application-name srca --query 'ApplicationVersions[].VersionLabel'
+aws elasticbeanstalk delete-application-version --application-name srca --version-label <old label> --delete-source-bundle
+# temporary manual RDS snapshot taken by the runbook
+aws rds describe-db-snapshots --db-instance-identifier srca-db --snapshot-type manual --query 'DBSnapshots[].DBSnapshotIdentifier'
+aws rds delete-db-snapshot --db-snapshot-identifier <runbook snapshot id>
+# runner should already be terminated by the runbook: confirm nothing is left
+aws ec2 describe-instances --filters Name=tag:srca-temp,Values=bootstrap-012 Name=instance-state-name,Values=pending,running,stopping,stopped --query 'Reservations[].Instances[].InstanceId'
+aws iam list-instance-profiles-for-role --role-name srca-temp-bootstrap-012   # if it still exists, remove it per the runbook's cleanup step
+```
+- Undo: none. Deletes are permanent, so list before every delete.
 
 Pricing pages:
 - [EC2](https://aws.amazon.com/ec2/pricing/on-demand/)
@@ -201,4 +251,3 @@ Pricing pages:
 - [Secrets Manager](https://aws.amazon.com/secrets-manager/pricing/)
 - [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/)
 - [S3](https://aws.amazon.com/s3/pricing/)
-- [CloudFront](https://aws.amazon.com/cloudfront/pricing/)

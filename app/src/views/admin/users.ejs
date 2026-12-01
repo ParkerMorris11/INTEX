@@ -1,8 +1,8 @@
 <%- include('../layouts/admin-top') %>
 <%#
   Users. Create an account with one starting role, add/remove roles,
-  deactivate (never delete, so history stays attributed), reset MFA for a
-  lost phone, or sign someone out everywhere. New users set up their
+  deactivate (never delete, so history stays attributed), reset a forgotten
+  password, reset MFA for a lost phone, or sign someone out everywhere. New users set up their
   authenticator app at first sign-in.
 
   The role lists only show roles this admin may hand out, and the buttons are
@@ -84,6 +84,14 @@
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <button type="submit" class="btn btn-small btn-ghost">Reset MFA</button>
               </form>
+              <% if (!isSelf) { %>
+                <form method="post" action="/admin/users/<%= u.id %>/reset-password" class="inline-form">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <label for="pw-<%= u.id %>" class="visually-hidden">Temporary password for <%= u.full_name %></label>
+                  <input id="pw-<%= u.id %>" name="temp_password" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="Temporary password (12+)" required>
+                  <button type="submit" class="btn btn-small btn-ghost">Reset password</button>
+                </form>
+              <% } %>
               <form method="post" action="/admin/users/<%= u.id %>/sign-out">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <button type="submit" class="btn btn-small btn-ghost">Sign out everywhere</button>

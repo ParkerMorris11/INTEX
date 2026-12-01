@@ -28,6 +28,7 @@
 //   GET  /site, POST /site/:key/draft (cms:edit), /publish + /rollback/:rev (cms:publish)
 //   GET/POST /documents, /documents/:id, /documents/:id/delete      cms:edit (public switch: cms:publish)
 //   GET  /users, /roles + create/assign/deactivate/reset MFA        roles:manage
+//   POST /users/:id/reset-password (temporary password)             roles:manage
 //        (no self-edits; only a Master Admin can grant or touch Master Admin)
 //   GET/POST /settings/triage      owner routing table              roles:manage
 //   GET/POST /settings/ai          AI switch (ships OFF)            Master Admin only
@@ -50,6 +51,7 @@ const {
 } = require('../../middleware/permissions');
 const fieldOnlyGuard = require('../../middleware/fieldOnlyGuard');
 const { logAudit } = require('../../middleware/audit');
+const { passwordProblem } = require('../../services/passwordRules');
 const authHelpers = require('../../middleware/auth');
 const csrf = require('../../middleware/csrf');
 const businessDays = require('../../services/businessDays');
@@ -1742,6 +1744,44 @@ router.post('/users/:id/active', requirePermission('roles:manage'), async (req, 
     await logAudit(req, active ? 'USER_REACTIVATED' : 'USER_DEACTIVATED', 'users', userId,
       active ? {} : { sessions_ended: sessionsEnded });
     flash(req, 'success', active ? 'User reactivated.' : 'User deactivated. Their past work stays attributed to them.');
+    res.redirect(303, '/admin/users');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Forgotten password: the admin types a temporary one and shares it privately.
+// MFA is not touched. Setting someone's password is a step toward using their
+// account, so the same rule as handing out roles applies: you can't do it to an
+// account holding permissions you don't hold.
+router.post('/users/:id/reset-password', requirePermission('roles:manage'), async (req, res, next) => {
+  const userId = toId(req.params.id);
+  if (!userId) return notFound(res, 'That user');
+  if (userId === req.user.id) {
+    flash(req, 'error', 'To change your own password, use "Change password" in the menu.');
+    return res.redirect(303, '/admin/users');
+  }
+  const password = String(req.body.temp_password || '');
+  try {
+    const target = await guardAccountAction(req, res, userId, 'PASSWORD_RESET');
+    if (!target) return undefined;
+    if (grantProblem(req.user, target.permissions, isMasterAdmin(target))) {
+      return refuse(req, res, 'PASSWORD_RESET', 'users', userId,
+        'You can only reset the password of someone whose permissions you also hold.');
+    }
+    const problem = passwordProblem(password);
+    if (problem) {
+      flash(req, 'error', problem);
+      return res.redirect(303, '/admin/users');
+    }
+    const bcrypt = require('bcrypt');
+    await db.query(
+      'UPDATE users SET password_hash = $2, failed_login_count = 0, locked_until = NULL WHERE id = $1',
+      [userId, await bcrypt.hash(password, 12)]
+    );
+    const ended = await authHelpers.endSessionsForUser(userId, { endedBy: req.user.id });
+    await logAudit(req, 'PASSWORD_RESET', 'users', userId, { sessions_ended: ended });
+    flash(req, 'success', 'Temporary password set. Share it privately and ask them to change it after signing in.');
     res.redirect(303, '/admin/users');
   } catch (err) {
     next(err);

@@ -6,6 +6,7 @@
  *   POST     /api/auth/login same password step as JSON (field PWA)
  *   GET      /api/auth/me    who am I? 401 when signed out (PWA uses it before syncing)
  *   POST     /logout
+ *   GET/POST /account/password  signed-in "Change password" (any role)
  *   GET/POST /mfa/setup      first-time authenticator enrollment (QR code)
  *   GET/POST /mfa/verify     6-digit code on a new / untrusted device
  *   POST     /admin/preview/start, /admin/preview/stop   Preview-as-Role on/off
@@ -40,9 +41,10 @@ const QRCode = require('qrcode');
 const db = require('../../config/db');
 const env = require('../../config/env');
 const { logAudit } = require('../../middleware/audit');
-const { fetchUser } = require('../../middleware/auth');
-const { isAdminUser, hasPermission, forbidden } = require('../../middleware/permissions');
-const { loginLimiter } = require('../../middleware/rateLimit');
+const { fetchUser, endSessionsForUser } = require('../../middleware/auth');
+const { isAdminUser, hasPermission, forbidden, requireLogin } = require('../../middleware/permissions');
+const { loginLimiter, passwordLimiter } = require('../../middleware/rateLimit');
+const { passwordProblem } = require('../../services/passwordRules');
 const csrf = require('../../middleware/csrf');
 
 const router = express.Router();
@@ -77,7 +79,7 @@ const TRUST_COOKIE_PREFIX = 'srca_td_';
 const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
 
 // Every auth page is personal and holds a CSRF token: never cache it anywhere.
-router.use(['/login', '/field/login', '/mfa', '/api/auth', '/logout'], (req, res, next) => {
+router.use(['/login', '/field/login', '/mfa', '/api/auth', '/logout', '/account'], (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
@@ -590,6 +592,57 @@ router.post('/logout', (req, res, next) => {
       return res.redirect(303, target);
     });
   });
+});
+
+// ---------------------------------------------------------------------------
+// Change password (self-service, any signed-in staff member)
+// ---------------------------------------------------------------------------
+// Here, not under /admin, so field-only accounts and read-only Viewers can use
+// it too. Preview-as-Role still blocks it (middleware/readOnly.js). MFA is not
+// touched. Wrong "current password" tries count toward the same lockout as
+// sign-in, so a borrowed, already-signed-in browser can't guess it.
+
+function renderPassword(req, res, { error = null, changed = false } = {}) {
+  return res.render('auth/password', {
+    title: 'Change password',
+    error,
+    changed,
+    backHref: isAdminUser(req.user) ? '/admin' : '/field',
+  });
+}
+
+router.get('/account/password', requireLogin, (req, res) => renderPassword(req, res, { changed: req.query.changed === '1' }));
+
+router.post('/account/password', passwordLimiter, requireLogin, csrf.verify, async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const current = String(req.body.current_password || '');
+    const nextPassword = String(req.body.new_password || '');
+    const confirm = String(req.body.confirm_password || '');
+    const refuse = (status, error) => renderPassword(req, res.status(status), { error });
+
+    if (await isLockedOut(userId)) return refuse(429, LOCKED_MESSAGE);
+    const problem = passwordProblem(nextPassword)
+      || (nextPassword !== confirm ? 'The two new passwords do not match.' : null);
+    if (problem) return refuse(400, problem);
+
+    const { rows } = await db.query('SELECT password_hash FROM users WHERE id = $1', [userId]);
+    if (!current || current.length > 200 || !(await bcrypt.compare(current, rows[0].password_hash))) {
+      const locked = await recordFailure(req, userId, 'PASSWORD_CHANGE_FAILED', 'bad_current_password');
+      return locked ? refuse(429, LOCKED_MESSAGE) : refuse(401, 'Your current password is not right.');
+    }
+    if (nextPassword === current) return refuse(400, 'Pick a new password that is different from the current one.');
+
+    await db.query(
+      'UPDATE users SET password_hash = $2, failed_login_count = 0, locked_until = NULL WHERE id = $1',
+      [userId, await bcrypt.hash(nextPassword, 12)]
+    );
+    const ended = await endSessionsForUser(userId, { endedBy: userId, keepSid: req.sessionID });
+    await logAudit(req, 'PASSWORD_CHANGED', 'users', userId, { sessions_ended: ended });
+    return res.redirect(303, '/account/password?changed=1');
+  } catch (err) {
+    return next(err);
+  }
 });
 
 // ---------------------------------------------------------------------------

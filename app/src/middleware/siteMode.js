@@ -61,17 +61,18 @@ function modeFromQuery(query) {
 
 /**
  * The same URL without the `key` param, other params kept byte for byte and in order.
- * Leading slashes are collapsed so "//evil.example/?lite=1" can't become an off-site redirect.
+ * `pathname` is Express's parsed req.path, so an absolute-form request target
+ * ("GET http://evil.example/x?lite=1") can't put another host in the Location.
+ * Leading slashes are collapsed so "//evil.example/?lite=1" can't either.
  */
-function urlWithout(originalUrl, key) {
+function urlWithout(pathname, originalUrl, key) {
+  const safePath = `/${String(pathname || '').replace(/^[/\\]+/, '')}`;
   const q = originalUrl.indexOf('?');
-  const pathPart = (q === -1 ? originalUrl : originalUrl.slice(0, q)).replace(/^[/\\]+/, '/');
-  if (q === -1) return pathPart;
+  if (q === -1) return safePath;
   const kept = originalUrl
     .slice(q + 1)
     .split('&')
     .filter((pair) => {
-      if (pair === '') return false;
       const rawKey = pair.split('=')[0];
       let name = rawKey;
       try {
@@ -81,7 +82,8 @@ function urlWithout(originalUrl, key) {
       }
       return name !== key;
     });
-  return kept.length ? `${pathPart}?${kept.join('&')}` : pathPart;
+  const rest = kept.join('&');
+  return rest ? `${safePath}?${rest}` : safePath;
 }
 
 function decide(req) {
@@ -121,7 +123,7 @@ function siteMode(req, res, next) {
       });
       // A response that sets a cookie must never be cached and replayed to someone else.
       res.set('Cache-Control', 'private, no-store');
-      return res.redirect(303, urlWithout(req.originalUrl, chosen));
+      return res.redirect(303, urlWithout(req.path, req.originalUrl, chosen));
     }
   }
 

@@ -159,6 +159,10 @@ test('a //host path cannot turn the redirect into an off-site link', async () =>
   const res = await h.client().get('//evil.example/?lite=1');
   assert.equal(res.status, 303);
   assert.equal(res.location, '/evil.example/');
-  assert.equal(siteMode.urlWithout('/\\evil.example?full=1', 'full'), '/evil.example');
-  assert.equal(siteMode.urlWithout('/p?x=%E0%A4%A&lite=1', 'lite'), '/p?x=%E0%A4%A');
+  // Absolute-form request target: only Express's parsed path is used, never the authority.
+  assert.equal(siteMode.urlWithout('/x', 'http://evil.example/x?lite=1&a=2', 'lite'), '/x?a=2');
+  assert.equal(siteMode.urlWithout('/\\evil.example', '/\\evil.example?full=1', 'full'), '/evil.example');
+  assert.equal(siteMode.urlWithout('/p', '/p?x=%E0%A4%A&lite=1', 'lite'), '/p?x=%E0%A4%A');
+  // Only the toggle is removed; unrelated empty segments stay.
+  assert.equal(siteMode.urlWithout('/p', '/p?a=1&&lite=1&b=2', 'lite'), '/p?a=1&&b=2');
 });

@@ -129,3 +129,60 @@ test('database TLS: verified against the bundled RDS CA in production, encrypt-o
   assert.equal(buildSslConfig({ PGSSL: 'true', NODE_ENV: 'production', PGSSL_REJECT_UNAUTHORIZED: 'false' }).rejectUnauthorized, false);
   assert.throws(() => buildSslConfig({ PGSSL: 'true', PGSSL_REJECT_UNAUTHORIZED: 'true', PGSSL_CA_PATH: '/nope.pem' }), /CA bundle is missing/);
 });
+
+test('RDS-managed secret (username + password only): host/db/port/TLS come from DB_HOST/DB_NAME or the srca-db defaults', async () => {
+  const s = fakeSecrets({ [DB_ARN]: { username: 'srca_admin', password: 'pw' } });
+  const env = { DB_SECRET_ARN: DB_ARN, NODE_ENV: 'production' };
+  await loadSecrets({ env, clientFactory: s.factory });
+  const { DEFAULT_DB_HOST } = require('../src/config/loadSecrets');
+  assert.equal(env.PGHOST, DEFAULT_DB_HOST);
+  assert.match(env.PGHOST, /^srca-db\..+\.ap-southeast-2\.rds\.amazonaws\.com$/);
+  assert.equal(env.PGDATABASE, 'srca');
+  assert.equal(env.PGPORT, '5432');
+  assert.equal(env.PGSSL, 'true');
+  assert.equal(env.PGUSER, 'srca_admin');
+
+  const env2 = { DB_SECRET_ARN: DB_ARN, DB_HOST: 'other.example', DB_NAME: 'srca_staging' };
+  await loadSecrets({ env: env2, clientFactory: s.factory });
+  assert.equal(env2.PGHOST, 'other.example');
+  assert.equal(env2.PGDATABASE, 'srca_staging');
+});
+
+test('rotation: new connections re-read the DB password after 10 minutes; a failed re-read keeps the last one', async () => {
+  const { getDbPassword, _setActiveSecret } = require('../src/config/loadSecrets');
+  const store = { [DB_ARN]: { username: 'u', password: 'new-pw' } };
+  const s = fakeSecrets(store);
+  const t0 = Date.now();
+  _setActiveSecret({ arn: DB_ARN, factory: s.factory, password: 'old-pw', at: t0 });
+  assert.equal(await getDbPassword({ now: t0 + 60 * 1000 }), 'old-pw', 'cached inside 10 minutes');
+  assert.equal(s.calls.length, 0);
+  assert.equal(await getDbPassword({ now: t0 + 11 * 60 * 1000 }), 'new-pw', 'rotated password picked up');
+  delete store[DB_ARN];
+  assert.equal(await getDbPassword({ now: t0 + 30 * 60 * 1000 }), 'new-pw', 'outage: keep last known password');
+  _setActiveSecret({ arn: null, factory: s.factory, password: null });
+});
+
+test('Elastic Beanstalk can start the app: Procfile + npm start, Node 20+', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const root = path.join(__dirname, '..');
+  assert.match(fs.readFileSync(path.join(root, 'Procfile'), 'utf8'), /^web: node server\.js\s*$/);
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts.start, 'node server.js');
+  const cfg = fs.readFileSync(path.join(root, '.ebextensions', '01_node.config'), 'utf8');
+  assert.match(cfg, /HealthCheckPath: \/health/);
+  assert.match(cfg, /Type: redirect[\s\S]*Protocol: HTTPS[\s\S]*StatusCode: HTTP_301/, 'port 80 listener redirects to HTTPS');
+});
+
+test('/health answers 200 with JSON for the load balancer health check', async () => {
+  const h = require('./helpers');
+  await h.start();
+  try {
+    const c = h.client();
+    const res = await c.get('/health', { headers: { 'x-forwarded-proto': 'http' } });
+    assert.equal(res.status, 200);
+    assert.equal(res.json().status, 'ok');
+  } finally {
+    await h.stop();
+  }
+});

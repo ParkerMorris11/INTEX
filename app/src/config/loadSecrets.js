@@ -15,6 +15,15 @@
  *   APP_SECRET_ARN      optional: SESSION_SECRET, TOTP_ENCRYPTION_KEY. These
  *                       keys may also live in the DB_SECRET_ARN secret.
  *
+ * The RDS-managed master secret holds only username + password, so host,
+ * database and port come from DB_HOST / DB_NAME / DB_PORT (defaults: the
+ * srca-db endpoint in ap-southeast-2, "srca", 5432), and TLS is switched on.
+ *
+ * RDS rotates a managed secret (every 7 days by default). db.js therefore asks
+ * getDbPassword() for the password on every NEW connection; it re-reads the
+ * secret at most every 10 minutes, so new connections pick up a rotated
+ * password without a restart.
+ *
  * Local dev and tests: none of the ARNs are set, so this is an instant no-op
  * and .env keeps working. Values already set in the environment are never
  * overwritten (so EB native "environment secrets" or a local override win).
@@ -65,6 +74,37 @@ function defaultClientFactory(region) {
  * @param {function} [opts.clientFactory] (region) => { getJson(arn) } (tests mock this)
  * @returns {Promise<string[]>} names of the variables that were set (never values)
  */
+const DEFAULT_DB_HOST = 'srca-db.cjm8cok4k7jn.ap-southeast-2.rds.amazonaws.com';
+const DEFAULT_DB_NAME = 'srca';
+const PASSWORD_TTL_MS = 10 * 60 * 1000;
+
+let activeArn = null;
+let activeFactory = defaultClientFactory;
+let activeRegion = 'ap-southeast-2';
+let cachedPassword = null;
+let cachedAt = 0;
+
+/**
+ * Current DB password for a new pool connection. Uses the value loaded at
+ * boot until it is 10 minutes old, then re-reads the secret (rotation). If the
+ * re-read fails, the last known password is used and the error is logged.
+ */
+async function getDbPassword({ now = Date.now() } = {}) {
+  if (!activeArn) return process.env.PGPASSWORD;
+  if (cachedPassword && now - cachedAt < PASSWORD_TTL_MS) return cachedPassword;
+  try {
+    const data = await activeFactory(activeRegion).getJson(activeArn);
+    const pw = pick(data, ENV_KEYS_FROM_DB_SECRET.PGPASSWORD);
+    if (pw) {
+      cachedPassword = pw;
+      cachedAt = now;
+    }
+  } catch (err) {
+    console.error('[secrets] could not refresh the DB password, using the last one:', err.message);
+  }
+  return cachedPassword;
+}
+
 async function loadSecrets({ mode = 'app', env = process.env, clientFactory = defaultClientFactory } = {}) {
   const dbArn = mode === 'migrate' ? env.MIGRATE_SECRET_ARN || env.DB_SECRET_ARN : env.DB_SECRET_ARN;
   const appArn = env.APP_SECRET_ARN;
@@ -99,7 +139,37 @@ async function loadSecrets({ mode = 'app', env = process.env, clientFactory = de
   if (dbArn && !env.PGPASSWORD) {
     throw new Error(`Secret ${dbArn} has no "password" key.`);
   }
+  if (dbArn) {
+    // Host/db/port aren't in an RDS-managed secret: take them from plain env.
+    const defaults = {
+      PGHOST: env.DB_HOST || DEFAULT_DB_HOST,
+      PGDATABASE: env.DB_NAME || DEFAULT_DB_NAME,
+      PGPORT: env.DB_PORT || '5432',
+      PGSSL: 'true', // RDS only over TLS
+    };
+    for (const [k, v] of Object.entries(defaults)) {
+      if (!env[k]) {
+        env[k] = v;
+        setNames.push(k);
+      }
+    }
+    if (env === process.env) {
+      activeArn = dbArn;
+      activeFactory = clientFactory;
+      activeRegion = env.AWS_REGION || 'ap-southeast-2';
+      cachedPassword = env.PGPASSWORD;
+      cachedAt = Date.now();
+    }
+  }
   return setNames;
 }
 
-module.exports = { loadSecrets };
+/** Test hook: point getDbPassword at a fake secret store. */
+function _setActiveSecret({ arn, factory, password, at = Date.now() }) {
+  activeArn = arn;
+  activeFactory = factory;
+  cachedPassword = password;
+  cachedAt = at;
+}
+
+module.exports = { loadSecrets, getDbPassword, DEFAULT_DB_HOST, _setActiveSecret };

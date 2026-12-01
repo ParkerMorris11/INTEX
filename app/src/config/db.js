@@ -20,6 +20,13 @@ const config = env.DATABASE_URL ? { connectionString: env.DATABASE_URL } : {};
 const ssl = require('./ssl').buildSslConfig();
 if (ssl) config.ssl = ssl;
 
+// In AWS the password comes from Secrets Manager and RDS rotates it, so pg asks
+// for it on each new connection instead of keeping the boot-time copy forever.
+if (process.env.DB_SECRET_ARN && !env.DATABASE_URL) {
+  const { getDbPassword } = require('./loadSecrets');
+  config.password = () => getDbPassword();
+}
+
 config.max = env.PG_POOL_MAX; // small pool: a t3/t4g.micro RDS allows few connections
 config.idleTimeoutMillis = 30000;
 config.connectionTimeoutMillis = 5000; // fail fast instead of hanging a request

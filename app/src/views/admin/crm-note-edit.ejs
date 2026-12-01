@@ -1,0 +1,12 @@
+<%- include('../layouts/admin-top') %>
+<h1>Edit note</h1>
+<p><a href="/admin/crm/<%= inquiryId %>">Back to inquiry</a></p>
+<p>Editing only corrects the note. It does not record a new reply or send email.</p>
+<form method="post" class="panel stack">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="version_number" value="<%= note.version_number %>">
+  <label for="note">Note</label>
+  <textarea id="note" name="note" rows="6" maxlength="4000" required><%= note.note_body %></textarea>
+  <button class="btn btn-primary">Save correction</button>
+</form>
+<%- include('../layouts/admin-bottom') %>

@@ -1,0 +1,44 @@
+name: Admin completion checks
+on:
+  push:
+    branches: ['feat/admin-*']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: srca_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d srca_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Restrict non-superuser test logins to password authentication
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          printf 'local all all trust\nhost all postgres all trust\nhost all all all scram-sha-256\n' | docker exec -i "$POSTGRES_CONTAINER" tee /var/lib/postgresql/data/pg_hba.conf >/dev/null
+          docker exec --user postgres "$POSTGRES_CONTAINER" pg_ctl reload -D /var/lib/postgresql/data
+      - run: npm ci
+        working-directory: app
+      - name: Full required gate
+        run: npm run check
+        working-directory: app
+        env:
+          TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/srca_test
+          NODE_OPTIONS: --test-reporter=spec

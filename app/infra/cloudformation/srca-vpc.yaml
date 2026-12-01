@@ -1,224 +1,135 @@
+# srca-vpc.yaml: the template DEPLOYED as CloudFormation stack `srca-network`
+# (ap-southeast-2, CREATE_COMPLETE 2026-11-30). Everything below this header is
+# byte-identical to `aws cloudformation get-template --stack-name srca-network`
+# (checked 2026-12-01; drift detection: IN_SYNC). Keep it that way: edit the
+# proposed next revision in srca-vpc-next.yaml instead. See README.md.
+
 AWSTemplateFormatVersion: '2010-09-09'
-Description: >-
-  SR&C network: VPC 10.20.0.0/16 in ap-southeast-2 (Sydney) with 2 public and
-  2 private subnets across 2 Availability Zones, an Internet Gateway, route
-  tables, and 3 security groups (ALB -> web -> database). No NAT Gateway:
-  web servers sit in public subnets with public IPs (inbound locked to the ALB),
-  and the database sits in private subnets with no internet route at all.
-
-# Why no NAT Gateway: it costs ~USD 35+/month per AZ before data. The web servers
-# only need outbound internet (npm, AWS APIs), which they get from their own
-# public IP. Inbound is still closed because web-sg only accepts the ALB.
-# A free S3 gateway endpoint keeps photo traffic to S3 off the internet.
-
-Parameters:
-  ProjectName:
-    Type: String
-    Default: srca
-    Description: Prefix for resource names and tags.
+Description: SRCA foundational network (VPC, subnets, routing, security groups)
 
 Resources:
-  # ---------------------------------------------------------------- VPC
-  VPC:
+  # The VPC. 10.20.0.0/16 does NOT overlap the IS404 lab range 10.10.0.0/16.
+  Vpc:
     Type: AWS::EC2::VPC
     Properties:
       CidrBlock: 10.20.0.0/16
       EnableDnsSupport: true
-      EnableDnsHostnames: true # RDS endpoints need DNS hostnames
-      Tags:
-        - { Key: Name, Value: !Sub '${ProjectName}-vpc' }
+      EnableDnsHostnames: true
+      Tags: [{Key: Name, Value: srca-vpc}]
 
-  InternetGateway:
+  # Internet Gateway = the VPC's door to the public internet
+  Igw:
     Type: AWS::EC2::InternetGateway
     Properties:
-      Tags:
-        - { Key: Name, Value: !Sub '${ProjectName}-igw' }
-
-  InternetGatewayAttachment:
+      Tags: [{Key: Name, Value: srca-igw}]
+  IgwAttach:
     Type: AWS::EC2::VPCGatewayAttachment
-    Properties:
-      VpcId: !Ref VPC
-      InternetGatewayId: !Ref InternetGateway
+    Properties: {VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw}
 
-  # ---------------------------------------------------------------- Subnets
-  # Public: ALB + web servers. Private: RDS only. One of each per AZ.
-  PublicSubnetA:
+  # Public subnets (load balancer + web servers), one per AZ
+  PublicA:
     Type: AWS::EC2::Subnet
     Properties:
-      VpcId: !Ref VPC
-      AvailabilityZone: !Select [0, !GetAZs '']
+      VpcId: !Ref Vpc
       CidrBlock: 10.20.1.0/24
-      MapPublicIpOnLaunch: true
-      Tags:
-        - { Key: Name, Value: !Sub '${ProjectName}-public-a' }
-
-  PublicSubnetB:
-    Type: AWS::EC2::Subnet
-    Properties:
-      VpcId: !Ref VPC
-      AvailabilityZone: !Select [1, !GetAZs '']
-      CidrBlock: 10.20.2.0/24
-      MapPublicIpOnLaunch: true
-      Tags:
-        - { Key: Name, Value: !Sub '${ProjectName}-public-b' }
-
-  PrivateSubnetA:
-    Type: AWS::EC2::Subnet
-    Properties:
-      VpcId: !Ref VPC
       AvailabilityZone: !Select [0, !GetAZs '']
-      CidrBlock: 10.20.11.0/24
-      MapPublicIpOnLaunch: false
-      Tags:
-        - { Key: Name, Value: !Sub '${ProjectName}-private-a' }
-
-  PrivateSubnetB:
+      MapPublicIpOnLaunch: true
+      Tags: [{Key: Name, Value: srca-public-a}]
+  PublicB:
     Type: AWS::EC2::Subnet
     Properties:
-      VpcId: !Ref VPC
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.2.0/24
       AvailabilityZone: !Select [1, !GetAZs '']
-      CidrBlock: 10.20.12.0/24
-      MapPublicIpOnLaunch: false
-      Tags:
-        - { Key: Name, Value: !Sub '${ProjectName}-private-b' }
+      MapPublicIpOnLaunch: true
+      Tags: [{Key: Name, Value: srca-public-b}]
 
-  # ---------------------------------------------------------------- Routing
-  PublicRouteTable:
+  # Private subnets (database only), one per AZ. RDS requires two AZs.
+  DbA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.11.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{Key: Name, Value: srca-db-a}]
+  DbB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.12.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      Tags: [{Key: Name, Value: srca-db-b}]
+
+  # Public route table: send internet-bound traffic out the IGW
+  PublicRt:
     Type: AWS::EC2::RouteTable
     Properties:
-      VpcId: !Ref VPC
-      Tags:
-        - { Key: Name, Value: !Sub '${ProjectName}-public-rt' }
-
+      VpcId: !Ref Vpc
+      Tags: [{Key: Name, Value: srca-public-rt}]
   PublicDefaultRoute:
     Type: AWS::EC2::Route
-    DependsOn: InternetGatewayAttachment
+    DependsOn: IgwAttach
     Properties:
-      RouteTableId: !Ref PublicRouteTable
+      RouteTableId: !Ref PublicRt
       DestinationCidrBlock: 0.0.0.0/0
-      GatewayId: !Ref InternetGateway
-
-  PublicSubnetARouteTableAssociation:
+      GatewayId: !Ref Igw
+  PublicARt:
     Type: AWS::EC2::SubnetRouteTableAssociation
-    Properties:
-      SubnetId: !Ref PublicSubnetA
-      RouteTableId: !Ref PublicRouteTable
-
-  PublicSubnetBRouteTableAssociation:
+    Properties: {SubnetId: !Ref PublicA, RouteTableId: !Ref PublicRt}
+  PublicBRt:
     Type: AWS::EC2::SubnetRouteTableAssociation
-    Properties:
-      SubnetId: !Ref PublicSubnetB
-      RouteTableId: !Ref PublicRouteTable
+    Properties: {SubnetId: !Ref PublicB, RouteTableId: !Ref PublicRt}
 
-  # Private route table has only the local VPC route: no path to or from the internet.
-  PrivateRouteTable:
+  # Private route table: deliberately has NO internet route
+  PrivateRt:
     Type: AWS::EC2::RouteTable
     Properties:
-      VpcId: !Ref VPC
-      Tags:
-        - { Key: Name, Value: !Sub '${ProjectName}-private-rt' }
-
-  PrivateSubnetARouteTableAssociation:
+      VpcId: !Ref Vpc
+      Tags: [{Key: Name, Value: srca-private-rt}]
+  DbARt:
     Type: AWS::EC2::SubnetRouteTableAssociation
-    Properties:
-      SubnetId: !Ref PrivateSubnetA
-      RouteTableId: !Ref PrivateRouteTable
-
-  PrivateSubnetBRouteTableAssociation:
+    Properties: {SubnetId: !Ref DbA, RouteTableId: !Ref PrivateRt}
+  DbBRt:
     Type: AWS::EC2::SubnetRouteTableAssociation
-    Properties:
-      SubnetId: !Ref PrivateSubnetB
-      RouteTableId: !Ref PrivateRouteTable
+    Properties: {SubnetId: !Ref DbB, RouteTableId: !Ref PrivateRt}
 
-  # Free S3 gateway endpoint: S3 traffic stays on the AWS network.
-  S3GatewayEndpoint:
-    Type: AWS::EC2::VPCEndpoint
-    Properties:
-      VpcId: !Ref VPC
-      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.s3'
-      VpcEndpointType: Gateway
-      RouteTableIds:
-        - !Ref PublicRouteTable
-        - !Ref PrivateRouteTable
-
-  # ---------------------------------------------------------------- Security groups
-  # Chain: internet -> alb-sg (80/443) -> web-sg (app port, from ALB only) -> db-sg (5432, from web only)
-  AlbSecurityGroup:
+  # Security groups = firewalls. Each one only trusts the layer in front of it.
+  AlbSg:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupName: !Sub '${ProjectName}-alb-sg'
-      GroupDescription: Load balancer - HTTP and HTTPS from anywhere
-      VpcId: !Ref VPC
+      GroupDescription: Load balancer - HTTP/HTTPS from the internet
+      VpcId: !Ref Vpc
       SecurityGroupIngress:
-        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP (redirected to HTTPS) }
-        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS }
-        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIpv6: '::/0', Description: HTTP IPv6 }
-        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIpv6: '::/0', Description: HTTPS IPv6 }
-      Tags:
-        - { Key: Name, Value: !Sub '${ProjectName}-alb-sg' }
-
-  WebSecurityGroup:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+      Tags: [{Key: Name, Value: srca-alb-sg}]
+  AppSg:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupName: !Sub '${ProjectName}-web-sg'
-      GroupDescription: Web servers - only the load balancer may connect
-      VpcId: !Ref VPC
-      # Beanstalk's nginx listens on 80 and forwards to Node; nothing else is open, not even SSH.
+      GroupDescription: Web servers - only accept traffic from the load balancer
+      VpcId: !Ref Vpc
       SecurityGroupIngress:
-        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, SourceSecurityGroupId: !Ref AlbSecurityGroup, Description: HTTP from ALB only }
-      # Outbound stays open (default) so servers can reach npm, S3, SES and Bedrock.
-      Tags:
-        - { Key: Name, Value: !Sub '${ProjectName}-web-sg' }
-
-  DbSecurityGroup:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, SourceSecurityGroupId: !Ref AlbSg}
+      Tags: [{Key: Name, Value: srca-app-sg}]
+  DbSg:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupName: !Sub '${ProjectName}-db-sg'
-      GroupDescription: PostgreSQL - only the web servers may connect
-      VpcId: !Ref VPC
+      GroupDescription: Database - only accept PostgreSQL from the web servers
+      VpcId: !Ref Vpc
       SecurityGroupIngress:
-        - { IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref WebSecurityGroup, Description: Postgres from web-sg only }
-      Tags:
-        - { Key: Name, Value: !Sub '${ProjectName}-db-sg' }
+        - {IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref AppSg}
+      Tags: [{Key: Name, Value: srca-db-sg}]
 
-  # RDS needs a subnet group spanning 2 AZs; using the private subnets keeps it off the internet.
   DbSubnetGroup:
     Type: AWS::RDS::DBSubnetGroup
     Properties:
-      DBSubnetGroupName: !Sub '${ProjectName}-db-subnets'
-      DBSubnetGroupDescription: Private subnets for the SR&C PostgreSQL database
-      SubnetIds:
-        - !Ref PrivateSubnetA
-        - !Ref PrivateSubnetB
-      Tags:
-        - { Key: Name, Value: !Sub '${ProjectName}-db-subnets' }
+      DBSubnetGroupDescription: SRCA database subnets
+      SubnetIds: [!Ref DbA, !Ref DbB]
 
 Outputs:
-  VpcId:
-    Description: VPC id (use in `eb create --vpc.id`)
-    Value: !Ref VPC
-    Export: { Name: !Sub '${ProjectName}-VpcId' }
-  VpcCidr:
-    Value: 10.20.0.0/16
-  PublicSubnets:
-    Description: Comma-separated public subnets (ALB + web servers)
-    Value: !Join [',', [!Ref PublicSubnetA, !Ref PublicSubnetB]]
-    Export: { Name: !Sub '${ProjectName}-PublicSubnets' }
-  PrivateSubnets:
-    Description: Comma-separated private subnets (RDS)
-    Value: !Join [',', [!Ref PrivateSubnetA, !Ref PrivateSubnetB]]
-    Export: { Name: !Sub '${ProjectName}-PrivateSubnets' }
-  AlbSecurityGroupId:
-    Value: !Ref AlbSecurityGroup
-    Export: { Name: !Sub '${ProjectName}-AlbSg' }
-  WebSecurityGroupId:
-    Value: !Ref WebSecurityGroup
-    Export: { Name: !Sub '${ProjectName}-WebSg' }
-  DbSecurityGroupId:
-    Value: !Ref DbSecurityGroup
-    Export: { Name: !Sub '${ProjectName}-DbSg' }
-  DbSubnetGroupName:
-    Value: !Ref DbSubnetGroup
-    Export: { Name: !Sub '${ProjectName}-DbSubnetGroup' }
-  AvailabilityZones:
-    Value: !Join [',', [!GetAtt PublicSubnetA.AvailabilityZone, !GetAtt PublicSubnetB.AvailabilityZone]]
+  VpcId: {Value: !Ref Vpc}
+  PublicSubnets: {Value: !Join [',', [!Ref PublicA, !Ref PublicB]]}
+  AlbSgId: {Value: !Ref AlbSg}
+  AppSgId: {Value: !Ref AppSg}
+  DbSgId: {Value: !Ref DbSg}
+  DbSubnetGroupName: {Value: !Ref DbSubnetGroup}

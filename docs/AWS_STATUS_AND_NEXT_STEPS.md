@@ -11,7 +11,7 @@ How this was checked: read-only AWS CLI commands in CloudShell (ap-southeast-2) 
 | Thing | Status | Detail |
 |---|---|---|
 | Route 53 hosted zone `srca.life` | ✅ | Zone `Z0536308IBYS81NOC5A4`; public DNS already answers with the 4 AWS name servers. Only NS + SOA records so far. |
-| CloudFormation `srca-network` | ✅ CREATE_COMPLETE | |
+| CloudFormation `srca-network` | ✅ CREATE_COMPLETE | Template = `app/infra/cloudformation/srca-vpc.yaml` (matches deployed); drift `IN_SYNC` on 2026-12-01 |
 | VPC `srca-vpc` | ✅ | `vpc-077ce199d817f3709`, 10.20.0.0/16 |
 | Public subnets | ✅ | `srca-public-a` 10.20.1.0/24 (2a), `srca-public-b` 10.20.2.0/24 (2b), auto public IP on |
 | DB subnets | ✅ | `srca-db-a` 10.20.11.0/24 (2a), `srca-db-b` 10.20.12.0/24 (2b), no public IP |

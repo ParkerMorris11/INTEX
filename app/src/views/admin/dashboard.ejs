@@ -45,6 +45,14 @@
   </div>
 </section>
 
+<% if (cards.followUps) { %>
+<section class="panel" aria-labelledby="followups-h">
+  <h2 id="followups-h">My follow-ups</h2>
+  <p><a href="/admin/follow-ups"><%= show(cards.followUps.open) %> open follow-ups</a> ·
+    <a href="/admin/follow-ups?overdue=1"><%= show(cards.followUps.overdue) %> overdue</a></p>
+</section>
+<% } %>
+
 <section aria-labelledby="impact-heading">
   <h2 id="impact-heading" class="section-title">Verified impact</h2>
   <p class="muted">Counted only from approved field entries. As of <%= fmtDate(asOf) %>.</p>

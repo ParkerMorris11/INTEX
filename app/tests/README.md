@@ -54,6 +54,7 @@ Run one file: `DATABASE_URL=... node --test tests/rbac.test.js`
 | `consent.test.js` | Phone photo upload with consent; photos arrive private (public route 404); can't publish before approval; a photo whose own consent is "internal only" can't be published; a "website" photo can, and is served; withdrawing consent makes it private and 404 again (audited) and it can't be re-published; a child's photo without guardian details is refused |
 | `triage.test.js` | 30 varied inquiries through the public form: every one gets an owner from the rules table (the same rule the database picks), donors/funders go to someone who can see giving ranges, the link-stuffed one is flagged as spam but still owned, 10 people x 3 posts = 10 contacts (email case and spaces ignored); the honeypot saves nothing; missing consent or email is a 400 |
 | `cms.test.js` | A saved draft is not on the home page; a Viewer can't publish; Publish puts it live; Roll back restores the earlier text |
+| `crm-contacts.test.js` | Secondary-contact persistence/reuse/unlinking, note corrections, stale edits, financial masking, owner eligibility, Viewer/field/preview/CSRF rejection (execution pending dependency setup) |
 
 ## How the tricky parts work
 

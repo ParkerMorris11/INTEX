@@ -86,15 +86,15 @@ field-app/                the PWA served at /field
 - The session id is regenerated at sign-in. Every sign-in, failure, lockout and MFA change is written to `audit_logs`, which is append-only.
 
 ## Deploy to AWS (Sydney, ap-southeast-2)
-1. **Network (once):** create the VPC stack.
+1. **Network (once):** see [`infra/cloudformation/README.md`](infra/cloudformation/README.md). The live VPC stack is `srca-network` (`infra/cloudformation/srca-vpc.yaml`):
    ```bash
-   aws cloudformation deploy --region ap-southeast-2 \
-     --stack-name srca-vpc --template-file infra/cloudformation/srca-vpc.yaml
-   aws cloudformation describe-stacks --region ap-southeast-2 --stack-name srca-vpc \
+   aws cloudformation create-stack --region ap-southeast-2 \
+     --stack-name srca-network --template-body file://infra/cloudformation/srca-vpc.yaml
+   aws cloudformation describe-stacks --region ap-southeast-2 --stack-name srca-network \
      --query "Stacks[0].Outputs"
    ```
-   It creates VPC `10.20.0.0/16`, 2 public and 2 private subnets across 2 AZs, an Internet Gateway and route tables. It also creates `alb-sg` (80/443 from anywhere), `web-sg` (from the ALB only), `db-sg` (5432 from `web-sg` only) and an RDS subnet group. It has **no NAT Gateway**: web servers get public IPs for outbound calls but accept inbound traffic only from the ALB.
-2. **Database:** create RDS PostgreSQL 16 in the `srca-db-subnets` group with security group `db-sg` and *Publicly accessible = No*. Turn on automated backups.
+   It creates VPC `srca-vpc` (`10.20.0.0/16`), 2 public and 2 private subnets across 2 AZs, an Internet Gateway and route tables. It also creates `AlbSg` (80/443 from anywhere), `AppSg` (80 from `AlbSg` only), `DbSg` (5432 from `AppSg` only) and an auto-named RDS subnet group (`DbSubnetGroupName`). It has **no NAT Gateway**: web servers get public IPs for outbound calls and `AppSg` only accepts inbound traffic from `AlbSg`.
+2. **Database:** create RDS PostgreSQL 16 in the `DbSubnetGroupName` output group with security group `DbSgId` (`DbSg`) and *Publicly accessible = No*. Turn on automated backups.
 3. **Certificate:** request an ACM certificate for `srca.life` and `www.srca.life` in `ap-southeast-2` and add the DNS validation records.
 4. **App secret (once):** in Secrets Manager create one JSON secret with exactly these keys:
 
@@ -111,7 +111,7 @@ field-app/                the PWA served at /field
    eb init srca --platform "Node.js 22" --region ap-southeast-2
    eb create srca-prod --elb-type application \
      --vpc.id <VpcId> --vpc.ec2subnets <PublicSubnets> --vpc.elbsubnets <PublicSubnets> \
-     --vpc.securitygroups <WebSecurityGroupId> --vpc.elbpublic --vpc.publicip
+     --vpc.securitygroups <AppSgId> --vpc.elbpublic --vpc.publicip
    eb setenv APP_SECRET_ARN=<arn of the app secret> \
      DB_SECRET_ARN=<arn of the RDS master secret> \
      DB_HOST=<rds endpoint> DB_NAME=srca DB_PORT=5432 \

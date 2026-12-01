@@ -62,17 +62,22 @@ async function sendEmail({ to, subject, text }) {
     return { sent: false, mode: 'log' };
   }
   try {
-    await client.send(new SendEmailCommand({
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    let result;
+    try {
+      result = await client.send(new SendEmailCommand({
       Source: FROM,
       Destination: { ToAddresses: [to] },
       Message: {
         Subject: { Data: subject, Charset: 'UTF-8' },
         Body: { Text: { Data: text, Charset: 'UTF-8' } },
       },
-    }));
-    return { sent: true, mode: 'ses' };
+      }), { abortSignal: controller.signal });
+    } finally { clearTimeout(timeout); }
+    return { sent: true, mode: 'ses', messageId: result.MessageId || null };
   } catch (err) {
-    console.error('[email] SES send failed:', err.message);
+    console.error('[email] SES did not accept the message');
     return { sent: false, mode: 'error' };
   }
 }
@@ -111,7 +116,7 @@ async function sendStaffAlert({ ownerEmail, inquiryId, inquiryType, pillar }) {
   const base = process.env.APP_BASE_URL || 'https://srca.life';
   const subject = `New ${TYPE_LABELS[inquiryType] || 'general'} inquiry #${inquiryId}`;
   const text = [
-    `A new inquiry was assigned to you by the triage rules.`,
+    `This inquiry was assigned to you. Confirm its current owner in the CRM.`,
     `Type: ${inquiryType || 'other'}${pillar ? ` | Pillar: ${pillar}` : ''}`,
     `Open it in the CRM: ${base}/admin/crm/${inquiryId}`,
     '',

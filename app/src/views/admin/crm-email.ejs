@@ -1,0 +1,23 @@
+<%- include('../layouts/admin-top') %>
+<h1>Email status for inquiry #<%= inquiryId %></h1>
+<p><a href="/admin/crm/<%= inquiryId %>">Back to inquiry</a></p>
+<p>Accepted means SES accepted the message. It does not confirm inbox delivery.
+Development-only means no email was sent. Automatic mail never counts as a staff reply.</p>
+<% if (!jobs.length) { %><p>No email jobs. Spam is suppressed; older inquiries are not backfilled.</p><% } %>
+<% jobs.forEach(function(j){ %>
+<section class="panel">
+<h2><%= j.message_kind === 'receipt' ? 'Submitter receipt' : 'Assigned owner alert' %></h2>
+<p><%= j.state === 'simulated' ? 'Development-only (unsent)' : j.state %> · Attempts: <%= j.attempts %></p>
+<% if(j.accepted_at){ %><p>Provider accepted: <%= j.accepted_at.toISOString() %></p><% } %>
+<% if(j.last_safe_error){ %><p><%= j.last_safe_error %></p><% } %>
+<% if(canEditCrm && ['failed','simulated'].includes(j.state)){ %>
+<form method="post" action="/admin/crm/<%= inquiryId %>/email/<%= j.id %>/retry">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<button class="btn btn-secondary">Retry fixed message</button>
+</form><% } %>
+</section><% }) %>
+<nav aria-label="Email pages">
+<% if(page>1){ %><a href="?page=<%= page-1 %>">Previous</a><% } %>
+<% if(more){ %><a href="?page=<%= page+1 %>">Next</a><% } %>
+</nav>
+<%- include('../layouts/admin-bottom') %>

@@ -79,6 +79,8 @@ export const TYPES = {
 
 const MAX_PHOTOS = 4;
 
+export const PHOTO_CONSENT_GUIDANCE = 'Record one person per photo, or take photos with no faces.';
+
 // Where a person's photo may be used, narrowest first. Keys match
 // consent_records.permitted_uses on the server; the first one is the default.
 const USES = [
@@ -245,7 +247,10 @@ export function renderForm(root, opts) {
 
   // --- 7. Photos with consent first -----------------------------------------
   const photoList = h('ul', { class: 'photo-list' });
-  const photoSection = h('fieldset', {}, h('legend', {}, 'Photos (optional)'), photoList);
+  const photoSection = h('fieldset', {},
+    h('legend', {}, 'Photos (optional)'),
+    h('p', { class: 'help' }, PHOTO_CONSENT_GUIDANCE),
+    photoList);
   form.append(photoSection);
 
   function drawPhotos() {
@@ -426,6 +431,7 @@ function buildConsentPanel(onPhoto) {
   }
   const panel = h('div', { class: 'consent-panel' },
     h('p', { class: 'consent-q' }, 'What is in this photo?'),
+    h('p', { class: 'help' }, PHOTO_CONSENT_GUIDANCE),
     h('label', { class: 'check' }, peopleYes, h('span', {}, 'People')),
     h('label', { class: 'check' }, receiptRadio, h('span', {}, 'A receipt (no people)')),
     h('label', { class: 'check' }, siteRadio, h('span', {}, 'A station, building or place (no people)')),

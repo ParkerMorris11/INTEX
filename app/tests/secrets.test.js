@@ -116,3 +116,16 @@ test('no plaintext DB password or session secret in the EB config files', () => 
     assert.doesNotMatch(text, /^\s*(PGPASSWORD|SESSION_SECRET|DATABASE_URL|TOTP_ENCRYPTION_KEY)\s*:/m, `${f} must not set secrets`);
   }
 });
+
+test('database TLS: verified against the bundled RDS CA in production, encrypt-only in dev, off without PGSSL', () => {
+  const { buildSslConfig, DEFAULT_CA } = require('../src/config/ssl');
+  const fs = require('fs');
+  assert.ok(fs.readFileSync(DEFAULT_CA, 'utf8').startsWith('-----BEGIN CERTIFICATE-----'), 'RDS CA bundle is committed');
+  assert.equal(buildSslConfig({}), undefined);
+  const prod = buildSslConfig({ PGSSL: 'true', NODE_ENV: 'production' });
+  assert.equal(prod.rejectUnauthorized, true);
+  assert.match(prod.ca, /BEGIN CERTIFICATE/);
+  assert.deepEqual(buildSslConfig({ PGSSL: 'true', NODE_ENV: 'development' }), { rejectUnauthorized: false });
+  assert.equal(buildSslConfig({ PGSSL: 'true', NODE_ENV: 'production', PGSSL_REJECT_UNAUTHORIZED: 'false' }).rejectUnauthorized, false);
+  assert.throws(() => buildSslConfig({ PGSSL: 'true', PGSSL_REJECT_UNAUTHORIZED: 'true', PGSSL_CA_PATH: '/nope.pem' }), /CA bundle is missing/);
+});

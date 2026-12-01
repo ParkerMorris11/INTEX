@@ -14,10 +14,10 @@
 > | ACM certificate, ALB 443 listener, 80→443 redirect, HSTS | ⏳ not created (443 block in `.ebextensions/01_node.config` is commented out) |
 > | Elastic Beanstalk env (ALB, 2 AZs, min 1 / max 2) | ⏳ not created |
 > | RDS PostgreSQL 16 in private subnets, SG from app SG only | ⏳ not created |
-> | DB credentials + `SESSION_SECRET` from Secrets Manager | ⏳ secret not created; loader code in progress (overnight PR) |
+> | DB credentials + `SESSION_SECRET` from Secrets Manager | 🔧 loader code done (overnight PR #4); secrets not created in AWS yet |
 > | `srca_app` / `srca_migrator` roles | 🔧 SQL verified on local PG 16 (`docs/is402/SQL_VERIFICATION.md`), not yet run on RDS |
-> | RDS TLS verified with CA bundle | ⏳ bundle not in repo; `PGSSL_REJECT_UNAUTHORIZED` defaults to false |
-> | TOTP MFA | 🔧 works locally (tests pass); **encryption at rest + replay guard in progress** (overnight PR) |
+> | RDS TLS verified with CA bundle | 🔧 code done (overnight PR #8: bundle in `app/certs/`, verification on by default in production); not live |
+> | TOTP MFA | 🔧 works locally; encryption at rest (AES-256-GCM) + replay guard done in overnight PR #4, not live |
 > | Automated backups + restore test | ⏳ RDS not created; restore test not done |
 > | CloudWatch log streaming | 🔧 configured in `.ebextensions`, not live |
 > | GitHub PR merged to `main` | ⏳ PR #1 open |
@@ -40,8 +40,8 @@
 ### Security
 - **HTTPS Everywhere** ⏳ *(planned)*: ACM TLS certificate on ALB port `443` (`ELBSecurityPolicy-TLS13-1-2-2021-06`) with HTTP (`80`) → HTTPS (`443`) redirect and HSTS; `TRUST_PROXY=2` ensures secure `HttpOnly`/`SameSite` cookies behind ALB + nginx.
 - **Network Isolation** ✅ VPC live / ⏳ RDS not created: Custom VPC (`10.20.0.0/16`, strictly non-overlapping with IS 404 lab CIDR `10.10.0.0/16`); RDS PostgreSQL sits in private subnets with Security Group ingress allowed **only** from the Beanstalk EC2 Security Group on port `5432`.
-- **Secrets Management & Least Privilege** ⏳ *(in progress)*: DB credentials (`srca_app`, `srca_migrator`) and `SESSION_SECRET` fetched from **AWS Secrets Manager** via scoped EC2 IAM instance role; RDS TLS to be verified with the `ap-southeast-2` CA bundle (⏳ bundle + `PGSSL_REJECT_UNAUTHORIZED=true` not done yet).
-- **Application Security:** Staff RBAC (`admin`/`editor`/`viewer`/`field`), mandatory TOTP MFA with revocable 30-day trusted devices (✅ local; ⏳ encryption at rest + 30 s replay protection in progress), CSRF tokens, rate limiting, parameterized SQL (`$1, $2`), and append-only `audit_logs` protected by DB triggers.
+- **Secrets Management & Least Privilege** ⏳ *(in progress)*: DB credentials (`srca_app`, `srca_migrator`) and `SESSION_SECRET` fetched from **AWS Secrets Manager** via scoped EC2 IAM instance role; RDS TLS verified with the `ap-southeast-2` CA bundle (🔧 code done, PR #8; confirm live).
+- **Application Security:** Staff RBAC (`admin`/`editor`/`viewer`/`field`), mandatory TOTP MFA with revocable 30-day trusted devices (✅ local; 🔧 encryption at rest + 30 s replay protection done in PR #4, not live), CSRF tokens, rate limiting, parameterized SQL (`$1, $2`), and append-only `audit_logs` protected by DB triggers.
 
 ### Reliability
 - **Multi-AZ Load Balancing** ⏳ *(planned)*: ALB spans `ap-southeast-2a` and `ap-southeast-2b` with `/health` DB liveness checks every interval and 20-second connection draining (`DeregistrationDelay: 20`) for zero-drop deploys.

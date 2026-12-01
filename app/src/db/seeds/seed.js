@@ -32,7 +32,7 @@ function getPool() {
   const url = process.env.SEED_DATABASE_URL || process.env.MIGRATE_DATABASE_URL;
   if (url) {
     const { Pool } = require('pg');
-    const ssl = process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : undefined;
+    const ssl = require('../../config/ssl').buildSslConfig(); // same TLS rule as the app pool
     return new Pool({ connectionString: url, ssl });
   }
   return require('../../config/db').pool;

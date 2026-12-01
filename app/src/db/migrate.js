@@ -36,7 +36,7 @@ const ADVISORY_LOCK_KEY = 4030402;
 function getPool() {
   if (process.env.MIGRATE_DATABASE_URL) {
     const { Pool } = require('pg');
-    const ssl = process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : undefined;
+    const ssl = require('../config/ssl').buildSslConfig(); // same TLS rule as the app pool
     return { pool: new Pool({ connectionString: process.env.MIGRATE_DATABASE_URL, ssl }), ownsPool: true };
   }
   // Shared contract: src/config/db exports { query, pool }.

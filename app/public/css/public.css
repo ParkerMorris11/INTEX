@@ -28,7 +28,7 @@ h1, h2, h3 {
 }
 h1 { font-size: 2rem; }
 h2 { font-size: 1.5rem; }
-h3 { font-size: 1.2rem; }
+h3, .h3 { font-size: 1.2rem; }
 p { margin: 0 0 var(--space-3); }
 
 a { color: var(--blue); text-underline-offset: 3px; }
@@ -226,7 +226,7 @@ img { max-width: 100%; height: auto; }
   display: flex;
   flex-direction: column;
 }
-.card h3 { margin-bottom: var(--space-2); }
+.card h3, .card .h3 { margin-bottom: var(--space-2); }
 .card p { color: var(--ink); }
 .card .card-link { margin-top: auto; font-weight: 600; }
 .pill {

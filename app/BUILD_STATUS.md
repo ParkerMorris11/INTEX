@@ -1,5 +1,11 @@
 # SR&C app: build status (fix round 1, 2026-11-30)
 
+## Production boot requirements (updated 2026-12-01)
+- **`APP_SECRET_ARN` is required to boot in production** (unless `DATABASE_URL` is set, which is not how AWS is set up). Its JSON keys: `SESSION_SECRET`, `TOTP_ENCRYPTION_KEY`, `DB_APP_PASSWORD`, `SEED_PASSWORD`.
+- `DB_HOST` is required whenever `APP_SECRET_ARN` or `DB_SECRET_ARN` is set. The app signs in as `srca_app`; `DB_SECRET_ARN` is used only by `npm run db:bootstrap`.
+- Full list: `README.md`, "Deploy to AWS". **Our app is not deployed to AWS yet.**
+- The sections below are the record of fix round 1 on 2026-11-30. Several items they list as open (TOTP encryption and replay, RDS TLS verification, axe pass) were fixed afterwards.
+
 **TL;DR**
 - Fix round 1 is verified on a throwaway Postgres 16. **`npm test`: 22/22 pass** (7 files, run twice on fresh and reused DBs). **Smoke: 43/43 pass** against the app on `PORT=3099`.
 - All 4 P0s from Build Review 1 and Neon's top 5 recommendations are fixed or were already fixed. Real field sync conflicts now go into a `field_entry_conflicts` table, so both versions are kept. The seeds now hold only SR&C's verified Nov 2026 numbers (105 / 450 / 977 / 110 / 65).
@@ -108,7 +114,8 @@ export DATABASE_URL=postgres://postgres@127.0.0.1:54329/srca_dev
 export NODE_ENV=development SESSION_SECRET=dev PORT=3099
 npm run migrate && npm run seed
 npm start            # http://localhost:3099
-# Demo logins (all ChangeMe!2026; first sign-in sets up MFA):
+# Demo logins use SEED_PASSWORD (12+ chars; if unset, npm run seed prints a random one).
+# First sign-in sets up MFA:
 # admin@ editor@ viewer@ field@ reviewer@srca.life
 
 $PG/pg_ctl -D .localpg/data stop

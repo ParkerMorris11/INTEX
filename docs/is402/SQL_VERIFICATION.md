@@ -1,7 +1,11 @@
 # IS 402 SQL verification record
 
-**Run:** Tue Dec 1, 2026, ~12:15 AM MT on Parker's Mac, throwaway local cluster (`app/.localpg`, port 54329), postgres (PostgreSQL) 16.15 (Homebrew).
-**Neon:** no Neon CLI or account configured on this machine, so a local empty PostgreSQL 16 database was used instead (same major version as the planned RDS).
+**Run:** Mon Nov 30, 2026, ~11:45 PM MT on Parker's Mac, throwaway local cluster (`app/.localpg`, port 54329), postgres (PostgreSQL) 16.15 (Homebrew).
+Run on **two** empty databases:
+1. **Local PostgreSQL 16** (superuser) — same major version as the planned RDS.
+2. **Neon** managed Postgres (branch `intex-dev`, database `srca_is402`, PostgreSQL 18), run as the non-superuser owner role. This mirrors RDS, where the master user is **not** a superuser, and it caught bug #3 below.
+
+Both runs: init exit 0, roles exit 0, every check in §2 identical. The app's full `npm test` suite also passes against Neon (**23/23**, Mon Nov 30 ~11:58 PM MT).
 
 ## 1. `srca_init.sql` on an empty database
 ```bash
@@ -30,6 +34,8 @@ Run as the admin user with throwaway passwords substituted for `<MIGRATOR_PASS>`
 ## 3. Fixes made during verification
 1. **Ownership bug fixed in `roles_grants.sql` (new step 6).** Before the fix, `srca_migrator` got `must be owner of table users` on any `ALTER TABLE`, because the init script runs as the admin user and Postgres only lets the owner alter a table. Every future migration (009+) would have failed on RDS. Step 6 now hands ownership of all `public` tables, views and functions to `srca_migrator`.
 2. **Migration ledger added to `srca_init.sql`.** Before the fix, running the app's `npm run migrate` on a DB built from this script failed with `relation "users" already exists`. The script now records 001-008 (with SHA-256 checksums of the files) in `schema_migrations`, so the runner only applies new migrations.
+
+3. **Managed-Postgres bug fixed in `roles_grants.sql` (step 1b).** On Neon the non-superuser admin got `permission denied to change default privileges` at step 5. Same thing would happen on RDS. Fix: `GRANT srca_migrator TO CURRENT_USER;` right after the roles are created, so the admin can set default privileges and transfer ownership for `srca_migrator`.
 
 ## RDS run order (for the IS 404 PDF)
 1. As the RDS master user: `psql -v ON_ERROR_STOP=1 -f docs/is402/srca_init.sql` (or `npm run migrate && npm run seed`; not both).

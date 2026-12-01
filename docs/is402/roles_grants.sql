@@ -9,6 +9,12 @@
 CREATE ROLE srca_migrator LOGIN PASSWORD '<MIGRATOR_PASS>';
 CREATE ROLE srca_app      LOGIN PASSWORD '<APP_PASS>';
 
+-- 1b. Let the admin user act for srca_migrator. Required on managed Postgres
+--     (RDS, Neon) where the master user is not a superuser: without it, step 5
+--     fails with "permission denied to change default privileges" and step 6
+--     cannot transfer ownership.
+GRANT srca_migrator TO CURRENT_USER;
+
 -- 2. Lock down public schema creation
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
@@ -38,7 +44,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE srca_migrator IN SCHEMA public
 --    srca_migrator with "must be owner of table ...". Verified on PG 16 (see
 --    docs/is402/SQL_VERIFICATION.md). On RDS the master user created
 --    srca_migrator, so it may grant itself membership to transfer ownership.
-GRANT srca_migrator TO CURRENT_USER;
 DO $$
 DECLARE r record;
 BEGIN

@@ -31,6 +31,26 @@
 - `app/tests/audit-ui.test.js` (new)
 - `docs/is402/SCHEMA_DELTA.md` (record `012_additional_contacts.sql` without redoing Excel/ERD)
 
+## Small PR Slices (≤ 300 changed lines per PR)
+
+- **Slice 1 — `additional_contacts` migration (`012`), routes, CRM detail UI & tests (`~240 lines`)**
+  - **Goal:** Allow multiple contacts per CRM record with strict RBAC (Viewer read-only) and audit logging.
+  - **Files:** `app/src/db/migrations/012_additional_contacts.sql`, `app/src/routes/admin/index.js`, `app/src/views/admin/crm-detail.ejs`, `app/tests/crm-additional-contacts.test.js`, `docs/is402/SCHEMA_DELTA.md`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` (new CRUD + Viewer `403` + preview `403` + cascade tests) and `npm run db:bootstrap` run twice on Neon test DB.
+  - **Acceptance:** Migration `012` idempotent, additional contacts CRUD works for Editor/Admin, blocked (`403`) for Viewer, and logged to `audit_logs`.
+
+- **Slice 2 — Read-only Audit Log Viewer UI (`/admin/audit`) (`~180 lines`)**
+  - **Goal:** Expose append-only `audit_logs` in the admin portal for admins with action-type filter and pagination.
+  - **Files:** `app/src/routes/admin/index.js`, `app/src/views/admin/audit.ejs`, `app/src/views/layouts/admin-top.ejs`, `app/tests/audit-ui.test.js`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` confirming Admin gets `200` with recent events and Viewer/Field get `403`.
+  - **Acceptance:** `/admin/audit` renders paginated audit history without leaking PII and blocks non-admin roles.
+
+- **Slice 3 — CRM Contact Edit & CSV Export Parity + Owner-Reassignment Notification (`~150 lines`)**
+  - **Goal:** Expose `organization_role`, `country_state`, `newsletter_opt_in`, `support_types`, and `university_program` in CRM contact edit + admin-only CSV export, and trigger staff email notification (`CL-C09`, log-only until SES enabled) on owner reassignment.
+  - **Files:** `app/src/routes/admin/index.js`, `app/src/views/admin/crm-detail.ejs`, `app/tests/crm-additional-contacts.test.js`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` asserting new CSV columns (still `403` for Viewer/Editor) and owner-assignment email log entry.
+  - **Acceptance:** CSV and CRM edit cover all 14 inquiry fields; owner reassignment notifies the newly assigned staff member (masked log / SES).
+
 ## Steps
 1. Rebase onto merged `feature/app-scaffold` (confirm `011_credential_version.sql` is the latest migration).
 2. Create `app/src/db/migrations/012_additional_contacts.sql`:

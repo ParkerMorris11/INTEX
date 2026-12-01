@@ -29,6 +29,20 @@
 - `app/src/views/public/privacy.ejs` (add concise **How long we keep it** and **Automated helpers (AI)** sections in plain English)
 - `app/tests/inquiry-rules.test.js` (add tests for `/contact` university/donor toggles & `country_state` validation)
 
+## Small PR Slices (≤ 300 changed lines per PR)
+
+- **Slice 1 — `/contact` Conditional Field Toggle + Server `country_state` Enforcement (`~160 lines`)**
+  - **Goal:** Add CSP-safe progressive-enhancement toggle (`app/public/js/inquiry-form.js`) on `/contact` for `giving_range`, `university_program`, and `organization` required state, and enforce `country_state` server-side on `POST /api/inquiries`.
+  - **Files:** `app/public/js/inquiry-form.js`, `app/src/views/public/_inquiry-form.ejs`, `app/src/routes/api/inquiries.js`, `app/tests/inquiry-rules.test.js`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` (verify `/contact` HTML markup, `country_state` 400/303 validation, and all existing inquiry/triage tests green).
+  - **Acceptance:** Switching `inquiry_type` on `/contact` toggles conditional fields with zero CSP errors; missing `country_state` is rejected cleanly.
+
+- **Slice 2 — Privacy Policy Retention & AI Boundaries + CRM Manual Intake Parity (`~140 lines`)**
+  - **Goal:** Add plain-English data-retention and AI-boundary sections to `/privacy` and add `organization_role`, `country_state`, and `university_program` to staff manual CRM intake.
+  - **Files:** `app/src/views/public/privacy.ejs`, `app/src/views/admin/crm.ejs`, `app/src/routes/admin/index.js`, `app/tests/inquiry-rules.test.js`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` + `app/scripts/a11y-audit.js` on `/contact` and `/privacy`.
+  - **Acceptance:** `/privacy` covers retention and AI boundaries honestly; manual CRM intake persists the extra fields; 0 axe serious/critical issues.
+
 ## Steps
 1. Rebase onto merged `feature/app-scaffold`.
 2. Add `app/public/js/inquiry-form.js` (~40 lines plain JS, no build step) that listens to `change` on `select[name="inquiry_type"]` and:

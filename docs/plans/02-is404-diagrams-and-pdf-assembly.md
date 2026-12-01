@@ -29,6 +29,20 @@
 - `docs/is404/PDF_ASSEMBLY_GUIDE.md` (new — ordered checklist + clean HTML/print-CSS export path for Thursday PDF)
 - `docs/AWS_STATUS_AND_NEXT_STEPS.md` (update stale `min 2` / status notes or mark superseded by `IS404_HANDOFF_DRAFT.md`)
 
+## Small PR Slices (≤ 300 changed lines per PR)
+
+- **Slice 1 — Labeled Architecture & Data Flow Diagrams (`~200 lines` diagram source + PNGs)**
+  - **Goal:** Deliver projector-readable Architecture and Data Flow diagrams (source + PNG) for Tuesday's IS 401 FigJam PNG and Thursday's IS 404 PDF.
+  - **Files:** `docs/is404/diagrams/architecture.svg` (or `.mmd`), `architecture.png`, `data-flow.svg` (or `.mmd`), `data-flow.png`.
+  - **Tests:** Visual inspection at 100% zoom confirming Region (`ap-southeast-2`), VPC CIDR (`10.20.0.0/16`), 2 AZs, subnets, ALB, EB, RDS, Secrets Manager, Route 53, ACM, SGs, and no-NAT match live setup.
+  - **Acceptance:** Both PNGs + editable sources exist, are legible, and contain zero overclaims.
+
+- **Slice 2 — Handoff Truth Cleanup, CloudShell Evidence Checklist & PDF Assembly Guide (`~240 lines`)**
+  - **Goal:** Fix internal contradictions in `IS404_HANDOFF_DRAFT.md`, lint `srca-vpc.yaml`, and give Parker exact read-only CloudShell commands and a PDF assembly guide.
+  - **Files:** `docs/is404/IS404_HANDOFF_DRAFT.md`, `docs/is404/EVIDENCE_CHECKLIST.md`, `docs/is404/PDF_ASSEMBLY_GUIDE.md`, `docs/AWS_STATUS_AND_NEXT_STEPS.md`.
+  - **Tests:** Parse `app/infra/cloudformation/srca-vpc.yaml` as valid YAML (`cfn-lint` if installed); grep `docs/is404/` to verify zero secrets/plaintext credentials.
+  - **Acceptance:** Zero contradictions in `IS404_HANDOFF_DRAFT.md`; every `404-16`–`404-31` PDF requirement has a clear slot or exact CloudShell command.
+
 ## Steps
 1. Build **System Architecture Diagram** (`docs/is404/diagrams/architecture.svg` + `.png`, projector-readable):
    - Label exact live topology: AWS Region `ap-southeast-2` (Sydney), Custom VPC `srca-network` (`10.20.0.0/16`, non-overlapping `10.10.0.0/16`), 2 AZs (`ap-southeast-2a`, `ap-southeast-2b`), public subnets (`srca-public-a`/`b`) holding ALB + Elastic Beanstalk Node 22 EC2 (`srca-prod`, `Min 1 / Max 2` or `Max 1` per live config), private subnets (`srca-db-a`/`b`) holding RDS PostgreSQL 16 (`srca-db`, single-AZ, daily backups), no NAT Gateway, IGW, S3 Gateway Endpoint, Route 53 (`srca.life` + `www`), ACM TLS cert (443 + 80→443 redirect), AWS Secrets Manager (`DB_SECRET_ARN` + `APP_SECRET_ARN`), and chained Security Groups (`AlbSg` 80/443 → `AppSg` app port → `DbSg` 5432).

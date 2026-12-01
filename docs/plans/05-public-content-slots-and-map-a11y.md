@@ -29,6 +29,20 @@
 - `app/src/views/public/map.ejs` + `app/public/js/map.js` (semantic accessible `<table>` twin + external Map API comment)
 - `app/tests/public-content.test.js` (new — verifies required sections, zero invented facts, live stats, and map table markup)
 
+## Small PR Slices (≤ 300 changed lines per PR)
+
+- **Slice 1 — Accessible Impact Map Table Twin + External Map API Documentation (`~160 lines`)**
+  - **Goal:** Upgrade `/map`'s text fallback from `<ul>` to a semantic accessible `<table>` twin fed by `/api/public/map`, and document Leaflet + OpenStreetMap as the external Map API (`403-06`).
+  - **Files:** `app/src/views/public/map.ejs`, `app/public/js/map.js`, `app/tests/public-content.test.js`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` + `app/scripts/a11y-audit.js` on `/map`.
+  - **Acceptance:** `/map` renders both interactive pins and a semantic `<table>` twin with approved-only rounded coordinates; 0 axe violations.
+
+- **Slice 2 — Honest Content / Placeholder Slots on About, Accountability, Contact & Businesses (`~180 lines`)**
+  - **Goal:** Ensure every required public rubric section (`CL-B04`, `CL-B07`, `CL-B08`, `CL-B11`) renders with verified SR&C facts or clearly labeled `"Waiting on SR&C"` slots (zero invented facts).
+  - **Files:** `app/src/views/public/about.ejs`, `accountability.ejs`, `contact.ejs`, `businesses.ejs`, `app/tests/public-content.test.js`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` asserting required headings, `"110"` staff consistency, and zero `"115 employees"`/`"Association"` regressions.
+  - **Acceptance:** All 10 public routes return `200`, pass axe, and contain zero unsourced SR&C claims.
+
 ## Steps
 1. Audit `about.ejs`, `accountability.ejs`, `businesses.ejs`, `contact.ejs`, `home.ejs`, and `pillar.ejs` against `docs/SITE_CONTENT_INVENTORY.md` and `docs/STRATEGY.md` §2.5 ("Keep it honest"):
    - Confirm `"110 local staff"` (never `"115"`).

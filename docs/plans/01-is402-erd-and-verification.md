@@ -31,6 +31,20 @@
 - `docs/is402/LIVE_CRUD_PROOF.sql` (new read-only SELECTs for Wednesday's vertical-slice DB screenshot)
 - *(Do not overwrite `docs/is402/IS402_Team4-07_Normalization.xlsx` without Spencer's sign-off.)*
 
+## Small PR Slices (≤ 300 changed lines per PR)
+
+- **Slice 1 — DBML defect fixes + ERD image render (`~120 lines` + binary PNG/SVG)**
+  - **Goal:** Fix the 3 DBML defects (`001-011` header, composite FK on `field_entries`, composite `indexes { ... [unique] }`) and render legible `SRCA_ERD.png` + `SRCA_ERD.svg` for Tuesday's FigJam PNG and IS 402.
+  - **Files:** `docs/is402/SRCA_ERD.dbml`, `docs/is402/SRCA_ERD.png`, `docs/is402/SRCA_ERD.svg`.
+  - **Tests:** Plain-JS parity script confirming table & column counts match `app/src/db/migrations/001`–`011`; visual zoom check on PNG/SVG.
+  - **Acceptance:** Zero bogus cross-column refs or false single-column `[unique]` tags; ERD image legible with crow's-foot cardinality & optionality.
+
+- **Slice 2 — SQL re-verification (`010`–`011`), Normalization Review Guide, Schema Delta Log & Live CRUD Proof (`~220 lines`)**
+  - **Goal:** Re-run `srca_init.sql` + `roles_grants.sql` on a clean Neon test DB, log verified output, and deliver Spencer's review/delta/CRUD proof docs.
+  - **Files:** `docs/is402/SQL_VERIFICATION.md`, `docs/is402/NORMALIZATION_REVIEW.md`, `docs/is402/SCHEMA_DELTA.md`, `docs/is402/LIVE_CRUD_PROOF.sql`.
+  - **Tests:** `psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f docs/is402/srca_init.sql` (exit 0) + `roles_grants.sql` 8-check privilege matrix on Neon test DB.
+  - **Acceptance:** `SQL_VERIFICATION.md` logs post-`011` pass + `TRUNCATE`/`schema_migrations` denials; Spencer has a tab-by-tab Excel checklist and delta log per Prof. Hilton's rule (`402-10`).
+
 ## Steps
 1. Rebase/branch from `feature/app-scaffold` after PRs #2–#9 merge (or start as a docs-only branch off stack top once authorized).
 2. Fix the 3 defects in `docs/is402/SRCA_ERD.dbml`:

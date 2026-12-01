@@ -28,6 +28,26 @@
 - `app/tests/university-board.test.js` (new)
 - `docs/is402/SCHEMA_DELTA.md` (log `013_university_board.sql` without redoing Excel/ERD)
 
+## Small PR Slices (≤ 300 changed lines per PR — Only If Team Chooses Option A)
+
+- **Slice 1 — Public Open-Problems Board + Student Apply Form (No Migration Needed, `~220 lines`)**
+  - **Goal:** Expose existing `university_challenges` and `university_applications` tables (`005_crm.sql`) on `GET /university` and `POST /university/:challengeId/apply` with consent, CSRF, rate limit, honeypot, and email dedupe.
+  - **Files:** `app/src/routes/public/index.js`, `app/src/views/public/university.ejs`, `app/src/views/public/get-involved.ejs`, `app/tests/university-board.test.js`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` (public list, missing-consent 400, email dedupe, duplicate-application handling).
+  - **Acceptance:** Visitors can browse public open challenges and submit an application that lands cleanly in PostgreSQL.
+
+- **Slice 2 — Admin Challenge & Application Management (`~200 lines`)**
+  - **Goal:** Add `/admin/university` CRUD for challenges and application status transitions with RBAC (Viewer `403`) and audit logging.
+  - **Files:** `app/src/routes/admin/index.js`, `app/src/views/admin/university.ejs`, `app/src/views/layouts/admin-top.ejs`, `app/tests/university-board.test.js`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` (Admin/Editor CRUD, Viewer `403`, audit log rows).
+  - **Acceptance:** Staff can publish/close challenges and move applications through review statuses; Viewers cannot write.
+
+- **Slice 3 (Optional Phase B) — Rubric Scoring & Milestone Tracking (`013_university_board.sql`, `~260 lines`)**
+  - **Goal:** Add `university_rubric_scores` and `university_milestones` tables (`013`) plus admin detail scoring & milestone progress UI.
+  - **Files:** `app/src/db/migrations/013_university_board.sql`, `app/src/routes/admin/index.js`, `app/src/views/admin/university-detail.ejs`, `app/tests/university-board.test.js`, `docs/is402/SCHEMA_DELTA.md`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` + `npm run db:bootstrap` run twice on Neon test DB.
+  - **Acceptance:** Rubric bounds (`1–5`), milestone statuses, RBAC, and audit logging all pass on Neon.
+
 ## Steps
 1. **Scope gate (human decision first):** Confirm with Parker & Liam whether to:
    - **Option A (Lean V1 — recommended if building):** Build public open-problems board + apply form + basic admin rubric scoring + milestone tracker.

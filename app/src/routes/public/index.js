@@ -113,12 +113,44 @@ async function formPillars() {
   return Object.values(stats.PILLARS).map((p) => ({ slug: p.dbSlugs[0], publicSlug: p.slug, name: p.name }));
 }
 
+// "How would you like to help?" checkboxes. Values are support_types.support_key,
+// which the inquiry route links via inquiry_support_types. Fallback = the seed list.
+const FALLBACK_SUPPORT_TYPES = [
+  { key: 'one_time_gift', label: 'One-time gift' },
+  { key: 'recurring_gift', label: 'Recurring gift' },
+  { key: 'grant_funding', label: 'Grant or foundation funding' },
+  { key: 'business_partnership', label: 'Business partnership' },
+  { key: 'student_project', label: 'University student project' },
+  { key: 'mentoring', label: 'Mentoring or volunteering' },
+  { key: 'in_kind', label: 'In-kind donation' },
+];
+async function formSupportTypes() {
+  try {
+    const { rows } = await db.query('SELECT support_key AS key, label FROM support_types ORDER BY display_order, label');
+    if (rows.length) return rows;
+  } catch (err) {
+    console.error('[public] support type list failed:', err.message);
+  }
+  return FALLBACK_SUPPORT_TYPES;
+}
+
+// Which support box to pre-tick for each Get Involved path (visitors can change it).
+const DEFAULT_SUPPORT_FOR_TYPE = {
+  donor: 'one_time_gift',
+  funder: 'grant_funding',
+  business: 'business_partnership',
+  university: 'student_project',
+  volunteer_mentor: 'mentoring',
+};
+
 // Shared bits every inquiry form needs. `query` is req.query: the inquiry
 // route redirects back with ?thanks=1 or ?error=missing.
 async function formLocals(query, extra) {
   return Object.assign({
     givingRanges: GIVING_RANGES,
     pillars: await formPillars(),
+    supportTypes: await formSupportTypes(),
+    defaultSupport: DEFAULT_SUPPORT_FOR_TYPE[(extra && extra.inquiryType) || 'other'] || null,
     inquiryType: 'other',
     showGiving: true,
     showTypeSelect: false,

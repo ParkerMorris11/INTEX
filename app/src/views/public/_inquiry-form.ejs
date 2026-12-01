@@ -4,13 +4,15 @@
   /contact?thanks=1 (or ?error=missing).
 
   Field names the CRM route reads:
-    full_name, email, phone, organization, inquiry_type, pillars (0+, DB slugs),
+    full_name, email, phone, organization, organization_role, country_state,
+    inquiry_type, pillars (0+, DB slugs), support_types (0+, support_key),
     giving_range (USD category), university_program, message,
-    consent_to_contact ('on'), website (honeypot: must stay empty),
-    source_page, _csrf (only if the CSRF middleware gave us a token)
+    newsletter_opt_in ('on', separate opt-in), consent_to_contact ('on'),
+    website (honeypot: must stay empty), source_page,
+    _csrf (only if the CSRF middleware gave us a token)
 
   Locals: inquiryType, showTypeSelect, showGiving, givingRanges, pillars,
-          preselectPillar, sourcePage, sent, formError
+          supportTypes, defaultSupport, preselectPillar, sourcePage, sent, formError
 %>
 <% if (locals.sent) { %>
   <p class="form-status ok" role="status">Thank you! We got your message. A person on our team will reply soon.</p>
@@ -47,6 +49,17 @@
     <input type="text" id="organization" name="organization" autocomplete="organization" maxlength="150">
   </div>
 
+  <div class="field">
+    <label for="organization_role">Your role <span class="hint">(optional, for example "Program officer" or "Student")</span></label>
+    <input type="text" id="organization_role" name="organization_role" autocomplete="organization-title" maxlength="100">
+  </div>
+
+  <div class="field">
+    <label for="country_state">Country and state or province</label>
+    <input type="text" id="country_state" name="country_state" autocomplete="country-name" required maxlength="100" aria-describedby="country_state_hint">
+    <p class="hint" id="country_state_hint">For example "Utah, USA" or "Guadalcanal, Solomon Islands".</p>
+  </div>
+
   <% if (showTypeSelect) { %>
   <div class="field">
     <label for="inquiry_type">What is this about?</label>
@@ -78,6 +91,18 @@
     <% }) %>
   </fieldset>
 
+  <% if (locals.supportTypes && supportTypes.length) { %>
+  <fieldset class="field">
+    <legend>How would you like to help? <span class="hint">(pick any)</span></legend>
+    <% supportTypes.forEach(function (s) { %>
+      <label class="check">
+        <input type="checkbox" name="support_types" value="<%= s.key %>"<% if (locals.defaultSupport && defaultSupport === s.key) { %> checked<% } %>>
+        <span><%= s.label %></span>
+      </label>
+    <% }) %>
+  </fieldset>
+  <% } %>
+
   <% if (showGiving) { %>
   <div class="field">
     <label for="giving_range">Giving range <span class="hint">(optional, in US dollars)</span></label>
@@ -100,6 +125,11 @@
     <label for="website">Leave this empty</label>
     <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
   </div>
+
+  <label class="check">
+    <input type="checkbox" name="newsletter_opt_in" value="on">
+    <span>Send me SR&amp;C's occasional email newsletter <span class="hint">(optional; unsubscribe any time)</span>.</span>
+  </label>
 
   <label class="check">
     <input type="checkbox" name="consent_to_contact" value="on" required>

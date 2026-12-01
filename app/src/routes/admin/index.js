@@ -815,7 +815,11 @@ router.get('/crm/:id', canViewCrm, async (req, res, next) => {
     const { rows } = await db.query(
       `SELECT i.*, pl.slug AS pillar_slug, pl.name AS pillar_name,
               c.full_name AS contact_name, c.email AS contact_email, c.phone AS contact_phone,
-              c.organization_name, o.full_name AS owner_name
+              c.organization_name, c.organization_role, c.country_state, c.newsletter_opt_in,
+              ARRAY(SELECT st.label FROM inquiry_support_types ist
+                      JOIN support_types st ON st.id = ist.support_type_id
+                     WHERE ist.inquiry_id = i.id ORDER BY st.display_order) AS support_labels,
+              o.full_name AS owner_name
          FROM inquiries i
          JOIN contacts c ON c.id = i.contact_id
          LEFT JOIN pillars pl ON pl.id = i.pillar_id

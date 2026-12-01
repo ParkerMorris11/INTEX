@@ -504,3 +504,59 @@ test('pendingSummary(ownerId) isolates counts and bytes per user on a shared pho
   assert.equal(sumB.otherUserEntries, 1);
   assert.ok(sumB.bytes < 50000, 'must not include User A photo bytes');
 });
+
+test('editing an entry while its photos upload keeps the edit and pauses the remaining photos', async () => {
+  const entryId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const base = {
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    server_id: 401,
+    version_number: 1,
+    review_status: 'pending',
+    sync_state: 'photos_waiting',
+    dirty: false,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01', notes: 'sent version' },
+  };
+  const photo = (n) => ({
+    photo_uuid: `eeeeeeee-eeee-4eee-8eee-00000000000${n}`,
+    entry_local_id: entryId,
+    type: 'image/jpeg',
+    size: 3,
+    blob: new Blob(['abc'], { type: 'image/jpeg' }),
+    consent: { no_people: true, kind: 'site' },
+    status: 'waiting',
+    attempts: 0,
+  });
+  await store.saveEntryWithPhotos(base, [photo(1), photo(2)], []);
+
+  let uploads = 0;
+  globalThis.fetch = async (url, opts) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (url === '/api/field/entries/401/photos/presign') {
+      return jsonRes(200, { mode: 'direct', upload_url: '/api/field/entries/401/photos', csrf_token: 't' });
+    }
+    if (url === '/api/field/entries/401/photos' && opts.method === 'POST') {
+      uploads += 1;
+      if (uploads === 1) {
+        // The user saves an edit while photo 1 is still uploading.
+        const cur = await store.entries.get(entryId);
+        cur.data.notes = 'edited during upload';
+        cur.dirty = true;
+        cur.sync_state = 'local';
+        await store.saveEntryWithPhotos(cur, [], []);
+      }
+      return jsonRes(201, { ok: true });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+
+  // The entry starts clean, so this pass only uploads photos; the edit lands mid-loop.
+  await sync.syncNow();
+  const after = await store.entries.get(entryId);
+  assert.equal(after.data.notes, 'edited during upload', 'photo loop must not overwrite a newer edit');
+  assert.equal(after.dirty, true);
+  assert.equal(uploads, 1, 'remaining photos wait until the edited entry is sent');
+});

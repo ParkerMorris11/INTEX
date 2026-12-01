@@ -247,9 +247,11 @@ async function sendPhotos(e, me) {
     // Update entry state if permanent failures remain.
     const failed = allPhotos.filter((p) => p.status === 'error');
     if (failed.length && e.sync_state !== 'error' && e.sync_state !== 'locked') {
-      e.sync_state = 'error';
-      e.last_error = 'A photo was rejected — open the entry to fix or retry.';
-      await store.entries.put(e);
+      await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
+        cur.sync_state = 'error';
+        cur.last_error = 'A photo was rejected — open the entry to fix or retry.';
+        return cur;
+      });
     }
     return;
   }
@@ -262,10 +264,12 @@ async function sendPhotos(e, me) {
       p.last_error = 'Entry was approved on the server — new photos cannot be added.';
       await store.photos.put(p);
     }
-    e.progress = null;
-    e.sync_state = 'locked';
-    e.last_error = 'Entry was approved on the server — pending photos could not be added.';
-    await store.entries.put(e);
+    await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
+      cur.progress = null;
+      cur.sync_state = 'locked';
+      cur.last_error = 'Entry was approved on the server — pending photos could not be added.';
+      return cur;
+    });
     emit();
     return;
   }
@@ -275,9 +279,15 @@ async function sendPhotos(e, me) {
   for (const p of retryable) {
     i += 1;
     if (p.next_try_at && p.next_try_at > Date.now()) continue;
-    e.sync_state = 'syncing';
-    e.progress = `Uploading photo ${i} of ${total}`;
-    await store.entries.put(e);
+    // Never write the stale `e` back: the user may have edited the entry while
+    // an earlier photo was uploading. If they did, stop here; the next pass
+    // sends the newer entry first, then the remaining photos.
+    const marked = await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
+      cur.sync_state = 'syncing';
+      cur.progress = `Uploading photo ${i} of ${total}`;
+      return cur;
+    });
+    if (!marked.applied) break;
     p.status = 'uploading';
     await store.photos.put(p);
     emit();

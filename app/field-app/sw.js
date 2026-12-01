@@ -14,8 +14,8 @@
  *    consent is withdrawn.
  */
 
-// v2: navigation caching fix + consent "where may we use this photo" question.
-const CACHE_VERSION = 'srca-field-v2';
+// v3: consent event time, explicit single-person coverage and private pending uploads.
+const CACHE_VERSION = 'srca-field-v3';
 const SHELL = [
   '/field/',
   '/field/css/field.css',

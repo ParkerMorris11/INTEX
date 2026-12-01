@@ -128,12 +128,29 @@ function validateConsent(raw) {
   if (c.no_people === true) {
     return { value: { no_people: true, kind: c.kind === 'receipt' ? 'receipt' : 'site' } };
   }
+  if (c.pending_consent === true) {
+    if(c.is_minor===true)return { error:'For a known child, record the guardian permission and full consent details before uploading.' };
+    return { value: { pending_consent:true,no_people:false,kind:'person',people_count:1 } };
+  }
+  let givenAt=null;
+  if (c.consent_given_at !== undefined && c.consent_given_at !== null) {
+    const raw=c.consent_given_at, stamp=typeof raw==='string'?Date.parse(raw):NaN;
+    if(typeof raw!=='string'||!/^\d{4}-\d\d-\d\dT.+Z$/.test(raw)||!Number.isFinite(stamp)
+      ||stamp>Date.now()+300000||stamp<Date.UTC(1900,0,1)||new Date(stamp).toISOString().slice(0,10)!==raw.slice(0,10))
+      return { error:'Consent-given time must be a valid UTC timestamp, not in the future.' };
+    givenAt=new Date(stamp).toISOString();
+  }
+  const peopleCount=c.people_count===undefined?1:c.people_count;
+  if(!Number.isInteger(peopleCount)||peopleCount<1||peopleCount>500)return { error:'Enter a valid number of identifiable people.' };
 
   const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const value = {
     no_people: false,
     kind: 'person',
     consent_given: c.consent_given === true,
+    consent_given_at: givenAt,
+    people_count: peopleCount,
+    all_people_covered: c.all_people_covered === true,
     person_name: text(c.person_name, 150),
     is_minor: c.is_minor === true,
     guardian_agrees: c.guardian_agrees === true,
@@ -211,16 +228,9 @@ async function recordPhoto({ entryId, photoUuid, key, bytes, size, contentType, 
       [photoUuid, entryId, mediaId, consent.kind, caption || null]
     );
 
-    if (!consent.no_people) {
-      await client.query(
-        `INSERT INTO consent_records
-           (field_entry_id, media_id, person_name, is_minor, guardian_name, guardian_relationship,
-            permitted_uses, recorded_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [entryId, mediaId, consent.person_name, consent.is_minor, consent.guardian_name, consent.guardian_relationship,
-          consent.permitted_uses || 'internal_only', userId]
-      );
-    }
+    await require('./consentCoverage').recordFromIntake(client,{
+      mediaId,sourceEntryId:entryId,userId,consent,
+    });
 
     await client.query('COMMIT');
     return { photo: link.rows[0], duplicate: false };

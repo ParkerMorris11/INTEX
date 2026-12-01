@@ -48,6 +48,45 @@
 - [ ] Staff can add, edit and close a challenge and move an application through statuses.
 - [ ] No invented SR&C content is committed.
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — Public board, read-only** · branch `plan03/s1-university-board-list` · ~150 lines
+- Goal: List open public challenges and a detail page; empty state links to the university inquiry form.
+- Files: `app/src/routes/public/index.js`, `app/src/views/public/university-board.ejs`, `university-challenge.ejs`, `app/tests/university-board.test.js`
+- Tests: Only `Open` + `is_public` rows shown; closed detail 404; no layout files touched.
+- Done when: Board renders with zero or more challenges.
+
+**Slice 2 — Apply into the CRM** · branch `plan03/s2-university-apply` · ~220 lines
+- Goal: Apply POST creates/dedupes contact, inquiry (type university) and one application in one transaction.
+- Files: `app/src/routes/api/university.js` (or additive change in `inquiries.js`), `university-challenge.ejs`, `app/tests/university-board.test.js`
+- Tests: Repeat by same email → one contact, one application; missing consent 400; bad `challenge_id` 400; CSRF + honeypot like the inquiry form; existing inquiry tests still green.
+- Done when: An application shows in the CRM as a university inquiry.
+
+**Slice 3 — Admin: manage challenges** · branch `plan03/s3-university-admin-challenges` · ~200 lines
+- Goal: Create/edit/close challenges (editor/admin), viewer read-only, audit rows without PII.
+- Files: `app/src/routes/admin/index.js` (new section), `app/src/views/admin/university.ejs`, test file
+- Tests: Viewer 403 on writes; editor can close a challenge and it leaves the public board.
+- Done when: Staff can publish a challenge without a developer.
+
+**Slice 4 — Admin: review applications** · branch `plan03/s4-university-admin-applications` · ~150 lines
+- Goal: Application list per challenge, status changes, reviewer notes, audited.
+- Files: `app/src/routes/admin/index.js`, `app/src/views/admin/university.ejs`, test file
+- Tests: Status CHECK values only; viewer 403; audit row per change.
+- Done when: An application moves Applied → Under Review → Approved/Declined.
+
+**Slice 5 — (Optional, team yes needed) Scoring** · branch `plan03/s5-university-scoring` · ~200 lines
+- Goal: Migration 014 `university_application_scores` + score form.
+- Files: migration 014, admin route + view, test
+- Tests: One score per criterion+reviewer; 1–5 only.
+- Done when: Scores visible per application.
+
+**Slice 6 — (Optional, team yes needed) Milestones** · branch `plan03/s6-university-milestones` · ~200 lines
+- Goal: Milestones table (add to 014 only if slice 5 hasn't merged; otherwise 015) + admin form.
+- Files: migration, admin route + view, test
+- Tests: Viewer 403; dates validated.
+- Done when: Milestones tracked per approved application.
+
 ## Risks / conflicts
 - Shares `admin/index.js` with plans 01 and 02 (rebase after them) and `public/index.js` with nothing currently open (D4 touches layouts/map only).
 - Touching `inquiries.js` risks the inquiry rules merged in PRs #5 and #9. Keep changes additive; `inquiry-form.test.js` and `inquiry-rules.test.js` must stay green.

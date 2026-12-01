@@ -50,6 +50,39 @@
 - [ ] `npm audit --omit=dev`: 0 high/critical, or a documented exception.
 - [ ] `docs/SECURITY.md` maps every control to code + test + rubric line.
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — Route inventory + auth/RBAC hostile cases** · branch `plan05/s1-hostile-auth-rbac` · ~250 lines, tests only
+- Goal: Inventory every route; coverage check; signed-out, password-only, viewer, editor-CSV, field-worker and IDOR cases.
+- Files: `app/tests/hostile.test.js` (+ small fixture)
+- Tests: Suite runs; failing cases are marked `todo` with an issue note rather than fixed here.
+- Done when: Every route has at least one case; no app files changed.
+
+**Slice 2 — Injection, XSS and size cases** · branch `plan05/s2-hostile-input` · ~250 lines, tests only
+- Goal: SQLi/unicode/long strings in every text field and id; XSS payloads rendered escaped; 413 on oversized bodies; `<%-` audit.
+- Files: `app/tests/hostile.test.js`
+- Tests: As above.
+- Done when: Input cases cover all write routes.
+
+**Slice 3 — Abuse, data and error cases** · branch `plan05/s3-hostile-abuse-data` · ~200 lines, tests only
+- Goal: CSRF missing, honeypot, 429 limits (isolated), dedupe, consent withdrawal, returned entry, prod error page, `/health` body.
+- Files: `app/tests/hostile.test.js`
+- Tests: Rate-limit tests isolated and stable over 3 runs.
+- Done when: Abuse and data cases in place.
+
+**Slice 4…n — One fix per failing case** · branch `plan05/s4-fix-<case>` · each ≤ ~100 lines
+- Goal: Smallest fix for one failing case, removing its `todo`.
+- Files: The single route/middleware file named by the test + `hostile.test.js`
+- Tests: The case passes; full suite green.
+- Done when: One defect closed per PR. Rebase after plan 01 if touching `admin/index.js`.
+
+**Slice last — Security control map + audit record** · branch `plan05/s-last-security-md` · docs, ~150 lines
+- Goal: `docs/SECURITY.md`: control → file:line → test → rubric; `npm audit --omit=dev` counts; known limits.
+- Files: `docs/SECURITY.md`
+- Tests: Every row's test name exists in the suite.
+- Done when: Doc is usable as the Thursday hostile-pass checklist.
+
 ## Risks / conflicts
 - Fixes may land in `admin/index.js`, shared with plans 01–03. Land the **test file first** (no app edits), then make fixes as tiny commits rebased after plan 01.
 - Rate-limit tests can be flaky with the in-memory store; isolate them.

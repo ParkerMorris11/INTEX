@@ -44,6 +44,27 @@
 - [ ] Every test record created on production is cleaned up through the UI.
 - [ ] Grader access method documented without secrets (or marked "waiting on faculty").
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — Live checks + Lighthouse record** · branch `plan06/s1-live-checks-record` · docs, ~150 lines
+- Goal: `docs/LIVE_CHECKS.md` and `docs/a11y/LIVE_LIGHTHOUSE.md` with dated results.
+- Files: those two files
+- Tests: Second person re-runs two checks and agrees.
+- Done when: Wednesday table has real live numbers.
+
+**Slice 2…n — One accessibility fix per page** · branch `plan06/s2-a11y-fix-<page>` · each ≤ ~80 lines
+- Goal: Fix labels/contrast/focus/headings on one admin or field page (public pages go to the D4 owner).
+- Files: the one view (+ CSS only if required)
+- Tests: Re-run axe/keyboard on that page; `npm test` green.
+- Done when: That page's Lighthouse a11y ≥ 90.
+
+**Slice last — Grader access note** · branch `plan06/s-last-grader-access` · docs, ~40 lines
+- Goal: `docs/GRADER_ACCESS.md` template or filled method once faculty answer. No credentials.
+- Files: `docs/GRADER_ACCESS.md`
+- Tests: grep shows no password or TOTP secret.
+- Done when: Method documented or marked waiting.
+
 ## Risks / conflicts
 - Blocked on the deploy for all live steps.
 - Public views overlap with the parked D4 branch (layouts, map, CSS). Avoid those files; list needed public fixes for D4's owner.

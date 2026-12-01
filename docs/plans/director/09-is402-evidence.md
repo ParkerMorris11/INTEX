@@ -77,6 +77,39 @@
 - [ ] `docs/is402/SCHEMA_CHANGES.md` lists `009`–`011` plus any merged `012`–`014` migrations and matches the Thu 3 PM cutoff decision.
 - [ ] Portal upload slots for Excel, ERD, and `.sql` are confirmed with faculty before submission.
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — ERD image (+ DBML header fix)** · branch `plan09/s1-erd-image` · 1-line text diff + PNG/PDF
+- Goal: Render ERD with crow's-foot + optionality; fix the `001-010` header comment to `001-011`.
+- Files: `docs/is402/SRCA_ERD.png`, `SRCA_ERD.pdf`, `SRCA_ERD.dbml` (header only)
+- Tests: Spot-check 5 tables' columns/types against `srca_init.sql`.
+- Done when: Image on Tuesday FigJam by 8 PM.
+
+**Slice 2 — Workbook review** · branch `plan09/s2-workbook-review` · docs ~120 lines + xlsx fixes
+- Goal: `WORKBOOK_REVIEW.md` findings and fix-only edits in the workbook.
+- Files: `docs/is402/WORKBOOK_REVIEW.md`, the `.xlsx`
+- Tests: Checklist items ticked per tab.
+- Done when: Spencer explains each step aloud.
+
+**Slice 3 — Clean SQL re-run at 011** · branch `plan09/s3-sql-rerun` · docs ~60 lines
+- Goal: Append the empty-DB run, `pg_dump -s` diff and grants checks to `SQL_VERIFICATION.md`.
+- Files: that file
+- Tests: Run on local PG16 and/or Neon test branch only.
+- Done when: 0-line diff recorded with date.
+
+**Slice 4 — Schema-change list** · branch `plan09/s4-schema-changes` · docs ~40 lines
+- Goal: `SCHEMA_CHANGES.md` for 009–011 and any merged 012–014.
+- Files: that file
+- Tests: Each line matches its migration file.
+- Done when: Q&A-ready list.
+
+**Slice 5 — (Conditional) Regenerate SQL + DBML after 012+** · branch `plan09/s5-regenerate-is402` · generated diff; review the summary, not every line
+- Goal: Only if 012+ merge before Thu 3 PM: regenerate both, re-run slice 3, re-export slice 1.
+- Files: `srca_init.sql`, `SRCA_ERD.dbml`, ERD images
+- Tests: `pg_dump -s` diff 0.
+- Done when: ERD and SQL match each other.
+
 ## Risks / conflicts
 - **AI-generated workbook:** `IS402_Team4-07_Normalization.xlsx` is unreviewed. Faculty open every tab and ask teammates to explain specific 2NF/3NF splits in Q&A; skipping Step 1 risks 30 points (`402-2` + `402-3`).
 - **ERD/SQL mismatch:** The submitted ERD image must match whatever `srca_init.sql` version is submitted (either both at `011`, or both regenerated after `012+`).

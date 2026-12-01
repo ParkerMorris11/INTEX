@@ -49,6 +49,33 @@
 - [ ] AI disclosure finalized and approved.
 - [ ] Every checklist row uploaded **and** confirmed by a second person by Thu 9 PM.
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — Submission zip script** · branch `plan08/s1-zip-script` · ~80 lines
+- Goal: `scripts/make-submission-zip.sh` via `git archive` + excluded-path and secret-pattern checks; `dist/` ignored.
+- Files: `scripts/make-submission-zip.sh`, `.gitignore`
+- Tests: Two runs same list; planted untracked `.env` not in zip.
+- Done when: Clean zip from `main` with SHA printed.
+
+**Slice 2 — Upload checklist** · branch `plan08/s2-submission-checklist` · docs, ~80 lines
+- Goal: `docs/SUBMISSION_CHECKLIST.md` with every slot, owner, time, second-person confirm.
+- Files: that file
+- Tests: Each row has an owner and a time.
+- Done when: Team signs off on owners.
+
+**Slice 3 — AI disclosure final** · branch `plan08/s3-ai-disclosure` · docs, ~100 lines
+- Goal: Finalize `docs/AI_DISCLOSURE_DRAFT.md` (Liam drafts, Parker approves).
+- Files: that file
+- Tests: No private self-eval content; matches Product AI doc boundaries.
+- Done when: Approved text ready to upload.
+
+**Slice 4a–4c — Comment pass, one folder per PR** · branch `plan08/s4a-comments-routes (4b services+middleware+config, 4c field-app/js)` · each ≤ ~300 lines, comments only
+- Goal: Decision-explaining file headers; no logic changes.
+- Files: one folder per slice
+- Tests: `git diff` shows only comment lines; `npm test` green.
+- Done when: Every file in that folder has a why-comment.
+
 ## Risks / conflicts
 - Zip depends on everything being merged to `main` before 8 PM Thu; late merges mean a re-zip.
 - Repo visibility (public/private) is Parker's decision; the merged-PR link and the zip must not expose grader credentials either way.

@@ -82,6 +82,27 @@ Before exporting Thursday's PNG at 8:30 PM, Spencer and Parker run a full gate c
 - [ ] All 16 retro stickies, private honest self-evaluation (in FigJam only), and 4 Trello-backed individual rows are complete.
 - [ ] Thursday 2x PNG is uploaded and confirmed on `intex.schuetzler.net` by **Thu 9:00 PM MT** (official cutoff 11:59 PM).
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — Matrix columns 3–5** · branch `plan11/s1-thu-matrix` · docs ~150 lines
+- Goal: `THU_MATRIX_3_5.md` verified against merged `main` after the freeze.
+- Files: `docs/figjam/drafts/THU_MATRIX_3_5.md`
+- Tests: Every Yes/No cites a file or `TODO(owner)`.
+- Done when: Ready to paste by 3 PM.
+
+**Slice 2 — Wireframe vs final + scope/future/handoff** · branch `plan11/s2-thu-scope-handoff` · docs ~200 lines
+- Goal: `THU_WIREFRAME_VS_FINAL.md` and `THU_SCOPE_FUTURE_HANDOFF.md`.
+- Files: `docs/figjam/drafts/` (2 files)
+- Tests: Scope list checked against MoSCoW and merged code.
+- Done when: Reused by plan 13's scope slide.
+
+**Slice 3 — Retro + hours template** · branch `plan11/s3-thu-retro-hours` · docs ~80 lines
+- Goal: `THU_RETRO_HOURS_TEMPLATE.md` with a private-writing checklist; **no self-evaluation text**.
+- Files: that file
+- Tests: grep finds no self-evaluation paragraph in the repo.
+- Done when: Template ready for 6 PM.
+
 ## Risks / conflicts
 - **Leaking the private self-evaluation:** Never write or paste the self-evaluation paragraph into any file in this repo.
 - **Omitting Section A on export:** Selecting only Section E drops the Problem/Solution Matrix (12 pts). Always select Section A + Section E together.

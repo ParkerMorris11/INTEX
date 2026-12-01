@@ -63,6 +63,33 @@
 - [ ] All new SQL is parameterized; no PII in audit `details`.
 - [ ] Plan 09's schema-change list gets a line for 012 (hand the text to Spencer).
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — Additional contacts: schema + routes** · branch `plan01/s1-additional-contacts-routes` · ~250 lines
+- Goal: Migration 012 `additional_contacts` plus add/edit/delete routes with RBAC, IDOR check and PII-free audit rows. No view yet.
+- Files: `app/src/db/migrations/012_additional_contacts.sql`, `app/src/routes/admin/index.js` (CRM section only), `app/src/db/bootstrap.js` only if grants are explicit, `app/tests/crm-contacts.test.js`
+- Tests: Migration applies on empty DB and on a DB at 011; editor CRUD works; viewer 403 ×3; foreign `cid` 404; second primary refused; bootstrap twice is idempotent.
+- Done when: Routes work by POST with tests green; nothing visible changes in the UI yet.
+
+**Slice 2 — Additional contacts: CRM detail card** · branch `plan01/s2-additional-contacts-view` · ~120 lines
+- Goal: Show, add, edit and remove extra contacts on the CRM detail page with existing admin styles.
+- Files: `app/src/views/admin/crm-detail.ejs`, `app/README.md` (CRUD entity line)
+- Tests: Extend `crm-contacts.test.js`: detail page lists contacts, viewer sees list but no forms, values are HTML-escaped.
+- Done when: An editor manages extra contacts from the page; a viewer sees them read-only.
+
+**Slice 3 — Email the new owner on reassignment** · branch `plan01/s3-owner-reassign-email` · ~60 lines
+- Goal: `POST /crm/:id/owner` calls `sendStaffAlert` for a changed owner; audit row records `notified`.
+- Files: `app/src/routes/admin/index.js` (owner route only), `app/tests/crm-contacts.test.js` or a new small test
+- Tests: Stubbed `email.sendEmail`: one call to the new owner; zero when owner unchanged; send failure doesn't fail the request.
+- Done when: Reassignment sends one log-only alert locally.
+
+**Slice 4 — Admin audit-log page** · branch `plan01/s4-audit-page` · ~200 lines
+- Goal: Read-only `/admin/audit` with filters and paging, admin-only, plus one nav link for admins.
+- Files: `app/src/routes/admin/index.js` (new route), `app/src/views/admin/audit.ejs`, `app/src/views/layouts/admin-top.ejs` (one link), `app/tests/audit-view.test.js`
+- Tests: Admin 200 with filters; editor, viewer, field 403; injection string in a filter gives no error leak.
+- Done when: Admins can read who did what; no write routes exist.
+
 ## Risks / conflicts
 - `app/src/routes/admin/index.js` is the hotspot shared with plans 02 and 03. **Merge this plan first**; 02 and 03 rebase on it.
 - Migration number: 012 is reserved here. If any other branch lands a 012 first, renumber **this** branch before merge. Never renumber a migration that has already been applied to RDS.

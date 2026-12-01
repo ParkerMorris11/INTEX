@@ -7,7 +7,8 @@ Written **Tue Dec 1, 2026 (MT)** on branch `docs/next-plans`, based on `feature/
 
 ## TL;DR
 - **The app is mostly built; what's left is proof, paperwork and three small code gaps.** 13 plans below cover all five 20% slices.
-- **First code builds after Codex reviews these plans:** `04` field-PWA proof scripts, `05` hostile-pass tests, `01` CRM gaps (additional contacts + audit page + owner email). They don't touch the same files.
+- **First code builds after Codex reviews these plans — the first slice of each, one PR each:** `04` Slice 1 (field size + Slow-3G script), `05` Slice 1 (hostile auth/RBAC tests), `01` Slice 1 (additional contacts schema + routes). They don't touch the same files.
+- **Every plan is now a numbered series of small PRs** (one concern, about 300 changed lines or fewer). See [PR slices by plan](#pr-slices-by-plan).
 - **Start the human plans now, in parallel:** `10` (tonight's IS 401 PNG), `09` (IS 402 evidence + ERD image), `12` (IS 404 PDF), `13` (presentation), `07` (ops docs).
 
 ---
@@ -119,11 +120,12 @@ Weights are our team rubric (each slice out of 100). ✅ = plan moves that crite
 | 12 | 03 University board | part of 403-2 (one of ~17 items) | Small | Med | Lowest value; strategy cut scoring/milestones |
 
 ### Start these code builds first (after Codex reviews the plans)
-1. **04 Field proof scripts** (`tools/field-proof/`, `docs/field/`): new folders only; no app files. Live steps wait for the deploy.
-2. **05 Hostile-pass tests** (`app/tests/hostile.test.js`, `docs/SECURITY.md`): tests first; any fixes land as tiny commits **after** 01 merges.
-3. **01 CRM gaps** (`admin/index.js` CRM section, `crm-detail.ejs`, new `audit.ejs`, migration **012**).
+Each is **the first slice only**, on its own feature branch, as a PR into `feature/app-scaffold` that is **opened, not merged**:
+1. **04 Slice 1** — branch `plan04/s1-field-perf-script`: `tools/field-proof/perf.js` + `docs/field/PERF_RESULTS.md` (~180 lines). New folders only; no app files.
+2. **05 Slice 1** — branch `plan05/s1-hostile-auth-rbac`: `app/tests/hostile.test.js` route inventory + auth/RBAC cases (~250 lines, tests only; failures marked `todo`, fixed in later one-case PRs).
+3. **01 Slice 1** — branch `plan01/s1-additional-contacts-routes`: migration 012 + CRM extra-contact routes + tests (~250 lines).
 
-These three don't edit the same files (05's fixes wait for 01). **Then** 02 (rebases on 01, migration 013), **then** 03 only if time allows. No UI polish and no deploy work in any of them.
+These three don't edit the same files. Next slices follow in order within each plan; 05's fix PRs and all of 02/03 rebase after 01's slices that touch `admin/index.js`. No UI polish and no deploy work in any slice.
 
 ### Human-only plans to start now, in parallel
 - **10** IS 401 Tuesday PNG (tonight) and Wednesday evidence — Liam, Spencer, Parker, James.
@@ -132,6 +134,25 @@ These three don't edit the same files (05's fixes wait for 01). **Then** 02 (reb
 - **13** Presentation: outline + demo script Wednesday 8:30 PM, first run 9 PM — Liam, James, Parker, Spencer.
 - **07** Ops docs: a builder can draft; humans run the restore test and DNS steps — Spencer, Parker.
 - **11** IS 401 Thursday drafts start Wednesday night; **06** starts when the site is live; **08** runs Thursday.
+
+## PR slices by plan
+Rule for every slice: one PR into `feature/app-scaffold` (opened, not merged), its own branch, one concern, **about 300 changed lines or fewer**, no unrelated refactors or formatting-only diffs. Details (goal, files, tests, done-when) are in each plan's **PR slices** section.
+
+| Plan | Slices (one PR each) |
+|---|---|
+| 01 CRM gaps | S1 contacts schema + routes · S2 contacts card on CRM detail · S3 owner-reassignment email · S4 audit-log page |
+| 02 AI drafts | S1 saved reply drafts (no send) · S2 migration 013 + donor builder · S3 donor-update admin screens · S4 Product AI doc (ship even if S1–S3 cut) · S5 optional Bedrock wording |
+| 03 University board | S1 public board read-only · S2 apply into CRM · S3 admin challenges · S4 admin applications · S5 optional scoring (014) · S6 optional milestones |
+| 04 Field proof | S1 size + Slow-3G script · S2 automated 10-entry offline test · S3 phone test script + results template · S4 live results |
+| 05 Hostile tests | S1 inventory + auth/RBAC cases · S2 injection/XSS/size · S3 abuse/data/errors · S4…n one fix per failing case · last `SECURITY.md` |
+| 06 Live verification | S1 live checks + Lighthouse record · S2…n one a11y fix per page · last grader access note |
+| 07 Ops docs | S1 threat model + build-vs-buy · S2 costs + email DNS · S3 admin guide · S4 runbook + restore procedure · S5 restore + non-dev evidence · S6 privacy page + README link |
+| 08 Submission | S1 zip script · S2 upload checklist · S3 AI disclosure · S4a–c comment pass by folder |
+| 09 IS 402 | S1 ERD image · S2 workbook review · S3 clean SQL re-run · S4 schema-change list · S5 conditional regenerate after 012+ |
+| 10 IS 401 Tue/Wed | S1 Tuesday drafts · S2 Wednesday drafts (human capture is not a PR) |
+| 11 IS 401 Thu | S1 matrix cols 3–5 · S2 wireframe/scope/handoff · S3 retro + hours template (no self-eval) |
+| 12 IS 404 PDF | S1 stale-text fixes · S2 architecture diagram · S3 live evidence · S4 cost + CloudFormation · S5 final PDF |
+| 13 Presentation | S1 deck outline + honest status · S2 demo script · S3 Q&A bank · S4 quiz + rehearsal log (slides/video/rehearsals are human work) |
 
 ## File hotspots (avoid two writers)
 | File | Plans | Rule |

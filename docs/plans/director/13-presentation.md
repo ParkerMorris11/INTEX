@@ -84,6 +84,35 @@
 - [ ] Two timed full rehearsals at or under 20:00 (one recorded).
 - [ ] Each presenter has a named backup for their beat.
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — Deck outline + honest-status skeleton** · branch `plan13/s1-deck-outline` · docs ~150 lines
+- Goal: `DECK_OUTLINE.md` and `HONEST_STATUS.md` (frozen Thu 6 PM).
+- Files: `docs/presentation/` (2 files)
+- Tests: Every number traces to a file or approved data.
+- Done when: Liam can build slides from it.
+
+**Slice 2 — Demo script** · branch `plan13/s2-demo-script` · docs ~200 lines
+- Goal: `DEMO_SCRIPT.md`: every click, owner, expected result, backup; pre-demo checklist.
+- Files: `docs/presentation/DEMO_SCRIPT.md`
+- Tests: Dry run on live site once.
+- Done when: Field loop under 6 minutes.
+
+**Slice 3 — Q&A bank** · branch `plan13/s3-qa-bank` · docs ~250 lines
+- Goal: 40+ questions with short answers and proof files.
+- Files: `docs/presentation/QA_BANK.md`
+- Tests: Each answer links a real file.
+- Done when: Covers every layer.
+
+**Slice 4 — Cross-training quiz + rehearsal log** · branch `plan13/s4-quiz-rehearsal` · docs ~150 lines
+- Goal: `CROSS_TRAINING_QUIZ.md` (24 questions) and `REHEARSAL_LOG.md`.
+- Files: `docs/presentation/` (2 files)
+- Tests: Quiz answer key cites files.
+- Done when: First quiz round run Wed 9 PM.
+
+_Slides, the backup video and rehearsals are human work outside git (video never committed)._
+
 ## Risks / conflicts
 - Live site or venue Wi-Fi fails → backup video + hotspot + pre-approved entry.
 - Phone mirroring fails → document camera or show the backup video segment.

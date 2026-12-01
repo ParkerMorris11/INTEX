@@ -59,6 +59,39 @@
 - [ ] AI stays OFF by default on a fresh DB; turning it on without Bedrock access degrades to templates with a logged fallback.
 - [ ] `docs/ai/AI_PRODUCT_DOC.md` exists, cites code for every "what we send" claim, and makes no accuracy claim beyond what was measured.
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — Saved reply drafts, never sent** · branch `plan02/s1-reply-draft-save` · ~150 lines
+- Goal: Save/mark-sent/discard the existing template reply into `ai_draft_reply`/`ai_draft_status` (no migration).
+- Files: `app/src/routes/admin/index.js` (CRM draft routes), `app/src/views/admin/crm-detail.ejs`, `app/tests/ai-drafts.test.js`
+- Tests: Editor save/mark-sent/discard; viewer 403; stubbed `email.sendEmail` called 0 times.
+- Done when: A draft survives reload and has a status; nothing can send it.
+
+**Slice 2 — Donor updates: schema + builder** · branch `plan02/s2-donor-update-builder` · ~220 lines
+- Goal: Migration 013 (`donor_updates`, `donor_update_sources`) and a `drafts.js` builder that reads approved entries only and records sources. No routes.
+- Files: `app/src/db/migrations/013_donor_updates.sql`, `app/src/services/ai/drafts.js`, `app/tests/donor-updates.test.js`
+- Tests: Pending and returned entries excluded; in-range approved included as sources; totals equal `stats.js` for the same filter.
+- Done when: Builder returns text + source ids; migration applies on empty and 012 DBs.
+
+**Slice 3 — Donor updates: admin screens** · branch `plan02/s3-donor-update-routes` · ~250 lines
+- Goal: List, generate, view sources, edit, approve (needs `cms:publish`), discard. Never emailed or published.
+- Files: `app/src/routes/admin/index.js` (new section), `app/src/views/admin/donor-updates.ejs`, `app/tests/donor-updates.test.js`
+- Tests: RBAC on every route; approve 403 for viewer/field; no email call.
+- Done when: Staff can produce an approved update with a source table.
+
+**Slice 4 — Product AI document** · branch `plan02/s4-ai-product-doc` · docs, ~150 lines
+- Goal: `docs/ai/AI_PRODUCT_DOC.md`: provider/model, exact fields sent (from code allow-lists), cost formula with dated price, fallback, human gate, rules-only results.
+- Files: `docs/ai/AI_PRODUCT_DOC.md`
+- Tests: Reviewer checks every 'what we send' claim against a file:line.
+- Done when: Doc exists; no unmeasured accuracy claims. **Ship this slice even if slices 1–3 are cut.**
+
+**Slice 5 — (Optional) Bedrock wording behind the switch** · branch `plan02/s5-bedrock-wording` · ~200 lines
+- Goal: Aggregate-only wording helpers via `reserveCall/finishCall`; template fallback on error. Only if the Wed 9 PM gate is met.
+- Files: `app/src/services/ai/bedrock.js`, `app/src/services/ai/drafts.js`, `app/tests/ai-drafts.test.js`
+- Tests: `_setTestClient`: payload keys only from the allow-list; thrown error → template + `fallback_rules` log.
+- Done when: AI stays OFF by default; switching it on without access degrades cleanly.
+
 ## Risks / conflicts
 - Shares `admin/index.js` with plans 01 and 03: rebase after 01 merges. Migration **013** reserved; renumber here if needed, never after RDS has applied it.
 - Strategy deferral: if the team decides to cut, ship **only step 7 (the doc)** and the reply "Save draft" (step 1, no migration). Record the cut in plan 11's scope-change list.

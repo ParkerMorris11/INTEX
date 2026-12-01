@@ -50,6 +50,33 @@
 - [ ] Recorded real-Android 10-entry run on srca.life: 10 in the queue, none lost, none duplicated.
 - [ ] Vertical-slice URL + UI + DB screenshots exist for the Wednesday PNG.
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — Size + Slow-3G measurement script** · branch `plan04/s1-field-perf-script` · ~180 lines
+- Goal: `tools/field-proof/perf.js` with its own `package.json`; first local results committed.
+- Files: `tools/field-proof/package.json`, `tools/field-proof/perf.js`, `docs/field/PERF_RESULTS.md`
+- Tests: Runs twice locally with stable byte counts; records preset values, date and SHA.
+- Done when: Local `/field` numbers recorded against < 1 MB and < 5 s.
+
+**Slice 2 — Automated 10-entry offline test** · branch `plan04/s2-offline10-script` · ~250 lines
+- Goal: `offline10.js`: offline, 10 entries with photos, resume mid-upload, online, assert 10 pending / 0 duplicates in the test DB.
+- Files: `tools/field-proof/offline10.js`, `docs/field/PERF_RESULTS.md` (append)
+- Tests: Green twice in a row on local app + Neon test DB; refuses non-test URLs.
+- Done when: 10/10 synced, 0 duplicates, recorded.
+
+**Slice 3 — Real-phone test script + results template** · branch `plan04/s3-airplane-test-docs` · docs, ~150 lines
+- Goal: `AIRPLANE_TEST_SCRIPT.md` for James and `AIRPLANE_TEST_RESULTS.md` with evidence slots.
+- Files: `docs/field/AIRPLANE_TEST_SCRIPT.md`, `docs/field/AIRPLANE_TEST_RESULTS.md`
+- Tests: Second person dry-runs the script on a laptop.
+- Done when: Script is followable without the author.
+
+**Slice 4 — Live results (after deploy; human run)** · branch `plan04/s4-live-field-results` · docs, ~60 lines
+- Goal: Fill live perf numbers, airplane counts, video link (not in git) and vertical-slice screenshot references.
+- Files: `docs/field/PERF_RESULTS.md`, `docs/field/AIRPLANE_TEST_RESULTS.md`
+- Tests: Numbers match the recording; test entries returned via UI.
+- Done when: Live evidence ready for Wednesday PNG and demo.
+
 ## Risks / conflicts
 - **Blocked on the deploy** (separate worker) for every live step. Local scripts are not blocked.
 - Stale service worker after a deploy can show old code; check `CACHE_VERSION` changes when field files change.

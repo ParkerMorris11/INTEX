@@ -82,6 +82,23 @@ Before each export, a second teammate (not the exporter) verifies:
 - [ ] System architecture diagram matches IS 404 PDF (plan 12), and ERD matches IS 402 (plan 09).
 - [ ] All 5 Wednesday user-test changes are logged on Thursday's Trello sprint to ship by Thu noon.
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — Tuesday drafts** · branch `plan10/s1-tue-drafts` · docs ~200 lines
+- Goal: `TUE_DESIGN_PICK.md` and `TUE_ARCH_DATAFLOW.md`.
+- Files: `docs/figjam/drafts/` (2 files)
+- Tests: Every architecture fact cites a file; no Multi-AZ/AI-on claims.
+- Done when: Paste-ready for tonight's board.
+
+**Slice 2 — Wednesday drafts** · branch `plan10/s2-wed-drafts` · docs ~200 lines
+- Goal: `WED_REVIEW_TABLE.md` and `WED_USER_TEST.md` templates.
+- Files: `docs/figjam/drafts/` (2 files)
+- Tests: Templates match the 5 required columns.
+- Done when: Ready before Wednesday's test.
+
+_Human steps (screenshots, FigJam paste, PNG export, submission) are not PRs and never go into git as fakes._
+
 ## Risks / conflicts
 - **Never fake or backdate screenshots:** If a morning screenshot is missed, state so honestly rather than fabricating timestamps.
 - **Blocked on deploy for Wed vertical slice:** If `srca.life` is not serving our app by Wed noon, escalate immediately — `localhost` loses `401-7` points.

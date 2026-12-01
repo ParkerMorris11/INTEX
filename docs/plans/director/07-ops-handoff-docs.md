@@ -47,6 +47,45 @@
 - [ ] Privacy page shows retention, responsibility and AI sections; nothing invented about SR&C.
 - [ ] Plan 12 and plan 13 reuse these numbers and words unchanged.
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — Threat model + build-vs-buy** · branch `plan07/s1-threat-buildvsbuy` · docs, ~250 lines
+- Goal: `THREAT_MODEL.md` and `BUILD_VS_BUY.md`.
+- Files: `docs/ops/` (2 files)
+- Tests: Every control cites a file; every price dated or 'check price'.
+- Done when: Both docs reviewed by a second person.
+
+**Slice 2 — Running costs + email DNS** · branch `plan07/s2-costs-email-dns` · docs, ~200 lines
+- Goal: `RUNNING_COSTS.md` (from saved calculator estimate) and `EMAIL_DNS_SETUP.md` instructions for Parker.
+- Files: `docs/ops/` (2 files)
+- Tests: Numbers match the saved estimate link.
+- Done when: Plans 12 and 13 can reuse the numbers.
+
+**Slice 3 — Admin guide** · branch `plan07/s3-admin-guide` · docs, ~250 lines
+- Goal: Step-by-step for the 8 staff tasks at a 7th-grade reading level.
+- Files: `docs/ops/ADMIN_GUIDE.md`
+- Tests: A teammate who didn't build a feature follows each section once.
+- Done when: Guide ready for the non-dev test.
+
+**Slice 4 — Runbook + restore test procedure** · branch `plan07/s4-runbook-restore` · docs, ~250 lines
+- Goal: `RUNBOOK.md` and `BACKUP_RESTORE_TEST.md` with evidence slots.
+- Files: `docs/ops/` (2 files)
+- Tests: Commands match `app/README.md`.
+- Done when: Spencer can run the restore from the doc.
+
+**Slice 5 — Evidence: restore + non-dev test** · branch `plan07/s5-ops-evidence` · docs, ~80 lines
+- Goal: Fill restore evidence and `HANDOFF_ACCEPTANCE_TEST.md` results.
+- Files: `docs/ops/` (2 files)
+- Tests: Times and screenshots referenced.
+- Done when: Both tests recorded honestly (or 'not done' with reason).
+
+**Slice 6 — Privacy page update + README link** · branch `plan07/s6-privacy-retention-ai` · ~60 lines
+- Goal: Retention, responsibility (`TODO(SR&C)`), AI paragraph; link `docs/ops/` from `app/README.md`.
+- Files: `app/src/views/public/privacy.ejs`, `app/README.md`
+- Tests: `npm test` green; `inquiry-form.test.js` passes.
+- Done when: Page shows the three new sections.
+
 ## Risks / conflicts
 - Restore test, SES identity and DNS records are **human AWS steps**; this plan only writes instructions. Don't change AWS from a builder thread.
 - `privacy.ejs` is a public view; the parked D4 branch does not touch it, but check before editing.

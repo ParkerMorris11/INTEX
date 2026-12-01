@@ -97,6 +97,39 @@
 - [ ] Parker has signed off on the §6 accepted-risk note, and `https://github.com/ParkerMorris11/INTEX/pull/1` opens in a signed-out browser.
 - [ ] PDF and live URL (`https://srca.life`) are uploaded to `intex.schuetzler.net` by **Thu 9:00 PM MT**.
 
+## PR slices
+Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
+
+**Slice 1 — Fix stale draft text** · branch `plan12/s1-draft-truth-fixes` · docs ~120 lines
+- Goal: Remove contradictions (PR #1 merged, RDS status, instance type, min/max), add the merged PR URL.
+- Files: `docs/is404/IS404_HANDOFF_DRAFT.md`
+- Tests: Overclaim table rows for prose all ticked.
+- Done when: Draft has no internal contradictions.
+
+**Slice 2 — Architecture diagram** · branch `plan12/s2-architecture-diagram` · image + ~20 lines
+- Goal: The one labeled diagram shared with plan 10.
+- Files: `docs/is404/diagrams/architecture.png`, draft §4
+- Tests: Side-by-side with the Tuesday board.
+- Done when: Same image in IS 401 and IS 404.
+
+**Slice 3 — Live evidence pasted** · branch `plan12/s3-live-evidence` · docs ~150 lines
+- Goal: Saved config, CloudShell output, RDS screenshot, redirect + health proof (captured by humans).
+- Files: draft §8A–C, `docs/is404/evidence/`
+- Tests: Secret scan on the pasted text.
+- Done when: All slots filled, no secrets.
+
+**Slice 4 — Cost range + CloudFormation EC** · branch `plan12/s4-cost-cfn` · docs ~80 lines
+- Goal: Calculator-backed range and assumptions; template vs stack note.
+- Files: draft §7, §8D
+- Tests: Numbers match the saved estimate.
+- Done when: No invented numbers.
+
+**Slice 5 — Final PDF** · branch `plan12/s5-final-pdf` · PDF + ~10 lines
+- Goal: Export and scan the PDF; record upload.
+- Files: `docs/is404/IS404_Team4-07_Handoff.pdf`
+- Tests: `pdftotext | grep` secret scan clean; overclaim table complete.
+- Done when: Uploaded by Thu 9 PM.
+
 ## Risks / conflicts
 - **Blocked on deploy:** Live EB Saved Config, `curl -I` redirect, and `/health` JSON cannot be captured until the deploy worker gets our app onto `srca-prod`.
 - **Secret leaks in captures:** Raw passwords in EB env properties or console screenshots would leak in the PDF — audit before pasting and scan the exported PDF.

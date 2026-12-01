@@ -27,6 +27,7 @@ const { loadUser, requirePasswordChange } = require('./middleware/auth');
 const csrf = require('./middleware/csrf');
 const fieldOnlyGuard = require('./middleware/fieldOnlyGuard');
 const readOnlyGuard = require('./middleware/readOnly');
+const siteMode = require('./middleware/siteMode');
 const { requireLogin, wantsJson } = require('./middleware/permissions');
 const { apiLimiter, publicFormLimiter } = require('./middleware/rateLimit');
 
@@ -180,6 +181,10 @@ app.use(
     },
   })
 );
+
+// Lite / full / auto site mode (docs/ADAPTIVE_SITE_PLAN.md). Headers and a cookie
+// only: placed before sessions so it never costs a database query.
+app.use(siteMode);
 
 // ---------------------------------------------------------------------------
 // Sessions (stored in Postgres so both web servers share them)

@@ -20,12 +20,17 @@
       <div class="card-grid">
         <% businesses.forEach(function (b) { %>
           <article class="card">
-            <h2 class="h3"><%= b.name %></h2>
+            <h2 class="h3"><a href="/businesses/<%= b.slug %>"><%= b.name %></a></h2>
             <p class="btn-row">
               <% if (b.area) { %><span class="pill"><%= b.area %></span><% } %>
               <% if (b.status) { %><span class="pill"><%= b.status %></span><% } %>
+              <% if (b.employees != null) { %><span class="pill"><%= b.employees %> employees</span><% } %>
             </p>
+            <% if (b.mediaId) { %>
+              <p><img src="/api/public/media/<%= b.mediaId %>" alt="<%= b.mediaAlt %>" style="max-width:100%;height:auto;border-radius:6px;"></p>
+            <% } %>
             <% if (b.summary) { %><p><%= b.summary %></p><% } %>
+            <p><a href="/businesses/<%= b.slug %>">View profile</a></p>
           </article>
         <% }) %>
       </div>

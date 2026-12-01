@@ -1,0 +1,22 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <h1>Draft preview: <%= business.name %></h1>
+  <a class="btn btn-secondary" href="/admin/businesses">Back to businesses</a>
+</header>
+<div class="notice">
+  <strong>Private Staff Preview (Draft — Not Live).</strong>
+  Version v<%= business.version_number %> ·
+  Public when published: <%= business.draft_is_public ? 'Yes' : 'No' %>
+</div>
+<section class="panel">
+  <h2><%= business.name %></h2>
+  <p class="muted">Pillar: <%= business.pillar_name %> · Area: <%= business.province_or_area %> · Status: <%= business.sustainability_status || 'N/A' %></p>
+  <% if (business.start_date) { %><p class="muted">Started: <%= new Date(business.start_date).toISOString().slice(0, 10) %></p><% } %>
+  <p class="message-body"><%= business.summary %></p>
+  <% if (business.sustainability_notes) { %><p class="message-body"><%= business.sustainability_notes %></p><% } %>
+  <% if (business.draft_media_id) { %>
+    <p><img src="/api/public/media/<%= business.draft_media_id %>" alt="<%= business.draft_media_alt || '' %>" style="max-width:420px;height:auto;"></p>
+  <% } %>
+  <p class="muted">Computed latest approved employees: <strong><%= business.computed_employees != null ? business.computed_employees : '0' %></strong></p>
+</section>
+<%- include('../layouts/admin-bottom') %>

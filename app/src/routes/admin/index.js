@@ -1309,6 +1309,7 @@ router.post('/consent/:id/withdraw', requirePermission('consent:manage'), async 
 // Site editor / CMS (cms:edit to save drafts, cms:publish to go live)
 // ---------------------------------------------------------------------------
 router.use(require('./cmsSections')({ flash, notFound }));
+router.use(require('./cmsBusinesses')({ flash, notFound }));
 
 // ---------------------------------------------------------------------------
 // Accountability documents: full CRUD (cms:edit; going public needs cms:publish)

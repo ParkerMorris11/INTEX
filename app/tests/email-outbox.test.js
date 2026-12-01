@@ -118,3 +118,31 @@ test('Beanstalk wrapper never passes the master-secret reference to its child',(
   assert.equal(env.DB_SECRET_ARN,undefined);assert.equal(env.DB_NAME,'srca_test');
   assert.equal(env.APP_SECRET_ARN,'<redacted>');
 });
+test('postdeploy email dispatch hook is opt-in, runs as webapp, and removes cron when disabled',()=>{
+  const fs=require('fs'),os=require('os'),path=require('path'),{spawnSync}=require('child_process');
+  const hook=path.join(__dirname,'../.platform/hooks/postdeploy/02_email_dispatch.sh');
+  assert.ok(fs.statSync(hook).mode&0o111,'postdeploy hook must be executable');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'srca-email-hook-'));
+  const cronFile=path.join(dir,'srca-email-dispatch');
+  const logFile=path.join(dir,'srca-email-dispatch.log');
+  const run=(envJson,exitCode=0)=>{
+    const cfg=path.join(dir,'get-config');
+    fs.writeFileSync(cfg,`#!/bin/bash\nprintf '%s' '${envJson.replace(/'/g,"'\\''")}'\nexit ${exitCode}\n`,{mode:0o755});
+    return spawnSync('bash',[hook],{env:{PATH:process.env.PATH,EB_GET_CONFIG:cfg,EMAIL_DISPATCH_CRON_FILE:cronFile,EMAIL_DISPATCH_LOG_FILE:logFile},encoding:'utf8'});
+  };
+  try{
+    assert.notEqual(run('',2).status,0,'failing get-config must fail the hook');
+    for(const val of [undefined,'','false','1','TRUE']){
+      fs.writeFileSync(cronFile,'stale cron');
+      const r=run(JSON.stringify(val===undefined?{}:{EMAIL_DISPATCH_ENABLED:val}));
+      assert.equal(r.status,0,r.stderr);
+      assert.equal(fs.existsSync(cronFile),false,`disabled (${val}) must remove cron file`);
+    }
+    const enabled=run(JSON.stringify({EMAIL_DISPATCH_ENABLED:'true'}));
+    assert.equal(enabled.status,0,enabled.stderr);
+    const cron=fs.readFileSync(cronFile,'utf8');
+    assert.match(cron,/\* \* \* \* \* webapp \/usr\/bin\/flock -n \/tmp\/srca-email-dispatch\.lock /);
+    assert.doesNotMatch(cron,/\broot\b/);
+    assert.ok(fs.existsSync(logFile),'log file must be created');
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

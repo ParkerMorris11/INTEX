@@ -212,6 +212,7 @@ Starts after #2–#9 merge, in a fresh worktree on `d7/security-ops`. Scope wide
 - Log:
 
 ## Update log (director)
+- Tue 9:06 AM · Focus: bare working site live today; UI deferred to Wed. D4 · Public & Brand commits its current state and parks until Wed; the dashboard finishes only its in-progress build. All builder capacity → PR stack fixes (Codex HIGH+MED), merge #2–#9, EB bundle + step5 scripts, srca.life serving the real app (public form, admin login + MFA, Field PWA) by 6 PM.
 - Tue 8:55 AM · Review gate changed (Parker): one Codex GPT-6.2 Sol (medium) review per PR; HIGH and MEDIUM must be fixed before merge, LOW logged. Opus re-review step dropped. Stack review came back BLOCK (4 HIGH / 8 MEDIUM); fixes running in the Opus director thread. Target: srca.life live by 6 PM.
 - Tue 8:52 AM · docs/STRATEGY.md added on docs/strategy (Sol-reviewed) · af51700
 - Tue 8:45 AM · GitHub secret-scanning alert (`tools/dashboard/test/util.test.js#L36`, `3d2c46e`) is a fake `ASIA…` fixture. The dashboard thread was told to build all fake token fixtures at runtime (normal commit, no history rewrite). Parker closes the alert as "used in tests". D7 prompt widened to the full security scope.

@@ -1,7 +1,8 @@
 'use strict';
 
 const fs = require('node:fs');
-const { scrub, parseTable, stripInline } = require('./util');
+const { scrub, parseTable, stripInline, formatMT } = require('./util');
+const { textHash } = require('./check-client');
 
 const DEFAULT_OWNER = 'ParkerMorris11';
 const DEFAULT_REPO = 'INTEX';
@@ -22,12 +23,20 @@ function encodeRepoPath(filePath) {
     .join('/');
 }
 
-function githubBlobUrl(filePath, ref = DEFAULT_REF, owner = DEFAULT_OWNER, repo = DEFAULT_REPO) {
-  const cleanRef = String(ref || DEFAULT_REF)
+function encodeRef(ref) {
+  return String(ref || DEFAULT_REF)
     .split('/')
     .map((s) => encodeURIComponent(s))
     .join('/');
-  return `https://github.com/${owner}/${repo}/blob/${cleanRef}/${encodeRepoPath(filePath)}`;
+}
+
+function githubBlobUrl(filePath, ref = DEFAULT_REF, owner = DEFAULT_OWNER, repo = DEFAULT_REPO) {
+  return `https://github.com/${owner}/${repo}/blob/${encodeRef(ref)}/${encodeRepoPath(filePath)}`;
+}
+
+function githubTreeUrl(prefix, ref = DEFAULT_REF, owner = DEFAULT_OWNER, repo = DEFAULT_REPO) {
+  const cleanPrefix = String(prefix || '').replace(/^\/+/, '').replace(/\/+$/, '');
+  return `https://github.com/${owner}/${repo}/tree/${encodeRef(ref)}/${encodeRepoPath(cleanPrefix)}`;
 }
 
 function safeErrorLabel(err, token) {
@@ -155,21 +164,36 @@ function pickPreferredUrl(urls, owner, repo) {
   return gh || valid[0];
 }
 
+function buildApiHeaders(inputHeaders, token) {
+  const base = inputHeaders && typeof inputHeaders === 'object'
+    ? { ...inputHeaders }
+    : {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'intex-dashboard-build',
+      };
+  if (token) {
+    const hasAuth = Object.keys(base).some((k) => k.toLowerCase() === 'authorization');
+    if (!hasAuth) {
+      base.Authorization = `Bearer ${token}`;
+    }
+  }
+  return base;
+}
+
 async function evaluateEvidence(opts = {}) {
   const checklist = opts.checklist && typeof opts.checklist === 'object' ? opts.checklist : { sections: [] };
   const rules = opts.rules && typeof opts.rules === 'object' ? opts.rules : {};
   const prs = Array.isArray(opts.prs) ? opts.prs : null;
   const prsError = opts.prsError || null;
-  const deploy = opts.deploy && typeof opts.deploy === 'object' ? opts.deploy : null;
   const fetchFn = opts.fetchImpl;
-  const headers = opts.headers && typeof opts.headers === 'object' ? opts.headers : {
-    Accept: 'application/vnd.github+json',
-    'User-Agent': 'intex-dashboard-build',
-  };
   const token = typeof opts.token === 'string' ? opts.token.trim() : '';
+  const apiHeaders = buildApiHeaders(opts.headers, token);
+  const rawHeaders = { 'User-Agent': 'intex-dashboard-build' };
   const owner = opts.owner || DEFAULT_OWNER;
   const repo = opts.repo || DEFAULT_REPO;
   const timeoutMs = typeof opts.timeoutMs === 'number' ? opts.timeoutMs : DEFAULT_TIMEOUT_MS;
+  const now = opts.now !== undefined ? opts.now : new Date();
+  const checkedAtMT = formatMT(now);
   const apiBase = `https://api.github.com/repos/${owner}/${repo}`;
 
   const warningSet = new Set();
@@ -177,10 +201,11 @@ async function evaluateEvidence(opts = {}) {
     if (w) warningSet.add(w);
   };
 
+  let mainShaPromise = null;
   const treeCache = new Map();
   const fileCache = new Map();
 
-  async function fetchJson(url, reqHeaders) {
+  async function doFetch(url, reqHeaders) {
     if (typeof fetchFn !== 'function') {
       throw new Error('fetch unavailable');
     }
@@ -193,31 +218,87 @@ async function evaluateEvidence(opts = {}) {
     return res;
   }
 
-  function getTree(ref) {
-    const cleanRef = String(ref || DEFAULT_REF);
-    if (!treeCache.has(cleanRef)) {
-      treeCache.set(cleanRef, (async () => {
-        const encodedRef = cleanRef.split('/').map(encodeURIComponent).join('/');
-        const url = `${apiBase}/git/trees/${encodedRef}?recursive=1`;
+  function getMainSha() {
+    if (!mainShaPromise) {
+      mainShaPromise = (async () => {
+        const url = `${apiBase}/git/ref/heads/${encodeURIComponent(DEFAULT_REF)}`;
         try {
-          const res = await fetchJson(url, headers);
+          const res = await doFetch(url, apiHeaders);
           if (!res.ok) {
             throw new Error(`HTTP ${res.status || 'error'}`);
           }
           const data = typeof res.json === 'function' ? await res.json() : JSON.parse(await res.text());
+          const sha =
+            data && data.object && typeof data.object.sha === 'string'
+              ? data.object.sha.trim()
+              : '';
+          if (!sha || /[\s/]/.test(sha)) {
+            throw new Error('missing main commit sha');
+          }
+          return { sha, error: null };
+        } catch (err) {
+          return { sha: null, error: `main ref unavailable (${safeErrorLabel(err, token)})` };
+        }
+      })();
+    }
+    return mainShaPromise;
+  }
+
+  function getTree(ref) {
+    const cleanRef = String(ref || DEFAULT_REF);
+    if (!treeCache.has(cleanRef)) {
+      treeCache.set(cleanRef, (async () => {
+        let targetRef = cleanRef;
+        if (cleanRef === DEFAULT_REF) {
+          const mainRef = await getMainSha();
+          if (mainRef.error || !mainRef.sha) {
+            return {
+              paths: null,
+              blobs: null,
+              sha: null,
+              error: mainRef.error || 'main ref unavailable',
+            };
+          }
+          targetRef = mainRef.sha;
+        }
+
+        const url = `${apiBase}/git/trees/${encodeRef(targetRef)}?recursive=1`;
+        try {
+          const res = await doFetch(url, apiHeaders);
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status || 'error'}`);
+          }
+          const data = typeof res.json === 'function' ? await res.json() : JSON.parse(await res.text());
+          if (data && data.truncated === true) {
+            return {
+              paths: null,
+              blobs: null,
+              sha: targetRef,
+              error: 'repo tree truncated',
+            };
+          }
           const entries = data && Array.isArray(data.tree) ? data.tree : null;
           if (!entries) {
             throw new Error('malformed git tree response');
           }
           const paths = new Set();
+          const blobs = new Set();
           for (const entry of entries) {
             if (entry && typeof entry.path === 'string') {
               paths.add(entry.path);
+              if (entry.type !== 'tree') {
+                blobs.add(entry.path);
+              }
             }
           }
-          return { paths, error: null };
+          return { paths, blobs, sha: targetRef, error: null };
         } catch (err) {
-          return { paths: null, error: `repo tree unavailable (${safeErrorLabel(err, token)})` };
+          return {
+            paths: null,
+            blobs: null,
+            sha: targetRef,
+            error: `repo tree unavailable (${safeErrorLabel(err, token)})`,
+          };
         }
       })());
     }
@@ -227,56 +308,71 @@ async function evaluateEvidence(opts = {}) {
   function getFileText(filePath, ref = DEFAULT_REF, fileOpts = {}) {
     const cleanRef = String(ref || DEFAULT_REF);
     const cleanPath = String(filePath || '').replace(/^\/+/, '');
-    const key = `${cleanRef}:${cleanPath}`;
+    const checkTree = fileOpts.checkTree !== false;
+    const key = `${cleanRef}:${cleanPath}:${checkTree ? '1' : '0'}`;
     if (!fileCache.has(key)) {
       fileCache.set(key, (async () => {
-        // When checking main (or any tree-checked ref), avoid fetching missing files.
-        if (fileOpts.checkTree !== false) {
+        let fetchRef = cleanRef;
+        if (checkTree) {
           const tree = await getTree(cleanRef);
           if (tree.error) {
-            return { text: null, notFound: false, error: tree.error };
+            return { text: null, notFound: false, sha: tree.sha || null, error: tree.error };
           }
           if (!tree.paths.has(cleanPath)) {
-            return { text: null, notFound: true, error: null };
+            return { text: null, notFound: true, sha: tree.sha || null, error: null };
           }
+          fetchRef = tree.sha || cleanRef;
+        } else if (cleanRef === DEFAULT_REF) {
+          const mainRef = await getMainSha();
+          if (mainRef.error || !mainRef.sha) {
+            return { text: null, notFound: false, sha: null, error: mainRef.error || 'main ref unavailable' };
+          }
+          fetchRef = mainRef.sha;
         }
 
         const encodedPath = encodeRepoPath(cleanPath);
-        const encodedRef = cleanRef.split('/').map(encodeURIComponent).join('/');
+        const encodedRef = encodeRef(fetchRef);
         // Use GitHub Contents API when authenticated (or forced in tests), and raw.githubusercontent.com
         // when unauthenticated so public builds don't exhaust the 60 req/hr REST API limit.
         const useApi = Boolean(token) || Boolean(opts.preferApiContents);
         const url = useApi
-          ? `${apiBase}/contents/${encodedPath}?ref=${encodeURIComponent(cleanRef)}`
+          ? `${apiBase}/contents/${encodedPath}?ref=${encodeURIComponent(fetchRef)}`
           : `https://raw.githubusercontent.com/${owner}/${repo}/${encodedRef}/${encodedPath}`;
-        const reqHeaders = useApi ? headers : { 'User-Agent': 'intex-dashboard-build' };
+        const reqHeaders = useApi ? apiHeaders : rawHeaders;
 
         try {
-          const res = await fetchJson(url, reqHeaders);
-          if (res.status === 404) {
-            return { text: null, notFound: true, error: null };
-          }
+          const res = await doFetch(url, reqHeaders);
           if (!res.ok) {
+            // For tree-checked files (known to exist in the tree), ANY non-2xx including 404
+            // fails closed as an error (unknown) rather than a clean miss.
+            if (!checkTree && res.status === 404) {
+              return { text: null, notFound: true, sha: fetchRef, error: null };
+            }
             throw new Error(`HTTP ${res.status || 'error'}`);
           }
           if (useApi) {
             const data = typeof res.json === 'function' ? await res.json() : JSON.parse(await res.text());
             if (typeof data === 'string') {
-              return { text: data, notFound: false, error: null };
+              return { text: data, notFound: false, sha: fetchRef, error: null };
             }
             if (data && typeof data.content === 'string') {
               const encoding = String(data.encoding || 'base64').toLowerCase();
               const text = encoding === 'base64'
                 ? Buffer.from(data.content.replace(/\s+/g, ''), 'base64').toString('utf8')
                 : data.content;
-              return { text, notFound: false, error: null };
+              return { text, notFound: false, sha: fetchRef, error: null };
             }
             throw new Error('unreadable file content');
           }
           const text = typeof res.text === 'function' ? await res.text() : '';
-          return { text, notFound: false, error: null };
+          return { text, notFound: false, sha: fetchRef, error: null };
         } catch (err) {
-          return { text: null, notFound: false, error: `repo file unavailable (${safeErrorLabel(err, token)})` };
+          return {
+            text: null,
+            notFound: false,
+            sha: fetchRef,
+            error: `repo file unavailable (${safeErrorLabel(err, token)})`,
+          };
         }
       })());
     }
@@ -298,7 +394,7 @@ async function evaluateEvidence(opts = {}) {
               done: 0,
               doneSlices: [],
               slices: [],
-              error: file.notFound ? null : file.error,
+              error: file.error || null,
             };
           }
           return { ...parseBuildOrder(file.text, prs), error: null };
@@ -316,10 +412,24 @@ async function evaluateEvidence(opts = {}) {
 
     if (clause.type === 'file') {
       const tree = await getTree(ref);
-      if (tree.error) return { status: 'error', url: null, error: tree.error };
+      if (tree.error) return { status: 'unknown', url: null, error: tree.error };
       const cleanPath = String(clause.path || '').replace(/^\/+/, '');
       if (tree.paths.has(cleanPath)) {
-        return { status: 'pass', url: githubBlobUrl(cleanPath, ref, owner, repo) };
+        return { status: 'pass', url: githubBlobUrl(cleanPath, tree.sha || ref, owner, repo) };
+      }
+      return { status: 'fail', url: null };
+    }
+
+    if (clause.type === 'dir-nonempty') {
+      const tree = await getTree(ref);
+      if (tree.error) return { status: 'unknown', url: null, error: tree.error };
+      const cleanPrefix = String(clause.prefix || '').replace(/^\/+/, '').replace(/\/+$/, '');
+      if (!cleanPrefix) return { status: 'fail', url: null };
+      const prefixSlash = `${cleanPrefix}/`;
+      for (const p of tree.blobs) {
+        if (p.startsWith(prefixSlash) && p.length > prefixSlash.length) {
+          return { status: 'pass', url: githubTreeUrl(cleanPrefix, tree.sha || ref, owner, repo) };
+        }
       }
       return { status: 'fail', url: null };
     }
@@ -327,10 +437,14 @@ async function evaluateEvidence(opts = {}) {
     if (clause.type === 'grep' || clause.type === 'route') {
       const cleanPath = String(clause.path || '').replace(/^\/+/, '');
       const file = await getFileText(cleanPath, ref, { checkTree: true });
-      if (file.error) return { status: 'error', url: null, error: file.error };
+      if (file.error) return { status: 'unknown', url: null, error: file.error };
       if (file.notFound || file.text == null) return { status: 'fail', url: null };
 
       let re;
+      const wantsMinCount =
+        clause.type === 'grep' &&
+        typeof clause.minCount === 'number' &&
+        Number.isFinite(clause.minCount);
       try {
         if (clause.type === 'route') {
           const methodPart = clause.method
@@ -338,26 +452,38 @@ async function evaluateEvidence(opts = {}) {
             : '(?:get|post|put|patch|delete|all|use)';
           re = new RegExp(`\\brouter\\.${methodPart}\\s*\\(\\s*['"]${escapeRegex(clause.route || '')}['"]`, 'm');
         } else {
-          re = new RegExp(String(clause.pattern || ''), String(clause.flags || ''));
+          const rawFlags = String(clause.flags || '');
+          const flags = wantsMinCount && !rawFlags.includes('g') ? `${rawFlags}g` : rawFlags;
+          re = new RegExp(String(clause.pattern || ''), flags);
         }
       } catch {
         return { status: 'fail', url: null };
       }
-      if (re.test(file.text)) {
-        return { status: 'pass', url: githubBlobUrl(cleanPath, ref, owner, repo) };
+
+      const matched = wantsMinCount
+        ? [...file.text.matchAll(re)].length >= clause.minCount
+        : re.test(file.text);
+
+      if (matched) {
+        return { status: 'pass', url: githubBlobUrl(cleanPath, file.sha || ref, owner, repo) };
       }
       return { status: 'fail', url: null };
     }
 
     if (clause.type === 'pr-merged') {
       if (!prs) {
-        return { status: 'error', url: null, error: prsError || 'live PR data unavailable' };
+        return { status: 'unknown', url: null, error: prsError || 'live PR data unavailable' };
       }
       const nums = Array.isArray(clause.numbers) ? clause.numbers.map(Number).filter(Number.isFinite) : [];
       if (!nums.length) return { status: 'fail', url: null };
       const matched = [];
       for (const num of nums) {
-        const found = prs.find((p) => p && Number(p.number) === num && (p.state === 'MERGED' || Boolean(p.mergedAt)));
+        const found = prs.find((p) => {
+          if (!p || Number(p.number) !== num) return false;
+          if (!(p.state === 'MERGED' || Boolean(p.mergedAt))) return false;
+          if (clause.base && String(p.baseRefName || '') !== String(clause.base)) return false;
+          return true;
+        });
         if (!found) return { status: 'fail', url: null };
         matched.push(found);
       }
@@ -370,7 +496,7 @@ async function evaluateEvidence(opts = {}) {
 
     if (clause.type === 'branch-merged' || clause.type === 'pr-title') {
       if (!prs) {
-        return { status: 'error', url: null, error: prsError || 'live PR data unavailable' };
+        return { status: 'unknown', url: null, error: prsError || 'live PR data unavailable' };
       }
       let re;
       try {
@@ -380,6 +506,7 @@ async function evaluateEvidence(opts = {}) {
       }
       const found = prs.find((p) => {
         if (!p || !(p.state === 'MERGED' || Boolean(p.mergedAt))) return false;
+        if (clause.base && String(p.baseRefName || '') !== String(clause.base)) return false;
         if (clause.type === 'branch-merged') {
           return re.test(String(p.headRefName || ''));
         }
@@ -418,15 +545,7 @@ async function evaluateEvidence(opts = {}) {
         }
       }
       if (bo.error && !prs) {
-        return { status: 'error', url: null, error: bo.error };
-      }
-      return { status: 'fail', url: null };
-    }
-
-    if (clause.type === 'deploy') {
-      const field = clause.field || 'ok';
-      if (deploy && Boolean(deploy[field])) {
-        return { status: 'pass', url: deploy.url || 'https://srca.life/health' };
+        return { status: 'unknown', url: null, error: bo.error };
       }
       return { status: 'fail', url: null };
     }
@@ -438,43 +557,77 @@ async function evaluateEvidence(opts = {}) {
     const allClauses = Array.isArray(rule.all) ? rule.all : [];
     const anyClauses = Array.isArray(rule.any) ? rule.any : [];
     if (!allClauses.length && !anyClauses.length) {
-      return { autoChecked: false, manual: true, evidenceUrl: null, evidenceLabel: null };
+      return {
+        tracked: false,
+        status: 'manual',
+        autoChecked: false,
+        unknown: false,
+        manual: true,
+        evidenceUrl: null,
+        evidenceLabel: null,
+      };
+    }
+
+    const [allResults, anyResults] = await Promise.all([
+      Promise.all(allClauses.map(evalClause)),
+      Promise.all(anyClauses.map(evalClause)),
+    ]);
+
+    const unkRes =
+      allResults.find((r) => r.status === 'unknown') ||
+      anyResults.find((r) => r.status === 'unknown');
+    if (unkRes) {
+      addWarning(`GitHub evidence unavailable (${unkRes.error}) — affected items marked unknown`);
+      return {
+        tracked: true,
+        status: 'unknown',
+        autoChecked: false,
+        unknown: true,
+        manual: false,
+        evidenceUrl: null,
+        evidenceLabel: null,
+      };
+    }
+
+    if (allResults.some((r) => r.status !== 'pass')) {
+      return {
+        tracked: true,
+        status: 'fail',
+        autoChecked: false,
+        unknown: false,
+        manual: false,
+        evidenceUrl: null,
+        evidenceLabel: null,
+      };
     }
 
     const urls = [];
-    if (allClauses.length) {
-      const allResults = await Promise.all(allClauses.map(evalClause));
-      const errRes = allResults.find((r) => r.status === 'error');
-      if (errRes) {
-        addWarning(`GitHub evidence unavailable (${errRes.error}) — affected items left manual`);
-        return { autoChecked: false, manual: true, evidenceUrl: null, evidenceLabel: null };
-      }
-      if (allResults.some((r) => r.status !== 'pass')) {
-        return { autoChecked: false, manual: false, evidenceUrl: null, evidenceLabel: null };
-      }
-      for (const r of allResults) {
-        if (r.url) urls.push(r.url);
-      }
+    for (const r of allResults) {
+      if (r.url) urls.push(r.url);
     }
 
     if (anyClauses.length) {
-      const anyResults = await Promise.all(anyClauses.map(evalClause));
       const passRes = anyResults.find((r) => r.status === 'pass');
-      if (passRes) {
-        if (passRes.url) urls.push(passRes.url);
-      } else {
-        const errRes = anyResults.find((r) => r.status === 'error');
-        if (errRes) {
-          addWarning(`GitHub evidence unavailable (${errRes.error}) — affected items left manual`);
-          return { autoChecked: false, manual: true, evidenceUrl: null, evidenceLabel: null };
-        }
-        return { autoChecked: false, manual: false, evidenceUrl: null, evidenceLabel: null };
+      if (!passRes) {
+        return {
+          tracked: true,
+          status: 'fail',
+          autoChecked: false,
+          unknown: false,
+          manual: false,
+          evidenceUrl: null,
+          evidenceLabel: null,
+        };
       }
+      if (passRes.url) urls.push(passRes.url);
     }
 
     const bestUrl = rule.url || pickPreferredUrl(urls, owner, repo);
     return {
+      tracked: true,
+      status: 'pass',
       autoChecked: true,
+      unknown: false,
       manual: false,
       evidenceUrl: bestUrl,
       evidenceLabel: rule.label || 'Verified in repo',
@@ -483,12 +636,23 @@ async function evaluateEvidence(opts = {}) {
 
   // Evaluate sections and items, preserving exact item order and ids.
   const sections = Array.isArray(checklist.sections) ? checklist.sections : [];
+  const checklistIds = new Set(
+    sections.flatMap((sec) => (sec.items || []).map((it) => it && it.id).filter(Boolean))
+  );
+  for (const ruleKey of Object.keys(rules)) {
+    if (ruleKey.startsWith('_')) continue;
+    if (!checklistIds.has(ruleKey)) {
+      addWarning(`Evidence rule key "${ruleKey}" does not match any checklist item`);
+    }
+  }
+
   let total = 0;
   let tracked = 0;
   let autoCheckedCount = 0;
+  let unknownCount = 0;
   let manualCount = 0;
 
-  // Kick off BUILD_ORDER fetch in parallel (optional, skips quietly if missing).
+  // Kick off read-only BUILD_ORDER fetch in parallel (skips quietly on any failure).
   const boFetch = typeof fetchFn === 'function' ? getBuildOrder() : Promise.resolve({
     found: false, total: 0, done: 0, doneSlices: [], slices: [], error: null,
   });
@@ -496,37 +660,97 @@ async function evaluateEvidence(opts = {}) {
   const evaluatedSections = await Promise.all(sections.map(async (sec) => {
     const items = await Promise.all((sec.items || []).map(async (it) => {
       total += 1;
-      const rule = rules[it.id];
-      if (!rule) {
+      const hash = textHash(it.text);
+      const hasRule = Object.prototype.hasOwnProperty.call(rules, it.id);
+      const rule = hasRule ? rules[it.id] : null;
+      if (!rule || typeof rule !== 'object') {
         manualCount += 1;
         return {
-          ...it,
+          id: it.id,
+          text: it.text,
+          textHash: hash,
+          checked: Boolean(it.checked),
+          tracked: false,
+          status: 'manual',
           autoChecked: false,
+          unknown: false,
+          manual: true,
           evidenceUrl: null,
           evidenceLabel: null,
-          manual: true,
         };
       }
+
+      if (rule.id && rule.id !== it.id) {
+        tracked += 1;
+        unknownCount += 1;
+        addWarning(`Rule id mismatch for ${it.id} — marked unknown`);
+        return {
+          id: it.id,
+          text: it.text,
+          textHash: hash,
+          checked: Boolean(it.checked),
+          tracked: true,
+          status: 'unknown',
+          autoChecked: false,
+          unknown: true,
+          manual: false,
+          evidenceUrl: null,
+          evidenceLabel: null,
+        };
+      }
+
+      if (typeof rule.text !== 'string' || rule.text !== it.text) {
+        tracked += 1;
+        unknownCount += 1;
+        addWarning(`Rule text mismatch for ${it.id} — marked unknown`);
+        return {
+          id: it.id,
+          text: it.text,
+          textHash: hash,
+          checked: Boolean(it.checked),
+          tracked: true,
+          status: 'unknown',
+          autoChecked: false,
+          unknown: true,
+          manual: false,
+          evidenceUrl: null,
+          evidenceLabel: null,
+        };
+      }
+
       const res = await evalRule(rule);
       if (res.manual) {
         manualCount += 1;
       } else {
         tracked += 1;
-        if (res.autoChecked) autoCheckedCount += 1;
+        if (res.status === 'pass') autoCheckedCount += 1;
+        else if (res.status === 'unknown') unknownCount += 1;
       }
       return {
-        ...it,
+        id: it.id,
+        text: it.text,
+        textHash: hash,
+        checked: Boolean(it.checked),
+        tracked: res.tracked,
+        status: res.status,
         autoChecked: res.autoChecked,
+        unknown: res.unknown,
+        manual: res.manual,
         evidenceUrl: res.evidenceUrl,
         evidenceLabel: res.evidenceLabel,
-        manual: res.manual,
       };
     }));
     return { ...sec, items };
   }));
 
-  const buildOrder = await boFetch;
+  const [buildOrder, resolvedMain] = await Promise.all([
+    boFetch,
+    mainShaPromise ? mainShaPromise : Promise.resolve({ sha: null, error: null }),
+  ]);
+  const mainSha = resolvedMain && resolvedMain.sha ? resolvedMain.sha : null;
+  const mainShortSha = mainSha ? mainSha.slice(0, 7) : null;
   const warnings = [...warningSet];
+  const autoPending = tracked - autoCheckedCount - unknownCount;
 
   return {
     checklist: {
@@ -537,8 +761,12 @@ async function evaluateEvidence(opts = {}) {
         total,
         tracked,
         autoChecked: autoCheckedCount,
-        autoPending: tracked - autoCheckedCount,
+        autoPending,
+        unknown: unknownCount,
         manual: manualCount,
+        mainSha,
+        mainShortSha,
+        checkedAtMT,
         warnings,
       },
       buildOrder: buildOrder.found
@@ -566,4 +794,5 @@ module.exports = {
   parseBuildOrder,
   matchSliceInPr,
   githubBlobUrl,
+  githubTreeUrl,
 };

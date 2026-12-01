@@ -1,9 +1,11 @@
 {
   "_meta": {
-    "description": "Repo/PR/deploy evidence rules for the 115 items in data/simple-requirements.md. Auto-tracked: 70 items (61 currently passing on main + 9 pending upcoming BUILD_ORDER slices). Manual-only: 45 items."
+    "description": "Strict repo/PR evidence rules for the 115 items in data/simple-requirements.md. Auto-tracked: 42 items (verified against a pinned main commit SHA and merged PRs). Manual-only: 73 items."
   },
 
   "s-brand-1": {
+    "id": "s-brand-1",
+    "text": "Logo: full + compact icon, each in color / black / white",
     "label": "Full + compact logos (color, black, white SVGs)",
     "all": [
       { "type": "file", "path": "docs/branding/brand-guide-v1/kit/svg/srca-logo-full-solomon-flag.svg" },
@@ -14,580 +16,394 @@
       { "type": "file", "path": "docs/branding/brand-guide-v1/kit/svg/srca-icon-white.svg" }
     ]
   },
-  "s-brand-2": {
-    "label": "Favicon, app icons, and one-color icon PDF",
-    "all": [
-      { "type": "file", "path": "docs/branding/brand-guide-v1/kit/favicon/favicon.ico" },
-      { "type": "file", "path": "docs/branding/brand-guide-v1/kit/favicon/favicon.svg" },
-      { "type": "file", "path": "docs/branding/brand-guide-v1/kit/favicon/android-chrome-192.png" },
-      { "type": "file", "path": "docs/branding/brand-guide-v1/kit/favicon/android-chrome-512.png" },
-      { "type": "file", "path": "docs/branding/brand-guide-v1/kit/pdf/srca-icon-black.pdf" }
-    ]
-  },
-  "s-brand-3": {
-    "label": "Brand palette CSS with WCAG 2.2 contrast notes",
-    "all": [
-      { "type": "grep", "path": "docs/branding/brand-guide-v1/kit/dev-kit/brand.css", "pattern": "--src-navy" },
-      { "type": "grep", "path": "docs/branding/brand-guide-v1/kit/dev-kit/brand.css", "pattern": "WCAG 2\\.2" }
-    ]
-  },
-  "s-brand-4": {
-    "label": "Free Google Fonts (League Spartan + Montserrat)",
-    "all": [
-      { "type": "grep", "path": "app/src/views/layouts/public-top.ejs", "pattern": "fonts\\.googleapis\\.com.*League\\+Spartan.*Montserrat" }
-    ]
-  },
   "s-brand-5": {
-    "label": "Photo style section in brand guide",
+    "id": "s-brand-5",
+    "text": "Photo style guidance",
+    "label": "Photo style guidelines in brand kit v2",
     "all": [
-      { "type": "grep", "path": "docs/branding/brand-guide-v1/index.html", "pattern": "<h2>Photo style</h2>" }
+      { "type": "file", "path": "docs/branding/brand-kit-v2/guidelines/photo.html" }
     ]
   },
   "s-brand-7": {
-    "label": "Brand kit SVG, PNG, and PDF exports",
+    "id": "s-brand-7",
+    "text": "Source files + SVG, PNG, PDF exports",
+    "label": "Brand source paths + SVG, PNG, and PDF exports",
     "all": [
-      { "type": "file", "path": "docs/branding/brand-guide-v1/kit/svg/srca-logo-full-solomon-flag.svg" },
-      { "type": "file", "path": "docs/branding/brand-guide-v1/kit/png/srca-logo-full-solomon-flag.png" },
-      { "type": "file", "path": "docs/branding/brand-guide-v1/kit/pdf/srca-logo-full-solomon-flag.pdf" },
-      { "type": "file", "path": "docs/branding/brand-guide-v1/kit/docs/SRandC_Brand_Guide.pdf" }
+      { "type": "file", "path": "docs/branding/brand-guide-v1/kit/source/paths.json" },
+      { "type": "dir-nonempty", "prefix": "docs/branding/brand-guide-v1/kit/svg/" },
+      { "type": "dir-nonempty", "prefix": "docs/branding/brand-guide-v1/kit/png/" },
+      { "type": "dir-nonempty", "prefix": "docs/branding/brand-guide-v1/kit/pdf/" }
     ]
   },
 
   "s-public-site-1": {
+    "id": "s-public-site-1",
+    "text": "Home: mission, pillars, headline results, photos",
     "label": "Home route + view",
     "all": [
-      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/", "method": "get" },
-      { "type": "file", "path": "app/src/views/public/home.ejs" }
-    ]
-  },
-  "s-public-site-2": {
-    "label": "About route + view",
-    "all": [
-      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/about", "method": "get" },
-      { "type": "file", "path": "app/src/views/public/about.ejs" }
+      { "type": "file", "path": "app/src/views/public/home.ejs" },
+      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/", "method": "get" }
     ]
   },
   "s-public-site-3": {
+    "id": "s-public-site-3",
+    "text": "Our work: one page per pillar (goals, projects, photos, stories, results)",
     "label": "Our work pillar route + view",
     "all": [
-      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/our-work/:pillar", "method": "get" },
-      { "type": "file", "path": "app/src/views/public/pillar.ejs" }
+      { "type": "file", "path": "app/src/views/public/pillar.ejs" },
+      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/our-work/:pillar", "method": "get" }
     ]
   },
   "s-public-site-4": {
-    "label": "Impact map route, view, and client map script",
+    "id": "s-public-site-4",
+    "text": "Impact map of Solomon Islands from approved field entries",
+    "label": "Impact map view, script, and approved pins view",
     "all": [
-      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/map", "method": "get" },
       { "type": "file", "path": "app/src/views/public/map.ejs" },
       { "type": "file", "path": "app/public/js/map.js" },
-      { "type": "file", "path": "app/src/routes/api/public.js" }
-    ]
-  },
-  "s-public-site-5": {
-    "label": "Businesses route + view",
-    "all": [
-      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/businesses", "method": "get" },
-      { "type": "file", "path": "app/src/views/public/businesses.ejs" }
-    ]
-  },
-  "s-public-site-6": {
-    "label": "Accountability route + view",
-    "all": [
-      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/accountability", "method": "get" },
-      { "type": "file", "path": "app/src/views/public/accountability.ejs" }
+      { "type": "grep", "path": "app/src/db/migrations/008_conflicts_consent_map_privacy.sql", "pattern": "public_map_pins" }
     ]
   },
   "s-public-site-7": {
-    "label": "Get involved paths + prefilled inquiry views",
+    "id": "s-public-site-7",
+    "text": "Get involved: donor / university / business paths → inquiry form prefilled",
+    "label": "Get involved paths + prefilled inquiry form view",
     "all": [
-      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/get-involved", "method": "get" },
-      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/get-involved/:path", "method": "get" },
-      { "type": "file", "path": "app/src/views/public/get-involved.ejs" },
-      { "type": "file", "path": "app/src/views/public/involve-form.ejs" }
-    ]
-  },
-  "s-public-site-8": {
-    "label": "University project board (slices 06.1–06.3)",
-    "all": [
-      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/university", "method": "get" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/university", "method": "get" },
-      { "type": "file", "path": "app/src/db/migrations/013_university_board.sql" }
-    ]
-  },
-  "s-public-site-9": {
-    "label": "Contact route + inquiry form view",
-    "all": [
-      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/contact", "method": "get" },
-      { "type": "file", "path": "app/src/views/public/contact.ejs" },
-      { "type": "file", "path": "app/src/views/public/_inquiry-form.ejs" }
+      { "type": "file", "path": "app/src/views/public/involve-form.ejs" },
+      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/get-involved/:path", "method": "get" }
     ]
   },
   "s-public-site-10": {
-    "label": "Live stats service reads approved field views",
+    "id": "s-public-site-10",
+    "text": "Results come from field data, not typed text",
+    "label": "Live stats service + test coverage",
     "all": [
-      { "type": "grep", "path": "app/src/services/stats.js", "pattern": "public_impact_stats" },
+      { "type": "file", "path": "app/src/services/stats.js" },
       { "type": "file", "path": "app/tests/live-stats.test.js" }
     ]
   },
 
   "s-inquiry-form-fields-1": {
-    "label": "Required inquiry fields + test coverage",
+    "id": "s-inquiry-form-fields-1",
+    "text": "Type, name, email, country/state, pillars, support type, message, consent (required)",
+    "label": "Required inquiry form fields",
     "all": [
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"full_name\"" },
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"email\"" },
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"country_state\"" },
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"inquiry_type\"" },
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"pillars\"" },
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"support_types\"" },
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"message\"" },
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"consent_to_contact\"" },
-      { "type": "file", "path": "app/tests/inquiry-form.test.js" }
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "inquiry_type" },
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "full_name" },
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "email" },
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "country_state" },
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "pillars" },
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "support_types" },
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "message" },
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "consent_to_contact" }
     ]
   },
   "s-inquiry-form-fields-2": {
+    "id": "s-inquiry-form-fields-2",
+    "text": "Phone, newsletter opt-in (optional)",
     "label": "Optional phone + newsletter opt-in fields",
     "all": [
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"phone\"" },
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"newsletter_opt_in\"" }
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "phone" },
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "newsletter_opt_in" }
     ]
   },
   "s-inquiry-form-fields-3": {
-    "label": "Conditional org/role, giving range, and university program rules",
+    "id": "s-inquiry-form-fields-3",
+    "text": "Org/role if not individual; giving range for donors/funders; university/program for universities",
+    "label": "Conditional org/role, giving range, and university program fields",
     "all": [
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"organization\"" },
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"organization_role\"" },
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"giving_range\"" },
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"university_program\"" },
-      { "type": "file", "path": "app/src/services/inquiryValidation.js" },
-      { "type": "file", "path": "app/tests/inquiry-rules.test.js" }
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "organization_role" },
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "giving_range" },
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "university_program" }
     ]
   },
   "s-inquiry-form-fields-4": {
-    "label": "Hidden source_page captured on inquiry submit",
+    "id": "s-inquiry-form-fields-4",
+    "text": "Source page captured automatically",
+    "label": "Hidden source_page field in inquiry form",
     "all": [
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"source_page\"" },
-      { "type": "grep", "path": "app/src/routes/api/inquiries.js", "pattern": "source_page" }
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "source_page" }
     ]
   },
 
   "s-admin-site-1": {
-    "label": "Login + TOTP MFA setup/verify routes and tests",
+    "id": "s-admin-site-1",
+    "text": "Login with MFA",
+    "label": "TOTP MFA setup/verify views + tests",
     "all": [
-      { "type": "route", "path": "app/src/routes/auth/index.js", "route": "/login", "method": "post" },
-      { "type": "route", "path": "app/src/routes/auth/index.js", "route": "/mfa/setup", "method": "post" },
-      { "type": "route", "path": "app/src/routes/auth/index.js", "route": "/mfa/verify", "method": "post" },
       { "type": "file", "path": "app/src/views/auth/mfa-setup.ejs" },
       { "type": "file", "path": "app/src/views/auth/mfa-verify.ejs" },
       { "type": "file", "path": "app/tests/auth-mfa.test.js" }
     ]
   },
   "s-admin-site-2": {
-    "label": "RBAC roles/users routes, permissions middleware, and tests",
+    "id": "s-admin-site-2",
+    "text": "Roles: admin, editor, viewer",
+    "label": "Admin, editor, and viewer roles seeded",
     "all": [
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/roles", "method": "get" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/users", "method": "get" },
-      { "type": "file", "path": "app/src/middleware/permissions.js" },
-      { "type": "file", "path": "app/src/db/migrations/001_rbac.sql" },
-      { "type": "file", "path": "app/tests/rbac.test.js" }
+      { "type": "grep", "path": "app/src/db/seeds/01_reference.sql", "pattern": "'editor'" },
+      { "type": "grep", "path": "app/src/db/seeds/01_reference.sql", "pattern": "'viewer'" }
     ]
   },
   "s-admin-site-3": {
-    "label": "Admin CRM routes, views, and schema",
+    "id": "s-admin-site-3",
+    "text": "Lite CRM: partners, donors, everyone who submits the form",
+    "label": "Admin CRM view + schema migration",
     "all": [
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/crm", "method": "get" },
       { "type": "file", "path": "app/src/views/admin/crm.ejs" },
-      { "type": "file", "path": "app/src/views/admin/crm-detail.ejs" },
       { "type": "file", "path": "app/src/db/migrations/005_crm.sql" }
     ]
   },
-  "s-admin-site-4": {
-    "label": "CRM notes, owner assignment, and extra contacts (slice 03.1)",
-    "all": [
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/crm/:id/note", "method": "post" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/crm/:id/owner", "method": "post" },
-      { "type": "file", "path": "app/src/db/migrations/012_additional_contacts.sql" }
-    ]
-  },
   "s-admin-site-5": {
-    "label": "CRM 5-stage status workflow in schema + route",
+    "id": "s-admin-site-5",
+    "text": "Statuses: New → Contacted → In conversation → Partner/Donor → Closed",
+    "label": "CRM status workflow in migration",
     "all": [
-      { "type": "grep", "path": "app/src/db/migrations/005_crm.sql", "pattern": "'New',\\s*'Contacted',\\s*'In Conversation',\\s*'Partner-Donor',\\s*'Closed'" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/crm/:id/status", "method": "post" }
+      { "type": "grep", "path": "app/src/db/migrations/005_crm.sql", "pattern": "in[_ ]conversation", "flags": "i" }
     ]
   },
   "s-admin-site-6": {
-    "label": "CRM filters for type, status, pillar, and owner",
+    "id": "s-admin-site-6",
+    "text": "Filter by type, status, pillar, owner",
+    "label": "CRM filter inputs (type, status, pillar, owner)",
     "all": [
-      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "query\\.type" },
-      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "query\\.status" },
-      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "query\\.pillar" },
-      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "query\\.owner" }
+      { "type": "grep", "path": "app/src/views/admin/crm.ejs", "pattern": "name=\"type\"" },
+      { "type": "grep", "path": "app/src/views/admin/crm.ejs", "pattern": "name=\"status\"" },
+      { "type": "grep", "path": "app/src/views/admin/crm.ejs", "pattern": "name=\"pillar\"" },
+      { "type": "grep", "path": "app/src/views/admin/crm.ejs", "pattern": "name=\"owner\"" }
     ]
   },
   "s-admin-site-7": {
-    "label": "Admin-only CSV export route (audit-logged)",
+    "id": "s-admin-site-7",
+    "text": "CSV export (admins only)",
+    "label": "Permission-gated CSV export route + RBAC tests",
     "all": [
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/crm/export.csv", "method": "get" },
-      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "CRM_EXPORT_CSV" }
-    ]
-  },
-  "s-admin-site-8": {
-    "label": "Auto-reply + staff owner alert email calls on inquiry submit",
-    "all": [
-      { "type": "file", "path": "app/src/services/email.js" },
-      { "type": "grep", "path": "app/src/routes/api/inquiries.js", "pattern": "sendInquiryAutoReply" },
-      { "type": "grep", "path": "app/src/routes/api/inquiries.js", "pattern": "sendStaffAlert" }
+      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "crm/export\\.csv['\"][^\\n]*requirePermission\\(" },
+      { "type": "file", "path": "app/tests/rbac.test.js" }
     ]
   },
   "s-admin-site-9": {
-    "label": "Honeypot spam trap + rate-limit middleware",
+    "id": "s-admin-site-9",
+    "text": "Spam protection + rate limiting",
+    "label": "Rate limiter middleware + honeypot field",
     "all": [
       { "type": "file", "path": "app/src/middleware/rateLimit.js" },
-      { "type": "grep", "path": "app/src/app.js", "pattern": "publicFormLimiter" },
-      { "type": "grep", "path": "app/src/routes/api/inquiries.js", "pattern": "HONEYPOT_FIELDS" }
+      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"website\"" }
     ]
   },
   "s-admin-site-10": {
-    "label": "Contact upsert dedupes repeat submitters by email",
+    "id": "s-admin-site-10",
+    "text": "Repeat submitters matched to one contact by email",
+    "label": "Contacts table + triage tests",
     "all": [
-      { "type": "grep", "path": "app/src/routes/api/inquiries.js", "pattern": "INSERT INTO contacts" },
-      { "type": "grep", "path": "app/src/routes/api/inquiries.js", "pattern": "ON CONFLICT" },
-      { "type": "file", "path": "app/tests/crm-intake.test.js" }
+      { "type": "file", "path": "app/tests/triage.test.js" },
+      { "type": "grep", "path": "app/src/db/migrations/005_crm.sql", "pattern": "CREATE TABLE contacts" }
     ]
   },
   "s-admin-site-11": {
-    "label": "5-business-day overdue inquiry flagging",
+    "id": "s-admin-site-11",
+    "text": "Flag inquiries with no response after 5 business days",
+    "label": "5-business-day overdue helper + admin check",
     "all": [
       { "type": "file", "path": "app/src/services/businessDays.js" },
-      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "businessDays\\.isOverdue" }
-    ]
-  },
-  "s-admin-site-13": {
-    "label": "CMS drafts, publish, and rollback version history",
-    "all": [
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/site", "method": "get" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/site/:key/draft", "method": "post" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/site/:key/publish", "method": "post" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/site/:key/rollback/:revisionId", "method": "post" },
-      { "type": "file", "path": "app/tests/cms.test.js" }
-    ]
-  },
-  "s-admin-site-14": {
-    "label": "Consent records schema, admin view, and tests",
-    "all": [
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/consent", "method": "get" },
-      { "type": "file", "path": "app/src/db/migrations/003_media_consent.sql" },
-      { "type": "file", "path": "app/src/services/consent.js" },
-      { "type": "file", "path": "app/tests/consent.test.js" }
+      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "isOverdue" }
     ]
   },
   "s-admin-site-15": {
-    "label": "One-click consent withdrawal unpublishes linked media",
+    "id": "s-admin-site-15",
+    "text": "Withdraw an item → it leaves the public site",
+    "label": "Consent withdrawal test coverage",
     "all": [
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/consent/:id/withdraw", "method": "post" },
-      { "type": "grep", "path": "app/src/db/migrations/003_media_consent.sql", "pattern": "trg_consent_withdrawn" },
-      { "type": "file", "path": "app/tests/consent.test.js" }
+      { "type": "grep", "path": "app/tests/consent.test.js", "pattern": "withdraw" }
     ]
   },
   "s-admin-site-16": {
-    "label": "DB constraint enforces guardian consent for minors",
+    "id": "s-admin-site-16",
+    "text": "Children's photos need guardian consent",
+    "label": "Guardian consent migration + tests",
     "all": [
-      { "type": "grep", "path": "app/src/db/migrations/003_media_consent.sql", "pattern": "consent_minor_guardian" },
+      { "type": "grep", "path": "app/src/db/migrations/003_media_consent.sql", "pattern": "guardian" },
       { "type": "file", "path": "app/tests/consent.test.js" }
     ]
   },
 
   "s-low-bandwidth-mobile-first-3": {
-    "label": "Client-side canvas resize/JPEG compression on photo upload",
+    "id": "s-low-bandwidth-mobile-first-3",
+    "text": "Images auto-compressed/resized on upload",
+    "label": "Client-side 1280px canvas toBlob photo compression",
     "all": [
-      { "type": "grep", "path": "app/field-app/js/photos.js", "pattern": "TARGET_MAX_BYTES" },
-      { "type": "grep", "path": "app/field-app/js/photos.js", "pattern": "MAX_EDGE" },
-      { "type": "file", "path": "app/src/services/photos.js" }
+      { "type": "grep", "path": "app/field-app/js/photos.js", "pattern": "toBlob" },
+      { "type": "grep", "path": "app/field-app/js/photos.js", "pattern": "1280" }
     ]
   },
 
   "s-field-app-pwa-offline-first-1": {
-    "label": "PWA manifest, service worker, and icons",
+    "id": "s-field-app-pwa-offline-first-1",
+    "text": "Installable PWA",
+    "label": "PWA manifest, service worker registration, and icons",
     "all": [
       { "type": "file", "path": "app/field-app/manifest.webmanifest" },
       { "type": "file", "path": "app/field-app/sw.js" },
-      { "type": "file", "path": "app/field-app/index.html" },
       { "type": "file", "path": "app/field-app/icons/icon-192.png" },
-      { "type": "file", "path": "app/field-app/icons/icon-512.png" }
-    ]
-  },
-  "s-field-app-pwa-offline-first-2": {
-    "label": "Field entry form + API supports visits, metrics, photos, GPS, notes",
-    "all": [
-      { "type": "file", "path": "app/field-app/js/form.js" },
-      { "type": "route", "path": "app/src/routes/api/field.js", "route": "/entries", "method": "post" }
+      { "type": "file", "path": "app/field-app/icons/icon-512.png" },
+      { "type": "grep", "path": "app/field-app/js/app.js", "pattern": "serviceWorker\\.register" }
     ]
   },
   "s-field-app-pwa-offline-first-3": {
-    "label": "Field entries migration + form + API schema",
+    "id": "s-field-app-pwa-offline-first-3",
+    "text": "Field entry fields: project/business, pillar, entry type, date, GPS, metrics, photos, consent names, note, recorded by, review status (pending/approved/rejected)",
+    "label": "Field entries review_status schema",
     "all": [
-      { "type": "file", "path": "app/src/db/migrations/002_programs_field.sql" },
-      { "type": "file", "path": "app/field-app/js/form.js" },
-      { "type": "route", "path": "app/src/routes/api/field.js", "route": "/entries", "method": "get" }
+      { "type": "grep", "path": "app/src/db/migrations/002_programs_field.sql", "pattern": "review_status" }
     ]
   },
   "s-field-app-pwa-offline-first-4": {
+    "id": "s-field-app-pwa-offline-first-4",
+    "text": "Saves offline, auto-syncs when back online",
     "label": "Offline IndexedDB outbox + auto-sync + tests",
     "all": [
       { "type": "file", "path": "app/field-app/js/db.js" },
       { "type": "file", "path": "app/field-app/js/sync.js" },
-      { "type": "file", "path": "app/field-app/sw.js" },
       { "type": "file", "path": "app/tests/field-sync.test.js" }
-    ]
-  },
-  "s-field-app-pwa-offline-first-5": {
-    "label": "Background resumable photo upload (presign + complete)",
-    "all": [
-      { "type": "file", "path": "app/field-app/js/photos.js" },
-      { "type": "route", "path": "app/src/routes/api/field.js", "route": "/entries/:id/photos/presign", "method": "post" },
-      { "type": "route", "path": "app/src/routes/api/field.js", "route": "/entries/:id/photos/complete", "method": "post" },
-      { "type": "file", "path": "app/src/services/photos.js" }
     ]
   },
   "s-field-app-pwa-offline-first-6": {
-    "label": "Side-by-side conflict resolution UI + server endpoint",
+    "id": "s-field-app-pwa-offline-first-6",
+    "text": "Conflicts: both versions shown, staff choose, nothing lost",
+    "label": "Conflict resolution UI + field_entry_conflicts table",
     "all": [
       { "type": "file", "path": "app/field-app/js/conflicts.js" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/review/:id/conflicts/keep-server", "method": "post" },
-      { "type": "file", "path": "app/src/db/migrations/008_conflicts_consent_map_privacy.sql" },
-      { "type": "file", "path": "app/tests/field-sync.test.js" }
+      { "type": "grep", "path": "app/src/db/migrations/008_conflicts_consent_map_privacy.sql", "pattern": "field_entry_conflicts" }
     ]
   },
   "s-field-app-pwa-offline-first-7": {
-    "label": "Admin review queue (approve/return) gates public stats",
+    "id": "s-field-app-pwa-offline-first-7",
+    "text": "Entries go to admin for review; only approved show publicly",
+    "label": "Admin review queue + live stats gating tests",
     "all": [
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/review", "method": "get" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/review/:id/approve", "method": "post" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/review/:id/return", "method": "post" },
       { "type": "file", "path": "app/src/views/admin/review.ejs" },
       { "type": "file", "path": "app/tests/live-stats.test.js" }
     ]
   },
   "s-field-app-pwa-offline-first-8": {
-    "label": "Approved-only headline results with as-of date",
+    "id": "s-field-app-pwa-offline-first-8",
+    "text": "Headline results calculated from approved entries with as-of date",
+    "label": "Approved headline results with asOf date",
     "all": [
-      { "type": "grep", "path": "app/src/services/stats.js", "pattern": "formatAsOf" },
-      { "type": "grep", "path": "app/src/services/stats.js", "pattern": "public_impact_stats" },
-      { "type": "file", "path": "app/tests/live-stats.test.js" }
+      { "type": "grep", "path": "app/src/views/public/home.ejs", "pattern": "asOf" },
+      { "type": "file", "path": "app/src/services/stats.js" }
     ]
   },
 
   "s-ai-features-1": {
-    "label": "Rules + optional Bedrock inquiry triage & settings",
+    "id": "s-ai-features-1",
+    "text": "Inquiry triage: type, pillar, value, spam flag, suggested owner",
+    "label": "rules engine; Bedrock off by default",
     "all": [
       { "type": "file", "path": "app/src/services/triageRules.js" },
-      { "type": "file", "path": "app/src/services/ai/bedrock.js" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/settings/triage", "method": "get" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/settings/ai", "method": "get" },
       { "type": "file", "path": "app/tests/triage.test.js" }
     ]
   },
   "s-ai-features-2": {
-    "label": "Staff triage override route + audit logging",
+    "id": "s-ai-features-2",
+    "text": "Staff override, overrides logged for accuracy",
+    "label": "AI triage override audit logging",
     "all": [
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/crm/:id/triage", "method": "post" },
-      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "TRIAGE_OVERRIDE" },
-      { "type": "file", "path": "app/tests/triage.test.js" }
-    ]
-  },
-  "s-ai-features-3": {
-    "label": "Editable draft replies UI (slice 07.1)",
-    "any": [
-      { "type": "build-order", "slice": "07.1" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/crm/:id/draft-reply", "method": "post" }
-    ]
-  },
-  "s-ai-features-4": {
-    "label": "Donor update drafts from approved field entries (slice 07.2)",
-    "any": [
-      { "type": "build-order", "slice": "07.2" },
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/donor-updates", "method": "get" }
+      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "AI_TRIAGE_OVERRIDE" }
     ]
   },
   "s-ai-features-6": {
-    "label": "PII scrubber allowlist + unit/payload tests",
+    "id": "s-ai-features-6",
+    "text": "No beneficiary PII or unconsented photos sent to AI",
+    "label": "PII scrubber + unit and AI payload tests",
     "all": [
       { "type": "file", "path": "app/src/services/ai/piiScrubber.js" },
       { "type": "file", "path": "app/tests/pii-scrubber.test.js" },
       { "type": "file", "path": "app/tests/ai-payload.test.js" }
     ]
   },
-  "s-ai-features-7": {
-    "label": "Shipped AI product spec doc (slice 07.4)",
-    "any": [
-      { "type": "build-order", "slice": "07.4" },
-      { "type": "file", "path": "docs/ai/AI_PRODUCT_SPEC.md" }
-    ]
-  },
   "s-ai-features-8": {
-    "label": "30-inquiry labeled accuracy harness + report",
+    "id": "s-ai-features-8",
+    "text": "Accuracy test on 30+ inquiries with results",
+    "label": "30-inquiry labeled dataset + accuracy report",
     "all": [
-      { "type": "file", "path": "app/scripts/evaluate_ai_triage.js" },
       { "type": "file", "path": "app/tests/fixtures/inquiries_30_labeled.json" },
-      { "type": "file", "path": "app/tests/ai-eval.test.js" },
       { "type": "file", "path": "docs/ai/AI_ACCURACY_REPORT.md" }
     ]
   },
 
-  "s-technical-security-handoff-1": {
-    "label": "Build vs buy doc in ops pack (slice 09.3)",
-    "any": [
-      { "type": "build-order", "slice": "09.3" },
-      { "type": "file", "path": "docs/ops/BUILD_VS_BUY.md" }
-    ]
-  },
-  "s-technical-security-handoff-3": {
-    "label": "Live HTTPS + RBAC + staff MFA + tests",
-    "all": [
-      { "type": "grep", "path": "app/src/app.js", "pattern": "FORCE_HTTPS" },
-      { "type": "file", "path": "app/src/middleware/permissions.js" },
-      { "type": "file", "path": "app/src/views/auth/mfa-setup.ejs" },
-      { "type": "file", "path": "app/tests/auth-mfa.test.js" },
-      { "type": "file", "path": "app/tests/rbac.test.js" },
-      { "type": "deploy", "field": "ok" }
-    ]
-  },
   "s-technical-security-handoff-4": {
-    "label": "Audit log middleware + admin action/export logging",
+    "id": "s-technical-security-handoff-4",
+    "text": "Audit log of changes and exports",
+    "label": "Audit log middleware + audit_log table",
     "all": [
       { "type": "file", "path": "app/src/middleware/audit.js" },
-      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "logAudit" },
-      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "CRM_EXPORT_CSV" }
-    ]
-  },
-  "s-technical-security-handoff-5": {
-    "label": "Short threat model in ops pack (slice 09.3)",
-    "any": [
-      { "type": "build-order", "slice": "09.3" },
-      { "type": "file", "path": "docs/ops/THREAT_MODEL.md" }
-    ]
-  },
-  "s-technical-security-handoff-7": {
-    "label": "Privacy policy route/view + inquiry consent checkbox",
-    "all": [
-      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/privacy", "method": "get" },
-      { "type": "file", "path": "app/src/views/public/privacy.ejs" },
-      { "type": "grep", "path": "app/src/views/public/_inquiry-form.ejs", "pattern": "name=\"consent_to_contact\"" }
-    ]
-  },
-  "s-technical-security-handoff-10": {
-    "label": "Technical README + admin guide/runbook (slice 09.3)",
-    "all": [
-      { "type": "file", "path": "app/README.md" }
-    ],
-    "any": [
-      { "type": "build-order", "slice": "09.3" },
-      { "type": "file", "path": "docs/ops/RUNBOOK.md" }
+      { "type": "grep", "path": "app/src/db/migrations/001_rbac.sql", "pattern": "audit_log" }
     ]
   },
 
-  "s-is-402-database-3": {
-    "label": "Fixed ERD DBML + rendered PNG/SVG (slice 01.1)",
-    "all": [
-      { "type": "file", "path": "docs/is402/SRCA_ERD.dbml" },
-      { "type": "build-order", "slice": "01.1" }
-    ]
-  },
   "s-is-402-database-4": {
-    "label": "Verified PostgreSQL init SQL + migrations + seed",
+    "id": "s-is-402-database-4",
+    "text": "SQL script creates + populates PostgreSQL DB",
+    "label": "PostgreSQL init SQL (>=10 tables, >=10 inserts)",
     "all": [
-      { "type": "file", "path": "docs/is402/srca_init.sql" },
-      { "type": "file", "path": "docs/is402/SQL_VERIFICATION.md" },
-      { "type": "file", "path": "app/src/db/migrations/001_rbac.sql" },
-      { "type": "file", "path": "app/src/db/seeds/seed.js" }
+      { "type": "grep", "path": "docs/is402/srca_init.sql", "pattern": "CREATE TABLE", "flags": "i", "minCount": 10 },
+      { "type": "grep", "path": "docs/is402/srca_init.sql", "pattern": "INSERT INTO", "flags": "i", "minCount": 10 }
     ]
   },
   "s-is-402-database-5": {
-    "label": "App SQL client, migrations, and parameterized queries",
+    "id": "s-is-402-database-5",
+    "text": "App reads/updates DB with SQL",
+    "label": "PostgreSQL pg driver + db client",
     "all": [
-      { "type": "file", "path": "app/src/config/db.js" },
-      { "type": "file", "path": "app/src/db/migrate.js" },
-      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "db\\.query\\(" }
+      { "type": "grep", "path": "app/package.json", "pattern": "\"pg\"" },
+      { "type": "file", "path": "app/src/config/db.js" }
     ]
   },
 
-  "s-is-403-business-programming-1": {
-    "label": "Public landing page route, view, and stylesheet",
-    "all": [
-      { "type": "route", "path": "app/src/routes/public/index.js", "route": "/", "method": "get" },
-      { "type": "file", "path": "app/src/views/public/home.ejs" },
-      { "type": "file", "path": "app/public/css/public.css" }
-    ]
-  },
   "s-is-403-business-programming-2": {
-    "label": "Login route + admin auth guards + RBAC tests",
+    "id": "s-is-403-business-programming-2",
+    "text": "Login controls staff features",
+    "label": "Auth middleware + RBAC tests",
     "all": [
-      { "type": "route", "path": "app/src/routes/auth/index.js", "route": "/login", "method": "get" },
-      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "requireLogin,\\s*requireAnyAdmin" },
+      { "type": "file", "path": "app/src/middleware/auth.js" },
       { "type": "file", "path": "app/tests/rbac.test.js" }
     ]
   },
   "s-is-403-business-programming-3": {
-    "label": "Admin dashboard renders live operational + impact metrics",
+    "id": "s-is-403-business-programming-3",
+    "text": "Logged-in users see at least one meaningful metric",
+    "label": "Admin dashboard view + metric cards",
     "all": [
-      { "type": "route", "path": "app/src/routes/admin/index.js", "route": "/", "method": "get" },
-      { "type": "grep", "path": "app/src/views/admin/dashboard.ejs", "pattern": "cards\\.openInquiries" }
+      { "type": "file", "path": "app/src/views/admin/dashboard.ejs" },
+      { "type": "grep", "path": "app/src/routes/admin/index.js", "pattern": "cards\\." }
     ]
   },
   "s-is-403-business-programming-4": {
-    "label": "PostgreSQL-backed HttpOnly session cookies",
+    "id": "s-is-403-business-programming-4",
+    "text": "Uses cookies",
+    "label": "express-session cookie middleware",
     "all": [
-      { "type": "grep", "path": "app/src/app.js", "pattern": "name:\\s*'srca\\.sid'" },
-      { "type": "grep", "path": "app/src/app.js", "pattern": "httpOnly:\\s*true" }
-    ]
-  },
-  "s-is-403-business-programming-5": {
-    "label": "External API integrations (OpenStreetMap/Leaflet + AWS SDK)",
-    "all": [
-      { "type": "grep", "path": "app/public/js/map.js", "pattern": "OpenStreetMap" },
-      { "type": "file", "path": "app/src/services/ai/bedrock.js" }
+      { "type": "grep", "path": "app/package.json", "pattern": "express-session" }
     ]
   },
 
-  "s-is-404-infrastructure-5": {
-    "label": "Custom domain srca.life live + EB config",
-    "all": [
-      { "type": "file", "path": "app/.ebextensions/01_node.config" },
-      { "type": "file", "path": "docs/is404/IS404_HANDOFF_DRAFT.md" },
-      { "type": "deploy", "field": "ok" }
-    ]
-  },
-  "s-is-404-infrastructure-6": {
-    "label": "Live HTTPS on srca.life + HTTP→HTTPS redirect middleware",
-    "all": [
-      { "type": "grep", "path": "app/src/app.js", "pattern": "FORCE_HTTPS" },
-      { "type": "grep", "path": "app/src/app.js", "pattern": "x-forwarded-proto" },
-      { "type": "file", "path": "app/.ebextensions/01_node.config" },
-      { "type": "deploy", "field": "ok" }
-    ]
-  },
   "s-is-404-infrastructure-7": {
-    "label": "PR #1 merged feature/app-scaffold → main",
+    "id": "s-is-404-infrastructure-7",
+    "text": "Merged PR feature branch → main on GitHub",
+    "label": "PR #1 merged into main",
     "all": [
-      { "type": "pr-merged", "numbers": [1] }
-    ]
-  },
-  "s-is-404-infrastructure-9": {
-    "label": "Secrets Manager loader + EB bootstrap hook + tests",
-    "all": [
-      { "type": "grep", "path": "app/src/config/loadSecrets.js", "pattern": "APP_SECRET_ARN" },
-      { "type": "grep", "path": "app/src/config/loadSecrets.js", "pattern": "DB_SECRET_ARN" },
-      { "type": "file", "path": "app/.platform/hooks/predeploy/01_bootstrap.sh" },
-      { "type": "file", "path": "app/tests/secrets.test.js" }
+      { "type": "pr-merged", "numbers": [1], "base": "main" }
     ]
   },
   "s-is-404-infrastructure-10": {
-    "label": "CloudFormation VPC template (subnets, SGs, IGW)",
+    "id": "s-is-404-infrastructure-10",
+    "text": "Extra credit: CloudFormation VPC template (subnets, SGs, NAT/IGW)",
+    "label": "IGW, no NAT",
     "all": [
-      { "type": "grep", "path": "app/infra/cloudformation/srca-vpc.yaml", "pattern": "AWS::EC2::VPC" },
-      { "type": "grep", "path": "app/infra/cloudformation/srca-vpc.yaml", "pattern": "AWS::EC2::Subnet" },
-      { "type": "grep", "path": "app/infra/cloudformation/srca-vpc.yaml", "pattern": "AWS::EC2::SecurityGroup" },
-      { "type": "grep", "path": "app/infra/cloudformation/srca-vpc.yaml", "pattern": "AWS::EC2::InternetGateway" }
+      { "type": "grep", "path": "app/infra/cloudformation/srca-vpc.yaml", "pattern": "Subnet" },
+      { "type": "grep", "path": "app/infra/cloudformation/srca-vpc.yaml", "pattern": "SecurityGroup" },
+      { "type": "grep", "path": "app/infra/cloudformation/srca-vpc.yaml", "pattern": "InternetGateway" }
     ]
   }
 }

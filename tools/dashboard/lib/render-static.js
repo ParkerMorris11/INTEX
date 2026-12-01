@@ -1,21 +1,26 @@
 'use strict';
-// Static, hosted view of the dashboard (Vercel). Dark SaaS compact vertical checklist; plain JS, no deps.
-// Main view (centered ~720px): overall bar, short Recently done list, one-line Due today strip,
-// compact single-column section rows (click opens a modal <dialog> with that section's checkboxes
-// + auto-verified evidence links). Everything else sits behind More.
-// Input: the same state object lib/sources.getState() returns.
+// Static, hosted view of the dashboard (Vercel). Dark SaaS two-column checklist; plain JS, no deps.
+// LEFT: independent collapsible <details> dropdowns per checklist section (inline checkboxes,
+// "auto · on main" badge + permalink evidence link, localStorage v2 manual overrides + reset).
+// RIGHT: sticky progress panel — overall % bar + "auto-checked against main@sha, time",
+// per-section % bars with counts, compact Due today strip, short Recently done list.
+// Mobile (<=700px): stacks left above right. Sidebar + More disclosure stay.
 
 const esc = (v) => String(v == null ? '' : v)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 const { computeDue, timing } = require('./due-client');
+const { formatMT } = require('./util');
 const {
   STORAGE_KEY_V1,
   STORAGE_KEY_V2,
+  textHash,
   loadOverrides,
+  getActiveOverride,
   resolveChecked,
   setOverride,
+  clearOverride,
 } = require('./check-client');
 
 const STATUS_LABEL = { done: 'Done', partial: 'Partial', missing: 'Missing', blocked: 'Blocked' };
@@ -36,7 +41,6 @@ function pill(status) {
   return `<span class="pill ${s}"><span class="dot" aria-hidden="true"></span>${STATUS_LABEL[s]}</span>`;
 }
 
-// Map free-text statuses from COMMAND_CENTER.md onto the four pills.
 function textStatus(t) {
   const s = String(t || '').toLowerCase();
   if (/merged|done|✅|live|pass/.test(s)) return 'done';
@@ -55,9 +59,6 @@ function safeEvidenceUrl(url) {
   if (/^https:\/\/github\.com\/ParkerMorris11\/INTEX\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+$/.test(s)) {
     return s;
   }
-  if (/^https:\/\/srca\.life(\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]*)?$/.test(s)) {
-    return s;
-  }
   return null;
 }
 
@@ -65,12 +66,11 @@ function shortEvidenceLinkLabel(url) {
   const s = String(url || '');
   const prMatch = s.match(/\/pull\/(\d+)(?:[/?#]|$)/);
   if (prMatch) return `PR #${prMatch[1]}`;
-  const blobMatch = s.match(/\/blob\/[^/]+\/(.+)$/);
-  if (blobMatch) {
-    const parts = blobMatch[1].split('/').filter(Boolean);
-    return parts.slice(-2).join('/') || blobMatch[1];
+  const pathMatch = s.match(/\/(?:blob|tree)\/[^/]+\/(.+)$/);
+  if (pathMatch) {
+    const parts = pathMatch[1].split('/').filter(Boolean);
+    return parts.slice(-2).join('/') || pathMatch[1];
   }
-  if (s.startsWith('https://srca.life')) return 'srca.life';
   return 'evidence';
 }
 
@@ -80,45 +80,56 @@ function renderSimpleChecklist(data) {
   const total = simple.total || sections.reduce((n, s) => n + ((s.items || []).length), 0);
   let overallDone = 0;
 
-  // Compact single-column row per section; its list lives in a <dialog> opened by the row button.
-  const cardsHtml = sections.map((s) => {
+  // LEFT column: independent collapsible <details> per section with inline checkboxes.
+  const sectionsHtml = sections.map((s) => {
     const id = esc(s.id);
-    const items = s.items || [];
-    const n = items.length;
-    const doneCount = items.filter((it) => Boolean(it && it.autoChecked)).length;
+    const itemsList = s.items || [];
+    const n = itemsList.length;
+    const doneCount = itemsList.filter((it) => Boolean(it && it.autoChecked)).length;
     overallDone += doneCount;
     const secPct = n ? Math.round((doneCount / n) * 100) : 0;
     const isDoneClass = n > 0 && doneCount === n ? ' is-done' : '';
-    return `<article class="sec-card${isDoneClass}" id="${id}" data-sec="${id}">
-      <h2><button type="button" class="sec-open" data-open="${id}" aria-haspopup="dialog" aria-controls="dlg-${id}">${esc(s.title)}</button></h2>
-      <div class="sec-meta">
-        <span class="sec-pct" data-pct="${id}">${secPct}%</span>
-        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${secPct}" aria-label="${esc(s.title)} progress"><span class="seg done" data-bar="${id}" style="width:${secPct}%"></span></div>
-        <span class="sec-count mono dim" data-count="${id}">${doneCount} / ${n}</span>
+
+    const itemsHtml = itemsList.map((it) => {
+      const isAuto = Boolean(it && it.autoChecked);
+      const hash = it && it.textHash ? String(it.textHash) : textHash(it && it.text ? it.text : '');
+      const url = isAuto ? safeEvidenceUrl(it.evidenceUrl) : null;
+      const evLabel = isAuto && it.evidenceLabel ? String(it.evidenceLabel) : 'Built on main';
+      const evTip = `Built on main (code/repo evidence, not prod deploy): ${evLabel}`;
+      const evHtml = isAuto
+        ? `<span class="ev-meta"><span class="auto-badge" title="${esc(evTip)}">auto · on main</span><span class="ovr-badge" aria-hidden="true">overridden</span>${url ? `<a class="ev-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(evLabel)}">${esc(shortEvidenceLinkLabel(url))}</a>` : ''}<button type="button" class="reset-auto" data-reset="${esc(it.id)}" title="Reset to auto-checked">reset to auto</button></span>`
+        : '';
+      return `<li class="${isAuto ? 'is-auto' : ''}"><label><input type="checkbox" data-id="${esc(it.id)}" data-hash="${esc(hash)}"${isAuto ? ' data-auto="1" checked' : ''}><span>${esc(it.text)}</span></label>${evHtml}</li>`;
+    }).join('');
+
+    return `<details class="sec-drop${isDoneClass}" id="${id}" data-sec="${id}">
+      <summary class="sec-sum">
+        <span class="sec-caret" aria-hidden="true"></span>
+        <span class="sec-title">${esc(s.title)}</span>
+        <span class="sec-sum-meta">
+          <span class="sec-pct" data-pct="${id}">${secPct}%</span>
+          <span class="sec-count mono dim" data-count="${id}">${doneCount} / ${n}</span>
+        </span>
+      </summary>
+      <div class="sec-body">
+        <ul class="check-list">${itemsHtml}</ul>
       </div>
-    </article>`;
+    </details>`;
   }).join('');
 
-  const dialogsHtml = sections.map((s) => {
+  // RIGHT column: per-section % bars with counts (click jumps to & opens left dropdown).
+  const sectionBarsHtml = sections.map((s) => {
     const id = esc(s.id);
     const itemsList = s.items || [];
     const n = itemsList.length;
     const doneCount = itemsList.filter((it) => Boolean(it && it.autoChecked)).length;
     const secPct = n ? Math.round((doneCount / n) * 100) : 0;
-    const items = itemsList.map((it) => {
-      const isAuto = Boolean(it && it.autoChecked);
-      const url = isAuto ? safeEvidenceUrl(it.evidenceUrl) : null;
-      const evLabel = isAuto && it.evidenceLabel ? String(it.evidenceLabel) : 'Auto-verified from repo';
-      const evHtml = isAuto
-        ? `<span class="ev-meta"><span class="auto-badge">auto</span>${url ? `<a class="ev-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(evLabel)}">${esc(shortEvidenceLinkLabel(url))}</a>` : ''}</span>`
-        : '';
-      return `<li class="${isAuto ? 'is-auto' : ''}"><label><input type="checkbox" data-id="${esc(it.id)}"${isAuto ? ' data-auto="1" checked' : ''}><span>${esc(it.text)}</span></label>${evHtml}</li>`;
-    }).join('');
-    return `<dialog class="sec-dlg" id="dlg-${id}" data-sec="${id}" aria-labelledby="dlg-h-${id}">
-      <div class="dlg-h"><h2 id="dlg-h-${id}">${esc(s.title)}</h2><span class="mono dim" data-dlg-count="${id}">${doneCount} / ${n}</span><button type="button" class="dlg-close" data-close aria-label="Close">&times;</button></div>
-      <div class="bar" aria-hidden="true"><span class="seg done" data-dlg-bar="${id}" style="width:${secPct}%"></span></div>
-      <ul class="check-list">${items}</ul>
-    </dialog>`;
+    const isDoneClass = n > 0 && doneCount === n ? ' is-done' : '';
+    return `<a class="prog-row${isDoneClass}" href="#${id}" data-prog="${id}">
+      <span class="prog-name">${esc(s.title)}</span>
+      <span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${secPct}" aria-label="${esc(s.title)} progress"><span class="seg done" data-bar="${id}" style="width:${secPct}%"></span></span>
+      <span class="prog-nums mono"><span class="prog-pct" data-prog-pct="${id}">${secPct}%</span><span class="dim" data-prog-count="${id}">${doneCount}/${n}</span></span>
+    </a>`;
   }).join('');
 
   const overallPct = total ? Math.round((overallDone / total) * 100) : 0;
@@ -126,8 +137,9 @@ function renderSimpleChecklist(data) {
   const buildOrder = simple.buildOrder && typeof simple.buildOrder === 'object' ? simple.buildOrder : null;
 
   return {
-    cardsHtml,
-    dialogsHtml,
+    sectionsHtml,
+    sectionBarsHtml,
+    sectionCount: sections.length,
     total,
     overallDone,
     overallPct,
@@ -138,13 +150,76 @@ function renderSimpleChecklist(data) {
   };
 }
 
+// Pinned "Submission portal" section: same <details> dropdown + progress row markup as the
+// checklist, plus a right-panel Due today list (unticked items due today MT or overdue).
+const mtDayKey = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+const shortMT = (mt) => String(mt || '').replace(/^\w+,\s*/, '').replace(/\s*MT$/, '');
+
+function renderPortal(portal, nowMs) {
+  const empty = { dropHtml: '', progHtml: '', dueHtml: '', total: 0, done: 0 };
+  if (!portal || typeof portal !== 'object' || !Array.isArray(portal.items) || !portal.items.length) return empty;
+  const id = esc(portal.id || 's-submission-portal');
+  const items = portal.items;
+  const n = items.length;
+  const doneCount = items.filter((it) => it && it.submitted).length;
+  const pctv = Math.round((doneCount / n) * 100);
+  const isDone = doneCount === n ? ' is-done' : '';
+  const todayKey = mtDayKey(nowMs);
+
+  const itemsHtml = items.map((it) => {
+    const hash = textHash(it.text || '');
+    const t = it.dueAt ? Date.parse(it.dueAt) : NaN;
+    const meta = it.submitted
+      ? `<span class="ev-meta"><span class="sub-badge" title="Already turned in on the INTEX portal">submitted</span><span class="ovr-badge" aria-hidden="true">overridden</span><button type="button" class="reset-auto" data-reset="${esc(it.id)}" title="Reset to submitted">reset</button></span>`
+      : (Number.isNaN(t) ? '' : `<span class="ev-meta"><span class="due-chip mono" data-due-chip="${esc(it.id)}" data-t="${t}">due ${esc(shortMT(it.dueMT))}</span></span>`);
+    return `<li class="${it.submitted ? 'is-preset' : ''}"><label><input type="checkbox" data-id="${esc(it.id)}" data-hash="${esc(hash)}"${it.submitted ? ' data-preset="1" checked' : ''}><span>${esc(it.text)}</span></label>${meta}</li>`;
+  }).join('');
+
+  const dropHtml = `<details class="sec-drop portal${isDone}" id="${id}" data-sec="${id}">
+      <summary class="sec-sum">
+        <span class="sec-caret" aria-hidden="true"></span>
+        <span class="sec-title"><span class="pin" aria-hidden="true">●</span>${esc(portal.title)}</span>
+        <span class="sec-sum-meta">
+          <span class="sec-pct" data-pct="${id}">${pctv}%</span>
+          <span class="sec-count mono dim" data-count="${id}">${doneCount} / ${n}</span>
+        </span>
+      </summary>
+      <div class="sec-body">
+        <ul class="check-list">${itemsHtml}</ul>
+      </div>
+    </details>`;
+
+  const progHtml = `<a class="prog-row portal${isDone}" href="#${id}" data-prog="${id}">
+      <span class="prog-name">Submission portal</span>
+      <span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pctv}" aria-label="Submission portal progress"><span class="seg done" data-bar="${id}" style="width:${pctv}%"></span></span>
+      <span class="prog-nums mono"><span class="prog-pct" data-prog-pct="${id}">${pctv}%</span><span class="dim" data-prog-count="${id}">${doneCount}/${n}</span></span>
+    </a>`;
+
+  const dueItems = items.filter((it) => !it.submitted && it.dueAt && !Number.isNaN(Date.parse(it.dueAt)));
+  let shown = 0;
+  const dueLis = dueItems.map((it) => {
+    const t = Date.parse(it.dueAt);
+    const late = t < nowMs;
+    const show = late || mtDayKey(t) === todayKey;
+    if (show) shown += 1;
+    return `<li data-portal-due="${esc(it.id)}" data-t="${t}"${show ? '' : ' hidden'}${late ? ' class="late"' : ''}><span class="due-dot" aria-hidden="true"></span><a class="due-txt" href="#${id}">${esc(it.text)}</a><span class="mono dim due-when">${esc(shortMT(it.dueMT).replace(/^\w+ \d+,\s*/, ''))}</span></li>`;
+  }).join('');
+  const dueHtml = `<section class="card due-card" id="portal-due" aria-labelledby="portal-due-h">
+      <div class="card-h"><h2 id="portal-due-h">Due today</h2><span class="mono dim small"><span id="portal-due-n">${shown}</span> · submission portal</span></div>
+      <ul class="due-list" id="portal-due-list">${dueLis}</ul>
+      <p class="empty small" id="portal-due-empty"${shown ? ' hidden' : ''}>Nothing from the portal due today.</p>
+    </section>`;
+
+  return { dropHtml, progHtml, dueHtml, total: n, done: doneCount };
+}
+
 function renderRecentlyDone(prs, buildOrder) {
   const merged = (Array.isArray(prs) ? prs : [])
-    .filter((r) => r && (r.state === 'MERGED' || Boolean(r.mergedAt)))
+    .filter((r) => r && r.mergedAt && !Number.isNaN(Date.parse(r.mergedAt)))
     .slice()
     .sort((a, b) => {
-      const ta = a.mergedAt ? Date.parse(a.mergedAt) : 0;
-      const tb = b.mergedAt ? Date.parse(b.mergedAt) : 0;
+      const ta = Date.parse(a.mergedAt);
+      const tb = Date.parse(b.mergedAt);
       if (tb !== ta) return tb - ta;
       return (Number(b.number) || 0) - (Number(a.number) || 0);
     })
@@ -162,7 +237,8 @@ function renderRecentlyDone(prs, buildOrder) {
     const numTag = url
       ? `<a class="recent-pr mono" href="${esc(url)}" target="_blank" rel="noopener noreferrer">#${esc(r.number)}</a>`
       : `<span class="recent-pr mono">#${esc(r.number)}</span>`;
-    const when = r.mergedAtMT ? String(r.mergedAtMT).replace(/^\w+,\s*/, '') : '';
+    const formatted = formatMT(r.mergedAt);
+    const when = formatted && formatted !== '—' ? formatted.replace(/^\w+,?\s*/, '') : '';
     return `<li>${numTag}<span class="recent-title">${esc(r.title)}</span>${when ? `<span class="recent-when mono dim">${esc(when)}</span>` : ''}</li>`;
   }).join('');
 
@@ -171,10 +247,6 @@ function renderRecentlyDone(prs, buildOrder) {
     : '';
 
   return `<section class="recent" id="recently-done" aria-label="Recently done"><div class="recent-h"><span class="k dim">Recently done</span><span class="mono dim small">${merged.length} merged PR${merged.length === 1 ? '' : 's'}</span></div>${prItems ? `<ul class="recent-list">${prItems}</ul>` : ''}${sliceLine}</section>`;
-}
-
-function mtDateKey(d) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 }
 
 function renderStaticPage(state, opts = {}) {
@@ -195,12 +267,16 @@ function renderStaticPage(state, opts = {}) {
   const dueToday = due.today;
   const due48 = due.next48;
   const daysLeft = due.daysLeft == null ? '—' : due.daysLeft;
-  // Compact, safe payload so the browser can recompute at page load (stays right between pushes).
+
   const dueData = withDue.map((r) => ({ t: r.t, status: r.status, cls: r.cls, g: gid(r.cls, r.section),
     step: r.nextStep || r.text, cn: r.className || r.cls, gl: groupLabel(r.section), o: r.owner || '', mt: (r.nextDueMT || '').replace(/^\w+, /, '') }));
   const dueJson = JSON.stringify({ items: dueData, last: lastDue || null }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
   const check = renderSimpleChecklist(state && state.simpleChecklist);
+  const portal = renderPortal(state && state.submissionPortal, now.getTime());
+  const overallTotal = check.total + portal.total;
+  const overallDoneAll = check.overallDone + portal.done;
+  const overallPctAll = overallTotal ? Math.round((overallDoneAll / overallTotal) * 100) : 0;
 
   const prs = (p.prs && p.prs.rows) || [];
   const prsOpen = prs.filter((r) => !r.mergedAt && !/merged/i.test(String(r.mergeNote || '') + String(r.state || ''))).length;
@@ -267,21 +343,28 @@ function renderStaticPage(state, opts = {}) {
 
   const recentlyDoneHtml = renderRecentlyDone(prs, check.buildOrder);
 
+  const ev = check.evidence;
   const evMetaParts = [];
-  if (check.evidence && check.evidence.tracked > 0) {
-    evMetaParts.push(`${check.evidence.autoChecked} auto`);
-    evMetaParts.push(`${check.evidence.tracked} tracked · ${check.evidence.manual} manual`);
+  if (ev && ev.tracked > 0) {
+    evMetaParts.push(`${ev.autoChecked} auto`);
+    evMetaParts.push(`${ev.manual} manual`);
+    if (ev.unknown > 0) evMetaParts.push(`${ev.unknown} unknown`);
   }
-  if (check.buildOrder && check.buildOrder.found) {
-    evMetaParts.push(`build order ${check.buildOrder.done}/${check.buildOrder.total}`);
-  }
+  if (portal.total) evMetaParts.push(`${portal.total} portal`);
   const overallNote = evMetaParts.length
     ? `<span class="dim small overall-note">${esc(evMetaParts.join(' · '))}</span>`
     : '';
 
+  const mainShort = ev && (ev.mainShortSha || ev.mainShaShort) ? (ev.mainShortSha || ev.mainShaShort) : null;
+  const mainRefLabel = mainShort ? `main@${mainShort}` : 'main';
+  const stampTime = (ev && ev.checkedAtMT) || (state && state.generatedAtMT) ? String((ev && ev.checkedAtMT) || state.generatedAtMT) : '';
+  const evStampText = stampTime
+    ? `auto-checked against ${mainRefLabel}, ${stampTime}`
+    : `auto-checked against ${mainRefLabel}`;
+
   const evWarnings =
-    check.evidence && Array.isArray(check.evidence.warnings) && check.evidence.warnings.length > 0
-      ? `<p class="ev-warn" role="status">${esc(check.evidence.warnings[0])}</p>`
+    ev && ((Array.isArray(ev.warnings) && ev.warnings.length > 0) || ev.unknown > 0)
+      ? `<p class="ev-warn" role="status">${esc((ev.warnings && ev.warnings[0]) || 'Evidence check failed — affected items left unchecked')}</p>`
       : '';
 
   return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -291,18 +374,28 @@ function renderStaticPage(state, opts = {}) {
 <nav><a href="#checklist" class="on">Checklist</a><a href="#more" data-more-link>More</a></nav>
 <div class="side-foot"><span class="dim">Built</span><span class="mono">${esc(state.generatedAtMT || '')}</span></div></aside>
 <main id="main">
-<div class="check-col">
-<section class="overall" id="checklist" aria-label="Overall checklist progress">
-  <div class="overall-h"><h1>Checklist</h1><span class="dim small">${esc(check.intro || '')}</span></div>
-  <div class="overall-num"><span id="check-overall-pct">${check.overallPct}%</span><span class="mono dim" id="check-overall-sub">${check.overallDone} / ${check.total}</span>${overallNote}</div>
-  <div class="bar slim" id="check-overall-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${check.overallPct}" aria-label="Overall checklist progress"><span class="seg done" id="check-overall-bar" style="width:${check.overallPct}%"></span></div>
-</section>
-${recentlyDoneHtml}
-${dueStrip}
-${evWarnings}
-<div class="cards" id="cards">${check.cardsHtml}</div>
+<div class="dash-grid" id="checklist">
+  <div class="col-left" id="sections" aria-label="Checklist sections">
+    <div class="col-h"><h1>Checklist</h1>${check.intro ? `<span class="dim small">${esc(check.intro)}</span>` : ''}</div>
+    ${evWarnings}
+    <div class="drops">${portal.dropHtml}${check.sectionsHtml}</div>
+  </div>
+  <aside class="col-right" id="progress-panel" aria-label="Progress panel">
+    <section class="card overall" id="overall-progress" aria-label="Overall checklist progress">
+      <div class="overall-top"><span class="k dim">Overall progress</span><span class="mono dim" id="check-overall-sub">${overallDoneAll} / ${overallTotal}</span></div>
+      <div class="overall-num"><span id="check-overall-pct">${overallPctAll}%</span>${overallNote}</div>
+      <div class="bar slim" id="check-overall-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${overallPctAll}" aria-label="Overall checklist progress"><span class="seg done" id="check-overall-bar" style="width:${overallPctAll}%"></span></div>
+      <p class="overall-stamp dim small mono" id="check-ev-stamp">${esc(evStampText)}</p>
+    </section>
+    <section class="card prog-card" id="section-bars" aria-label="Progress by section">
+      <div class="card-h"><h2>By section</h2><span class="mono dim small">${check.sectionCount + (portal.total ? 1 : 0)} sections</span></div>
+      <div class="prog-list">${portal.progHtml}${check.sectionBarsHtml}</div>
+    </section>
+    ${portal.dueHtml}
+    ${dueStrip}
+    ${recentlyDoneHtml}
+  </aside>
 </div>
-${check.dialogsHtml}
 <details class="more" id="more"><summary>More</summary><div class="more-body">
 <section class="card due-full" aria-labelledby="due-h"><div class="card-h"><h2 id="due-h">Due today</h2><span class="dim"><span id="due-today-n2">${dueToday.length}</span> items · ${due.overdue} overdue · <span id="due-asof">as of build</span> · <span id="stat-days">${esc(daysLeft)}</span> days left</span></div><div class="scroll short due-wrap">${dueTable(dueToday, 'Nothing due today.', 'due-today-body')}</div>
 <div class="card-h sub"><h3>Next 48 hours</h3><span class="dim"><span id="due-48-n">${due48.length}</span> items</span></div><div class="scroll short due-wrap">${dueTable(due48, 'Nothing in the next 48 hours.', 'due-48-body')}</div></section>
@@ -339,14 +432,14 @@ a,button{color:inherit}:focus-visible{outline:2px solid #9ec5ff;outline-offset:2
 .side{position:sticky;top:0;height:100vh;padding:14px 10px;border-right:1px solid var(--border);background:rgba(12,13,15,.7);backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:14px}
 .brand{display:flex;gap:10px;align-items:center;padding:4px 6px}.brand b{display:block;font-size:13px}.brand small{color:var(--text-secondary);font-size:11px}
 .logo{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:linear-gradient(135deg,#f4f4f5,#9ca3af);color:#0a0a0a;font-weight:700}
-nav{display:flex;flex-direction:column;gap:2px}nav a{padding:6px 10px;border-radius:7px;text-decoration:none;color:var(--text-secondary)}nav a:hover,nav a.on{background:var(--raised);color:var(--foreground)}
+nav{display:flex;flex-direction:column;gap:2px}nav a{padding:6px 10px;border-radius:7px;text-decoration:none;color:var(--text-secondary);display:flex;justify-content:space-between}nav a:hover,nav a.on{background:var(--raised);color:var(--foreground)}
 .side-foot{margin-top:auto;display:grid;gap:2px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:11px}
-main{padding:18px 22px 40px;min-width:0;display:flex;flex-direction:column;gap:14px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}h1{margin:0;font-size:18px;letter-spacing:-.01em}h2{margin:0;font-size:13px;font-weight:600}h3{margin:0;font-size:12px;font-weight:600}.top p{margin:2px 0 0;font-size:12px}
+main{padding:18px 22px 40px;min-width:0;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:18px;letter-spacing:-.01em}h2{margin:0;font-size:13px;font-weight:600}h3{margin:0;font-size:12px;font-weight:600}
 .grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
 .card{border:1px solid var(--border);border-radius:12px;background:var(--surface);backdrop-filter:blur(12px);padding:12px 14px;min-width:0}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:12px}.card-h.sub{margin-top:14px}
-.scroll{overflow:auto;max-height:340px;border:1px solid var(--border);border-radius:8px}.scroll.short{max-height:220px}.scroll.tall{max-height:560px}
+.scroll{overflow:auto;max-height:340px;border:1px solid var(--border);border-radius:8px}.scroll.short{max-height:220px}
 table{width:100%;border-collapse:collapse;font-size:12px}th{position:sticky;top:0;background:#141518;text-align:left;font-weight:500;color:var(--text-secondary);padding:7px 10px;border-bottom:1px solid var(--border);white-space:nowrap;z-index:1}
 td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}tbody tr:hover{background:rgba(255,255,255,.03)}tr.hide{display:none}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;border:1px solid}
@@ -354,15 +447,13 @@ td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}tbo
 .pill.done{color:var(--success);border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.08)}.pill.partial{color:var(--warning);border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.08)}.pill.missing{color:var(--danger);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.08)}.pill.blocked{color:var(--blocked);border-color:rgba(156,163,175,.3);background:rgba(156,163,175,.08)}
 .chip{display:inline-block;padding:0 6px;border-radius:5px;border:1px solid var(--border);background:var(--raised);font-size:11px;white-space:nowrap}
 .owner{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:600;background:#2a2d33;border:1px solid var(--border)}
-.bar-row{display:grid;grid-template-columns:86px 1fr 92px;gap:10px;align-items:center;padding:6px 0}.bar-label{font-size:12px}.bar-num{text-align:right;color:var(--text-secondary)}.bar-row.hide{display:none}
-.bar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:#1b1d21}.seg.done{background:var(--success)}.seg.partial{background:var(--warning)}.seg.missing{background:var(--danger)}
-.legend{display:flex;gap:8px;align-items:center;color:var(--text-secondary);font-size:11px}.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:-4px}.legend i.done{background:var(--success)}.legend i.partial{background:var(--warning)}.legend i.missing{background:var(--danger)}
+.bar-row{display:grid;grid-template-columns:86px 1fr 92px;gap:10px;align-items:center;padding:6px 0}.bar-label{font-size:12px}.bar-num{text-align:right;color:var(--text-secondary)}
+.bar{display:flex;height:6px;border-radius:999px;overflow:hidden;background:#1b1d21}.seg.done{background:var(--success);transition:width .15s ease-out}.seg.partial{background:var(--warning)}.seg.missing{background:var(--danger)}
 .list{margin:0;padding-left:18px;display:grid;gap:5px;font-size:12px}.list li.is-done{color:var(--text-secondary);text-decoration:line-through}ul.list{list-style:none;padding-left:0}
 .kv{display:grid;grid-template-columns:100px 1fr;gap:6px 10px;margin:0;font-size:12px}.kv dt{color:var(--text-secondary)}.kv dd{margin:0}
 .empty{color:var(--text-secondary);padding:10px;margin:0}footer{font-size:11px;padding-top:6px}
-.nav-h{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-secondary);padding:10px 10px 2px}nav a{display:flex;justify-content:space-between}
 .small{font-size:11px}.nowrap{white-space:nowrap}a.jump{text-decoration:none}a.jump:hover{text-decoration:underline}a.bar-label{text-decoration:none}
-.classes{display:flex;flex-direction:column;gap:14px}.cls{scroll-margin-top:12px}.cls.hide{display:none}.bar.big{height:10px;margin-bottom:10px}
+.classes{display:flex;flex-direction:column;gap:14px}.cls{scroll-margin-top:12px}.bar.big{height:10px;margin-bottom:10px}
 .grps{display:flex;flex-direction:column;gap:6px}.grp{border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.015);scroll-margin-top:12px}
 .grp>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:8px 10px;cursor:pointer;font-size:12px}.grp>summary::-webkit-details-marker{display:none}
 .caret{width:0;height:0;border-left:5px solid var(--text-secondary);border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s ease-out}.grp[open] .caret{transform:rotate(90deg)}
@@ -372,57 +463,90 @@ td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}tbo
 table.due{table-layout:fixed;width:100%}.due-wrap{overflow-x:hidden}table.due td{overflow-wrap:anywhere;word-break:normal}
 table.due col.c-due{width:136px}table.due col.c-tim{width:96px}table.due col.c-cls{width:110px}table.due col.c-own{width:100px}table.due col.c-st{width:92px}
 table.due .owner{white-space:normal}table.due .chip{white-space:nowrap}
-@media (max-width:1000px){body{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}nav{flex-direction:row;flex-wrap:wrap}.side-foot{display:none}.grid2{grid-template-columns:1fr}}
 
-.check-col{width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
-.overall{display:flex;flex-direction:column;gap:6px;padding:2px 0}
-.overall-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.overall-num{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}#check-overall-pct{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1}
-.overall-note{margin-left:auto}
-.bar.slim{height:6px}
-.recent{padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);display:flex;flex-direction:column;gap:5px}
-.recent-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.recent-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
-.recent-list li{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}
-.recent-pr{color:var(--success);text-decoration:none;flex:none}.recent-pr:hover{text-decoration:underline}
-.recent-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.recent-when{flex:none;font-size:11px;white-space:nowrap}
-.recent-slices{margin:2px 0 0}
-.due-strip{margin:0;display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:12px;min-width:0;white-space:nowrap;overflow:hidden}
-.due-strip #due-next{overflow:hidden;text-overflow:ellipsis;color:var(--text-secondary)}.due-dot{width:6px;height:6px;border-radius:50%;background:var(--warning);flex:none}
-.ev-warn{margin:0;padding:7px 12px;border:1px solid rgba(251,191,36,.28);border-radius:10px;background:rgba(251,191,36,.07);color:var(--warning);font-size:12px}
-.cards{display:flex;flex-direction:column;gap:6px}
-.sec-card{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);backdrop-filter:blur(12px);transition:border-color .15s ease-out,background .15s ease-out;scroll-margin-top:12px}
-.sec-card:hover{border-color:rgba(255,255,255,.18);background:var(--raised)}
-.sec-card:has(.sec-open:focus-visible){outline:2px solid #9ec5ff;outline-offset:2px}
-.sec-card h2{flex:1;min-width:0;font-size:13px;font-weight:500;letter-spacing:-.01em;line-height:1.3}
-.sec-open{all:unset;cursor:pointer;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sec-open::after{content:"";position:absolute;inset:0;border-radius:10px}.sec-open:focus-visible{outline:none}
-.sec-meta{display:flex;align-items:center;gap:10px;flex:none}
-.sec-pct{font-size:12px;font-weight:600;width:36px;text-align:right;font-variant-numeric:tabular-nums}.sec-card .bar{width:88px;height:5px;flex:none}.sec-count{font-size:11px;width:44px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.sec-card.is-done .sec-pct{color:var(--success)}
-.sec-dlg{width:min(620px,calc(100vw - 32px));max-height:min(80vh,720px);padding:0;border:1px solid var(--border);border-radius:14px;background:#111215;color:var(--foreground);box-shadow:0 20px 60px rgba(0,0,0,.6)}
-.sec-dlg::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(2px)}
-.sec-dlg[open]{display:flex;flex-direction:column}
-.dlg-h{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}.dlg-h h2{flex:1;font-size:14px}
-.dlg-close{font:inherit;font-size:18px;line-height:1;width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:var(--raised);cursor:pointer}.dlg-close:hover{background:#2a2d33}
-.sec-dlg>.bar{height:4px;margin:0 16px 8px}
-.check-list{list-style:none;margin:0;padding:0 8px 12px;display:grid;gap:1px;overflow:auto}
+.dash-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,1fr);gap:18px;align-items:start;width:100%;max-width:1180px;margin:0 auto}
+.col-left{min-width:0;display:flex;flex-direction:column;gap:10px}
+.col-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:2px 2px 4px}
+.drops{display:flex;flex-direction:column;gap:8px}
+.sec-drop{border:1px solid var(--border);border-radius:10px;background:var(--surface);backdrop-filter:blur(12px);transition:border-color .15s ease-out;scroll-margin-top:14px}
+.sec-drop:hover{border-color:rgba(255,255,255,.16)}
+.sec-drop[open]{border-color:rgba(255,255,255,.14);background:rgba(24,26,30,.86)}
+.sec-sum{list-style:none;display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;user-select:none;min-height:44px;border-radius:10px}
+.sec-sum::-webkit-details-marker{display:none}
+.sec-sum:hover{background:rgba(255,255,255,.03)}
+.sec-caret{width:0;height:0;border-left:5px solid var(--text-secondary);border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s ease-out;flex:none}
+.sec-drop[open]>.sec-sum .sec-caret{transform:rotate(90deg);border-left-color:var(--foreground)}
+.sec-title{flex:1;min-width:0;font-size:13px;font-weight:500;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec-sum-meta{display:inline-flex;align-items:center;gap:10px;flex:none;font-variant-numeric:tabular-nums}
+.sec-pct{font-size:12px;font-weight:600;width:36px;text-align:right}
+.sec-count{font-size:11px;min-width:44px;text-align:right;white-space:nowrap}
+.sec-drop.is-done .sec-pct{color:var(--success)}
+.sec-body{border-top:1px solid var(--border);padding:6px 8px 10px}
+.check-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .check-list li{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;border-radius:8px;padding:0 6px 0 0}
 .check-list li:hover{background:rgba(255,255,255,.04)}
 .check-list label{display:flex;gap:10px;align-items:flex-start;padding:7px 4px 7px 8px;flex:1;min-width:0;cursor:pointer;line-height:1.45}
 .check-list input{margin:3px 0 0;accent-color:var(--success);width:15px;height:15px;flex:none}
 .check-list label:has(input:checked){color:var(--text-secondary)}
 .check-list label:has(input:checked) span{text-decoration:line-through}
-.ev-meta{display:inline-flex;align-items:center;gap:6px;padding-top:8px;flex:none;white-space:nowrap}
-.auto-badge{font-size:10px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--success);background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.28);border-radius:999px;padding:0 6px;line-height:1.6}
-.check-list li.is-overridden .auto-badge{color:var(--text-secondary);background:rgba(156,163,175,.1);border-color:rgba(156,163,175,.25);text-decoration:line-through}
+.ev-meta{display:inline-flex;align-items:center;gap:6px;padding-top:7px;flex:none;white-space:nowrap}
+.auto-badge{font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--success);background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.28);border-radius:999px;padding:0 7px;line-height:1.65}
+.ovr-badge{display:none;font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--warning);background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.28);border-radius:999px;padding:0 6px;line-height:1.65}
+.reset-auto{display:none;background:none;border:0;padding:0 2px;font:inherit;font-size:11px;color:var(--text-secondary);cursor:pointer;text-decoration:underline}
+.reset-auto:hover{color:var(--foreground)}
+.check-list li.is-overridden .auto-badge{display:none}
+.check-list li.is-overridden .ovr-badge,.check-list li.is-overridden .reset-auto{display:inline-block}
 .ev-link{font-size:11px;color:var(--text-secondary);text-decoration:none;font-family:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}.ev-link:hover{color:var(--foreground);text-decoration:underline}
-.more{border-top:1px solid var(--border);padding-top:10px}.more>summary{cursor:pointer;width:max-content;font-size:12px;color:var(--text-secondary);padding:4px 8px;border-radius:7px;list-style:none}.more>summary::-webkit-details-marker{display:none}.more>summary:hover{color:var(--foreground);background:var(--raised)}
+
+.col-right{position:sticky;top:18px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.overall{display:flex;flex-direction:column;gap:8px}
+.overall-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.overall-num{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}#check-overall-pct{font-size:32px;font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.overall-note{font-variant-numeric:tabular-nums}
+.bar.slim{height:7px}
+.overall-stamp{margin:0;font-size:11px;line-height:1.35}
+.prog-card{display:flex;flex-direction:column;gap:6px}
+.prog-list{display:flex;flex-direction:column;gap:4px}
+.prog-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(60px,.9fr) 74px;align-items:center;gap:8px;padding:4px 6px;margin:0 -6px;border-radius:7px;text-decoration:none;transition:background .12s ease-out}
+.prog-row:hover{background:rgba(255,255,255,.04)}
+.prog-name{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog-row .bar{height:5px}
+.prog-nums{display:inline-flex;justify-content:flex-end;align-items:center;gap:6px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prog-pct{font-weight:600;width:30px;text-align:right}
+.prog-row.is-done .prog-pct{color:var(--success)}
+.due-strip{margin:0;display:flex;align-items:center;gap:6px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:12px;min-width:0;white-space:nowrap;overflow:hidden}
+.due-strip #due-next{overflow:hidden;text-overflow:ellipsis;color:var(--text-secondary)}.due-dot{width:6px;height:6px;border-radius:50%;background:var(--warning);flex:none}
+.recent{padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.recent-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.recent-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.recent-list li{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}
+.recent-pr{color:var(--success);text-decoration:none;flex:none}.recent-pr:hover{text-decoration:underline}
+.recent-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-when{flex:none;font-size:11px;white-space:nowrap}
+.recent-slices{margin:2px 0 0}
+.ev-warn{margin:0;padding:8px 12px;border:1px solid rgba(251,191,36,.28);border-radius:10px;background:rgba(251,191,36,.07);color:var(--warning);font-size:12px}
+.more{border-top:1px solid var(--border);padding-top:10px;width:100%;max-width:1180px;margin:0 auto}.more>summary{cursor:pointer;width:max-content;font-size:12px;color:var(--text-secondary);padding:4px 8px;border-radius:7px;list-style:none}.more>summary::-webkit-details-marker{display:none}.more>summary:hover{color:var(--foreground);background:var(--raised)}
 .more>summary::after{content:" ›"}.more[open]>summary::after{content:" ⌄"}
 .more-body{display:flex;flex-direction:column;gap:14px;margin-top:12px}
 .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em}
-@media (max-width:700px){main{padding:14px 14px 32px}#check-overall-pct{font-size:26px}.overall-note{margin-left:0}}
-@media (max-width:520px){.sec-card{padding:8px 10px;gap:8px}.sec-meta{gap:7px}.sec-card .bar{width:54px}.recent-when{display:none}.check-list li{flex-wrap:wrap}.ev-meta{padding:0 0 6px 33px}}
+footer{width:100%;max-width:1180px;margin:0 auto}
+
+.sec-drop.portal{border-color:rgba(158,197,255,.28);background:rgba(28,34,44,.78)}
+.pin{color:#9ec5ff;font-size:8px;margin-right:8px;vertical-align:2px}
+.prog-row.portal .prog-name{font-weight:600}
+.sub-badge{font-size:10px;font-weight:600;letter-spacing:.02em;color:#9ec5ff;background:rgba(158,197,255,.1);border:1px solid rgba(158,197,255,.28);border-radius:999px;padding:0 7px;line-height:1.65}
+.check-list li.is-overridden .sub-badge{display:none}
+.due-chip{font-size:10px;color:var(--text-secondary);border:1px solid var(--border);border-radius:999px;padding:0 7px;line-height:1.65}
+.due-chip.late{color:var(--danger);border-color:rgba(248,113,113,.3)}.due-chip.today{color:var(--warning);border-color:rgba(251,191,36,.3)}
+.due-card{display:flex;flex-direction:column;gap:6px}.due-card .card-h{margin-bottom:0}
+.due-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.due-list li{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}.due-list li[hidden]{display:none}
+.due-list .due-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}.due-list .due-txt:hover{text-decoration:underline}
+.due-list li.late .due-dot{background:var(--danger)}.due-when{flex:none;font-size:11px}
+.due-card .empty{padding:0}
+
+@media (max-width:1000px){body{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}nav{flex-direction:row;flex-wrap:wrap}.side-foot{display:none}.grid2{grid-template-columns:1fr}}
+@media (max-width:700px){main{padding:14px 14px 32px}.dash-grid{grid-template-columns:1fr}.col-right{position:static}#check-overall-pct{font-size:28px}.check-list li{flex-wrap:wrap}.ev-meta{padding:0 0 6px 33px}.recent-when{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
@@ -431,6 +555,7 @@ function openHash(){var id=location.hash.slice(1);if(!id)return;var el=document.
 if(more&&more.contains(el)&&!more.open)more.open=true;if(el.tagName==='DETAILS')el.open=true;if(el!==more)el.scrollIntoView()}
 window.addEventListener('hashchange',openHash);openHash();
 document.querySelectorAll('[data-more-link]').forEach(function(a){a.addEventListener('click',function(){if(more)more.open=true})});
+document.querySelectorAll('.prog-row[data-prog]').forEach(function(a){a.addEventListener('click',function(){var id=a.getAttribute('data-prog');var el=document.getElementById(id);if(el&&el.tagName==='DETAILS')el.open=true})});
 document.querySelectorAll('[data-expand],[data-collapse]').forEach(function(b){b.addEventListener('click',function(){var k=b.getAttribute('data-expand')||b.getAttribute('data-collapse');var open=b.hasAttribute('data-expand');document.querySelectorAll('.cls[data-cls="'+k+'"] details').forEach(function(d){d.open=open})})});
 var links=document.querySelectorAll('nav a');links.forEach(function(a){a.addEventListener('click',function(){links.forEach(function(x){x.classList.remove('on')});a.classList.add('on')})});})();`;
 
@@ -454,40 +579,51 @@ if(d.daysLeft!=null)set('stat-days',d.daysLeft);
 set('due-asof','live '+new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit'}).format(new Date(now))+' MT');}
 run();setInterval(run,60000);})();`;
 
-
 const CHECK_JS = `(function(){'use strict';
 var KEY_V1=${JSON.stringify(STORAGE_KEY_V1)};
 var KEY_V2=${JSON.stringify(STORAGE_KEY_V2)};
 var loadOverrides=${loadOverrides.toString()};
+var getActiveOverride=${getActiveOverride.toString()};
 var resolveChecked=${resolveChecked.toString()};
 var setOverride=${setOverride.toString()};
-var dlgs=document.querySelectorAll('dialog.sec-dlg[data-sec]');
-if(!dlgs.length)return;
-var boxes=document.querySelectorAll('dialog.sec-dlg input[type="checkbox"][data-id]');
-var overrides=loadOverrides(typeof localStorage!=='undefined'?localStorage:null,KEY_V2,KEY_V1);
+var clearOverride=${clearOverride.toString()};
+var drops=document.querySelectorAll('details.sec-drop[data-sec]');
+if(!drops.length)return;
+var boxes=document.querySelectorAll('details.sec-drop input[type="checkbox"][data-id]');
+function isDef(b){return b.getAttribute('data-auto')==='1'||b.getAttribute('data-preset')==='1'}
+var store=null;try{store=typeof localStorage!=='undefined'?localStorage:null}catch(e){store=null}
+var hashById={};
+boxes.forEach(function(b){hashById[b.getAttribute('data-id')]=b.getAttribute('data-hash')||''});
+var overrides=loadOverrides(store,hashById,KEY_V2,KEY_V1);
 function pct(n,d){return d?Math.round(n/d*100):0}
 function q(sel){return document.querySelector(sel)}
+function save(){try{if(store)store.setItem(KEY_V2,JSON.stringify(overrides))}catch(e){}}
 function syncRowState(b){
   var li=b.closest('li');
   if(!li)return;
-  var isAuto=b.getAttribute('data-auto')==='1';
-  li.classList.toggle('is-overridden',isAuto&&!b.checked);
+  var isAuto=isDef(b);
+  var id=b.getAttribute('data-id');
+  var h=b.getAttribute('data-hash')||'';
+  var ov=getActiveOverride(id,h,overrides);
+  li.classList.toggle('is-overridden',Boolean(isAuto&&ov==='not'&&!b.checked));
 }
 function paint(){
   var total=0,on=0;
-  dlgs.forEach(function(dlg){
-    var id=dlg.getAttribute('data-sec');
-    var list=dlg.querySelectorAll('input[type="checkbox"][data-id]');
+  drops.forEach(function(sec){
+    var id=sec.getAttribute('data-sec');
+    var list=sec.querySelectorAll('input[type="checkbox"][data-id]');
     var c=0;list.forEach(function(b){if(b.checked)c++});
-    var p=pct(c,list.length),txt=c+' / '+list.length;
-    var card=document.getElementById(id);
-    var bar=q('[data-bar="'+id+'"]'),lab=q('[data-pct="'+id+'"]'),cnt=q('[data-count="'+id+'"]');
-    var dc=q('[data-dlg-count="'+id+'"]'),db=q('[data-dlg-bar="'+id+'"]');
-    var wrap=card&&card.querySelector('[role="progressbar"]');
-    if(bar)bar.style.width=p+'%';if(db)db.style.width=p+'%';
-    if(lab)lab.textContent=p+'%';if(cnt)cnt.textContent=txt;if(dc)dc.textContent=txt;
+    var p=pct(c,list.length),txt=c+' / '+list.length,compact=c+'/'+list.length;
+    var doneAll=list.length>0&&c===list.length;
+    var lab=q('[data-pct="'+id+'"]'),cnt=q('[data-count="'+id+'"]');
+    var bar=q('[data-bar="'+id+'"]'),plab=q('[data-prog-pct="'+id+'"]'),pcnt=q('[data-prog-count="'+id+'"]');
+    var prow=q('[data-prog="'+id+'"]');
+    var wrap=prow&&prow.querySelector('[role="progressbar"]');
+    if(lab)lab.textContent=p+'%';if(cnt)cnt.textContent=txt;
+    if(bar)bar.style.width=p+'%';if(plab)plab.textContent=p+'%';if(pcnt)pcnt.textContent=compact;
     if(wrap)wrap.setAttribute('aria-valuenow',String(p));
-    if(card)card.classList.toggle('is-done',list.length>0&&c===list.length);
+    sec.classList.toggle('is-done',doneAll);
+    if(prow)prow.classList.toggle('is-done',doneAll);
     total+=list.length;on+=c;
   });
   var op=pct(on,total);
@@ -495,39 +631,60 @@ function paint(){
   var ow=document.getElementById('check-overall-wrap'),sub=document.getElementById('check-overall-sub');
   if(ob)ob.style.width=op+'%';if(ol)ol.textContent=op+'%';
   if(ow)ow.setAttribute('aria-valuenow',String(op));if(sub)sub.textContent=on+' / '+total;
+  paintPortalDue();
+}
+var dayFmt=null;try{dayFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Denver',year:'numeric',month:'2-digit',day:'2-digit'})}catch(e){}
+function dayKey(ms){return dayFmt?dayFmt.format(new Date(ms)):new Date(ms).toDateString()}
+function paintPortalDue(){
+  var now=Date.now(),today=dayKey(now),shown=0;
+  document.querySelectorAll('[data-portal-due]').forEach(function(li){
+    var b=q('details.sec-drop input[type="checkbox"][data-id="'+li.getAttribute('data-portal-due')+'"]');
+    var t=Number(li.getAttribute('data-t'));var late=t<now;
+    var show=!(b&&b.checked)&&(late||dayKey(t)===today);
+    li.hidden=!show;li.classList.toggle('late',late);if(show)shown++;
+  });
+  document.querySelectorAll('[data-due-chip]').forEach(function(c){
+    var t=Number(c.getAttribute('data-t'));c.classList.toggle('late',t<now);c.classList.toggle('today',t>=now&&dayKey(t)===today);
+  });
+  var n=document.getElementById('portal-due-n');if(n)n.textContent=String(shown);
+  var em=document.getElementById('portal-due-empty');if(em)em.hidden=shown>0;
 }
 boxes.forEach(function(b){
   var id=b.getAttribute('data-id');
-  var isAuto=b.getAttribute('data-auto')==='1';
-  b.checked=resolveChecked(id,isAuto,overrides);
+  var isAuto=isDef(b);
+  var h=b.getAttribute('data-hash')||'';
+  b.checked=resolveChecked(id,isAuto,h,overrides);
   syncRowState(b);
   b.addEventListener('change',function(){
-    overrides=setOverride(overrides,id,b.checked);
-    try{localStorage.setItem(KEY_V2,JSON.stringify(overrides))}catch(e){}
+    overrides=setOverride(overrides,id,b.checked,h);
+    save();
     syncRowState(b);
     paint();
   });
 });
-var opener=null;
-function openDlg(id,btn){var d=document.getElementById('dlg-'+id);if(!d)return;opener=btn||null;
-  if(typeof d.showModal==='function'){d.showModal()}else{d.setAttribute('open','')}
-  var first=d.querySelector('input[type="checkbox"]');if(first)first.focus()}
-function closeDlg(d){if(typeof d.close==='function'&&d.open){d.close()}else{d.removeAttribute('open');if(opener)opener.focus()}}
-document.querySelectorAll('[data-open]').forEach(function(btn){btn.addEventListener('click',function(){openDlg(btn.getAttribute('data-open'),btn)})});
-dlgs.forEach(function(d){
-  d.querySelectorAll('[data-close]').forEach(function(x){x.addEventListener('click',function(){closeDlg(d)})});
-  // Escape closes natively under showModal(); keydown fallback for browsers without <dialog>.
-  d.addEventListener('keydown',function(e){if(e.key==='Escape'&&typeof d.showModal!=='function'){closeDlg(d)}});
-  d.addEventListener('click',function(e){if(e.target===d)closeDlg(d)});
-  d.addEventListener('close',function(){if(opener){opener.focus();opener=null}});
+document.querySelectorAll('button.reset-auto[data-reset]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var id=btn.getAttribute('data-reset');
+    var b=q('details.sec-drop input[type="checkbox"][data-id="'+id+'"]');
+    if(!b)return;
+    var isAuto=isDef(b);
+    var h=b.getAttribute('data-hash')||'';
+    overrides=clearOverride(overrides,id);
+    save();
+    b.checked=resolveChecked(id,isAuto,h,overrides);
+    syncRowState(b);
+    paint();
+  });
 });
 paint();
+setInterval(paintPortalDue,60000);
 })();`;
 
 module.exports = {
   renderStaticPage,
   renderSimpleChecklist,
   renderRecentlyDone,
+  renderPortal,
   safeEvidenceUrl,
   shortEvidenceLinkLabel,
   initials,

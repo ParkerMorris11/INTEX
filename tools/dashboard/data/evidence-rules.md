@@ -2,27 +2,28 @@
 
 Auto-tracking coverage across the **115** items in `simple-requirements.md`:
 
-- **70 auto-tracked** (rules in `evidence-rules.json`, evaluated at build time against `origin/main`, merged PRs, `docs/next-plans` `BUILD_ORDER.md`, and live `https://srca.life/health`)
-  - **61 auto-checked** on current `origin/main`
-  - **9 auto-pending** (waiting on upcoming `BUILD_ORDER.md` slices: `01.1`, `03.1`, `06.1–06.3`, `07.1`, `07.2`, `07.4`, `09.3`)
-- **45 manual-only** (human, live-test, subjective, FigJam/Trello, Excel, AWS console, IS 404 PDF screenshots, presentation, AI disclosure finalization, peer evaluations)
+- **42 auto-tracked** (rules in `evidence-rules.json`, evaluated at build time against a single resolved `main` commit SHA and merged PRs — auto means "built on `main`", never live prod deploys)
+- **73 manual-only** (human review, live/deploy checks, subjective/cultural checks, FigJam/Trello, Excel, AWS console, IS 404 PDF screenshots, presentation, AI disclosure statement, peer evaluations, and unbuilt slices)
 
 | Section | Total | Auto-tracked | Manual |
 |---|---:|---:|---:|
-| Brand | 7 | 6 | 1 |
-| Public site | 10 | 10 (9 pass, 1 pending) | 0 |
+| Brand | 7 | 3 | 4 |
+| Public site | 10 | 5 | 5 |
 | Inquiry form fields | 4 | 4 | 0 |
-| Admin site | 17 | 15 (14 pass, 1 pending) | 2 |
+| Admin site | 17 | 11 | 6 |
 | Low bandwidth / mobile first | 5 | 1 | 4 |
-| Field app (PWA, offline first) | 9 | 8 | 1 |
-| AI features | 8 | 7 (4 pass, 3 pending) | 1 |
-| Technical / security / handoff | 11 | 6 (3 pass, 3 pending) | 5 |
+| Field app (PWA, offline first) | 9 | 6 | 3 |
+| AI features | 8 | 4 | 4 |
+| Technical / security / handoff | 11 | 1 | 10 |
 | IS 401 (project management) | 8 | 0 | 8 |
-| IS 402 (database) | 5 | 3 (2 pass, 1 pending) | 2 |
-| IS 403 (business programming) | 6 | 5 | 1 |
-| IS 404 (infrastructure) | 16 | 5 | 11 |
+| IS 402 (database) | 5 | 2 | 3 |
+| IS 403 (business programming) | 6 | 3 | 3 |
+| IS 404 (infrastructure) | 16 | 2 | 14 |
 | Presentation (20 min + 5 Q&A) | 7 | 0 | 7 |
 | Other | 2 | 0 | 2 |
-| **Total** | **115** | **70** | **45** |
+| **Total** | **115** | **42** | **73** |
 
-If a GitHub API request fails during build, affected rules fall back to `manual: true` (never auto-checked on error) and emit a calm warning.
+Fail-closed guarantees:
+- `main` commit SHA is resolved once (`/git/ref/heads/main`) and pinned for the recursive tree call, all raw/contents file fetches, and all GitHub permalinks (`blob/<sha>/...` and `tree/<sha>/...`).
+- If `main` ref resolution fails, the tree fetch fails or returns `truncated: true`, a raw/contents file fetch fails (including 404/403/429/5xx), live PR data is unavailable for a PR clause, or a rule's `id`/`text` does not exactly match `simple-requirements.md`, affected items are marked `status: 'unknown'` (`autoChecked: false`, `unknown: true`) and emit a build warning — never auto-checked on error.
+- `docs/plans/BUILD_ORDER.md` on `docs/next-plans` is read-only and optional; any fetch failure hides it quietly with zero warnings.

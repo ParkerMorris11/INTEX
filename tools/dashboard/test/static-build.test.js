@@ -10,6 +10,7 @@ const { build } = require('../scripts/build-static');
 const { scanDist } = require('../scripts/scan-dist');
 
 const FIXED_NOW = new Date('2026-12-01T15:30:00.000Z');
+const FAKE_MAIN_SHA = 'bdb4088000000000000000000000000000000000';
 
 const FAKE_PRS = [
   {
@@ -52,6 +53,7 @@ const FAKE_COMMITS = [
 ];
 
 const FAKE_TREE = {
+  truncated: false,
   tree: [
     { path: 'app/src/routes/public/index.js', type: 'blob' },
     { path: 'app/src/views/public/home.ejs', type: 'blob' },
@@ -59,7 +61,7 @@ const FAKE_TREE = {
 };
 
 describe('scripts/build-static', () => {
-  it('writes index.html and state.json with 289 requirements, auto evidence, static mode, and zero scanDist findings', async () => {
+  it('writes index.html and state.json with 289 requirements, 42-rule auto evidence, two-column layout, and zero scanDist findings', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'intex-static-build-'));
     try {
       const requestedUrls = [];
@@ -67,6 +69,12 @@ describe('scripts/build-static', () => {
         requestedUrls.push(url);
         if (url.includes('/pulls')) {
           return { ok: true, status: 200, json: async () => FAKE_PRS };
+        }
+        if (url.includes('/commits/main')) {
+          return { ok: true, status: 200, json: async () => ({ sha: FAKE_MAIN_SHA }) };
+        }
+        if (url.includes('/git/ref/heads/main')) {
+          return { ok: true, status: 200, json: async () => ({ object: { sha: FAKE_MAIN_SHA } }) };
         }
         if (url.includes('/commits')) {
           return { ok: true, status: 200, json: async () => FAKE_COMMITS };
@@ -94,13 +102,16 @@ describe('scripts/build-static', () => {
         quiet: true,
       });
 
-      // GitHub API: pulls + commits + main git tree (file reads use raw.githubusercontent.com when unauthenticated).
-      assert.equal(requestedUrls.filter((u) => u.startsWith('https://api.github.com/')).length, 3);
+      // GitHub API: pulls + commits + main ref + main git tree (4 calls; file reads use raw.githubusercontent.com).
+      assert.equal(requestedUrls.filter((u) => u.startsWith('https://api.github.com/')).length, 4);
       assert.ok(requestedUrls.includes('https://srca.life/health'));
       assert.equal(summary.requirements, 289);
       assert.equal(summary.prSource, 'gh+md');
       assert.equal(summary.commits, 2);
+      assert.equal(summary.evidence.tracked, 42);
+      assert.equal(summary.evidence.manual, 73);
       assert.equal(summary.evidence.autoChecked, 1, 's-public-site-1 should auto-check from mock tree + route');
+      assert.equal(summary.evidence.mainShortSha, 'bdb4088');
 
       const indexPath = path.join(tmpDir, 'index.html');
       const statePath = path.join(tmpDir, 'state.json');
@@ -129,14 +140,19 @@ describe('scripts/build-static', () => {
       const html = fs.readFileSync(indexPath, 'utf8');
       assert.ok(html.includes('data-theme="dark"'), 'hosted layout is render-static');
       assert.ok(html.includes('id="checklist"'), 'simple checklist is the main view');
+      assert.ok(html.includes('id="sections"'), 'left collapsible sections column present');
+      assert.ok(html.includes('id="progress-panel"'), 'right progress panel present');
+      assert.ok(!html.includes('<dialog'), 'no modal dialogs for checklist sections');
       assert.ok(html.includes('id="check-overall-bar"'), 'overall percentage bar is present');
+      assert.ok(html.includes('auto-checked against main@bdb4088'), 'main@sha stamp is shown');
       assert.ok(html.includes('id="due-strip"'), 'due today strip is present');
-      assert.ok(html.includes('id="cards"'), 'vertical section list is present');
       assert.ok(html.includes('id="recently-done"'), 'recently done renders for merged PR #2');
-      assert.equal((html.match(/class="sec-card"/g) || []).length, 14, 'one row per checklist section');
+      assert.equal((html.match(/<details class="sec-drop"/g) || []).length, 14, 'one collapsible section per checklist group');
       assert.ok(html.includes('<details class="more" id="more">'), 'secondary content is collapsed under More');
       assert.ok(html.includes('intex-407-simple-reqs-v2'), 'checkbox overrides use v2 localStorage');
-      assert.ok(html.includes('data-id="s-public-site-1" data-auto="1" checked'), 'auto-verified item is pre-checked');
+      assert.ok(html.includes('data-id="s-public-site-1"'), 's-public-site-1 present');
+      assert.ok(html.includes('data-auto="1" checked'), 'auto-verified item is pre-checked');
+      assert.ok(html.includes('auto · on main'), 'auto badge renders');
       assert.equal(state.simpleChecklist.total, 115);
       assert.equal(state.simpleChecklist.sections.length, 14);
       assert.ok(html.includes('57efe19'), 'build commit is stamped on the page');
@@ -163,6 +179,12 @@ describe('scripts/build-static', () => {
         seenAuthHeaders.push(init && init.headers ? init.headers.Authorization : undefined);
         if (url.includes('/pulls')) {
           return { ok: true, status: 200, json: async () => FAKE_PRS };
+        }
+        if (url.includes('/commits/main')) {
+          return { ok: true, status: 200, json: async () => ({ sha: FAKE_MAIN_SHA }) };
+        }
+        if (url.includes('/git/ref/heads/main')) {
+          return { ok: true, status: 200, json: async () => ({ object: { sha: FAKE_MAIN_SHA } }) };
         }
         if (url.includes('/commits')) {
           return { ok: true, status: 200, json: async () => FAKE_COMMITS };
@@ -198,7 +220,7 @@ describe('scripts/build-static', () => {
         quiet: true,
       });
 
-      assert.ok(seenAuthHeaders.length >= 4, 'expected GitHub pulls, commits, tree, and contents requests');
+      assert.ok(seenAuthHeaders.length >= 5, 'expected GitHub pulls, commits, main ref, tree, and contents requests');
       for (const h of seenAuthHeaders) {
         assert.equal(h, `Bearer ${fakeToken}`);
       }
@@ -215,7 +237,7 @@ describe('scripts/build-static', () => {
     }
   });
 
-  it('falls back to markdown PRs and all-manual checklist with calm warnings when fetch rejects', async () => {
+  it('fails closed on API failure: 0 auto-checked, 42 unknown, 73 manual, and calm warning banner', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'intex-static-fail-'));
     try {
       const fetchReject = async () => {
@@ -234,8 +256,10 @@ describe('scripts/build-static', () => {
       });
 
       assert.equal(summary.prSource, 'md');
+      assert.equal(summary.evidence.tracked, 42);
       assert.equal(summary.evidence.autoChecked, 0);
-      assert.equal(summary.evidence.manual, 115);
+      assert.equal(summary.evidence.unknown, 42);
+      assert.equal(summary.evidence.manual, 73);
       const state = JSON.parse(fs.readFileSync(path.join(tmpDir, 'state.json'), 'utf8'));
       assert.equal(state.panels.prs.source, 'md');
       assert.equal(state.panels.prs.rows.length, 9);

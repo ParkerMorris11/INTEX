@@ -14,6 +14,8 @@ const SCRUB_PATTERNS = [
   /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\/\/\S+/gi,
   // Any URL embedding user:pass@ credentials
   /\b[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^:\s/@]+:[^\s/@]+@\S*/g,
+  // Vercel deploy hook URLs (with or without scheme)
+  /(?:https?:\/\/)?api\.vercel\.com\/v\d+\/integrations\/deploy[^\s"'<>)]*/gi,
   // GitHub tokens (classic and fine-grained)
   /\bgh[pousr]_[A-Za-z0-9]{20,}/g,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/g,

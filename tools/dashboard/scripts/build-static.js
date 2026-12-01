@@ -8,6 +8,7 @@ const { scrub, scrubPublic, formatMT } = require('../lib/util');
 const { assembleState, fetchHealth } = require('../lib/sources');
 const { renderStaticPage } = require('../lib/render-static');
 const { parseSimpleRequirements } = require('../lib/simple-requirements');
+const { loadPortal, normalizePortal } = require('../lib/portal');
 const { evaluateEvidence, loadEvidenceRules } = require('../lib/evidence');
 const { scanDist } = require('./scan-dist');
 const { findLeaks } = require('./scrub-check');
@@ -279,16 +280,20 @@ async function build(opts = {}) {
     rules: evidenceRules,
     prs: prRes.items,
     prsError: prRes.error,
-    deploy,
     fetchImpl: fetchFn,
     headers,
     token,
     owner: GITHUB_OWNER,
     repo: GITHUB_REPO,
     timeoutMs: FETCH_TIMEOUT_MS,
+    now: generatedDate,
   });
 
   rawState.simpleChecklist = evidenceRes.checklist;
+  rawState.submissionPortal =
+    options.portal !== undefined
+      ? normalizePortal(options.portal)
+      : loadPortal(path.join(DASHBOARD_DIR, 'data', 'submission-portal.json'));
   if (Array.isArray(evidenceRes.warnings) && evidenceRes.warnings.length > 0) {
     rawState.warnings = Array.isArray(rawState.warnings) ? rawState.warnings : [];
     for (const w of evidenceRes.warnings) {
@@ -300,7 +305,10 @@ async function build(opts = {}) {
   const indexHtml = renderStaticPage(scrubbedState, { now: generatedDate });
 
   // Second, independent gate (pattern list in scrub-check.js) before anything is written.
-  const leaks = [...findLeaks(indexHtml, 'index.html'), ...findLeaks(stateJson, 'state.json')];
+  const leaks = [
+    ...findLeaks(indexHtml, 'index.html', { env }),
+    ...findLeaks(stateJson, 'state.json', { env }),
+  ];
   if (leaks.length > 0) {
     const err = new Error(`scrub-check found ${leaks.length} potential leak(s): ${leaks.map((l) => `${l.file} [${l.kind}]`).join('; ')}`);
     err.findings = leaks;
@@ -345,7 +353,7 @@ async function build(opts = {}) {
   const ev =
     scrubbedState.simpleChecklist && scrubbedState.simpleChecklist.evidence
       ? scrubbedState.simpleChecklist.evidence
-      : { total: 0, tracked: 0, autoChecked: 0, autoPending: 0, manual: 0 };
+      : { total: 0, tracked: 0, autoChecked: 0, autoPending: 0, unknown: 0, manual: 0 };
 
   const summary = {
     outDir,
@@ -353,14 +361,16 @@ async function build(opts = {}) {
     prSource,
     commits: commitCount,
     evidence: ev,
+    portal: (scrubbedState.submissionPortal && scrubbedState.submissionPortal.total) || 0,
     files: fileStats,
     findings: 0,
   };
 
   if (!options.quiet) {
     const filesSummary = fileStats.map((f) => `${f.name} (${f.bytes} B)`).join(', ');
+    const mainTag = ev.mainShortSha ? ` main@${ev.mainShortSha}` : '';
     console.log(
-      `build-static: requirements=${reqCount}, simpleChecklist=${(scrubbedState.simpleChecklist && scrubbedState.simpleChecklist.total) || 0} (auto=${ev.autoChecked}/${ev.tracked}, manual=${ev.manual}), prSource=${prSource}, commits=${commitCount}, scanDist=0`
+      `build-static: requirements=${reqCount}, simpleChecklist=${(scrubbedState.simpleChecklist && scrubbedState.simpleChecklist.total) || 0} (auto=${ev.autoChecked}/${ev.tracked}, unknown=${ev.unknown}, manual=${ev.manual}${mainTag}), portal=${(scrubbedState.submissionPortal && scrubbedState.submissionPortal.total) || 0}, prSource=${prSource}, commits=${commitCount}, scanDist=0`
     );
     console.log(`build-static: wrote ${filesSummary}`);
   }

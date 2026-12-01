@@ -16,18 +16,20 @@ Read-only project dashboard. Plain Node.js 22, CommonJS, **zero dependencies**. 
 | `lib/parse-command-center.js` | `parseCommandCenter(md)` |
 | `lib/requirements.js` | `loadRequirements(text)`, `parseDue(str)`, `parseLoose(str)`, `getDenverParts(utcMs)`, `zonedWallTimeToDate(...)`, `STATUS_ORDER` |
 | `lib/due.js` | `computeDueWindows(items, now)` |
-| `lib/check-client.js` | Browser-safe `STORAGE_KEY_V1`, `STORAGE_KEY_V2`, `loadOverrides`, `resolveChecked`, `setOverride` (inlined via `toString()`) |
+| `lib/check-client.js` | Browser-safe `STORAGE_KEY_V1`, `STORAGE_KEY_V2`, `textHash`, `loadOverrides`, `getActiveOverride`, `resolveChecked`, `setOverride`, `clearOverride` (inlined via `toString()`) |
 | `lib/evidence.js` | `evaluateEvidence(opts)`, `loadEvidenceRules(path)`, `parseBuildOrder(md, prs)`, `matchSliceInPr(id, pr)`, `githubBlobUrl(...)` |
 | `lib/sources.js` | `getState(opts)`, `assembleState(opts)`, `isValidGitRef(ref)` |
 | `lib/render.js` | `renderPage(state)`, `renderBody(state)`, `renderMain(state)` |
-| `lib/render-static.js` | `renderStaticPage(state, opts)`, `renderSimpleChecklist(data)`, `renderRecentlyDone(prs, buildOrder)` |
+| `lib/portal.js` | `loadPortal(path)`, `normalizePortal(raw)`, `PORTAL_SECTION_ID` — reads `data/submission-portal.json` into `state.submissionPortal` |
+| `lib/render-static.js` | `renderStaticPage(state, opts)`, `renderSimpleChecklist(data)`, `renderPortal(portal, nowMs)`, `renderRecentlyDone(prs, buildOrder)` |
 | `server.js` | `createServer({ getState })`; listens on 127.0.0.1:4747 only when run directly |
-| `scripts/build-static.js` | `build(opts)`; CLI `npm run build` writing `dist/state.json` + `dist/index.html` (evaluates `data/evidence-rules.json` against `origin/main` + merged PRs) |
+| `scripts/build-static.js` | `build(opts)`; CLI `npm run build` writing `dist/state.json` + `dist/index.html` (evaluates 42 conservative auto-tracked rules in `data/evidence-rules.json` against `main@<sha>` + merged PRs; 73 items remain manual) |
+| `scripts/scrub-check.js` | `findLeaks(text, file, opts)`, `PATTERNS` |
 | `scripts/scan-dist.js` | `scanDist(dir, opts)`; CLI `npm run check:dist` |
 
 ### `lib/util.js`
 - `escapeHtml(s)`: `String(s ?? '')` with `& < > " '` → `&amp; &lt; &gt; &quot; &#39;`.
-- `scrub(s)`: replaces token-like text with `[redacted]`: `gh[pousr]_[A-Za-z0-9]{20,}`, `github_pat_[A-Za-z0-9_]{20,}`, `AKIA[0-9A-Z]{16}`, `ASIA[0-9A-Z]{16}`, `(postgres(ql)?|mysql|mongodb(\+srv)?|redis|amqp)://\S+`, any `scheme://user:pass@` URL, `Bearer\s+\S+`, PEM private key blocks, `(password|passwd|pwd|secret|token|api[_-]?key)\s*[=:]\s*\S+` (case-insensitive), `sk-[A-Za-z0-9]{20,}`, `xox[abpr]-\S+`.
+- `scrub(s)`: replaces token-like text with `[redacted]`: `gh[pousr]_[A-Za-z0-9]{20,}`, `github_pat_[A-Za-z0-9_]{20,}`, `AKIA[0-9A-Z]{16}`, `ASIA[0-9A-Z]{16}`, `(postgres(ql)?|mysql|mongodb(\+srv)?|redis|amqp)://\S+`, any `scheme://user:pass@` URL, Vercel deploy hook URLs (`(https?://)?api.vercel.com/v\d+/integrations/deploy…`, case-insensitive), `Bearer\s+\S+`, PEM private key blocks, `(password|passwd|pwd|secret|token|api[_-]?key)\s*[=:]\s*\S+` (case-insensitive), `sk-[A-Za-z0-9]{20,}`, `xox[abpr]-\S+`.
 - `scrubPublic(s)`: runs `scrub(s)` plus redaction of AWS ARNs (`arn:aws[a-z-]*:…`), email addresses, international/US phone numbers (`+677 12345`, `(801) 555-1234`, `801-555-1234`, `+1 801 555 1234`), and bare 12-digit AWS account IDs (`\b\d{12}\b`) while preserving dates, times, PR numbers, hex SHAs, and requirement IDs.
 - `stripInline(md)`: plain text from inline markdown: `[text](url)` → `text`, removes `**`, `__`, backticks, collapses whitespace, trims. Does NOT escape (escaping happens at render).
 - `formatMT(x)`: `"Tue Dec 1, 8:25 AM MT"` style via `Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })` + `" MT"`. Invalid input → `"—"`.
@@ -91,9 +93,17 @@ Pure, browser-safe module computing the two top-of-page due windows in Mountain 
 - Renders **"Due today · `<todayLabel>`"** and **"Due in the next 48 h"** at the top of `<main>` above Next steps.
 - In `mode === 'static'`, header label shows `"Read-only · hosted snapshot · built <generatedAtMT> from <commit>"` without `location.reload()` or meta-refresh (the hosted site itself uses `lib/render-static.js`).
 
-### `scripts/build-static.js` & `scripts/scan-dist.js`
-- `build({ out, fetchImpl, env, now, repoRoot, quiet })` reads `docs/requirements.json` and `docs/COMMAND_CENTER.md`, calls GitHub REST API for PRs and branch commits (10 s timeouts; optional `GITHUB_TOKEN`), assembles `mode: 'static'` state, deep-scrubs all strings with `scrubPublic`, checks srca.life `/health` once, renders `lib/render-static.js`, runs `scrub-check.findLeaks` before writing `dist/state.json` + `dist/index.html`, and gates completion on `scanDist(out, { env })`.
-- `scanDist(dir, { env })` recursively scans every file in `dir` for emails, phone shapes, ARNs, 12-digit numbers, `postgres(ql)?://`, token shapes, PEM private keys, and exact runtime `GITHUB_TOKEN` matches, returning masked findings `[{ file, pattern, sample }]`.
+### `lib/evidence.js` & `lib/check-client.js`
+- `data/evidence-rules.json` defines **42 conservative auto-tracked items** (evaluated on `main@<sha>`, merged PRs, `BUILD_ORDER.md`, and `https://srca.life/health`) and leaves **73 manual items**.
+- **Fail-closed `unknown` handling:** any API error, truncated GitHub tree, missing raw file, or checklist text mismatch resolves to `unknown` (never falsely auto-checked) and surfaces a build warning.
+- **Browser overrides (`lib/check-client.js`):** stored in `localStorage` v2 (`intex-407-simple-reqs-v2`) as `{ [id]: { v: 'done'|'not', at, h } }`. Overridden items show an `overridden` badge and a `reset to auto` control; overrides whose saved text hash `h` no longer matches the item text are pruned automatically; first load migrates v1 (`intex-407-simple-reqs-v1`) once while leaving the v1 key in place.
+
+### `lib/portal.js` (Submission portal)
+- `data/submission-portal.json` lists the 14 INTEX portal deliverables. `submitted: true` items render pre-checked (`data-preset="1"`, `submitted` badge, overridable like auto items); others carry an ISO `due` (11:59 PM MT) and appear in the right-panel **Due today** list while unticked and due today or overdue (America/Denver, recomputed client-side every 60 s). Portal items are counted in overall progress but never in the 42 auto / 73 manual evidence totals.
+
+### `scripts/build-static.js`, `scripts/scrub-check.js` & `scripts/scan-dist.js`
+- `build({ out, fetchImpl, env, now, repoRoot, quiet })` reads `docs/requirements.json` and `docs/COMMAND_CENTER.md`, calls GitHub REST API for PRs and branch commits (10 s timeouts; optional `GITHUB_TOKEN`), evaluates `evidence-rules.json`, assembles `mode: 'static'` state, deep-scrubs all strings with `scrubPublic`, checks srca.life `/health` once, renders `lib/render-static.js`, runs `scrub-check.findLeaks` before writing `dist/state.json` + `dist/index.html`, and gates completion on `scanDist(out, { env })`.
+- `findLeaks(text, file, opts)` (`scripts/scrub-check.js`) and `scanDist(dir, opts)` (`scripts/scan-dist.js`) both fail on emails, phone shapes, AWS keys/ARNs, 12-digit numbers (`scanDist`), `postgres(ql)?://`, private keys, Slack/bearer tokens, short or full `ghp_`, `github_pat_`, and `gho_` tokens, `api.vercel.com/v1/integrations/deploy` (case-insensitive, any `v\d+`), and exact runtime `GITHUB_TOKEN` (plus `VERCEL_DASHBOARD_DEPLOY_HOOK` in `scanDist`) without ever printing or echoing secrets (`[redacted]` for sensitive patterns).
 
 ## Spec change (Tue 8:28 AM MT): requirements.json is the main view
 `docs/requirements.json` replaces CHECKLIST.md as the requirements source. CHECKLIST.md is no longer parsed.

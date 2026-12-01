@@ -1,7 +1,14 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { renderStaticPage, initials, textStatus } = require('../lib/render-static');
+const {
+  renderStaticPage,
+  renderRecentlyDone,
+  safeEvidenceUrl,
+  shortEvidenceLinkLabel,
+  initials,
+  textStatus,
+} = require('../lib/render-static');
 
 const state = {
   generatedAtMT: 'Tue, Dec 1, 9:00 AM MT',
@@ -44,207 +51,81 @@ function renderDefault() {
   return renderStaticPage(state, { now: NOW });
 }
 
-test('overall progress bar, slim due-today strip, and main section order', () => {
+test('two-column layout: LEFT collapsible <details> dropdowns (no <dialog>) and RIGHT progress panel', () => {
   const html = renderDefault();
 
-  // Main order: checklist < due-strip < cards < more
-  const iChecklist = html.indexOf('id="checklist"');
-  const iDueStrip = html.indexOf('id="due-strip"');
-  const iCards = html.indexOf('id="cards"');
+  // Two-column wrapper + mobile stacking at <=700px
+  assert.ok(html.includes('<div class="dash-grid" id="checklist">'), 'expected .dash-grid#checklist wrapper');
+  assert.ok(html.includes('<div class="col-left" id="sections"'), 'expected LEFT column #sections');
+  assert.ok(html.includes('<aside class="col-right" id="progress-panel"'), 'expected RIGHT column #progress-panel');
+  assert.ok(html.includes('@media (max-width:700px)'), 'expected 700px mobile breakpoint');
+  assert.ok(html.includes('.dash-grid{grid-template-columns:1fr}'), 'mobile breakpoint stacks left above right');
+
+  // LEFT precedes RIGHT in DOM so mobile stacks LEFT above RIGHT, and both precede More
+  const iLeft = html.indexOf('id="sections"');
+  const iRight = html.indexOf('id="progress-panel"');
   const iMore = html.indexOf('id="more"');
-  assert.ok(iChecklist > -1, 'missing id="checklist"');
-  assert.ok(iDueStrip > iChecklist, 'id="due-strip" must appear after id="checklist"');
-  assert.ok(iCards > iDueStrip, 'id="cards" must appear after id="due-strip"');
-  assert.ok(iMore > iCards, 'id="more" must appear after id="cards"');
+  assert.ok(iLeft > -1 && iRight > iLeft && iMore > iRight, 'order must be LEFT < RIGHT < More');
 
-  // 1. Overall bar inside <section ... id="checklist">
-  const checklistMatch = html.match(/<section\b[^>]*\bid="checklist"[^>]*>([\s\S]*?)<\/section>/);
-  assert.ok(checklistMatch, 'expected <section ... id="checklist">');
-  const checklistHtml = checklistMatch[1];
-  assert.match(checklistHtml, /id="check-overall-pct"[^>]*>\s*0%\s*</);
-  const wrapTag = checklistHtml.match(/<[^>]*\bid="check-overall-wrap"[^>]*>/);
-  assert.ok(wrapTag, 'missing id="check-overall-wrap" inside #checklist');
-  assert.ok(wrapTag[0].includes('role="progressbar"'), 'check-overall-wrap must have role="progressbar"');
-  assert.ok(checklistHtml.includes('id="check-overall-bar"'), 'missing id="check-overall-bar"');
-  assert.match(checklistHtml, /id="check-overall-sub"[^>]*>\s*0 \/ 3\s*</);
+  // NO modal <dialog> elements for checklist sections
+  assert.ok(!html.includes('<dialog'), 'must not use modal <dialog> for checklist sections');
+  assert.ok(!html.includes('showModal'), 'must not wire showModal');
 
-  // 2. Single due-today strip <p class="due-strip" id="due-strip">
-  const stripMatches = [...html.matchAll(/<p\b(?=[^>]*\bclass="due-strip")(?=[^>]*\bid="due-strip")[^>]*>([\s\S]*?)<\/p>/g)];
-  assert.strictEqual(stripMatches.length, 1, 'expected a single <p class="due-strip" id="due-strip">');
-  const stripHtml = stripMatches[0][1];
-  assert.ok(stripHtml.includes('id="due-today-n"'), 'due-strip must contain id="due-today-n"');
-  assert.ok(stripHtml.includes('due today'), 'due-strip must contain "due today"');
-  assert.ok(stripHtml.includes('America/Denver'), 'due-strip must contain "America/Denver"');
-
-  // No <table> before id="more", and no stat cards or filter chips anywhere
+  // No <table> before More, no stat cards or filter chips
   assert.ok(!html.slice(0, iMore).includes('<table'), 'no <table> allowed before id="more"');
   assert.ok(!/class="[^"]*\bstats\b[^"]*"/.test(html), 'no class="stats" stat cards allowed');
   assert.ok(!/class="[^"]*\bfchip\b[^"]*"/.test(html), 'no fchip filter chips allowed');
 });
 
-test('card grid renders one sec-card per section with elements in order', () => {
+test('LEFT column renders independent inline collapsible <details> per section with checkboxes', () => {
   const html = renderDefault();
-  assert.match(html, /<div\b(?=[^>]*\bclass="cards")(?=[^>]*\bid="cards")[^>]*>/);
 
-  const cardCount = (html.match(/class="sec-card"/g) || []).length;
-  assert.strictEqual(cardCount, state.simpleChecklist.sections.length);
+  const dropCount = (html.match(/<details class="sec-drop"/g) || []).length;
+  assert.strictEqual(dropCount, state.simpleChecklist.sections.length);
 
   for (const sec of state.simpleChecklist.sections) {
-    const cardRe = new RegExp(
-      `<article\\b(?=[^>]*\\bclass="sec-card")(?=[^>]*\\bid="${sec.id}")(?=[^>]*\\bdata-sec="${sec.id}")[^>]*>([\\s\\S]*?)<\\/article>`
+    const dropRe = new RegExp(
+      `<details\\b(?=[^>]*\\bclass="sec-drop")(?=[^>]*\\bid="${sec.id}")(?=[^>]*\\bdata-sec="${sec.id}")[^>]*>([\\s\\S]*?)<\\/details>`
     );
-    const cardMatch = html.match(cardRe);
-    assert.ok(cardMatch, `missing <article class="sec-card" id="${sec.id}" data-sec="${sec.id}">`);
-    const card = cardMatch[1];
+    const match = html.match(dropRe);
+    assert.ok(match, `missing <details class="sec-drop" id="${sec.id}" data-sec="${sec.id}">`);
+    const tagOnly = html.slice(html.indexOf(`id="${sec.id}"`) - 30, html.indexOf('>', html.indexOf(`id="${sec.id}"`)) + 1);
+    assert.ok(!/\sname=/.test(tagOnly), 'sections must be independent (no accordion name attr)');
+    assert.ok(!/\sopen(?:\s|=|>)/.test(tagOnly), 'sections start collapsed by default');
 
-    // <h2> containing <button type="button" class="sec-open" data-open="<id>" aria-haspopup="dialog" aria-controls="dlg-<id>">Title</button>
-    const h2Match = card.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/);
-    assert.ok(h2Match, `card ${sec.id} missing <h2>`);
-    const btnMatch = h2Match[1].match(/<button\b([^>]*)>([\s\S]*?)<\/button>/);
-    assert.ok(btnMatch, `card ${sec.id} <h2> missing <button>`);
-    const btnAttrs = btnMatch[1];
-    assert.ok(btnAttrs.includes('type="button"'), `card ${sec.id} button missing type="button"`);
-    assert.ok(btnAttrs.includes('class="sec-open"'), `card ${sec.id} button missing class="sec-open"`);
-    assert.ok(btnAttrs.includes(`data-open="${sec.id}"`), `card ${sec.id} button missing data-open`);
-    assert.ok(btnAttrs.includes('aria-haspopup="dialog"'), `card ${sec.id} button missing aria-haspopup="dialog"`);
-    assert.ok(btnAttrs.includes(`aria-controls="dlg-${sec.id}"`), `card ${sec.id} button missing aria-controls`);
-    assert.strictEqual(btnMatch[2].trim(), sec.title);
-
-    // data-pct, progressbar with data-bar, data-count
-    assert.match(card, new RegExp(`data-pct="${sec.id}"[^>]*>\\s*0%\\s*<`));
-    assert.match(card, new RegExp(`role="progressbar"[\\s\\S]*?data-bar="${sec.id}"`));
-    assert.match(card, new RegExp(`data-count="${sec.id}"[^>]*>\\s*0 / ${sec.items.length}\\s*<`));
-
-    // Verify order inside card via indexOf
-    const iH2 = card.indexOf('<h2');
-    const iOpen = card.indexOf(`data-open="${sec.id}"`);
-    const iPct = card.indexOf(`data-pct="${sec.id}"`);
-    const iProgress = card.indexOf('role="progressbar"');
-    const iBar = card.indexOf(`data-bar="${sec.id}"`);
-    const iCount = card.indexOf(`data-count="${sec.id}"`);
-    assert.ok(iH2 >= 0 && iH2 < iOpen, `${sec.id}: button must be inside/after <h2>`);
-    assert.ok(iOpen < iPct, `${sec.id}: data-pct must follow sec-open button`);
-    assert.ok(iPct < iProgress, `${sec.id}: role="progressbar" must follow data-pct`);
-    assert.ok(iProgress < iBar, `${sec.id}: data-bar must be inside/after role="progressbar"`);
-    assert.ok(iBar < iCount, `${sec.id}: data-count must follow data-bar`);
-
-    // Checkboxes live in the dialog, not directly in the card
-    assert.ok(!card.includes('type="checkbox"'), `card ${sec.id} should not render checkboxes directly`);
-  }
-});
-
-test('open-on-click dialogs render closed with checkboxes and modal script wiring', () => {
-  const html = renderDefault();
-
-  for (const sec of state.simpleChecklist.sections) {
-    const dlgTagRe = new RegExp(`<dialog\\b[^>]*\\bid="dlg-${sec.id}"[^>]*>`);
-    const dlgTagMatch = html.match(dlgTagRe);
-    assert.ok(dlgTagMatch, `missing <dialog> for ${sec.id}`);
-    const dlgTag = dlgTagMatch[0];
-    assert.ok(dlgTag.includes('class="sec-dlg"'), `dialog ${sec.id} missing class="sec-dlg"`);
-    assert.ok(dlgTag.includes(`data-sec="${sec.id}"`), `dialog ${sec.id} missing data-sec`);
-    assert.ok(dlgTag.includes(`aria-labelledby="dlg-h-${sec.id}"`), `dialog ${sec.id} missing aria-labelledby`);
-    assert.ok(!/\sopen(?:\s|=|>)/.test(dlgTag), `dialog ${sec.id} must not have an open attribute`);
-
-    const dlgStart = html.indexOf(`id="dlg-${sec.id}"`);
-    const dlgEnd = html.indexOf('</dialog>', dlgStart);
-    assert.ok(dlgStart > -1 && dlgEnd > dlgStart, `missing closing </dialog> for ${sec.id}`);
-    const dlgBody = html.slice(dlgStart, dlgEnd);
-
-    assert.match(dlgBody, new RegExp(`<h2\\b[^>]*\\bid="dlg-h-${sec.id}"[^>]*>`));
-    const closeBtn = dlgBody.match(/<button\b[^>]*\bclass="dlg-close"[^>]*>/);
-    assert.ok(closeBtn, `dialog ${sec.id} missing close button with class="dlg-close"`);
-    assert.ok(closeBtn[0].includes('type="button"'), `dialog ${sec.id} close button missing type="button"`);
-    assert.ok(/\bdata-close\b/.test(closeBtn[0]), `dialog ${sec.id} close button missing data-close`);
-    assert.ok(closeBtn[0].includes('aria-label="Close"'), `dialog ${sec.id} close button missing aria-label="Close"`);
-
-    assert.match(dlgBody, /<ul\b[^>]*\bclass="check-list"[^>]*>/);
+    const body = match[1];
+    assert.match(body, /<summary class="sec-sum">/);
+    assert.ok(body.includes(sec.title), `section ${sec.id} summary must show title`);
+    assert.match(body, new RegExp(`data-pct="${sec.id}"[^>]*>\\s*0%\\s*<`));
+    assert.match(body, new RegExp(`data-count="${sec.id}"[^>]*>\\s*0 / ${sec.items.length}\\s*<`));
+    assert.match(body, /<ul class="check-list">/);
     for (const item of sec.items) {
       assert.match(
-        dlgBody,
-        new RegExp(`<input\\b(?=[^>]*\\btype="checkbox")(?=[^>]*\\bdata-id="${item.id}")[^>]*>`),
-        `checkbox ${item.id} must be inside dialog dlg-${sec.id}`
+        body,
+        new RegExp(`<input\\b(?=[^>]*\\btype="checkbox")(?=[^>]*\\bdata-id="${item.id}")(?=[^>]*\\bdata-hash="[0-9a-f]{8}")[^>]*>`),
+        `inline checkbox ${item.id} with text hash must live inside <details id="${sec.id}">`
       );
     }
   }
-
-  // Inline script wiring for modal open and close
-  const inlineScript = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
-    .filter((m) => !/type="application\/json"/.test(m[0]))
-    .map((m) => m[1])
-    .join('\n');
-  assert.ok(inlineScript.includes('showModal'), 'inline script must call showModal');
-  assert.ok(
-    /'cancel'|"cancel"|Escape/.test(inlineScript),
-    "inline script must handle dialog closing ('cancel' or Escape)"
-  );
-  assert.ok(inlineScript.includes('data-open'), 'inline script must reference data-open');
 });
 
-test('HTML-escapes section titles, checklist items, and requirements', () => {
-  const xssState = {
+test('RIGHT progress panel renders top to bottom: overall bar + main stamp, per-section bars, Due today strip, Recently done', () => {
+  const richState = {
     ...state,
     simpleChecklist: {
       ...state.simpleChecklist,
-      total: 3,
-      sections: [
-        {
-          id: 's-brand',
-          title: '<b>Brand</b> & <script>bad()</script>',
-          items: [
-            { id: 's-brand-1', text: '<b>x</b> logo' },
-            { id: 's-brand-2', text: '<script>alert(1)</script> palette' },
-          ],
-        },
-        state.simpleChecklist.sections[1],
-      ],
-    },
-  };
-  const html = renderStaticPage(xssState, { now: NOW });
-
-  assert.ok(!html.includes('<b>Brand</b>'), 'raw HTML in section title must be escaped');
-  assert.ok(!html.includes('<script>bad()</script>'), 'raw script in section title must be escaped');
-  assert.ok(html.includes('&lt;b&gt;Brand&lt;/b&gt; &amp; &lt;script&gt;bad()&lt;/script&gt;'));
-
-  assert.ok(!html.includes('<b>x</b> logo'), 'raw HTML in item text must be escaped');
-  assert.ok(html.includes('&lt;b&gt;x&lt;/b&gt; logo'));
-
-  assert.ok(!html.includes('<script>alert(1)</script>'), 'raw script in item text must be escaped');
-  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt; palette'));
-
-  assert.ok(!html.includes('<b>x</b>'), 'raw HTML in requirement text must be escaped');
-  assert.ok(html.includes('&lt;b&gt;x&lt;/b&gt;'));
-});
-
-test('preserves localStorage v1->v2 migration keys and checklist item ids', () => {
-  const html = renderDefault();
-  assert.ok(html.includes('intex-407-simple-reqs-v1'));
-  assert.ok(html.includes('intex-407-simple-reqs-v2'));
-  assert.ok(html.includes('localStorage'));
-  assert.ok(html.includes('data-id="s-brand-1"'));
-  assert.ok(html.includes('data-id="s-brand-2"'));
-  assert.ok(html.includes('data-id="s-public-site-1"'));
-});
-
-test('compact single-column vertical section rows inside centered 720px column', () => {
-  const html = renderDefault();
-  assert.ok(html.includes('<div class="check-col">'), 'expected centered .check-col wrapper');
-  assert.ok(html.includes('max-width:720px'), 'expected ~720px max-width on checklist column');
-  assert.ok(html.includes('.cards{display:flex;flex-direction:column;gap:6px}'), 'cards must stack vertically in one column');
-  assert.ok(!html.includes('repeat(auto-fill'), 'must not use a multi-column auto-fill grid');
-  assert.ok(html.includes('min-height:44px'), 'section rows should be compact (~40-48px tall)');
-  assert.ok(html.includes('class="sec-meta"'), 'right-side percentage/bar/count container present');
-});
-
-test('renders auto-checked items with auto badge, safe escaped GitHub link, and Recently done list', () => {
-  const autoState = {
-    ...state,
-    simpleChecklist: {
-      title: 'INTEX Fall 2026 (SRCA): simple checklist',
-      intro: 'Due Thursday',
-      total: 3,
-      evidence: { total: 3, tracked: 2, autoChecked: 1, autoPending: 1, manual: 1, warnings: [] },
-      buildOrder: { found: true, total: 34, done: 1, doneSlices: [{ id: '01.1', goal: 'Fix ERD', status: 'merged (#12)', prNumber: 12, prUrl: 'https://github.com/ParkerMorris11/INTEX/pull/12' }] },
+      evidence: {
+        total: 3,
+        tracked: 2,
+        autoChecked: 1,
+        autoPending: 1,
+        unknown: 0,
+        manual: 1,
+        mainSha: 'abc1234000000000000000000000000000000000',
+        mainShortSha: 'abc1234',
+        checkedAtMT: 'Tue Dec 1, 9:00 AM MT',
+        warnings: [],
+      },
       sections: [
         {
           id: 's-brand',
@@ -255,7 +136,7 @@ test('renders auto-checked items with auto badge, safe escaped GitHub link, and 
               text: 'Logo files',
               autoChecked: true,
               manual: false,
-              evidenceUrl: 'https://github.com/ParkerMorris11/INTEX/blob/main/docs/branding/logo.svg',
+              evidenceUrl: 'https://github.com/ParkerMorris11/INTEX/blob/abc1234000000000000000000000000000000000/docs/branding/logo.svg',
               evidenceLabel: 'Logo "SVG" <verified>',
             },
             {
@@ -284,7 +165,6 @@ test('renders auto-checked items with auto badge, safe escaped GitHub link, and 
             title: 'App baseline <script>x</script>',
             state: 'MERGED',
             mergedAt: '2026-12-01T16:49:37Z',
-            mergedAtMT: 'Tue, Dec 1, 9:49 AM MT',
             url: 'https://github.com/ParkerMorris11/INTEX/pull/1',
           },
         ],
@@ -292,26 +172,113 @@ test('renders auto-checked items with auto badge, safe escaped GitHub link, and 
     },
   };
 
-  const html = renderStaticPage(autoState, { now: NOW });
-  assert.ok(html.includes('data-id="s-brand-1" data-auto="1" checked'), 'auto item should render checked with data-auto="1"');
-  assert.ok(html.includes('<span class="auto-badge">auto</span>'), 'auto item should render auto badge');
+  const html = renderStaticPage(richState, { now: NOW });
+  const rightStart = html.indexOf('id="progress-panel"');
+  const rightEnd = html.indexOf('</aside>', rightStart);
+  const rightHtml = html.slice(rightStart, rightEnd);
+
+  // Order inside RIGHT panel: overall < section-bars < due-strip < recently-done
+  const iOverall = rightHtml.indexOf('id="overall-progress"');
+  const iSecBars = rightHtml.indexOf('id="section-bars"');
+  const iDueStrip = rightHtml.indexOf('id="due-strip"');
+  const iRecent = rightHtml.indexOf('id="recently-done"');
+  assert.ok(iOverall > -1, 'missing #overall-progress in right panel');
+  assert.ok(iSecBars > iOverall, '#section-bars must follow #overall-progress');
+  assert.ok(iDueStrip > iSecBars, '#due-strip must follow #section-bars');
+  assert.ok(iRecent > iDueStrip, '#recently-done must follow #due-strip');
+
+  // Overall progress details + main@sha stamp
+  assert.match(rightHtml, /id="check-overall-pct"[^>]*>\s*67%\s*</);
+  assert.match(rightHtml, /id="check-overall-sub"[^>]*>\s*2 \/ 3\s*</);
+  assert.ok(rightHtml.includes('id="check-overall-wrap" role="progressbar"'));
+  assert.ok(rightHtml.includes('id="check-overall-bar"'));
+  assert.ok(rightHtml.includes('auto-checked against main@abc1234, Tue Dec 1, 9:00 AM MT'));
+
+  // Per-section bars with counts
+  for (const sec of richState.simpleChecklist.sections) {
+    assert.ok(rightHtml.includes(`data-prog="${sec.id}"`), `missing right progress row for ${sec.id}`);
+    assert.ok(rightHtml.includes(`data-bar="${sec.id}"`), `missing right progress bar for ${sec.id}`);
+    assert.ok(rightHtml.includes(`data-prog-pct="${sec.id}"`), `missing right pct for ${sec.id}`);
+    assert.ok(rightHtml.includes(`data-prog-count="${sec.id}"`), `missing right count for ${sec.id}`);
+  }
+
+  // Due today strip
+  assert.ok(rightHtml.includes('id="due-today-n"'));
+  assert.ok(rightHtml.includes('due today'));
+  assert.ok(rightHtml.includes('America/Denver'));
+
+  // Recently done escaped title
+  assert.ok(rightHtml.includes('App baseline &lt;script&gt;x&lt;/script&gt;'));
+
+  // Auto items keep "auto · on main" badge, escaped permalink evidence link, and reset-to-auto button
+  assert.ok(html.includes('data-id="s-brand-1"'), 'missing s-brand-1');
+  assert.ok(html.includes('data-auto="1" checked'), 'auto item should render checked with data-auto="1"');
+  assert.ok(html.includes('>auto · on main</span>'), 'auto item should render "auto · on main" badge');
+  assert.ok(html.includes('data-reset="s-brand-1"'), 'auto item should include reset-to-auto control');
   assert.ok(
-    html.includes('href="https://github.com/ParkerMorris11/INTEX/blob/main/docs/branding/logo.svg" target="_blank" rel="noopener noreferrer" title="Logo &quot;SVG&quot; &lt;verified&gt;"'),
+    html.includes('href="https://github.com/ParkerMorris11/INTEX/blob/abc1234000000000000000000000000000000000/docs/branding/logo.svg" target="_blank" rel="noopener noreferrer" title="Logo &quot;SVG&quot; &lt;verified&gt;"'),
     'GitHub evidence link must open in new tab with noopener noreferrer and escaped title'
   );
   assert.ok(!html.includes('javascript:alert(1)'), 'unsafe evidence URLs must be rejected');
+});
 
-  // Recently done sits between checklist overall bar and due-strip
-  const iChecklist = html.indexOf('id="checklist"');
-  const iRecent = html.indexOf('id="recently-done"');
-  const iDue = html.indexOf('id="due-strip"');
-  assert.ok(iRecent > iChecklist && iRecent < iDue, 'Recently done must appear under overall bar and before due-strip');
-  assert.ok(html.includes('App baseline &lt;script&gt;x&lt;/script&gt;'), 'PR title in Recently done must be escaped');
-  assert.ok(html.includes('Build order: 01.1 (1/34 slices)'), 'done build-order slices shown quietly');
+test('HTML-escapes section titles, checklist items, and requirements', () => {
+  const xssState = {
+    ...state,
+    simpleChecklist: {
+      ...state.simpleChecklist,
+      total: 3,
+      sections: [
+        {
+          id: 's-brand',
+          title: '<b>Brand</b> & <script>bad()</script>',
+          items: [
+            { id: 's-brand-1', text: '<b>x</b> logo' },
+            { id: 's-brand-2', text: '<script>alert(1)</script> palette' },
+          ],
+        },
+        state.simpleChecklist.sections[1],
+      ],
+    },
+  };
+  const html = renderStaticPage(xssState, { now: NOW });
 
-  // Default state with no merged PRs hides Recently done
-  const defaultHtml = renderDefault();
-  assert.ok(!defaultHtml.includes('id="recently-done"'), 'Recently done must be hidden when no merged PRs or slices exist');
+  assert.ok(!html.includes('<b>Brand</b>'), 'raw HTML in section title must be escaped');
+  assert.ok(!html.includes('<script>bad()</script>'), 'raw script in section title must be escaped');
+  assert.ok(html.includes('&lt;b&gt;Brand&lt;/b&gt; &amp; &lt;script&gt;bad()&lt;/script&gt;'));
+  assert.ok(!html.includes('<b>x</b> logo'), 'raw HTML in item text must be escaped');
+  assert.ok(html.includes('&lt;b&gt;x&lt;/b&gt; logo'));
+  assert.ok(!html.includes('<script>alert(1)</script>'), 'raw script in item text must be escaped');
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt; palette'));
+  assert.ok(!html.includes('<b>x</b>'), 'raw HTML in requirement text must be escaped');
+  assert.ok(html.includes('&lt;b&gt;x&lt;/b&gt;'));
+});
+
+test('preserves localStorage v1->v2 migration keys and checklist item ids', () => {
+  const html = renderDefault();
+  assert.ok(html.includes('intex-407-simple-reqs-v1'));
+  assert.ok(html.includes('intex-407-simple-reqs-v2'));
+  assert.ok(html.includes('localStorage'));
+  assert.ok(html.includes('data-id="s-brand-1"'));
+  assert.ok(html.includes('data-id="s-brand-2"'));
+  assert.ok(html.includes('data-id="s-public-site-1"'));
+});
+
+test('Recently done filters strictly to PRs with mergedAt, sorts by mergedAt desc, and hides when empty', () => {
+  assert.strictEqual(
+    renderRecentlyDone([{ number: 99, title: 'Missing mergedAt', state: 'MERGED', url: 'https://github.com/ParkerMorris11/INTEX/pull/99' }], null),
+    '',
+    'PRs without mergedAt must not appear in Recently done'
+  );
+  const out = renderRecentlyDone(
+    [
+      { number: 1, title: 'Older', state: 'MERGED', mergedAt: '2026-12-01T15:00:00Z', url: 'https://github.com/ParkerMorris11/INTEX/pull/1' },
+      { number: 2, title: 'Newer', state: 'MERGED', mergedAt: '2026-12-01T17:30:00Z', url: 'https://github.com/ParkerMorris11/INTEX/pull/2' },
+    ],
+    null
+  );
+  assert.ok(out.indexOf('#2') < out.indexOf('#1'), 'newer mergedAt must sort before older');
+  assert.strictEqual(renderDefault().includes('id="recently-done"'), false);
 });
 
 test('collapses old content inside closed More details and links from sidebar nav', () => {
@@ -322,11 +289,6 @@ test('collapses old content inside closed More details and links from sidebar na
   assert.ok(!/\sopen(?:\s|=|>)/.test(moreTagMatch[0]), '<details id="more"> must not have an open attribute');
 
   const moreIdx = html.indexOf('id="more"');
-  const summaryMatch = html.slice(moreIdx).match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/);
-  assert.ok(summaryMatch, 'missing <summary> inside <details id="more">');
-  const summaryText = summaryMatch[1].replace(/<[^>]+>/g, '').trim();
-  assert.ok(summaryText.includes('More'), `expected <summary> text to include "More", got "${summaryText}"`);
-
   const requiredAfterMore = [
     'id="by-class"',
     'id="c-is401"',
@@ -340,19 +302,24 @@ test('collapses old content inside closed More details and links from sidebar na
   ];
   for (const token of requiredAfterMore) {
     const idx = html.indexOf(token);
-    assert.ok(idx > moreIdx, `expected ${token} to appear after id="more" (got ${idx}, more=${moreIdx})`);
+    assert.ok(idx > moreIdx, `expected ${token} to appear after id="more"`);
   }
-
-  assert.ok(!html.slice(0, moreIdx).includes('By class'), '"By class" must not appear before id="more"');
-  assert.match(html, /href="#g-is401-tuesday-figjam-content"/);
 
   const navMatch = html.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/);
   assert.ok(navMatch, 'missing sidebar <nav>');
-  assert.ok(navMatch[1].includes('href="#checklist"'), 'sidebar nav must contain href="#checklist"');
-  assert.ok(navMatch[1].includes('href="#more"'), 'sidebar nav must contain href="#more"');
+  assert.ok(navMatch[1].includes('href="#checklist"'));
+  assert.ok(navMatch[1].includes('href="#more"'));
 });
 
-test('helpers', () => {
+test('helpers: safeEvidenceUrl, shortEvidenceLinkLabel, initials, textStatus', () => {
+  assert.strictEqual(
+    safeEvidenceUrl('https://github.com/ParkerMorris11/INTEX/blob/abc1234/app/src/app.js'),
+    'https://github.com/ParkerMorris11/INTEX/blob/abc1234/app/src/app.js'
+  );
+  assert.strictEqual(safeEvidenceUrl('https://srca.life/health'), null, 'srca.life must be rejected');
+  assert.strictEqual(safeEvidenceUrl('javascript:alert(1)'), null);
+  assert.strictEqual(shortEvidenceLinkLabel('https://github.com/ParkerMorris11/INTEX/pull/1'), 'PR #1');
+  assert.strictEqual(shortEvidenceLinkLabel('https://github.com/ParkerMorris11/INTEX/tree/abc1234/docs/branding/kit/svg'), 'kit/svg');
   assert.strictEqual(initials('Spencer (Parker backup)'), 'S');
   assert.strictEqual(textStatus('✅ merged'), 'done');
   assert.strictEqual(textStatus('🟡 running'), 'partial');

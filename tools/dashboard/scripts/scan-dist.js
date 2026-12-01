@@ -15,8 +15,9 @@ const SCAN_PATTERNS = [
   { name: 'phone', re: /(?<![A-Za-z0-9_.-])\d{3}[-.\s]\d{3}[-.\s]\d{4}(?![A-Za-z0-9_.-])/g },
   { name: 'aws-account-12digit', re: /\b\d{12}\b/g },
   { name: 'postgres-url', re: /\bpostgres(?:ql)?:\/\/\S+/gi },
-  { name: 'github-token', re: /\bgh[pousr]_[A-Za-z0-9]{20,}/g },
-  { name: 'github-pat', re: /\bgithub_pat_[A-Za-z0-9_]{20,}/g },
+  { name: 'github-token', re: /(?<![A-Za-z0-9])gh[po]_[A-Za-z0-9_]*|\bgh[usr]_[A-Za-z0-9]{20,}/g },
+  { name: 'github-pat', re: /(?<![A-Za-z0-9])github_pat_[A-Za-z0-9_]*/g },
+  { name: 'vercel-deploy-hook', re: /(?:https?:\/\/)?api\.vercel\.com\/v\d+\/integrations\/deploy[^\s"'<>)]*/gi },
   { name: 'aws-access-key', re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g },
   { name: 'sk-token', re: /\bsk-(?:proj-|ant-)?[A-Za-z0-9]{20,}/g },
   { name: 'slack-token', re: /\bxox[abpr]-[A-Za-z0-9-]{10,}/g },
@@ -24,8 +25,22 @@ const SCAN_PATTERNS = [
   { name: 'private-key', re: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g },
 ];
 
-function maskSample(raw) {
+const REDACT_ONLY_PATTERNS = new Set([
+  'github-token',
+  'github-pat',
+  'github-token-env',
+  'vercel-deploy-hook',
+  'vercel-deploy-hook-env',
+]);
+
+function maskSample(raw, patternName) {
+  if (patternName && REDACT_ONLY_PATTERNS.has(patternName)) {
+    return '[redacted]';
+  }
   const s = String(raw ?? '');
+  if (/(?:ghp|gho|github_pat)_|api\.vercel\.com\/v\d+\/integrations\/deploy/i.test(s)) {
+    return '[redacted]';
+  }
   if (s.length <= 6) return '***';
   return `${s.slice(0, 2)}***${s.slice(-2)}`;
 }
@@ -52,12 +67,18 @@ function scanDist(dir, opts = {}) {
   const resolvedDir = path.resolve(dir);
   const options = opts && typeof opts === 'object' ? opts : {};
   const env = options.env !== undefined ? options.env : process.env;
-  const runtimeToken =
+  const runtimeToken = (
     typeof options.githubToken === 'string'
       ? options.githubToken
       : env && typeof env.GITHUB_TOKEN === 'string'
         ? env.GITHUB_TOKEN
-        : '';
+        : ''
+  ).trim();
+  const runtimeDeployHook = (
+    env && typeof env.VERCEL_DASHBOARD_DEPLOY_HOOK === 'string'
+      ? env.VERCEL_DASHBOARD_DEPLOY_HOOK
+      : ''
+  ).trim();
 
   const files = walkFiles(resolvedDir);
   const findings = [];
@@ -74,6 +95,14 @@ function scanDist(dir, opts = {}) {
       });
     }
 
+    if (runtimeDeployHook && content.includes(runtimeDeployHook)) {
+      findings.push({
+        file: relPath,
+        pattern: 'vercel-deploy-hook-env',
+        sample: '[redacted]',
+      });
+    }
+
     for (const { name, re } of SCAN_PATTERNS) {
       re.lastIndex = 0;
       let match;
@@ -81,7 +110,7 @@ function scanDist(dir, opts = {}) {
         findings.push({
           file: relPath,
           pattern: name,
-          sample: maskSample(match[0]),
+          sample: maskSample(match[0], name),
         });
         if (match.index === re.lastIndex) {
           re.lastIndex += 1;

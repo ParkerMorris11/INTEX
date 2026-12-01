@@ -94,10 +94,9 @@ need(){  # need <phase...>: each must carry this release's label + sha256 (g0/sn
   done
 }
 
-main_ok(){  # the release is origin/main's app/: APPROVED_SHA must be on main and app/ tree identical (docs-only merges are fine)
+main_ok(){  # APPROVED_SHA must be a merged commit on origin/main (concurrent later merges to main do not invalidate a pinned, tested bundle)
   git -C "$REPO" fetch -q origin main
-  git -C "$REPO" merge-base --is-ancestor "$APPROVED_SHA" origin/main \
-    && [ "$(git -C "$REPO" rev-parse "$APPROVED_SHA:app")" = "$(git -C "$REPO" rev-parse origin/main:app)" ]
+  git -C "$REPO" merge-base --is-ancestor "$APPROVED_SHA" origin/main
 }
 pin_sha(){  # prevent SHA drift on resume: if state SHA is set and differs from APPROVED_SHA, require identical app/ tree and keep bundle SHA
   if [ -n "${SHA:-}" ] && [ "$SHA" != "$APPROVED_SHA" ]; then

@@ -153,7 +153,8 @@
         <label for="ipillar">Routing pillar</label>
         <select id="ipillar" name="pillar_id">
           <option value="">None / general</option>
-          <% allPillars.forEach(function (p) { %><option value="<%= p.id %>"<%= String(i.pillar_id) === String(p.id) ? ' selected' : '' %>><%= p.name %></option><% }) %>
+          <%# Retired pillars are only listed when this inquiry already uses one. %>
+          <% allPillars.filter(function (p) { return !p.is_retired || String(i.pillar_id) === String(p.id); }).forEach(function (p) { %><option value="<%= p.id %>"<%= String(i.pillar_id) === String(p.id) ? ' selected' : '' %>><%= p.name %></option><% }) %>
         </select>
         <button type="submit" class="btn btn-secondary">Save sorting</button>
       </form>

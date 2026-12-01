@@ -686,11 +686,14 @@ function crmFilters(query) {
   return { sql: where.length ? `WHERE ${where.join(' AND ')}` : '', params };
 }
 
+// A retired pillar (Local Jobs) keeps its name on past inquiries, marked as such.
+const PILLAR_LABEL = "CASE WHEN pl.is_retired THEN pl.name || ' (retired)' ELSE pl.name END";
+
 const CRM_SELECT = `
   SELECT i.id, i.inquiry_type, i.status, i.owner_user_id, i.giving_range,
          i.created_at, i.last_human_response_at, i.auto_reply_sent_at,
          i.triage_source, i.is_spam_suspected, i.partnership_fit,
-         pl.slug AS pillar_slug, pl.name AS pillar_name,
+         pl.slug AS pillar_slug, ${PILLAR_LABEL} AS pillar_name,
          c.id AS contact_id, c.full_name AS contact_name, c.email AS contact_email,
          c.organization_name, o.full_name AS owner_name
     FROM inquiries i
@@ -723,9 +726,21 @@ async function crmOwners() {
   return rows;
 }
 
+// Every pillar, current ones first. Retired ones stay listed so staff can
+// filter and read old inquiries, but the views never offer them for new work.
 async function allPillars() {
-  const { rows } = await db.query('SELECT id, slug, name FROM pillars ORDER BY display_order, name');
+  const { rows } = await db.query(
+    `SELECT pl.id, pl.slug, ${PILLAR_LABEL} AS name, pl.is_retired
+       FROM pillars pl ORDER BY pl.is_retired, pl.display_order, pl.name`
+  );
   return rows;
+}
+
+// True when a pillar id points at a retired pillar (it can't be picked again).
+async function isRetiredPillar(pillarId) {
+  if (!pillarId) return false;
+  const { rows } = await db.query('SELECT is_retired FROM pillars WHERE id = $1', [pillarId]);
+  return Boolean(rows[0] && rows[0].is_retired);
 }
 
 router.get('/crm', canViewCrm, async (req, res, next) => {
@@ -817,7 +832,7 @@ router.get('/crm/:id', canViewCrm, async (req, res, next) => {
   if (!id) return notFound(res, 'That inquiry');
   try {
     const { rows } = await db.query(
-      `SELECT i.*, pl.slug AS pillar_slug, pl.name AS pillar_name,
+      `SELECT i.*, pl.slug AS pillar_slug, ${PILLAR_LABEL} AS pillar_name,
               c.full_name AS contact_name, c.email AS contact_email, c.phone AS contact_phone,
               c.organization_name, c.organization_role, c.country_state, c.newsletter_opt_in,
               ARRAY(SELECT st.label FROM inquiry_support_types ist
@@ -844,8 +859,8 @@ router.get('/crm/:id', canViewCrm, async (req, res, next) => {
           WHERE n.inquiry_id = $1 AND (n.is_financial = FALSE OR $2)
           ORDER BY n.created_at DESC`, [id, seesMoney]),
       db.query(
-        `SELECT p.slug, p.name FROM inquiry_pillars ip JOIN pillars p ON p.id = ip.pillar_id
-          WHERE ip.inquiry_id = $1 ORDER BY p.display_order`, [id]),
+        `SELECT pl.slug, ${PILLAR_LABEL} AS name FROM inquiry_pillars ip JOIN pillars pl ON pl.id = ip.pillar_id
+          WHERE ip.inquiry_id = $1 ORDER BY pl.display_order`, [id]),
       // Other inquiries from the same person (dedupe by email means one contact).
       db.query(
         `SELECT id, inquiry_type, status, created_at FROM inquiries
@@ -984,6 +999,10 @@ router.post('/crm/:id/triage', canViewCrm, requireCrmEdit, async (req, res, next
     );
     if (!before.rows.length) return notFound(res, 'That inquiry');
     const old = before.rows[0];
+    if (pillarId !== old.pillar_id && await isRetiredPillar(pillarId)) {
+      flash(req, 'error', 'That pillar is retired. Pick one of the current program areas.');
+      return res.redirect(303, `/admin/crm/${id}`);
+    }
     await db.query(
       "UPDATE inquiries SET inquiry_type = $2, pillar_id = $3, triage_source = 'manual', updated_at = NOW() WHERE id = $1",
       [id, type, pillarId]
@@ -1026,7 +1045,7 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
   const email = String(b.email || '').trim().toLowerCase().slice(0, 255);
   const message = String(b.message || '').trim().slice(0, 4000);
   const type = triageRules.normalizeType(b.inquiry_type);
-  const pillarId = toId(b.pillar_id);
+  let pillarId = toId(b.pillar_id);
   const source = Object.prototype.hasOwnProperty.call(MANUAL_SOURCES, b.source) ? b.source : 'email';
   const organization = String(b.organization || '').trim().slice(0, 150) || null;
   // Giving range: a category from the same USD list as the public form, and
@@ -1054,6 +1073,8 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
     return res.redirect(303, '/admin/crm#new-inquiry');
   }
   try {
+    // A retired pillar (Local Jobs) is not offered for new inquiries.
+    if (await isRetiredPillar(pillarId)) pillarId = null;
     // Same rules table as the website form picks the owner.
     const rules = await triageRules.triage({ inquiryType: type, pillarId, message, givingRange });
     const newId = await db.withTransaction(async (client) => {
@@ -1912,7 +1933,7 @@ router.get('/settings/triage', requirePermission('roles:manage'), async (req, re
     const [rules, owners, pillars] = await Promise.all([
       db.query(
         `SELECT t.id, t.inquiry_type, t.pillar_id, t.owner_user_id, t.partnership_fit, t.priority,
-                t.is_active, t.notes, pl.name AS pillar_name, u.full_name AS owner_name
+                t.is_active, t.notes, ${PILLAR_LABEL} AS pillar_name, u.full_name AS owner_name
            FROM triage_rules t
            LEFT JOIN pillars pl ON pl.id = t.pillar_id
            LEFT JOIN users u ON u.id = t.owner_user_id
@@ -1947,6 +1968,10 @@ router.post('/settings/triage', requirePermission('roles:manage'), async (req, r
     const priority = Math.min(9999, Math.max(1, Number.parseInt(req.body.priority, 10) || 100));
     if (!owner) {
       flash(req, 'error', 'Pick an owner for the rule.');
+      return res.redirect(303, '/admin/settings/triage');
+    }
+    if (await isRetiredPillar(pillarId)) {
+      flash(req, 'error', 'That pillar is retired. Pick one of the current program areas.');
       return res.redirect(303, '/admin/settings/triage');
     }
     // One rule per type + pillar pair (blank counts as a value), so saving the

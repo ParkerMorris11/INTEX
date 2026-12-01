@@ -109,12 +109,13 @@ router.post('/', async (req, res, next) => {
   }
 
   try {
-    // Look up the ticked pillar slugs. The first one drives routing.
+    // Look up the ticked pillar slugs. The first one drives routing. A retired
+    // pillar (Local Jobs) is not on the form, so a posted one is ignored.
     let pillarIds = [];
     let resolvedSlugs = [];
     if (pillarSlugs.length) {
       const found = await db.query(
-        'SELECT id, slug FROM pillars WHERE slug = ANY($1::text[])', [pillarSlugs]
+        'SELECT id, slug FROM pillars WHERE slug = ANY($1::text[]) AND NOT is_retired', [pillarSlugs]
       );
       // Keep the visitor's order so "first ticked" is predictable.
       const known = pillarSlugs.map((slug) => found.rows.find((r) => r.slug === slug)).filter(Boolean);

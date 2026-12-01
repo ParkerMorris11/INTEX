@@ -59,7 +59,7 @@
       <label for="tr-pillar">Pillar</label>
       <select id="tr-pillar" name="pillar_id">
         <option value="">Any</option>
-        <% pillars.forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %></option><% }) %>
+        <% pillars.filter(function (p) { return !p.is_retired; }).forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %></option><% }) %>
       </select>
     </div>
     <div>

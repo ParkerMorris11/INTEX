@@ -97,10 +97,13 @@ const GIVING_RANGES = [
 
 // Pillar checkboxes for the form. Values must be the DATABASE slugs, because
 // the inquiry route links them with "pillars.slug = ANY(...)" and the triage
-// table matches on them. If the DB is down we fall back to our public list.
+// table matches on them. Retired pillars (Local Jobs) are never offered.
+// If the DB is down we fall back to our public list.
 async function formPillars() {
   try {
-    const { rows } = await db.query('SELECT slug, name FROM pillars ORDER BY display_order, name');
+    const { rows } = await db.query(
+      'SELECT slug, name FROM pillars WHERE NOT is_retired ORDER BY display_order, name'
+    );
     if (rows.length) {
       return rows.map((r) => {
         const pub = stats.publicPillarFor(r.slug);
@@ -228,7 +231,7 @@ function safeProject(r) {
     area: r.province_or_area || '',
     status: r.sustainability_status || '',
     pillar: pillar ? pillar.slug : null,
-    pillarName: pillar ? pillar.name : (r.pillar_name || ''),
+    pillarName: pillar ? pillar.name : '', // a retired pillar's name is never shown
   };
 }
 

@@ -45,7 +45,8 @@ const ORG_PLACE = words(
   'Islands Island University College School Institute Foundation Church Club Company Corporation Inc Ltd ' +
   'Association Society Trust Program Project Committee Department Council Ministry Government Bank Center ' +
   'Centre Rise Care City County State States United New South North East West Pacific Province Lake Street ' +
-  'Road Health Water Clean Education Job Creation Rotary Honiara Guadalcanal Malaita Utah Zealand'
+  'Road Health Water Clean Education Job Creation Rotary Honiara Guadalcanal Malaita Utah Zealand ' +
+  'Support Housing Repair Improvement Sanitation Humanitarian Assistance'
 );
 // Capitalized words that start sentences or are dates, not names.
 const COMMON = words(
@@ -161,7 +162,7 @@ function containsPII(text) {
 // the sink, against fixed lists: whatever a caller passes, an unknown value is
 // dropped (or becomes 'other' / null), never forwarded.
 const AI_INQUIRY_TYPES = ['donor', 'funder', 'university', 'business', 'volunteer_mentor', 'other'];
-const AI_PILLAR_SLUGS = ['education', 'clean-water-shelter', 'job-creation'];
+const AI_PILLAR_SLUGS = ['education-support', 'housing-repair', 'clean-water-sanitation', 'humanitarian-assistance'];
 const AI_SUPPORT_KEYS = ['one_time_gift', 'recurring_gift', 'grant_funding', 'business_partnership',
   'student_project', 'mentoring', 'in_kind'];
 const AI_GIVING_RANGES = ['Under $100', '$100 - $499', '$500 - $999', '$1,000 - $4,999',

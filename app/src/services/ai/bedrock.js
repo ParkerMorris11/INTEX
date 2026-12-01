@@ -31,7 +31,8 @@ const DEFAULTS = {
 };
 
 const ALLOWED_TYPES = ['donor', 'funder', 'university', 'business', 'volunteer_mentor', 'other'];
-const ALLOWED_PILLARS = ['education', 'clean-water-shelter', 'job-creation', 'general'];
+// SR&C's four program areas (retired Job Creation is not offered).
+const ALLOWED_PILLARS = ['education-support', 'housing-repair', 'clean-water-sanitation', 'humanitarian-assistance', 'general'];
 
 // One client per region, created only when AI is actually used.
 const clients = new Map();

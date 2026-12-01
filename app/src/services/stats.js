@@ -27,27 +27,32 @@
 const db = require('../config/db');
 
 // ---------------------------------------------------------------------------
-// Pillars. The public URL slugs are short and friendly; the database slugs
-// may differ (the CMS uses 'clean-water-shelter' and 'job-creation', James's
-// spec used 'basic-human-needs'), so each public pillar lists every slug it
-// accepts. The first slug is the one we expect in the database (it is used
-// for the form checkboxes if the pillars table can't be read).
+// Pillars = SR&C's four program areas (company profile). The public URL slug
+// is the database slug. Retired pillars (Job Creation, "Local Jobs") are not
+// listed here, so publicPillarFor() returns null for them and they never show
+// as a program on the public site. dbSlugs[0] is also the form checkbox value
+// if the pillars table can't be read.
 // ---------------------------------------------------------------------------
 const PILLARS = {
-  education: {
-    slug: 'education',
-    dbSlugs: ['education'],
-    name: 'Education',
+  'education-support': {
+    slug: 'education-support',
+    dbSlugs: ['education-support'],
+    name: 'Education Support',
   },
-  'water-shelter': {
-    slug: 'water-shelter',
-    dbSlugs: ['clean-water-shelter', 'water-shelter', 'basic-human-needs', 'water', 'wash', 'water-and-shelter'],
-    name: 'Water & Shelter',
+  'housing-repair': {
+    slug: 'housing-repair',
+    dbSlugs: ['housing-repair'],
+    name: 'Housing Repair & Home Improvement',
   },
-  jobs: {
-    slug: 'jobs',
-    dbSlugs: ['job-creation', 'jobs', 'employment'],
-    name: 'Local Jobs',
+  'clean-water-sanitation': {
+    slug: 'clean-water-sanitation',
+    dbSlugs: ['clean-water-sanitation'],
+    name: 'Clean Water & Sanitation',
+  },
+  'humanitarian-assistance': {
+    slug: 'humanitarian-assistance',
+    dbSlugs: ['humanitarian-assistance'],
+    name: 'Humanitarian Assistance',
   },
 };
 
@@ -188,7 +193,8 @@ async function getMapPins() {
       lat: roundCoord(r.lat, places),
       lng: roundCoord(r.lng, places),
       pillar: pillar ? pillar.slug : null,
-      pillar_name: pillar ? pillar.name : (r.pillar_name || 'SR&C project'),
+      // Only a current program area is named; a retired pillar is never shown.
+      pillar_name: pillar ? pillar.name : 'SR&C project',
       title: r.project_name || null,
       area: r.province_or_area || null,
       entry_type: r.entry_type,
@@ -207,8 +213,8 @@ async function getMapPins() {
       id: b.id,
       lat: b.lat,
       lng: b.lng,
-      pillar: pillar ? pillar.slug : 'jobs',
-      pillar_name: pillar ? pillar.name : (b.pillar_name || 'Local Jobs'),
+      pillar: pillar ? pillar.slug : null,
+      pillar_name: pillar ? pillar.name : 'Local business',
       title: b.name,
       area: b.province_or_area || null,
       status: b.sustainability_status || null,

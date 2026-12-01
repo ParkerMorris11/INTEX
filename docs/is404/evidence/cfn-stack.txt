@@ -32,4 +32,4 @@ How the outputs are consumed (EB describe-configuration-settings, read-only):
   RDS srca-db DBSubnetGroup                      = DbSubnetGroupName; VPC SG = DbSgId
 
 Template summary: 18 resources, Parameters: none, Transforms: none.
-Deployed template saved as cfn-deployed-template.yaml (Original == Processed stage, no transforms).
+Deployed template (Original == Processed stage, no transforms) matches app/infra/cloudformation/srca-vpc.yaml in this repo.

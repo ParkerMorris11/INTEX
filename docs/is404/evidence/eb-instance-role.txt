@@ -26,4 +26,7 @@ CloudTrail (IAM, us-east-1) for this role today, MST:
 Posture vs IS 404 "Least privilege everywhere": MOSTLY PASS.
   + Secrets: app secret only; master secret denied; IMDSv2 required; no SSH key; SG chain ALB->web->db.
   - Two unneeded broad managed policies (WorkerTier, MulticontainerDocker) remain attached.
-  ! The DEPLOYED bundle (82bc9d3) still expects the master secret in its predeploy/confighooks; see risks in the report.
+  ! The DEPLOYED bundle (82bc9d3) still expects the master secret in its predeploy/confighooks.
+
+SUPERSEDED (13:45-13:58 MST): 30efa09 (master-free hooks) was deployed and WorkerTier/MulticontainerDocker
+were detached (S2). Both risks above are resolved; see post-deploy-hardening.txt.

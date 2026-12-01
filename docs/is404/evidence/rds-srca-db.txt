@@ -1,7 +1,7 @@
 RDS srca-db — checked 2026-12-01 11:42 MST (America/Denver)
 Status                 available
 Engine                 postgres 16.13, db.t4g.micro, gp3 20 GiB
-Endpoint               srca-db.cjm8cok4k7jn.ap-southeast-2.rds.amazonaws.com:5432
+Endpoint               srca-db.<id>.ap-southeast-2.rds.amazonaws.com:5432
 PubliclyAccessible     false
 StorageEncrypted       true (KMS key set)
 CA certificate         rds-ca-rsa2048-g1 ; parameter group default.postgres16 (in-sync)

@@ -87,7 +87,7 @@ Solomon Rise & Care (`srca.life`) runs on AWS Elastic Beanstalk (Node.js 22 on A
 - **Network isolation & 3-tier security-group chain:** Custom VPC `srca-vpc` (`10.20.0.0/16`, non-overlapping with `10.10.0.0/16`) with 2 public subnets (`srca-public-a/b`) and 2 private subnets (`srca-db-a/b`, local-only route table, zero internet route). `AlbSg` accepts 80/443 from the internet → `AppSg` accepts port 80 only from `AlbSg` (no SSH) → `DbSg` accepts PostgreSQL 5432 only from `AppSg` ([`rds-sg-ingress.txt`](evidence/rds-sg-ingress.txt)).
 - **Compute hardening:** IMDSv2 required (`HttpTokens=required`, hop limit 1) and no EC2 SSH key pair attached ([`eb-environment.txt`](evidence/eb-environment.txt)).
 - **Least-privilege IAM & Secrets Manager:** `aws-elasticbeanstalk-ec2-role` holds **only** `AWSElasticBeanstalkWebTier` (`AWSElasticBeanstalkWorkerTier` and `AWSElasticBeanstalkMulticontainerDocker` detached in S2) plus inline policy `srca-read-secrets` allowing `secretsmanager:GetSecretValue` on `srca/app-*` only. The RDS master secret is `implicitDeny`, and `DB_SECRET_ARN` was **removed** from EB environment properties in S1 (`APP_SECRET_ARN` only; [`eb-instance-role.txt`](evidence/eb-instance-role.txt), [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt)). Zero plaintext secrets exist in EB environment properties.
-- **Data & transport security:** RDS `srca-db` has `PubliclyAccessible=false`, KMS encryption at rest, and TLS required (`PGSSL`). ALB enforces HTTP→HTTPS 301 and ACM TLS 1.3/1.2; Express sets Helmet CSP, HSTS, `HttpOnly`/`Secure`/`SameSite=Lax` cookies, CSRF tokens, rate limiting, and TOTP MFA.
+- **Data & transport security:** RDS `srca-db` has `PubliclyAccessible=false`, KMS encryption at rest, and the app connects over TLS that verifies the RDS CA (`app/src/config/ssl.js`; evidence records env property names only, not values). ALB enforces HTTP→HTTPS 301 and ACM TLS 1.3/1.2; Express sets Helmet CSP, HSTS, `HttpOnly`/`Secure`/`SameSite=Lax` cookies, CSRF tokens, rate limiting, and TOTP MFA.
 - **Scheduled before submission (Thu Dec 3 AM):** Demo seed account password rotation/cleanup and admin MFA enforcement verification are scheduled before final submission (not yet completed).
 
 ### Reliability (`404-24`)
@@ -111,7 +111,7 @@ Solomon Rise & Care (`srca.life`) runs on AWS Elastic Beanstalk (Node.js 22 on A
 
 ### Traffic Flow Explanation (`404-27`)
 1. **DNS & TLS edge:** A visitor or field worker requests `https://srca.life` (or `http://`, which the ALB immediately 301-redirects to HTTPS). Route 53 resolves `srca.life` / `www.srca.life` to the internet-facing ALB in public subnets `srca-public-a` and `srca-public-b`.
-2. **Load balancing & reverse proxy:** The ALB terminates TLS 1.3/1.2 (`AlbSg`) and forwards HTTP traffic over port 80 to the healthy EC2 instance (`AppSg`, `t3.micro` in `srca-public-b`). On the instance, nginx proxies port 80 to Node.js 22 / Express on port 8080 (`TRUST_PROXY` = 2 hops: ALB + nginx).
+2. **Load balancing & reverse proxy:** The ALB terminates TLS 1.3/1.2 (`AlbSg`) and forwards HTTP traffic over port 80 to the healthy EC2 instance (`AppSg`, `t3.micro` in `srca-public-b`). On the instance, nginx proxies port 80 to Node.js 22 / Express on port 8080 (the app trusts 2 proxy hops, ALB + nginx; `TRUST_PROXY` is set in EB, value not captured in evidence).
 3. **Secrets & database access:** At boot, `app/src/config/loadSecrets.js` fetches `srca/app` from AWS Secrets Manager over HTTPS (using the instance's public IP—no NAT Gateway is needed, while `AppSg` blocks all non-ALB inbound traffic). Express connects over TLS port 5432 as `srca_app` to RDS `srca-db` (`DbSg`) in private subnet `srca-db-b`.
 4. **Observability:** EB streams nginx, Node stdout, and hook logs to 7 CloudWatch log groups (7-day retention).
 
@@ -148,7 +148,7 @@ Provisioned by `app/src/db/bootstrap.js` (`applyGrants`) (no passwords recorded;
 ## 6. Monthly Cost Estimate & Assumptions (`404-30`, `404-01`)
 
 **Steady-state estimate: ≈ $65–75/month at Sydney (`ap-southeast-2`) on-demand list prices (730 h/mo); $0.00 net out-of-pocket today (covered by AWS course credits).**
-Actuals (Cost Explorer): Nov 2026 usage $18.33 (partial month), credits −$18.33 → **$0.00 net**. Existing billing alert: AWS Budget `aws-course-cost-budget` ($100/mo).
+Actuals (Cost Explorer console, not captured in `evidence/`): Nov 2026 usage $18.33 (partial month), credits −$18.33 → **$0.00 net**. Existing billing alert: AWS Budget `aws-course-cost-budget` ($100/mo).
 
 | Service | Live Configuration (Steady State) | Est. $/mo (List) |
 |---|---|---:|

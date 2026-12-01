@@ -1,7 +1,7 @@
 # IS 404 + adaptive site: plan for today (Tue Dec 1, 2026)
 
 Grade bucket: **IS 404** (`404-01`–`404-31`) first, then **IS 403** (CSP, adaptive site).
-Written ~12:10 PM MT. This doc changes nothing in AWS.
+Written ~12:10 PM MT; updated 13:45 MT (A1 deploy DONE, PRs #18/#21 merged). This doc changes nothing in AWS.
 
 **Priority (Parker, Dec 1):** AWS / IS 404 first, adaptive site second.
 
@@ -80,8 +80,8 @@ After A6: `aws logout --profile srca` (the evidence pass left it signed in).
 | **D1** | `docs/predeploy-bootstrap-wording` | Fix stale lines: `app/README.md:6` ("every deploy runs bootstrap"); `docs/AWS_STATUS_AND_NEXT_STEPS.md` row 7 + "min 2 instances"; handoff draft "not deployed" / "PR #1 open" / Max 1 | 20 m |
 | **P2** | `docs/is404-roles-grants` | `app/scripts/dump-grants.js`. On the **test DB** after `db:bootstrap`, read `pg_roles`, `role_table_grants`, `role_usage_grants` and function grants → `docs/is404/ROLES_AND_GRANTS.md`, labeled **"expected grants (from bootstrap code, test DB)"**. It also uses `has_*_privilege` and `pg_default_acl` (default and `PUBLIC` grants). It never points at RDS. **Production inventory** (RDS master, `rds_*` memberships, effective grants) needs separately approved read-only, sanitized evidence, e.g. added to PR #18's read-only verify step. Until then the PDF marks it "expected, not live-verified" | 45 m |
 | **N1** | `fix/eb-node-22-pin` | Set `"engines": {"node": "22.x"}` in `app/package.json`. This is a repo constraint: each AL2023 platform version ships one Node, so it may not silence the EB WARN (`ev:eb-events.txt`). After A6, check the real runtime (`web.stdout.log` / `node -v` in the platform notes) | 10 m |
-| **C1** | `docs/cfn-template-live-revision` | Either commit the live template body (Parker exports it with `aws cloudformation get-template --stack-name srca-network`, read-only) as `srca-vpc.live.yaml`, or add a header note to `srca-vpc.yaml` saying the live stack is an earlier revision (logical IDs, no S3 endpoint, no IPv6) and must **never** be used for `update-stack`. Parker runs `aws cloudformation validate-template --template-body file://app/infra/cloudformation/srca-vpc.yaml` (read-only) and saves the output for P1. If that can't happen by Thu, mark `404-31` deferred | 30 m |
-| **P1** | `docs/is404-pdf-source` | `docs/is404/IS404_PDF.md` in rubric order (`404-16`–`404-30`) with slots, filled from `ev:*`: trust summary, S/R/S bullets, region/AZ, traffic flow, runbook (with `/health` vs `/` and the rollback rule), cost (§6), and an **appendix for `404-31`** with the template text + its `validate-template` output + the drift note. Plus `docs/is404/build-pdf.sh` (`npx --no-save marked` → headless Chrome `--print-to-pdf`). Slots are filled after A4 | 1.5 h |
+| **C1** | `infra/c1-cfn-vpc-canonical` | **DONE (PR #21 merged):** `app/infra/cloudformation/srca-vpc.yaml` holds the canonical deployed `srca-network` template (drift `IN_SYNC`, 13/13 supported resources in sync, 0 drifted; `validate-template` + `cfn-lint` pass); proposed revision moved to `srca-vpc-next.yaml` (never `update-stack`) | done |
+| **P1** | `docs/is404-pdf` | `docs/is404/IS404_PDF.md` in rubric order (`404-16`–`404-30`) with slots, filled from `ev:*`: trust summary, S/R/S bullets, region/AZ, traffic flow, runbook (with `/health` vs `/` and the rollback rule), cost (§6), and an **appendix for `404-31`** with the template text + `validate-template` + `IN_SYNC` drift result. Slots are filled after A4 | 1.5 h |
 
 **Hardening (3:30–5:00 PM):**
 
@@ -135,7 +135,7 @@ If there is spare time Wednesday, a media-only distribution on `media.srca.life`
 
 ## 5. Risk register
 
-Labels: **(new)** = found while writing this plan; **(ev)** = from the live evidence or the AWS verify report. Add `AWS-xx` IDs here when `aws-review-report.md` lands.
+Labels: **(new)** = found while writing this plan; **(ev)** = from the live evidence or the AWS verify report. `AWS-xx` IDs from `aws-review-report.md` are mapped below.
 
 | ID | Sev | Risk | Fix | Owner |
 |---|---|---|---|---|
@@ -168,7 +168,7 @@ Labels: **(new)** = found while writing this plan; **(ev)** = from the live evid
 | AWS ID | Sev | Plan item |
 |---|---|---|
 | AWS-01 | H | R1 → A1 |
-| AWS-02 | H | R7 + A1 "cleared to deploy" gate (verified master-free recovery version; never redeploy plain `82bc9d3`) |
+| AWS-02 | H | R7 — satisfied (master-free recovery version `srca-82bc9d3-recovery-202612011330` registered 13:30 before the 13:45 deploy; never redeploy plain `82bc9d3`) |
 | AWS-03 | M | R21 (PR #18) |
 | AWS-04 | M | R4, R13 → A2 (`/health`, matcher 200; keep live Max 2) |
 | AWS-05 | M | R3 → A3 |
@@ -229,14 +229,14 @@ During an Immutable deploy, a second instance (+1 public IPv4) runs for about 10
 **C-1 · Retune the existing budget (do today).**
 - `aws-course-cost-budget` ($100/mo) already exists.
 - Parker's ~$15 idea would fire at once at list price.
-- **Proposal:** limit **$80**, a **forecast > 80%** alert, and an **actual > 19% (~$15)** early heads-up.
+- **Proposal:** limit **$80**, a **forecast > 100%** ($80) overrun alert (so normal $65–75 steady state does not fire monthly), and an **actual > 19% (~$15)** early heads-up (expected around day 7 each month).
 - **First check whether the budget counts credits.** If credits are subtracted, actual spend stays $0 and no alert ever fires. Set `CostTypes.IncludeCredit=false` so it tracks list spend.
 - The Budgets API is global. Use Parker's email; never commit it.
 ```bash
 aws budgets describe-budget --account-id <ACCOUNT_ID> --budget-name aws-course-cost-budget   # note CostTypes + current limit (rollback copy)
 aws budgets update-budget --account-id <ACCOUNT_ID> --new-budget '{"BudgetName":"aws-course-cost-budget","BudgetLimit":{"Amount":"80","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST","CostTypes":{"IncludeCredit":false,"IncludeRefund":false}}'
 aws budgets create-notification --account-id <ACCOUNT_ID> --budget-name aws-course-cost-budget \
-  --notification NotificationType=FORECASTED,ComparisonOperator=GREATER_THAN,Threshold=80,ThresholdType=PERCENTAGE \
+  --notification NotificationType=FORECASTED,ComparisonOperator=GREATER_THAN,Threshold=100,ThresholdType=PERCENTAGE \
   --subscribers SubscriptionType=EMAIL,Address=<PARKER_EMAIL>
 aws budgets create-notification --account-id <ACCOUNT_ID> --budget-name aws-course-cost-budget \
   --notification NotificationType=ACTUAL,ComparisonOperator=GREATER_THAN,Threshold=19,ThresholdType=PERCENTAGE \

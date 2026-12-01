@@ -36,6 +36,26 @@
 - `scripts/make-submission-zip.sh` (new — executable POSIX shell script)
 - `app/.ebignore` (optional check: verify `infra/` exclusion if desired, without breaking EB deploy)
 
+## Small PR Slices (≤ 300 changed lines per PR)
+
+- **Slice 1 — Friday 20-Min Deck Outline + Visitor/Staff/Offline Demo Script (`~260 lines`)**
+  - **Goal:** Deliver the timed 10–12 slide outline (target 18:30, hard stop 20:00, 5 min Q&A) and click-by-click demo script covering every visitor type, admin/CRM, offline field airplane-mode loop, backup video plan, and rehearsal schedule.
+  - **Files:** `docs/presentation/DECK_OUTLINE.md`, `docs/presentation/DEMO_SCRIPT.md`.
+  - **Tests:** Verify every cited metric matches Nov 2026 baseline (105 / 450+ / 977 / 65 / 110) and every route exists in `app/`.
+  - **Acceptance:** Liam, James, Parker, and Spencer have an unambiguous timed script with a fallback for every demo step.
+
+- **Slice 2 — 40-Question Cross-Training Q&A Bank + Finalized `AI_DISCLOSURE_DRAFT.md` (`~280 lines`)**
+  - **Goal:** Prepare 40+ repo-grounded Q&A answers across all 6 layers (post-PR `009`–`011` reality) plus a 20-minute cross-training quiz (`PRES-18`), and update `docs/AI_DISCLOSURE_DRAFT.md` (`001–011+`, Design.com logo redraw note, separate from `AI_PRODUCT_SPEC.md`).
+  - **Files:** `docs/presentation/QA_BANK.md`, `docs/AI_DISCLOSURE_DRAFT.md`.
+  - **Tests:** Verify every cited file path in `QA_BANK.md` exists and no stale pre-PR claims remain.
+  - **Acceptance:** Every teammate can drill any layer; `AI_DISCLOSURE_DRAFT.md` is ready for Thursday portal upload.
+
+- **Slice 3 — Verified IS 403 Submission Zip Script (`scripts/make-submission-zip.sh`) (`~140 lines`)**
+  - **Goal:** Add a reproducible shell script that builds `dist/INTEX-Team-4-07-IS403.zip` from `main`, includes handoff docs/tests/`.env.example`, excludes `node_modules`/`.localpg`/`.env*`, and runs an automated secret/exclusion gate.
+  - **Files:** `scripts/make-submission-zip.sh`.
+  - **Tests:** Dry-run `bash scripts/make-submission-zip.sh` into temp dir; assert exit 0, zero excluded files, zero secret matches, and clean unzip.
+  - **Acceptance:** Script produces a clean, runnable IS 403 archive ready for Thursday 9 PM submission.
+
 ## Steps
 1. Write `docs/presentation/DECK_OUTLINE.md` (10–12 slides matching `docs/STRATEGY.md` §2.4, strictly timed to **18:30 target / 20:00 hard cap**, leaving full **5 minutes for Q&A**):
    - Slide 1–2 (Liam, 0–3 min): Problem-centered story — *"This phone is in airplane mode. So is most of the Solomon Islands."* Samuel & Sela, 17% power / ~7th-grade English / cheap Android constraints, Corey's 90% WASH & education signal, thesis (*"Every number has a receipt"*).

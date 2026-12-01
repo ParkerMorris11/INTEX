@@ -25,6 +25,20 @@
 - `docs/figjam/drafts/nightly-png-checklist.md` (new — Mon–Thu 11:59 PM MT export & pre-work Trello screenshot checklist: Tue pre-work backlog + 3 designs + ERD/arch/DFD; Wed pre-work burndown/backlog + 5-page review + vertical slice URL/UI/DB + user test; Thu pre-work backlog + Matrix Cols 1–5 + retro 8+8 stickies + hours table matching Trello)
 - `docs/ops/NON_DEV_ACCEPTANCE_TEST.md` (new — `CL-F11` unaided test script + evidence log for a non-developer to: [1] publish a CMS update, [2] approve a field entry, [3] export CRM CSV)
 
+## Small PR Slices (≤ 300 changed lines per PR)
+
+- **Slice 1 — Tue/Wed FigJam Drafts + Nightly PNG Checklist (`~220 lines`)**
+  - **Goal:** Give Liam/Spencer/James ready-to-paste templates for Tuesday's design pick, Wednesday's 5-page error/heuristic review, outside user-test protocol + 5-changes tracker, vertical-slice checklist, and Mon–Thu nightly PNG hygiene.
+  - **Files:** `docs/figjam/drafts/tue-design-pick.md`, `docs/figjam/drafts/wed-page-review-and-user-test.md`, `docs/figjam/drafts/nightly-png-checklist.md`.
+  - **Tests:** Cross-check error-handling notes against `app/src/routes/` and verify zero secrets/private self-eval text.
+  - **Acceptance:** All 3 files concise, paste-ready for FigJam, and flag every irreversible pre-work screenshot.
+
+- **Slice 2 — Thu Matrix Cols 3–5, Scope Cuts/Handoff/Stand-Out & `CL-F11` Non-Dev Test (`~260 lines`)**
+  - **Goal:** Draft Thursday's Matrix Cols 3–5 (matching shipped code), 5-row scope cuts/additions, roadmap, candid client handoff note, stand-out plan, and the unaided non-developer acceptance test script.
+  - **Files:** `docs/figjam/drafts/thu-matrix-cols-3-5.md`, `docs/figjam/drafts/thu-review-handoff-standout.md`, `docs/ops/NON_DEV_ACCEPTANCE_TEST.md`.
+  - **Tests:** Cross-check every Col 3 claim against `app/` routes and `docs/STRATEGY.md` §2.5; confirm private Honest Self-Evaluation (`401-86`) is NOT in the repo.
+  - **Acceptance:** Every Thursday written block is ready for human paste/review; `CL-F11` script covers publish, approve, and CSV export.
+
 ## Steps
 1. Create `docs/figjam/drafts/tue-design-pick.md`:
    - Structured comparison table for Design 1 / Design 2 / Design 3 across SR&C criteria (low-bandwidth clarity, ~7th-grade English readability, donor trust, WCAG AA contrast, flag-color fit) + fill-in justification paragraph for Liam.

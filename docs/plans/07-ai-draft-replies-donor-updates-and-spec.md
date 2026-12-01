@@ -35,6 +35,26 @@
 - `docs/ai/AI_PRODUCT_SPEC.md` (new — provider/model, exact data sent, `$0` rules fallback vs. Bedrock cost estimate, PII/consent guardrails, 30-inquiry accuracy summary citing `AI_ACCURACY_REPORT.md` honestly as rules-only unless Bedrock was run)
 - `app/tests/ai-helpers.test.js` (new)
 
+## Small PR Slices (≤ 300 changed lines per PR)
+
+- **Slice 1 — Editable Inquiry Draft Replies (Never Auto-Sent, `$0` Template-First) (`~220 lines`)**
+  - **Goal:** Let staff generate, edit, save, mark `approved_sent`, or discard a first-reply draft on `/admin/crm/:id` using `email_templates` (`$0` default; optional Bedrock off by default). Never auto-sends.
+  - **Files:** `app/src/services/ai/draftReplies.js`, `app/src/routes/admin/index.js`, `app/src/views/admin/crm-detail.ejs`, `app/tests/ai-helpers.test.js`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` confirming `ai_draft_status = 'pending_review'`, zero outbound emails sent, and Viewer `403`.
+  - **Acceptance:** Draft replies work end-to-end with explicit human approval and audit logging.
+
+- **Slice 2 — Approved-Only Donor Update / `$0` Impact Fact-Sheet Draft (`~240 lines`)**
+  - **Goal:** Add `/admin/donor-updates` generating a donor update strictly from `WHERE review_status = 'approved'` `field_entries` with clickable `[Entry #<id>]` source links and human approval log.
+  - **Files:** `app/src/services/ai/donorUpdates.js`, `app/src/routes/admin/index.js`, `app/src/views/admin/donor-updates.ejs`, `app/src/views/layouts/admin-top.ejs`, `app/tests/ai-helpers.test.js`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` asserting `pending`/`returned`/`rejected` entries and withdrawn photos are strictly excluded and every cited figure links to an approved entry ID.
+  - **Acceptance:** Staff can generate and copy/approve an accurate donor update with verifiable source links.
+
+- **Slice 3 — Triage Override Accuracy Card + Standalone `docs/ai/AI_PRODUCT_SPEC.md` (`~180 lines`)**
+  - **Goal:** Display triage override stats on `/admin/settings/ai` and commit `docs/ai/AI_PRODUCT_SPEC.md` (distinct from `docs/AI_DISCLOSURE_DRAFT.md` per `AI-07`).
+  - **Files:** `app/src/routes/admin/index.js`, `app/src/views/admin/settings-ai.ejs`, `docs/ai/AI_PRODUCT_SPEC.md`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` + verify `AI_PRODUCT_SPEC.md` honestly cites rules-only 19/30 from `AI_ACCURACY_REPORT.md`.
+  - **Acceptance:** Override metrics render on `/admin/settings/ai` and `AI_PRODUCT_SPEC.md` covers provider, data sent, cost, fallback, and 30-inquiry test honestly.
+
 ## Steps
 1. Rebase onto merged `feature/app-scaffold` (after Plan 03 if `crm-detail.ejs` was updated).
 2. Implement `app/src/services/ai/draftReplies.js`:

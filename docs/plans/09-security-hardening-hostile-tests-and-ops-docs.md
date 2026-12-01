@@ -35,6 +35,26 @@
 - `docs/ops/BACKUP_RESTORE_TEST.md` (new — step-by-step RDS snapshot restore test + evidence slots for Spencer)
 - `docs/ops/IAM_INSTANCE_POLICY.json` (new — least-privilege EC2 instance profile policy scoped to the two Secrets Manager ARNs, for Parker to apply)
 
+## Small PR Slices (≤ 300 changed lines per PR)
+
+- **Slice 1 — Hostile Overnight-Probing Test Suite + `srca_app` Least-Privilege Test (`~280 lines`)**
+  - **Goal:** Simulate faculty's overnight Thursday attack sweep (SQLi, XSS, IDOR, missing CSRF, rate-limit `429`, oversized payloads, MFA bypass, Viewer `403`, `/health` 503 check, `srca_app` DDL/TRUNCATE denial) and fix any real failure in a separate minimal commit.
+  - **Files:** `app/tests/hostile.test.js`, `app/tests/security-roles.test.js` (plus any surgical fix in the route/middleware a failing test exposes).
+  - **Tests:** `TEST_DATABASE_URL=... npm test` run twice on fresh Neon test DB.
+  - **Acceptance:** 100% pass on Neon with zero unhandled 500s, zero leaked stack traces, and zero unescaped `<%-` on user input.
+
+- **Slice 2 — `docs/SECURITY.md` Control Map, Gitleaks/Audit Hygiene & Admin Axe Pass (`~250 lines`)**
+  - **Goal:** Map every security control to `file:line`, test, and rubric line in `docs/SECURITY.md`; add `.gitleaks.toml` + `.githooks/pre-commit`; record `npm audit --omit=dev`; run axe-core on authenticated admin pages.
+  - **Files:** `docs/SECURITY.md`, `.gitleaks.toml`, `.githooks/pre-commit`, `app/scripts/a11y-admin-audit.js`, `docs/a11y/ADMIN_A11Y_REPORT.md`.
+  - **Tests:** `cd app && npm audit --omit=dev` (0 high/critical), `node app/scripts/a11y-admin-audit.js` (0 serious/critical).
+  - **Acceptance:** `docs/SECURITY.md` complete; admin a11y report committed; zero secrets in repo.
+
+- **Slice 3 — Standalone `docs/ops/` Client Handoff Pack (`~280 lines`)**
+  - **Goal:** Deliver all required client ops docs without touching AWS: threat model, build-vs-buy, admin guide, operational runbook, itemized running costs, SES DNS setup, RDS restore runbook, and scoped IAM JSON.
+  - **Files:** `docs/ops/THREAT_MODEL.md`, `BUILD_VS_BUY.md`, `ADMIN_GUIDE.md`, `RUNBOOK.md`, `COSTS.md`, `SES_SETUP.md`, `BACKUP_RESTORE_TEST.md`, `IAM_INSTANCE_POLICY.json`.
+  - **Tests:** Cross-check zero secrets/credentials and valid JSON (`node -e "JSON.parse(...)"` on `IAM_INSTANCE_POLICY.json`).
+  - **Acceptance:** All 8 `docs/ops/` files exist, match deployed reality, and cover `CL-F01`–`CL-F10`.
+
 ## Steps
 1. Rebase onto merged `feature/app-scaffold` (after Plan 03 so `/admin/audit` is included).
 2. Run `cd app && npm audit --omit=dev` and fix any high/critical vulnerabilities (or document any unfixable dev-only exception in `docs/SECURITY.md`).

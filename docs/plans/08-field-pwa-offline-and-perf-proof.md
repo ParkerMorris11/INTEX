@@ -29,6 +29,20 @@
 - `app/field-app/js/form.js` (add explicit one-line photo consent guidance `"One person per photo, or no faces"` — and optionally add a minimal `story` entry type with person/guardian consent if team keeps stories in V1, otherwise document deferral)
 - `app/tests/field-sync.test.js` (add 10-entry batch idempotency assertion at API level as fast Neon unit check)
 
+## Small PR Slices (≤ 300 changed lines per PR)
+
+- **Slice 1 — Playwright Slow 3G Performance Script (`<1 MB`, `<5 s`) + 10-Entry Batch Unit Test (`~220 lines`)**
+  - **Goal:** Measure uncached first-load transfer size and Slow 3G time-to-readable via a standalone `tools/field-proof/` Playwright script (keeping `app/package.json` and the IS 403 zip lean) and add a fast 10-entry batch idempotency test in `app/tests/field-sync.test.js`.
+  - **Files:** `tools/field-proof/package.json`, `tools/field-proof/perf.js`, `docs/field/PERF_RESULTS.md`, `app/tests/field-sync.test.js`.
+  - **Tests:** `TEST_DATABASE_URL=... npm test` on Neon test DB + `node tools/field-proof/perf.js` (asserts `< 1,000 KB` and `< 5.0 s`).
+  - **Acceptance:** `docs/field/PERF_RESULTS.md` records passing Slow 3G & byte-budget measurements; 10-entry batch idempotency passes on Neon.
+
+- **Slice 2 — Automated 10-Entry Offline Browser Test + Consent Helper + Real-Android Runbook (`~260 lines`)**
+  - **Goal:** Automate the 10-entry offline-with-photos Playwright run (including mid-upload reload resume check), add the one-line `"One person per photo, or no faces"` helper in `form.js`, and write James's real-Android airplane-mode & backup-video runbook.
+  - **Files:** `tools/field-proof/offline10.js`, `app/field-app/js/form.js`, `docs/field/ANDROID_AIRPLANE_TEST.md`.
+  - **Tests:** `node tools/field-proof/offline10.js` against local app + Neon test DB (asserts exact count = 10 pending entries, 10 photos, 0 duplicates); `npm test` green.
+  - **Acceptance:** Automated 10-entry offline test passes; James has a step-by-step runbook + cleanup guide (`return`, never hand-edit DB) for the live phone run.
+
 ## Steps
 1. Rebase onto merged `feature/app-scaffold`.
 2. Add a 10-entry batch idempotency + retry test in `app/tests/field-sync.test.js` (submits 10 entries with distinct client UUIDs, replays all 10 to prove `200 duplicate` and exact DB count = 10).

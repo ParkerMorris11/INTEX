@@ -26,7 +26,7 @@ const { isAdminUser, hasPermission } = require('./permissions');
 
 // One query: user + all role names + all permission keys (deduplicated).
 const USER_SQL = `
-  SELECT u.id, u.full_name, u.email, u.is_active, u.mfa_enabled,
+  SELECT u.id, u.full_name, u.email, u.is_active, u.mfa_enabled, u.credential_version, u.must_change_password,
          COALESCE(array_agg(DISTINCT r.role_name) FILTER (WHERE r.role_name IS NOT NULL), '{}') AS roles,
          COALESCE(array_agg(DISTINCT p.permission_key) FILTER (WHERE p.permission_key IS NOT NULL), '{}') AS permissions
     FROM users u
@@ -47,6 +47,8 @@ async function fetchUser(userId) {
     name: row.full_name,
     email: row.email,
     mfaEnabled: row.mfa_enabled,
+    credentialVersion: row.credential_version,
+    mustChangePassword: row.must_change_password,
     roles: row.roles,
     permissions: row.permissions,
   };
@@ -101,9 +103,11 @@ async function loadUser(req, res, next) {
 
   try {
     let user = await fetchUser(userId);
-    if (!user) {
-      // Account deleted or deactivated since they signed in: end the session now.
+    if (!user || req.session.credVersion !== user.credentialVersion) {
+      // Account deleted or deactivated since they signed in, or the password
+      // changed since (credential_version moved on): end the session now.
       delete req.session.userId;
+      delete req.session.credVersion;
       return next();
     }
     user = await applyPreviewRole(req, user);
@@ -157,9 +161,9 @@ function sessionTableName() {
  * their own MFA from a desk computer isn't kicked out mid-click.
  * Returns how many live sessions were ended.
  */
-async function endSessionsForUser(userId, { endedBy = null, keepSid = null } = {}) {
+async function endSessionsForUser(userId, { endedBy = null, keepSid = null, runner = db } = {}) {
   const table = sessionTableName();
-  const deleted = await db.query(
+  const deleted = await runner.query(
     `DELETE FROM ${table} s
       WHERE (s.sess->>'userId' = $2
              OR s.sess->'pending'->>'userId' = $2
@@ -167,7 +171,7 @@ async function endSessionsForUser(userId, { endedBy = null, keepSid = null } = {
         AND ($3::text IS NULL OR s.sid <> $3::text)`,
     [userId, String(userId), keepSid]
   );
-  await db.query(
+  await runner.query(
     `UPDATE user_sessions SET ended_at = NOW(), ended_by = $2
       WHERE user_id = $1 AND ended_at IS NULL
         AND ($3::text IS NULL OR sid <> $3::text)`,
@@ -206,7 +210,59 @@ async function resetMfa(req, userId) {
   return ended;
 }
 
+/**
+ * Set a new password (self-service change or admin reset), all or nothing in
+ * ONE transaction: the new hash, credential_version + 1 (so every older session
+ * and any half-finished login is dead, see loadUser), every trusted device
+ * revoked, every other session row deleted, and the audit row. If any part
+ * fails, nothing changes.
+ *
+ * @returns {Promise<{ credentialVersion: number, sessionsEnded: number }>}
+ */
+async function setPassword(req, userId, passwordHash, { mustChange, auditAction, keepSid = null }) {
+  const actorId = (req.realUser && req.realUser.id) || (req.user && req.user.id) || null;
+  return db.withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `UPDATE users
+          SET password_hash = $2, credential_version = credential_version + 1, must_change_password = $3,
+              password_changed_at = NOW(), failed_login_count = 0, locked_until = NULL
+        WHERE id = $1
+        RETURNING credential_version`,
+      [userId, passwordHash, mustChange]
+    );
+    if (!rows[0]) throw new Error('User not found');
+    const devices = await client.query(
+      'UPDATE trusted_devices SET revoked_at = NOW(), revoked_by = $2 WHERE user_id = $1 AND revoked_at IS NULL',
+      [userId, actorId]
+    );
+    const sessionsEnded = await endSessionsForUser(userId, { endedBy: actorId, keepSid, runner: client });
+    await logAudit(req, auditAction, 'users', userId, {
+      sessions_ended: sessionsEnded, trusted_devices_revoked: devices.rowCount, must_change_password: mustChange,
+    }, client);
+    return { credentialVersion: rows[0].credential_version, sessionsEnded };
+  });
+}
+
+// The signed-in surfaces a user with a temporary password is kept out of.
+// The public site, /account/password, /logout and /api/auth/me (the field
+// app reads its CSRF token there) stay reachable.
+const PASSWORD_CHANGE_GATED = /^\/(admin|api\/field)(\/|$)|^\/field(\/(?!login|logout)|$)/;
+
+/**
+ * After an admin reset (temporary password), nothing else works until the
+ * user picks their own password: staff pages redirect to /account/password,
+ * field API calls get 403 { error: 'password_change_required' }.
+ */
+function requirePasswordChange(req, res, next) {
+  const user = req.realUser || req.user;
+  if (!user || !user.mustChangePassword || !PASSWORD_CHANGE_GATED.test(req.path)) return next();
+  if (req.path.startsWith('/api/')) return res.status(403).json({ error: 'password_change_required' });
+  return res.redirect(303, '/account/password?required=1');
+}
+
 module.exports = {
+  setPassword,
+  requirePasswordChange,
   loadUser,
   fetchUser,
   unlockUser,

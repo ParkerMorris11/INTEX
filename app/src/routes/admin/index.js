@@ -1796,13 +1796,13 @@ router.post('/users/:id/reset-password', requirePermission('roles:manage'), asyn
       return res.redirect(303, '/admin/users');
     }
     const bcrypt = require('bcrypt');
-    await db.query(
-      'UPDATE users SET password_hash = $2, failed_login_count = 0, locked_until = NULL WHERE id = $1',
-      [userId, await bcrypt.hash(password, 12)]
-    );
-    const ended = await authHelpers.endSessionsForUser(userId, { endedBy: req.user.id });
-    await logAudit(req, 'PASSWORD_RESET', 'users', userId, { sessions_ended: ended });
-    flash(req, 'success', 'Temporary password set. Share it privately and ask them to change it after signing in.');
+    // One transaction (middleware/auth.js setPassword): every session and
+    // trusted device of theirs ends, and they must choose their own password
+    // at next sign-in before anything else works.
+    await authHelpers.setPassword(req, userId, await bcrypt.hash(password, 12), {
+      mustChange: true, auditAction: 'PASSWORD_RESET',
+    });
+    flash(req, 'success', 'Temporary password set. Share it privately: they must choose their own when they sign in.');
     res.redirect(303, '/admin/users');
   } catch (err) {
     next(err);

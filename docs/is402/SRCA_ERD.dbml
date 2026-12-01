@@ -448,6 +448,9 @@ Table users {
   locked_until timestamptz
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
+  credential_version integer [not null, note: 'Bumped on every password change/reset; sessions signed in with an older value are ended.']
+  must_change_password boolean [not null, note: 'TRUE after an admin sets a temporary password; cleared when the user picks their own.']
+  password_changed_at timestamptz
 }
 
 TableGroup Auth_RBAC_Audit {

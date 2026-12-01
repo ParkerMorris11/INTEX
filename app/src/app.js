@@ -23,7 +23,7 @@ const PgSession = require('connect-pg-simple')(session);
 
 const env = require('./config/env');
 const db = require('./config/db');
-const { loadUser } = require('./middleware/auth');
+const { loadUser, requirePasswordChange } = require('./middleware/auth');
 const csrf = require('./middleware/csrf');
 const fieldOnlyGuard = require('./middleware/fieldOnlyGuard');
 const readOnlyGuard = require('./middleware/readOnly');
@@ -213,6 +213,8 @@ app.use(express.json({ limit: '1mb' }));
 // CSRF token for every view, then who is signed in (one DB query, cached on req).
 app.use(csrf.provideToken);
 app.use(loadUser);
+// After an admin reset, the temporary password must be replaced before anything else.
+app.use(requirePasswordChange);
 
 // Read-only rules, before any router: while an admin is previewing a role,
 // and for Viewer accounts in /admin, every write gets a 403 (middleware/readOnly.js).

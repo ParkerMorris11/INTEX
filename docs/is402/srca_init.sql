@@ -11,7 +11,7 @@
 -- !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!!
 -- =============================================================================
 -- Solomon Rise & Care Association (SR&C) — Complete PostgreSQL 16 Init Script
--- Team 4-07 (IS 402 Deliverable) — Generated from migrations 001–010 + seeds
+-- Team 4-07 (IS 402 Deliverable) — Generated from migrations 001–011 + seeds
 -- Usage: psql -v ON_ERROR_STOP=1 -d <fresh_db> -f srca_init.sql
 -- =============================================================================
 
@@ -1327,6 +1327,33 @@ END $$;
 
 
 -- -----------------------------------------------------------------------------
+-- MIGRATION: 011_credential_version.sql
+-- -----------------------------------------------------------------------------
+-- =============================================================================
+-- 011_credential_version.sql  —  Password changes end every older session
+--
+-- credential_version goes up by one whenever a password is changed or reset.
+-- A session (and a half-finished login waiting for its MFA code) remembers the
+-- version it signed in with; middleware/auth.js signs it out as soon as the
+-- two differ, so an old session or an in-flight login with the old password
+-- can never outlive a password change.
+--
+-- must_change_password is set by an admin's "reset password" (a temporary
+-- password); the user must pick their own before doing anything else.
+-- =============================================================================
+
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS credential_version   INTEGER NOT NULL DEFAULT 1,
+  ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS password_changed_at  TIMESTAMPTZ;
+
+COMMENT ON COLUMN users.credential_version IS
+  'Bumped on every password change/reset; sessions signed in with an older value are ended.';
+COMMENT ON COLUMN users.must_change_password IS
+  'TRUE after an admin sets a temporary password; cleared when the user picks their own.';
+
+
+-- -----------------------------------------------------------------------------
 -- SEED: 01_reference.sql
 -- -----------------------------------------------------------------------------
 -- =============================================================================
@@ -1882,8 +1909,8 @@ END $$;
 
 -- -----------------------------------------------------------------------------
 -- MIGRATION LEDGER: tell the app's migration runner (app/src/db/migrate.js) that
--- 001-010 are already applied, so `npm run migrate` on a DB built from this
--- script only applies 011+ instead of failing on "relation already exists".
+-- 001-011 are already applied, so `npm run migrate` on a DB built from this
+-- script only applies 012+ instead of failing on "relation already exists".
 -- Checksums are SHA-256 of the files in app/src/db/migrations/.
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -1901,7 +1928,8 @@ INSERT INTO schema_migrations (filename, checksum) VALUES
   ('007_session.sql', '2c59f1df615191abd1c415f9d01b1552b5f576564b05d5c8ce5ddbc64a625172'),
   ('008_conflicts_consent_map_privacy.sql', 'ed0fe7bca52ae7c22c78a85b62ffe113be003b40d427cbf3f9e0ff679eec0b86'),
   ('009_totp_hardening.sql', 'd803fb28ccf60e5409ed74d860533d28b9445ff911bcfd16b8e877d0767a4f0d'),
-  ('010_consent_no_default.sql', '8608aeb27ecd092b2892b8e3a2e0eb93bd9ffb5011cc2e18864896d7053ada80')
+  ('010_consent_no_default.sql', '8608aeb27ecd092b2892b8e3a2e0eb93bd9ffb5011cc2e18864896d7053ada80'),
+  ('011_credential_version.sql', 'd7bc98d4afde4ddea7b5a4e13d739e7cdac232376ea5746f244954aabc63291c')
 ON CONFLICT (filename) DO NOTHING;
 
 

@@ -46,6 +46,9 @@ async function logAudit(req, action, entityType, entityId, details = {}, client 
     );
   } catch (err) {
     console.error(`[audit] could not log "${action}":`, err.message);
+    // Inside a transaction a failed insert has already aborted it; COMMIT would
+    // then quietly roll back while the caller reports success. Fail loudly instead.
+    if (client) throw err;
   }
 }
 

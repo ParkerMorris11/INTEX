@@ -188,7 +188,9 @@ async function applyGrants(client, role) {
 
 /**
  * Rotation: each seed account's password becomes SEED_PASSWORD and its lockout
- * is cleared (roles are restored by the seed SQL in the same run). Only called
+ * is cleared and its credential_version bumped, so every live session and
+ * half-finished login of theirs ends (roles are restored by the seed SQL in
+ * the same run). Only called
  * when SEED_PASSWORD differs from the last applied value.
  */
 async function setSeedAccountPasswords(client, password) {
@@ -198,7 +200,8 @@ async function setSeedAccountPasswords(client, password) {
       await client.query(
         `INSERT INTO users (email, full_name, password_hash) VALUES ($1, $2, $3)
          ON CONFLICT (email) DO UPDATE
-           SET password_hash = EXCLUDED.password_hash, failed_login_count = 0, locked_until = NULL`,
+           SET password_hash = EXCLUDED.password_hash, failed_login_count = 0, locked_until = NULL,
+               credential_version = users.credential_version + 1, password_changed_at = NOW()`,
         [email, fullName, hash]
       );
     }

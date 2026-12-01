@@ -12,7 +12,7 @@ CSRF, permissions and the database rules are the real ones.
 
 ## You need
 
-- Node 20 or newer (`node -v`)
+- Node 22 or newer (`node -v`)
 - A **local, throwaway** Postgres database. The tests add users, field
   entries, photos and inquiries, and they approve entries. Never point them at
   the demo database you show graders, and never at AWS (the suite refuses an

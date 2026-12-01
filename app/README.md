@@ -2,20 +2,20 @@
 
 **TL;DR**
 - One Node.js + Express app serves three products: the public site at `/`, the admin portal at `/admin` (sign in at `/login`) and the offline field app at `/field` (sign in at `/field/login`).
-- Run it locally with Node 20+ and PostgreSQL: `npm install`, `npm run migrate`, `npm run seed`, `npm run dev`.
+- Run it locally with Node 22+ and PostgreSQL: `npm install`, `npm run migrate`, `npm run seed`, `npm run dev`.
 - In AWS it runs on Elastic Beanstalk in Sydney (`ap-southeast-2`) inside the VPC from `infra/cloudformation/srca-vpc.yaml`, with RDS PostgreSQL in private subnets. Every deploy first runs `npm run db:bootstrap`: migrations, the `srca_app` role and grants, and the reference + demo seed. The running app signs in as `srca_app`, never as the RDS master.
 
 ---
 
 ## Stack
-- Node.js ≥ 20, Express 4, EJS server-rendered views, small vanilla JS
+- Node.js ≥ 22, Express 4, EJS server-rendered views, small vanilla JS
 - PostgreSQL through `pg` (one shared pool: `src/config/db.js`)
 - Sessions: `express-session` + `connect-pg-simple` (table `session`), so both web servers share logins
 - Passwords: bcrypt. MFA: TOTP authenticator app (`otplib`), never SMS
 - Field PWA: vanilla JS + IndexedDB outbox, service worker, < 300 KB
 
 ## Run locally
-1. Install Node 20+ and PostgreSQL 16 (`brew install node postgresql@16`, then `brew services start postgresql@16`).
+1. Install Node 22+ and PostgreSQL 16 (`brew install node postgresql@16`, then `brew services start postgresql@16`).
 2. Create a database: `createdb srca`
 3. Set up the app:
    ```bash
@@ -108,7 +108,7 @@ field-app/                the PWA served at /field
    The database master login is the secret RDS creates itself (*Manage master credentials in Secrets Manager*; keys `username`, `password`).
 5. **App environment:**
    ```bash
-   eb init srca --platform "Node.js 20" --region ap-southeast-2
+   eb init srca --platform "Node.js 22" --region ap-southeast-2
    eb create srca-prod --elb-type application \
      --vpc.id <VpcId> --vpc.ec2subnets <PublicSubnets> --vpc.elbsubnets <PublicSubnets> \
      --vpc.securitygroups <WebSecurityGroupId> --vpc.elbpublic --vpc.publicip

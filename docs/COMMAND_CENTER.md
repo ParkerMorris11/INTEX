@@ -1,6 +1,13 @@
 # INTEX Command Center — Team 4-07
 
-Last updated: **Mon Nov 30, ~10:15 PM (fix round 1 ✅ 23/23 tests · content inventory ✅ · AWS checked live · layout plan running)**. Update the percentages and checkboxes whenever something lands. Self-grades come from our own rubric, not official scores.
+Last updated: **Tue Dec 1, ~8:15 AM (pre-deploy fixes pushed to a branch)**. Update the percentages and checkboxes whenever something lands. Self-grades come from our own rubric, not official scores.
+
+## ✅ Tue Dec 1, ~8:15 AM — pre-deploy fixes on `feat/eb-runtime-config` (not merged, not deployed)
+- [x] App signs in as `srca_app`; `npm run db:bootstrap` + `npm run smoke`; password change/reset; `/health` 503 when the DB is down
+- [x] `npm test` 60/60 on a Neon test database; bootstrap + smoke verified on Neon
+- [ ] Deploy to AWS and run `BASE_URL=https://srca.life npm run smoke` (secrets + EB env vars: see `app/README.md`)
+- [ ] Make sure `hello@srca.life` receives mail (the newsletter text tells people to email it)
+- Percentages below are unchanged: bars move only once something is true on the live site.
 
 ## Where we are
 

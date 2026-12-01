@@ -41,7 +41,7 @@
   - **[done]** A Preview-as-Role read leak (now refused, audit-logged and tested).
   - **[done]** Invented seed dates and revenue numbers; the seed's baseline holds only SR&C's Nov 2026 figures (`105` WASH stations / `450+` people, `977` children, `110` local staff, `65` widows). Clearly labelled DEMO rows are also present for testing.
   - **[done]** In code and config, not yet proven on AWS: load-balancer health-check port, plaintext DB secret exposure, TOTP replay and encryption gaps, and running the app as a least-privilege database role instead of the master user.
-- **[done] Automated tests:** `npm test` against a throwaway PostgreSQL database (__TEST_COUNT__).
+- **[done] Automated tests:** `npm test` against a throwaway PostgreSQL database (60 of 60 passing on Tue Dec 1, 2026).
 - **[done] Smoke check:** `npm run smoke` against a local server.
 - **[done] axe-core accessibility scan** of public pages on a local build, plus a scripted keyboard focus check (`docs/design/ACCESSIBILITY_AUDIT.md`).
 - **[planned] Lighthouse** accessibility and performance on the live site.

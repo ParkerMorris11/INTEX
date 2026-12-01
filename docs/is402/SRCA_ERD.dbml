@@ -340,7 +340,7 @@ Table roles {
 }
 
 Table session {
-  sid character_varying [pk]
+  sid varchar [pk]
   sess json [not null]
   expire timestamp [not null]
 }
@@ -546,7 +546,7 @@ Ref: field_entry_conflicts.entry_id > field_entries.id // mandatory (1..1)
 Ref: field_entry_conflicts.resolved_by > users.id // optional (0..1)
 Ref: field_entry_conflicts.submitted_by > users.id // optional (0..1)
 Ref: field_entry_photos.entry_id > field_entries.id // mandatory (1..1)
-Ref: field_entry_photos.media_id > media_assets.id // mandatory (1..1)
+Ref: media_assets.id - field_entry_photos.media_id // one-to-one: media_id is NOT NULL UNIQUE
 Ref: inquiries.contact_id > contacts.id // mandatory (1..1)
 Ref: inquiries.owner_user_id > users.id // optional (0..1)
 Ref: inquiries.pillar_id > pillars.id // optional (0..1)

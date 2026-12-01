@@ -38,6 +38,7 @@ function expandReqs(list) {
     const m = /^([A-Z0-9]+-[A-Z]?)(\d+)\.\.\1(\d+)$/.exec(item);
     if (!m) { out.push(item); continue; }
     const [, prefix, a, b] = m;
+    if (Number(a) > Number(b)) { out.push(item); continue; } // backwards range: fails the catalog check
     for (let n = Number(a); n <= Number(b); n += 1) out.push(`${prefix}${String(n).padStart(a.length, '0')}`);
   }
   return out;
@@ -53,25 +54,60 @@ function knownReqIds() {
   return ids;
 }
 
-function validate(card) {
+/** The only level names allowed, and the share of a criterion's weight each one earns. */
+const LEVELS = { exemplary: 1.0, proficient: 0.8, developing: 0.5, missing: 0.0 };
+
+const isNum = (n) => typeof n === 'number' && Number.isFinite(n);
+const own = (obj, k) => obj !== null && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, k);
+
+function validate(card, ids = knownReqIds()) {
   const errors = [];
-  const levels = card.levels || {};
-  const ids = knownReqIds();
-  const got = (card.buckets || []).map((b) => b.id);
+  if (ids.size === 0) errors.push('no requirement IDs found in docs/rubric/R*.md; cannot check the catalog');
+
+  // Levels: exactly the documented keys, with exactly the documented values.
+  const levels = card && card.levels;
+  if (!levels || typeof levels !== 'object' || Array.isArray(levels)) {
+    errors.push('"levels" must be an object');
+  } else {
+    const keys = Object.keys(levels).sort();
+    if (JSON.stringify(keys) !== JSON.stringify(Object.keys(LEVELS).sort())) errors.push(`"levels" must have exactly: ${Object.keys(LEVELS).join(', ')}`);
+    for (const [k, v] of Object.entries(LEVELS)) if (own(levels, k) && levels[k] !== v) errors.push(`levels.${k} must be ${v}`);
+  }
+
+  const buckets = Array.isArray(card && card.buckets) ? card.buckets : [];
+  const got = buckets.map((b) => b && b.id);
   if (JSON.stringify(got) !== JSON.stringify(BUCKETS)) errors.push(`buckets must be ${BUCKETS.join(', ')} in that order (got ${got.join(', ')})`);
-  for (const b of card.buckets || []) {
-    const total = b.criteria.reduce((s, c) => s + (c.weight || 0), 0);
-    if (total !== 100) errors.push(`${b.id}: weights add up to ${total}, not 100`);
-    for (const c of b.criteria) {
-      if (c.level !== null && !(c.level in levels)) errors.push(`${c.id}: level "${c.level}" is not one of ${Object.keys(levels).join(', ')}`);
-      if (ids.size) for (const r of expandReqs(c.reqs || [])) if (!ids.has(r)) errors.push(`${c.id}: requirement ${r} is not in docs/rubric/R*.md`);
+  const seen = new Set();
+  for (const b of buckets) {
+    if (!b || !Array.isArray(b.criteria) || b.criteria.length === 0) {
+      errors.push(`${b && b.id}: "criteria" must be a non-empty array`);
+      continue;
     }
+    let total = 0;
+    for (const c of b.criteria) {
+      const id = (c && c.id) || '(no id)';
+      if (!c || typeof c.id !== 'string' || !c.id) errors.push(`${b.id}: a criterion has no id`);
+      else if (seen.has(c.id)) errors.push(`${c.id}: duplicate id`);
+      else seen.add(c.id);
+      if (!isNum(c.weight) || c.weight < 0) errors.push(`${id}: weight must be a number >= 0`);
+      else total += c.weight;
+      if (c.bonus !== undefined && (!isNum(c.bonus) || c.bonus < 0)) errors.push(`${id}: bonus must be a number >= 0`);
+      if (!(c.level === null || (typeof c.level === 'string' && own(LEVELS, c.level)))) {
+        errors.push(`${id}: level must be null or one of ${Object.keys(LEVELS).join(', ')}`);
+      }
+      if (!Array.isArray(c.reqs) || c.reqs.length === 0 || c.reqs.some((r) => typeof r !== 'string' || !r)) {
+        errors.push(`${id}: reqs must be a non-empty list of requirement IDs`);
+      } else {
+        for (const r of expandReqs(c.reqs)) if (!ids.has(r)) errors.push(`${id}: requirement ${r} is not in docs/rubric/R*.md`);
+      }
+    }
+    if (total !== 100) errors.push(`${b.id}: weights add up to ${total}, not 100`);
   }
   return errors;
 }
 
 function score(card) {
-  const levels = card.levels;
+  const levels = LEVELS; // validated to match card.levels before scoring
   return card.buckets.map((b) => {
     let pts = 0;
     let bonus = 0;

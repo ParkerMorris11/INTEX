@@ -3,7 +3,8 @@
 //
 // Two layers:
 //   1. scrubText(): regex clean-up for free text, in case a visitor typed an
-//      email, phone number, or a name ("my name is ...") into their message.
+//      email, phone number, link or a name into their message. It can miss
+//      names; the allowlist below is the real protection.
 //   2. sanitizeInquiryForAI(): an ALLOWLIST. We build a brand-new object with
 //      only safe, categorical fields. Anything not on the list (name, email,
 //      phone, organization, notes, GPS, photos, links) is simply never copied.
@@ -20,24 +21,132 @@ const PHONE_RE = /(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/g;
 // after +677), so we also catch any run of 5+ digits with optional separators.
 const LONG_DIGITS_RE = /\+?\(?\d[\d\s().-]{4,}\d/g;
 const URL_RE = /(https?:\/\/|www\.)\S+/gi;
-// Names-like patterns: "my name is Jane Doe", "I'm John", "this is Mary Smith",
-// "regards, Tom", "Mr./Mrs./Dr. Lastname". We replace only the name part.
-// The intro words match either case ("Regards," or "regards,"), but the name
-// itself must be Capitalized, so "I am happy to help" is left alone.
-const NAME_INTRO_RE = /\b([Mm]y name is|[Ii] am|[Ii]'m|[Tt]his is|[Rr]egards,?|[Tt]hanks,?|[Ss]incerely,?|[Cc]heers,?|[Ff]rom)\s+([A-Z][a-z'-]+(?:\s+[A-Z][a-z'-]+){0,2})/g;
-const TITLE_NAME_RE = /\b(Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+[A-Z][a-z'-]+(?:\s+[A-Z][a-z'-]+)?/g;
+
+// ---------------------------------------------------------------------------
+// Names. Pattern-based, so this is a safety net, not a guarantee: see "What it
+// can still miss" in docs/ai/AI_ACCURACY_REPORT.md.
+// ---------------------------------------------------------------------------
+// One capitalized word: Anna, O'Brien, McDonald, Jean-Paul. Not "I" or "SR".
+const CAP = "\\p{Lu}(?:\\p{Ll}|['’-]\\p{L}|(?<=\\p{Ll})\\p{Lu})+(?!\\p{L})";
+// One to three capitalized words, optionally with a middle initial.
+const NAME = `${CAP}(?:[ \\t]+(?:\\p{Lu}\\.[ \\t]*)?${CAP}){0,2}`;
+
+/** Case-insensitive alternation without the i flag (which would break \p{Lu}). */
+function anyCase(words) {
+  return words
+    .map((w) => w.replace(/[a-z]/g, (c) => `[${c}${c.toUpperCase()}]`).replace(/ /g, '[ \\t]+'))
+    .join('|');
+}
+
+const words = (s) => new Set(s.split(' '));
+// Organisation and place words: a capitalized phrase using one is not a person.
+const ORG_PLACE = words(
+  'Islands Island University College School Institute Foundation Church Club Company Corporation Inc Ltd ' +
+  'Association Society Trust Program Project Committee Department Council Ministry Government Bank Center ' +
+  'Centre Rise Care City County State States United New South North East West Pacific Province Lake Street ' +
+  'Road Health Water Clean Education Job Creation Rotary Honiara Guadalcanal Malaita Utah Zealand'
+);
+// Capitalized words that start sentences or are dates, not names.
+const COMMON = words(
+  'We I The An Please Thank Thanks Hi Hello Hey Dear Our My If And But So Can Could Would Is Are Am Do Does ' +
+  'How What When Where Who Why Looking Hope Let Yes No Also Just Best Regards Sincerely Cheers You Your They ' +
+  'It This That These Those There Here Not For From With Monday Tuesday Wednesday Thursday Friday Saturday ' +
+  'Sunday January February March July August September October November December'
+);
+// Lower-case words that end a name after "my name is ...".
+const STOP = words('and or but i from the a an my so who with at in of to is am');
+
+const bare = (w) => w.replace(/['’].*$/, '');
+const isCommon = (w) => COMMON.has(bare(w));
+const REDACTED = '[REDACTED_NAME]';
+
+// "my name is jane": the cue is strong, so the name may be lower-case.
+const MY_NAME_RE = new RegExp(
+  `\\b((?:${anyCase(['my name is', "my name's", 'my name’s', 'i am called'])})[ \\t]+)(\\p{L}[\\p{L}'’-]*(?:[ \\t]+\\p{L}[\\p{L}'’-]*){0,2})`,
+  'gu'
+);
+const TITLE_NAME_RE = new RegExp(`\\b(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof)\\b\\.?[ \\t]+${NAME}`, 'gu');
+// "Thanks, X" / "Regards,\nX". A comma, dash, colon or line break must follow
+// the sign-off word, so "Thank you. We..." is left alone.
+const SIGNOFF_RE = new RegExp(
+  `\\b((?:${anyCase(['thanks', 'thank you', 'many thanks', 'kind regards', 'best regards', 'warm regards', 'regards', 'best wishes', 'best', 'sincerely', 'cheers', 'respectfully', 'blessings'])})(?:[ \\t]*[,:–—-][ \\t]*(?:\\r?\\n[ \\t]*)?|[ \\t]*\\r?\\n[ \\t]*))(${NAME})`,
+  'gu'
+);
+// A last line like "- Hannah".
+const DASH_SIGN_RE = new RegExp(`((?:^|\\n)[ \\t]*[–—-]{1,2}[ \\t]*)(${NAME})(?=\\s*$)`, 'gu');
+// "I am X", "I'm X", "this is X", "from X": only when X is capitalized.
+const INTRO_RE = new RegExp(`\\b((?:[Ii] am|[Ii]['’]m|[Tt]his is|[Ff]rom)[ \\t]+)(${NAME})`, 'gu');
+// Two or more capitalized words in a row.
+const PAIR_RE = new RegExp(`(?<![\\p{L}\\p{N}_\\[])${CAP}(?:[ \\t]+(?:\\p{Lu}\\.[ \\t]*)?${CAP})+`, 'gu');
+
+function redactAfterMyName(match, intro, name) {
+  const parts = name.split(/([ \t]+)/); // keeps the spaces
+  let end = 0;
+  while (end < parts.length && !STOP.has(parts[end].toLowerCase())) end += 2;
+  if (end === 0) return match;
+  return `${intro}${REDACTED}${parts.slice(end - 1).join('')}`;
+}
+
+function redactSignoff(match, intro, name) {
+  return isCommon(name.split(/[ \t]+/)[0]) ? match : `${intro}${REDACTED}`;
+}
+
+function redactIntro(match, intro, name) {
+  const parts = name.split(/[ \t]+/);
+  if (parts.some((w) => ORG_PLACE.has(bare(w))) || isCommon(parts[0])) return match;
+  return `${intro}${REDACTED}`;
+}
+
+/**
+ * Redact runs of 2+ capitalized words. The first word of a sentence is
+ * capitalized anyway, so it is not counted; organisation, place and common
+ * words break a run.
+ */
+function redactPairs(match, offset, whole) {
+  const before = whole.slice(0, offset).replace(/[ \t"'“‘(]+$/, '');
+  const startsSentence = before === '' || /[.!?:\n\r•]$/.test(before);
+  const tokens = match.split(/([ \t]+(?:\p{Lu}\.[ \t]*)?)/u); // word, gap, word, ...
+  const person = (i) => !(startsSentence && i === 0) && !ORG_PLACE.has(bare(tokens[i])) && !isCommon(tokens[i]);
+  let out = '';
+  for (let i = 0; i < tokens.length; ) {
+    let j = i;
+    while (j < tokens.length && person(j)) j += 2;
+    if (j - i >= 4) { // two or more words
+      out += REDACTED;
+      i = j - 1; // continue with the gap after the name
+    } else {
+      out += tokens[i];
+      i += 1;
+    }
+    // After a word comes its gap; copy it and move to the next word.
+    if (i % 2 === 1) {
+      out += tokens[i] || '';
+      i += 1;
+    }
+  }
+  return out;
+}
+
+function scrubNames(text) {
+  return text
+    .replace(MY_NAME_RE, redactAfterMyName)
+    .replace(TITLE_NAME_RE, REDACTED)
+    .replace(SIGNOFF_RE, redactSignoff)
+    .replace(DASH_SIGN_RE, redactSignoff)
+    .replace(INTRO_RE, redactIntro)
+    .replace(PAIR_RE, redactPairs);
+}
 
 function scrubText(text) {
   if (!text) return '';
-  return String(text)
+  const cleaned = String(text)
     .replace(EMAIL_RE, '[REDACTED_EMAIL]')
     .replace(URL_RE, '[REDACTED_LINK]')
     // Long digit runs first, so an international "+677 7412345" is caught
     // whole (including the plus) before the shorter US-style pattern runs.
     .replace(LONG_DIGITS_RE, '[REDACTED_PHONE]')
-    .replace(PHONE_RE, '[REDACTED_PHONE]')
-    .replace(TITLE_NAME_RE, '[REDACTED_NAME]')
-    .replace(NAME_INTRO_RE, (match, intro) => `${intro} [REDACTED_NAME]`);
+    .replace(PHONE_RE, '[REDACTED_PHONE]');
+  return scrubNames(cleaned);
 }
 
 // Quick check used by tests and by bedrock.js as a last safety gate: does this

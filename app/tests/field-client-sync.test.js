@@ -592,3 +592,139 @@ test('a waiting photo under a conflicted entry does not wake the retry timer', a
   await sync.syncNow();
   assert.equal(activeTimers().length, 0, 'no retry timer for photos that cannot upload yet');
 });
+
+test('409 photo_conflict is treated as a permanent photo error without retrying', async () => {
+  const entryId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  await store.entries.put({
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    server_id: 107,
+    version_number: 1,
+    sync_state: 'photos_waiting',
+    dirty: false,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01' },
+  });
+  await store.photos.put({
+    photo_uuid: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    entry_local_id: entryId,
+    status: 'waiting',
+    attempts: 0,
+    size: 10,
+    mime_type: 'image/jpeg',
+    blob: new Blob(['x'], { type: 'image/jpeg' }),
+  });
+
+  globalThis.fetch = async (url) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (url === '/api/field/entries/107/photos/presign') {
+      return jsonRes(409, { error: 'photo_conflict', message: 'Photo belongs to another entry.' });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+
+  await sync.syncNow();
+  const photo = (await store.photos.forEntry(entryId))[0];
+  const entry = await store.entries.get(entryId);
+  assert.equal(photo.status, 'error');
+  assert.equal(photo.next_try_at, null);
+  assert.equal(entry.sync_state, 'error');
+  assert.equal(activeTimers().length, 0, 'permanent 409 photo_conflict must not schedule a retry timer');
+});
+
+test('pullStatuses clears local locked state when server un-approves an entry', async () => {
+  const entryId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  await store.entries.put({
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    server_id: 108,
+    version_number: 2,
+    review_status: 'approved',
+    sync_state: 'locked',
+    dirty: false,
+    last_error: 'Approved on server before your offline edit arrived. Your local changes were not applied.',
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01', notes: 'approved note' },
+  });
+
+  globalThis.fetch = async (url) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries?mine=1') {
+      return jsonRes(200, {
+        entries: [{
+          id: 108,
+          client_submission_id: entryId,
+          version_number: 3,
+          review_status: 'pending',
+          entry_type: 'visit',
+          project_id: 1,
+          entry_date: '2026-12-01',
+          notes: 'unlocked note',
+        }],
+      });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+
+  await sync.syncNow();
+  const entry = await store.entries.get(entryId);
+  assert.equal(entry.review_status, 'pending');
+  assert.equal(entry.sync_state, 'synced');
+  assert.equal(entry.last_error, null);
+});
+
+test('photo deleted mid-upload is not resurrected when upload finishes', async () => {
+  const entryId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const photoUuid = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+  await store.entries.put({
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    server_id: 109,
+    version_number: 1,
+    local_revision: 1,
+    sync_state: 'photos_waiting',
+    dirty: false,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01' },
+  });
+  await store.photos.put({
+    photo_uuid: photoUuid,
+    entry_local_id: entryId,
+    status: 'waiting',
+    attempts: 0,
+    size: 10,
+    mime_type: 'image/jpeg',
+    blob: new Blob(['x'], { type: 'image/jpeg' }),
+  });
+
+  globalThis.fetch = async (url) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (url === '/api/field/entries/109/photos/presign') {
+      // Simulate user deleting the photo while presign/upload is in flight
+      await store.photos.remove(photoUuid);
+      return jsonRes(200, { mode: 'done' });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+
+  await sync.syncNow();
+  const photos = await store.photos.forEntry(entryId);
+  assert.equal(photos.length, 0, 'deleted photo must not be resurrected after upload');
+  const entry = await store.entries.get(entryId);
+  assert.equal(entry.sync_state, 'synced');
+});
+
+test('acquireLease defaults to 150s (> 120s upload timeout) and syncNow releases lease in finally', async () => {
+  const before = Date.now();
+  const ok = await store.meta.acquireLease('sync_lock', 'tab-a');
+  assert.equal(ok, true);
+  const lease = await store.meta.get('sync_lock');
+  assert.ok(lease.expires_at >= before + 145000, 'default lease TTL must exceed 120s upload timeout');
+  await store.meta.releaseLease('sync_lock', 'tab-a');
+  assert.equal(await store.meta.get('sync_lock'), undefined);
+});

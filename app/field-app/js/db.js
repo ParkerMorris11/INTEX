@@ -108,6 +108,13 @@ export const photos = {
   forEntry: (localId) =>
     withStore('photos', 'readonly', (s) => done(s.index('by_entry').getAll(localId))),
   put: (photo) => withStore('photos', 'readwrite', (s) => done(s.put(photo))),
+  putIfExists: (photo) =>
+    withStore('photos', 'readwrite', async (s) => {
+      const cur = await done(s.get(photo.photo_uuid));
+      if (!cur) return false;
+      await done(s.put(photo));
+      return true;
+    }),
   remove: (uuid) => withStore('photos', 'readwrite', (s) => done(s.delete(uuid))),
 };
 
@@ -157,7 +164,7 @@ export async function recoverStuckStates() {
 export const meta = {
   get: (key) => withStore('meta', 'readonly', (s) => done(s.get(key))),
   set: (key, value) => withStore('meta', 'readwrite', (s) => done(s.put(value, key))),
-  acquireLease: (key, owner, ttlMs = 20000) =>
+  acquireLease: (key, owner, ttlMs = 150000) =>
     withStore('meta', 'readwrite', async (s) => {
       const now = Date.now();
       const cur = await done(s.get(key));

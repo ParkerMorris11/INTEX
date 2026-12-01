@@ -98,7 +98,7 @@ async function renderHeader(s = sync.getState()) {
 async function showList() {
   const [allEntries, photos] = await Promise.all([store.entries.all(), store.photos.all()]);
   const entries = me ? allEntries.filter((e) => e.owner_user_id === me.id) : [];
-  const otherCount = allEntries.length - entries.length;
+  const otherCount = me ? allEntries.length - entries.length : 0;
   entries.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
 
   const items = entries.map((e) => {
@@ -121,9 +121,12 @@ async function showList() {
         e.last_error && e.sync_state !== 'synced' ? h('p', { class: 'note' }, e.last_error) : null));
   });
 
-  const otherNotice = otherCount > 0
-    ? h('p', { class: 'help' }, `${otherCount} ${otherCount === 1 ? 'entry' : 'entries'} from another worker ${otherCount === 1 ? 'is' : 'are'} saved on this phone. They must sign in to view or send ${otherCount === 1 ? 'it' : 'them'}.`)
-    : null;
+  let otherNotice = null;
+  if (!me && allEntries.length > 0) {
+    otherNotice = h('p', { class: 'help' }, `${allEntries.length} ${allEntries.length === 1 ? 'entry is' : 'entries are'} saved on this phone. Sign in to view or send ${allEntries.length === 1 ? 'it' : 'them'}.`);
+  } else if (otherCount > 0) {
+    otherNotice = h('p', { class: 'help' }, `${otherCount} ${otherCount === 1 ? 'entry' : 'entries'} from another worker ${otherCount === 1 ? 'is' : 'are'} saved on this phone. They must sign in to view or send ${otherCount === 1 ? 'it' : 'them'}.`);
+  }
 
   main.replaceChildren(
     h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry'),

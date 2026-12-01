@@ -289,7 +289,7 @@ async function sendPhotos(e, me) {
     });
     if (!marked.applied) break;
     p.status = 'uploading';
-    await store.photos.put(p);
+    if (!(await store.photos.putIfExists(p))) continue;
     emit();
     try {
       await uploadPhoto(e.server_id, p, fetchWithTimeout);
@@ -298,14 +298,14 @@ async function sendPhotos(e, me) {
       p.last_error = null;
       p.next_try_at = null;
     } catch (err) {
-      if (err instanceof AuthError) { p.status = 'waiting'; await store.photos.put(p); throw err; }
+      if (err instanceof AuthError) { p.status = 'waiting'; await store.photos.putIfExists(p); throw err; }
       p.attempts = (p.attempts || 0) + 1;
       p.status = err.permanent ? 'error' : 'waiting';
       p.last_error = err.name === 'AbortError' ? 'Connection too slow — will retry.' : err.message;
       const delay = err.retryAfterMs || backoffMs(p.attempts);
       p.next_try_at = err.permanent ? null : Date.now() + delay;
     }
-    await store.photos.put(p);
+    await store.photos.putIfExists(p);
     emit();
   }
   const left = (await store.photos.forEntry(e.local_id)).filter((p) => p.status !== 'uploaded');
@@ -334,13 +334,21 @@ async function pullStatuses(me) {
   for (const e of await store.entries.all()) {
     const s = byCsid.get(e.client_submission_id);
     if (!s || e.owner_user_id !== me.id) continue;
-    if (e.dirty || e.sync_state === 'conflict' || e.sync_state === 'locked') continue; // local edits win until sent
+    if (e.dirty || e.sync_state === 'conflict') continue; // local edits win until sent
+    const unlocked = e.sync_state === 'locked' && s.review_status !== 'approved';
+    if (e.sync_state === 'locked' && !unlocked) continue;
     const changed = s.version_number !== e.version_number || s.review_status !== e.review_status || (s.reviewer_note || null) !== e.reviewer_note;
-    if (!changed) continue;
+    if (!changed && !unlocked) continue;
     await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
-      if (cur.dirty || cur.sync_state === 'conflict' || cur.sync_state === 'locked') return null;
+      if (cur.dirty || cur.sync_state === 'conflict') return null;
+      const curUnlocked = cur.sync_state === 'locked' && s.review_status !== 'approved';
+      if (cur.sync_state === 'locked' && !curUnlocked) return null;
       if (s.version_number > (cur.version_number || 0)) cur.data = serverToData(s); // an admin edited it
       applyServer(cur, s);
+      if (curUnlocked) {
+        cur.sync_state = 'synced';
+        cur.last_error = null;
+      }
       return cur;
     });
   }
@@ -428,11 +436,17 @@ async function withCrossTabLock(fn) {
       return fn();
     });
   }
-  const acquired = await store.meta.acquireLease('sync_lock', TAB_LOCK_OWNER, 20000);
+  const LEASE_TTL_MS = 150000;
+  const acquired = await store.meta.acquireLease('sync_lock', TAB_LOCK_OWNER, LEASE_TTL_MS);
   if (!acquired) return;
+  const renewTimer = setInterval(() => {
+    store.meta.acquireLease('sync_lock', TAB_LOCK_OWNER, LEASE_TTL_MS).catch(() => {});
+  }, 60000);
+  if (typeof renewTimer.unref === 'function') renewTimer.unref();
   try {
     return await fn();
   } finally {
+    clearInterval(renewTimer);
     await store.meta.releaseLease('sync_lock', TAB_LOCK_OWNER).catch(() => {});
   }
 }

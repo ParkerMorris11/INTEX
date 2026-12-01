@@ -172,9 +172,10 @@ function httpError(res, body, { retryable403 = false } = {}) {
   const err = new Error(msg);
   err.status = res.status;
   err.retryAfterMs = parseRetryAfterMs(res);
-  // 4xx (except timeouts, conflicts, rate limits, and retryable 403s) won't fix itself by retrying.
+  const isPermanent409 = res.status === 409 && body?.error === 'photo_conflict';
+  // 4xx (except timeouts, transient conflicts, rate limits, and retryable 403s) won't fix itself by retrying.
   err.permanent = res.status >= 400 && res.status < 500
-    && ![408, 409, 429].includes(res.status)
+    && (isPermanent409 || ![408, 409, 429].includes(res.status))
     && !(retryable403 && res.status === 403);
   return err;
 }

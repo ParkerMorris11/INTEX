@@ -1,6 +1,7 @@
 # Plan 07 — AI Staff UI (Draft Replies, Donor-Update Fact Sheet) & In-Product AI Spec
 
-**One-line goal:** Build staff-only UI for editable inquiry draft replies (never auto-sent), an approved-only donor-update / `$0` impact fact-sheet generator with clickable source-entry links, triage override accuracy summary, and standalone `docs/ai/AI_PRODUCT_SPEC.md`.
+**One-line goal:** Build staff-only UI for editable inquiry draft replies (never auto-sent), an approved-only donor-update / `$0` impact fact-sheet generator with clickable source-entry links, triage override accuracy summary, and standalone `docs/ai/AI_PRODUCT_SPEC.md`.  
+**Serves:** IS 403 | Presentation
 
 ## Rubric Lines Covered
 - **IS 403 / Client:** `403-8` (AI triage/drafts/donor updates + guardrails + 30-inquiry test, 8 pts), `CL-E02` (triage override logging & summary), `CL-E03` (editable draft first replies, never auto-sent), `CL-E04` (donor updates with every figure linked to its source entry), `CL-E05` (human-in-the-loop gate), `CL-E06` (no beneficiary PII / unconsented photos sent to AI), `CL-E07` (in-product AI documentation, separate from team AI disclosure)

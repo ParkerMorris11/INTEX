@@ -1,6 +1,7 @@
 # Plan 03 — Admin CRM Additional Contacts, Audit Log Viewer & Inquiry Field Completeness
 
-**One-line goal:** Add the `additional_contacts` table (migration `012`) and CRM detail UI, build a read-only Audit Log viewer (`/admin/audit`), and expose/export the newer inquiry fields in CRM edit and CSV export.
+**One-line goal:** Add the `additional_contacts` table (migration `012`) and CRM detail UI, build a read-only Audit Log viewer (`/admin/audit`), and expose/export the newer inquiry fields in CRM edit and CSV export.  
+**Serves:** IS 403 | IS 402 | Presentation
 
 ## Rubric Lines Covered
 - **IS 403 / Client:** `403-5` (Admin dashboard, full CRUD, Lite CRM, 12 pts), `403-4` (Auth, RBAC, Audit Log, 12 pts), `CL-C05` (notes, extra contacts, owner), `CL-C07` (admin-only CSV export), `CL-F03` (audit log viewer)

@@ -1,6 +1,7 @@
 # Plan 08 — Field PWA Offline 10-Entry Proof, Slow 3G Performance Script & Consent Scope
 
-**One-line goal:** Add reproducible Playwright/CDP Slow 3G (<1 MB, <5 s) and 10-entry offline-sync proof scripts, write James's real-Android airplane-mode test runbook, and settle the story-consent / multi-person-photo UI scope.
+**One-line goal:** Add reproducible Playwright/CDP Slow 3G (<1 MB, <5 s) and 10-entry offline-sync proof scripts, write James's real-Android airplane-mode test runbook, and settle the story-consent / multi-person-photo UI scope.  
+**Serves:** IS 403 | IS 401 | Presentation
 
 ## Rubric Lines Covered
 - **IS 403 / Client:** `403-7` (Offline PWA: airplane-mode 10-entry test, conflicts, <1 MB, <5 s Slow 3G, 14 pts), `403-6` (Consent & review queue, 10 pts), `CL-D02`, `CL-D04`, `CL-D08`–`CL-D11`, `CL-C15`–`CL-C17`

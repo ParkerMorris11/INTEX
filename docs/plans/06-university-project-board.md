@@ -1,6 +1,7 @@
 # Plan 06 — University Project Board (Bare Working V1 — Scope-Gated)
 
-**One-line goal:** Build a bare working University Project Board (public open challenges list, student-team apply form, admin rubric scoring, and milestone tracking starting at migration `013`) — or execute the documented Phase-2 deferral if the team cuts it.
+**One-line goal:** Build a bare working University Project Board (public open challenges list, student-team apply form, admin rubric scoring, and milestone tracking starting at migration `013`) — or execute the documented Phase-2 deferral if the team cuts it.  
+**Serves:** IS 403 | IS 402 | Presentation
 
 ## Rubric Lines Covered
 - **IS 403 / Client:** `403-2` (Public site, 12 pts), `403-5` (Admin full CRUD, 12 pts), `CL-B10` (University Project Board: open problems, applications, rubric scoring, funding milestones & progress reports)

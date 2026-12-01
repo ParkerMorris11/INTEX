@@ -1,6 +1,13 @@
-# Plan 11 — Friday Presentation Pack, Final AI Disclosure & IS 403 Submission Zip Script
+# Plan 11 — Friday Presentation Prep (20% Slice), Final AI Disclosure & IS 403 Submission Zip
 
-**One-line goal:** Assemble the 20-minute Friday presentation deck outline, phone-first live demo script with per-step fallbacks, 40-question cross-layer Q&A bank, finalized `docs/AI_DISCLOSURE_DRAFT.md`, and a verified `scripts/make-submission-zip.sh` script for IS 403.
+**One-line goal:** Execute a complete, non-stub prep plan for the **20% Friday presentation** (Fri Dec 4, 3:00–3:45 PM MT, TNRB 1216: 20 min pitch + live demo, 5 min Q&A), finalize `docs/AI_DISCLOSURE_DRAFT.md`, and add a verified `scripts/make-submission-zip.sh` script for IS 403.  
+**Serves:** Presentation | IS 403
+
+## Suggested Team Owners
+- **Liam:** Deck & problem-centered story, public site demo, scope-change justification, Friday AM room/time recheck.
+- **James:** Live offline Field PWA demo (airplane mode → sync → approve → map updates) & 90-second backup video.
+- **Parker:** Architecture, data flow, accounts/ownership & monthly running-cost handoff slides, IS 403 zip script & final verification.
+- **Spencer:** Timekeeper (hard 20:00 cap, target 18:30), Admin/CRM/Review Queue demo, Honest Status slide (done / not done / known issues), and cross-training Q&A drill.
 
 ## Rubric Lines Covered
 - **Presentation & Cross-Cutting:** `P-1`–`P-8` (`PRES-01`–`PRES-19`, 20% of total INTEX grade), `AI-03`–`AI-07` (AI Disclosure Statement, kept separate from `AI_PRODUCT_SPEC.md`)
@@ -30,18 +37,19 @@
 - `app/.ebignore` (optional check: verify `infra/` exclusion if desired, without breaking EB deploy)
 
 ## Steps
-1. Write `docs/presentation/DECK_OUTLINE.md` (10–12 slides matching `docs/STRATEGY.md` §2.4):
-   - Slide 1–2: Hook ("This phone is in airplane mode. So is most of the Solomon Islands."), Samuel & Sela, Corey's 90% WASH/education signal, thesis (*"Every number has a receipt"*).
-   - Slide 3–4: Live Field PWA → Admin Review Queue → Public Site & Map transition slides (with 1–2 clean charts built from approved Nov 2026 baseline entries: 105 WASH / 450+ people, 977 kids, 65 widows, 110 staff).
-   - Slide 5–6: Donor/Funder inquiry → Lite CRM (dedupe, 5-day flag, admin-only CSV, rules triage, AI off by default).
-   - Slide 7–8: Handoff Architecture & Data Flow (using Plan 02's `architecture.png` & `data-flow.png`, `ap-southeast-2` Sydney rationale, Secrets Manager, least-privilege `srca_app`).
-   - Slide 9: Build-vs-Buy, Monthly Running Cost Range (from Plan 09 `docs/ops/COSTS.md` + AWS Pricing Calculator), & SR&C account/brand ownership transfer.
-   - Slide 10: Scope Changes & Why (matching Plan 10 Matrix Cols 3–5).
-   - Slide 11: Honest Status (Built / Not Built / Known Issues — matching `IS404_HANDOFF_DRAFT.md` and Thursday overnight reality).
-   - Slide 12: Close on thesis + Q&A.
+1. Write `docs/presentation/DECK_OUTLINE.md` (10–12 slides matching `docs/STRATEGY.md` §2.4, strictly timed to **18:30 target / 20:00 hard cap**, leaving full **5 minutes for Q&A**):
+   - Slide 1–2 (Liam, 0–3 min): Problem-centered story — *"This phone is in airplane mode. So is most of the Solomon Islands."* Samuel & Sela, 17% power / ~7th-grade English / cheap Android constraints, Corey's 90% WASH & education signal, thesis (*"Every number has a receipt"*).
+   - Slide 3–4 (James & Spencer, 3–11 min): Live Staff Demo — **Offline Field PWA** on real Android (airplane mode → capture WASH + school-fee receipt with photo & consent → reconnect sync → **Admin Review Queue** approve → **Home & Impact Map update live** → consent withdrawal immediately returns 404 → Viewer role blocked).
+   - Slide 5–6 (Liam & Spencer, 11–13 min): Live Visitor Demo across **every visitor type** — donor, institutional funder, partner/business, and university paths on `https://srca.life` (DB-backed live stats with as-of dates, Impact Map + table, Get Involved pre-filled inquiry → Lite CRM dedupe, 5-day flag, admin-only CSV, rules triage, AI off by default).
+   - Slide 7–8 (Parker, 13–15 min): Technical Handoff — system parts & AWS architecture (`architecture.png`, `ap-southeast-2` Sydney rationale, 2-AZ ALB/EB, private RDS, Secrets Manager, least-privilege `srca_app`), end-to-end **data flow** (`data-flow.png`), and **how SR&C or future developers change/extend** the plain Node/Express/EJS/PostgreSQL codebase (plus build-vs-buy rationale).
+   - Slide 9 (Parker, 15–16 min): Accounts, Access & Running Costs — SR&C ownership transfer checklist (AWS account, `srca.life` domain, brand rights, MFA/RBAC admin guide & runbook) + itemized monthly cost range (`docs/ops/COSTS.md` + AWS Pricing Calculator).
+   - Slide 10 (Liam, 16–17:30 min): Changed Requirements & Why — explicit scope adjustments vs. client wishlist (aligned to IS 401 Matrix Cols 3–5: WASH/education offline priority, 4th submit-only `field` role, Phase-2 deferrals for video hero / University milestone accounting / AI auto-send).
+   - Slide 11 (Spencer, 17:30–19 min): Honest Status — candidly state **what is done, what is not done, and known issues** (matching overnight Thursday faculty findings and `IS404_HANDOFF_DRAFT.md`).
+   - Slide 12 (Liam, 19–20 min): Close on thesis + hand over for **5-minute Q&A** (all 4 teammates answer across any layer).
 2. Write `docs/presentation/DEMO_SCRIPT.md`:
-   - Minute-by-minute clicks, exact URLs (`https://srca.life`, `/field`, `/admin/review`, `/admin/crm`, `/map`), and **explicit fallback per step** (90-sec recorded Android airplane-mode video if Wi-Fi/hotspot drops; laptop DevTools offline mode fallback; pre-captured screenshots if needed).
-   - Pre-demo hygiene checklist: Provo test entries returned (not approved), GPS-off Honiara fallback tested, Fri 8:30 AM audit-log check for overnight faculty probing (no Friday deploys), TNRB 1216 room/time recheck Fri AM, HDMI/USB-C + 2 laptops + USB + business professional attire.
+   - Minute-by-minute clicks covering **every visitor type** (donor, funder, partner/business, university) and **every staff workflow** (offline field airplane mode → sync → admin review approve → map & Home update → consent withdrawal → Lite CRM & audit log), with an **explicit fallback per step** (90-sec recorded Android airplane-mode backup video if Wi-Fi/hotspot drops; laptop DevTools offline mode fallback; pre-captured screenshots).
+   - Timed rehearsal schedule: **Wed 9:00 PM** (first ugly full run-through), **Thu 9:30 PM** (recorded dress rehearsal after freeze), **Fri 9:00 AM** (final timed polish), **Fri 10:15 AM** (cross-training Q&A quiz), **Fri 2:15 PM** (TNRB 1216 A/V check).
+   - Pre-demo hygiene checklist: Provo test entries returned (not approved), GPS-off Honiara fallback tested, Fri 8:30 AM audit-log check for overnight faculty probing (no Friday deploys), TNRB 1216 room/time recheck Fri AM, KPMG lunch (11:30 AM, W408/410), HDMI/USB-C + 2 laptops + USB + backup video on desktop + business professional attire.
 3. Write `docs/presentation/QA_BANK.md`:
    - 40+ targeted questions across all 6 areas: IS 401/Scope (6), IS 402/DB & 3NF (8), IS 403/App/CRM/CMS/Consent (8), Field PWA/Offline/Perf (6), AI & Guardrails (6), IS 404/AWS/Security/Costs (8).
    - Every answer is 2–4 sentences, cites the exact file/test that proves it, and reflects post-PR reality (encrypted TOTP `009`, consent CHECK `010`, `credential_version` `011`, RDS TLS CA, `/health` 503, `srca_app` + `db:bootstrap`, rules 19/30, single-AZ RDS, accepted-risk note).

@@ -1,6 +1,7 @@
 # Plan 02 — IS 404 Architecture/Data-Flow Diagrams, Handoff Truth Cleanup & PDF Assembly Kit
 
-**One-line goal:** Produce labeled Architecture and Data Flow diagrams (source + PNG), reconcile contradictions in `IS404_HANDOFF_DRAFT.md`, lint `srca-vpc.yaml`, and prepare the CloudShell evidence checklist and PDF assembly kit without touching AWS.
+**One-line goal:** Produce labeled Architecture and Data Flow diagrams (source + PNG), reconcile contradictions in `IS404_HANDOFF_DRAFT.md`, lint `srca-vpc.yaml`, and prepare the CloudShell evidence checklist and PDF assembly kit without touching AWS.  
+**Serves:** IS 404 | IS 401 | Presentation
 
 ## Rubric Lines Covered
 - **IS 404:** `404-1`–`404-9` (VPC, Region/AZ rationale, Beanstalk, DNS/HTTPS, RDS + Secrets Manager, Least Privilege & DB roles/grants, PR link, Handoff docs, Monthly Cost Range), `404-EC` (+1 pt CloudFormation VPC IaC)

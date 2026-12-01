@@ -1,6 +1,7 @@
 # Plan 04 — Inquiry Form Conditional UX Leftovers & Privacy Policy Completeness
 
-**One-line goal:** Close the remaining client/server edge cases on the inquiry form (`/contact` conditional fields, `country_state` server validation, CRM manual intake fields) and add data-retention and AI-boundary sections to `/privacy`.
+**One-line goal:** Close the remaining client/server edge cases on the inquiry form (`/contact` conditional fields, `country_state` server validation, CRM manual intake fields) and add data-retention and AI-boundary sections to `/privacy`.  
+**Serves:** IS 403 | IS 402
 
 ## Rubric Lines Covered
 - **IS 403 / Client:** `403-2` (Public site & inquiry form, 12 pts), `403-5` (Lite CRM intake, 12 pts), `403-10` (Privacy & consent, 7 pts), `CL-B12` (14 inquiry form fields + conditional rules), `CL-F06` (Privacy policy page), `CL-F07` (Form consent & data minimization)

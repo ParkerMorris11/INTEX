@@ -1,6 +1,7 @@
 # Plan 09 — Security Hardening, Hostile Tests, Admin A11y & Complete Ops Handoff Pack
 
-**One-line goal:** Add the hostile security test suite (`hostile.test.js`), gitleaks/npm-audit hygiene, admin axe accessibility check, `docs/SECURITY.md` rubric map, and complete standalone `docs/ops/` handoff pack (threat model, build-vs-buy, admin guide, runbook, costs, SES & backup-restore runbooks).
+**One-line goal:** Add the hostile security test suite (`hostile.test.js`), gitleaks/npm-audit hygiene, admin axe accessibility check, `docs/SECURITY.md` rubric map, and complete standalone `docs/ops/` handoff pack (threat model, build-vs-buy, admin guide, runbook, costs, SES & backup-restore runbooks).  
+**Serves:** IS 403 | IS 404 | Presentation
 
 ## Rubric Lines Covered
 - **IS 403 / Client:** `403-4` (Auth, MFA, RBAC, App Security, 12 pts), `403-9` (WCAG 2.2 AA across admin & field, 7 pts), `403-10` (Ops: build-vs-buy, costs, backups/restore, email auth, threat model, handoff docs, 7 pts), `CL-F01`–`CL-F05`, `CL-F08`–`CL-F10`

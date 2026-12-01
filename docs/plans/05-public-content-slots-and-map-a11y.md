@@ -1,6 +1,7 @@
 # Plan 05 — Public Content Completeness, Live DB Stats Verification & Accessible Impact Map Table
 
-**One-line goal:** Ensure every public page has honest, structured content/placeholder slots (zero invented SR&C facts), upgrade the Impact Map's text fallback to a proper accessible data table, and verify live DB-backed stats and as-of dates across Home and Pillars.
+**One-line goal:** Ensure every public page has honest, structured content/placeholder slots (zero invented SR&C facts), upgrade the Impact Map's text fallback to a proper accessible data table, and verify live DB-backed stats and as-of dates across Home and Pillars.  
+**Serves:** IS 403 | Presentation
 
 ## Rubric Lines Covered
 - **IS 403 / Client:** `403-2` (Public site & live DB-backed impact numbers, 12 pts), `403-3` (External Map API & Impact Map, 8 pts), `403-9` (WCAG 2.2 AA, 7 pts), `CL-B02`–`CL-B08`, `CL-B11`

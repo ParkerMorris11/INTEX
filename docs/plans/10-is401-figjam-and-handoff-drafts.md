@@ -1,6 +1,7 @@
 # Plan 10 — IS 401 FigJam Written Drafts & Non-Developer Acceptance Test Script
 
-**One-line goal:** Draft all remaining written IS 401 FigJam text (Tuesday design-pick template, Wednesday 5-page review & outside user-test script, Thursday Matrix Cols 3–5, scope cuts/additions, roadmap, client handoff note, stand-out plan) plus the non-developer handoff acceptance test script (`CL-F11`).
+**One-line goal:** Draft all remaining written IS 401 FigJam text (Tuesday design-pick + diagram checklist, Wednesday 5-page review + vertical-slice evidence slots + user-test script, Thursday Matrix Cols 3–5, scope cuts/additions, roadmap, client handoff note, retro/hours checklist, nightly PNG checklist) plus the non-developer handoff acceptance test script (`CL-F11`).  
+**Serves:** IS 401 | IS 403
 
 ## Rubric Lines Covered
 - **IS 401:** `401-2` (Problem/Solution Matrix Cols 3–5, 12 pts), `401-5` (Tuesday design pick rationale, 12 pts), `401-6` (Wednesday 5-page review + real outside user feedback & 5 changes, 10 pts), `401-7` (Wednesday deployed vertical slice checklist, 10 pts), `401-8` (Thursday wireframe-vs-final, scope cuts/additions, future plans, client handoff note, stand-out plan, 9 pts), `401-9` (Thursday reflection hygiene & nightly PNGs, 10 pts)
@@ -21,6 +22,7 @@
 - `docs/figjam/drafts/wed-page-review-and-user-test.md` (new — 5-page error-handling & heuristic audit template + outside user-tester script + 5-planned-changes tracker + Wednesday deployed vertical-slice checklist)
 - `docs/figjam/drafts/thu-matrix-cols-3-5.md` (new — complete draft of Problem/Solution Matrix Columns 3, 4 [`Yes`/`No`], and 5 grounded in what actually shipped, including Corey's 90% WASH/education priority and honest Phase-2 cuts)
 - `docs/figjam/drafts/thu-review-handoff-standout.md` (new — 5-row wireframe-vs-final scope cuts & additions, next-week Phase-2 roadmap, candid 3-part client handoff note [built / not built / known issues], and Friday stand-out plan)
+- `docs/figjam/drafts/nightly-png-checklist.md` (new — Mon–Thu 11:59 PM MT export & pre-work Trello screenshot checklist: Tue pre-work backlog + 3 designs + ERD/arch/DFD; Wed pre-work burndown/backlog + 5-page review + vertical slice URL/UI/DB + user test; Thu pre-work backlog + Matrix Cols 1–5 + retro 8+8 stickies + hours table matching Trello)
 - `docs/ops/NON_DEV_ACCEPTANCE_TEST.md` (new — `CL-F11` unaided test script + evidence log for a non-developer to: [1] publish a CMS update, [2] approve a field entry, [3] export CRM CSV)
 
 ## Steps

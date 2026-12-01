@@ -1,6 +1,7 @@
 # Plan 01 — IS 402 ERD Image, DBML Fixes, Normalization Review & SQL Re-Verification
 
-**One-line goal:** Fix three DBML defects, render high-resolution ERD PNG/SVG exports, write Spencer's tab-by-tab Excel review guide and schema delta log, and re-verify `srca_init.sql` + `roles_grants.sql` after migrations `010`–`011`.
+**One-line goal:** Fix three DBML defects, render high-resolution ERD PNG/SVG exports, write Spencer's tab-by-tab Excel review guide and schema delta log, and re-verify `srca_init.sql` + `roles_grants.sql` after migrations `010`–`011`.  
+**Serves:** IS 402 | IS 401
 
 ## Rubric Lines Covered
 - **IS 402:** `402-2` (3NF Excel workbook, 20 pts), `402-3` (Surrogate Keys tab, 10 pts), `402-4` (ERD completeness & notation, 15 pts), `402-5` (PostgreSQL create + populate SQL, 15 pts), `402-8` (Least-privilege roles & schema-evolution clarity, 5 pts)

@@ -191,7 +191,7 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
   <header class="head">
     <div class="kicker">INTEX TEAM 4-07 &middot; IS 401 &amp; IS 404 DATA FLOW DIAGRAM &middot; SRCA.LIFE</div>
     <h1>SR&amp;C — Data Flow Diagram</h1>
-    <p class="lede">Gane-Sarson Context Diagram (Level 0) and Level 1 Data Flow Diagram for srca.life. External flows balance across levels (level 1 splits some combined level-0 flows); the accent path traces the core impact record from offline field capture through sync, admin review, and public publication.</p>
+    <p class="lede">Gane-Sarson Context Diagram (Level 0) and Level 1 Data Flow Diagram for srca.life. Application design from the code on main; not live until the SR&amp;C app is deployed (HTTPS listener and DNS alias pending). External flows balance across levels (level 1 splits some combined level-0 flows); the accent path traces the core impact record from offline field capture through sync, admin review, and public publication.</p>
   </header>
 
   <!-- ===================================================================== -->
@@ -226,8 +226,8 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
       <path class="n" d="M180 310 H634" marker-end="url(#ar0)"/>
       <text class="el" x="406" y="301" text-anchor="middle">review decisions + CRM updates</text>
 
-      <path class="n" d="M634 344 H180" marker-end="url(#ar0)"/>
-      <text class="el" x="406" y="361" text-anchor="middle">review queue + CRM records + CSV export</text>
+      <path class="n" d="M634 330 H180" marker-end="url(#ar0)"/>
+      <text class="el" x="406" y="347" text-anchor="middle">login result + review queue + CRM records + CSV export</text>
 
       <!-- Field officer <-> 0 -->
       <path class="e" d="M180 462 H564 V372 H634" marker-end="url(#ar0)"/>
@@ -237,7 +237,7 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
       <text class="el" x="374" y="485" text-anchor="middle">login credentials</text>
 
       <path class="n" d="M634 412 H612 V526 H180" marker-end="url(#ar0)"/>
-      <text class="el" x="396" y="543" text-anchor="middle">sync result / 409 conflict copy</text>
+      <text class="el" x="396" y="543" text-anchor="middle">login result + sync result / 409 conflict copy</text>
 
       <!-- 0 -> Amazon SES -->
       <path class="n" d="M986 254 H1038 V104 H1434" marker-end="url(#ar0)"/>
@@ -245,7 +245,7 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
 
       <!-- 0 <-> Amazon Bedrock -->
       <path class="n" d="M986 292 H1434" marker-end="url(#ar0)"/>
-      <text class="el" x="1210" y="283" text-anchor="middle">PII-scrubbed inquiry text</text>
+      <text class="el" x="1210" y="283" text-anchor="middle">inquiry categories + counts (no message text)</text>
 
       <path class="n" d="M1434 326 H986" marker-end="url(#ar0)"/>
       <text class="el" x="1210" y="343" text-anchor="middle">type/pillar suggestion</text>
@@ -334,11 +334,11 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
     </div>
 
     <!-- Elastic Beanstalk srca-prod · Node 22 / Express wrapping 1.0–4.0, 6.0–8.0 -->
-    <div class="group ga" style="left:586px; top:10px; width:342px; height:1236px;">
+    <div class="group ga" style="left:586px; top:10px; width:342px; height:1256px;">
       <div class="g-label">
         <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB3aWR0aD0iODBweCIgaGVpZ2h0PSI4MHB4IiB2aWV3Qm94PSIwIDAgODAgODAiIHZlcnNpb249IjEuMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayI+CiAgICA8dGl0bGU+SWNvbi1BcmNoaXRlY3R1cmUvNjQvQXJjaF9BV1MtRWxhc3RpYy1CZWFuc3RhbGtfNjQ8L3RpdGxlPgogICAgPGcgaWQ9Ikljb24tQXJjaGl0ZWN0dXJlLzY0L0FyY2hfQVdTLUVsYXN0aWMtQmVhbnN0YWxrXzY0IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIj4KICAgICAgICA8ZyBpZD0iSWNvbi1BcmNoaXRlY3R1cmUtQkcvNjQvQ29tcHV0ZSIgZmlsbD0iI0VENzEwMCI+CiAgICAgICAgICAgIDxyZWN0IGlkPSJSZWN0YW5nbGUiIHg9IjAiIHk9IjAiIHdpZHRoPSI4MCIgaGVpZ2h0PSI4MCI+PC9yZWN0PgogICAgICAgIDwvZz4KICAgICAgICA8cGF0aCBkPSJNNTAuNDg2ODA5OSw0NS45NjA1MjI4IEM1MC40ODY4MDk5LDQ0LjMwMjg5NTIgNDkuMTQyNTg1Myw0Mi45NTM5NDMyIDQ3LjQ5MDc2NjksNDIuOTUzOTQzMiBDNDUuODM4OTQ4Niw0Mi45NTM5NDMyIDQ0LjQ5NDcyMzksNDQuMzAyODk1MiA0NC40OTQ3MjM5LDQ1Ljk2MDUyMjggQzQ0LjQ5NDcyMzksNDcuNjE4MTUwMyA0NS44Mzg5NDg2LDQ4Ljk2NzEwMjMgNDcuNDkwNzY2OSw0OC45NjcxMDIzIEM0OS4xNDI1ODUzLDQ4Ljk2NzEwMjMgNTAuNDg2ODA5OSw0Ny42MTgxNTAzIDUwLjQ4NjgwOTksNDUuOTYwNTIyOCBNMzkuNTAxMzE5LDM1LjkzODU5MSBDNDEuMTUzMTM3NCwzNS45Mzg1OTEgNDIuNDk3MzYyLDM0LjU4OTYzODkgNDIuNDk3MzYyLDMyLjkzMjAxMTQgQzQyLjQ5NzM2MiwzMS4yNzQzODM5IDQxLjE1MzEzNzQsMjkuOTI1NDMxOSAzOS41MDEzMTksMjkuOTI1NDMxOSBDMzcuODQ5NTAwNywyOS45MjU0MzE5IDM2LjUwNTI3NjEsMzEuMjc0MzgzOSAzNi41MDUyNzYxLDMyLjkzMjAxMTQgQzM2LjUwNTI3NjEsMzQuNTg5NjM4OSAzNy44NDk1MDA3LDM1LjkzODU5MSAzOS41MDEzMTksMzUuOTM4NTkxIE0zMC41MTMxOTAxLDQ2Ljk2MjcxNTkgQzMyLjE2NTAwODUsNDYuOTYyNzE1OSAzMy41MDkyMzMxLDQ1LjYxMzc2MzkgMzMuNTA5MjMzMSw0My45NTYxMzY0IEMzMy41MDkyMzMxLDQyLjI5ODUwODkgMzIuMTY1MDA4NSw0MC45NDk1NTY5IDMwLjUxMzE5MDEsNDAuOTQ5NTU2OSBDMjguODYxMzcxOCw0MC45NDk1NTY5IDI3LjUxNzE0NzIsNDIuMjk4NTA4OSAyNy41MTcxNDcyLDQzLjk1NjEzNjQgQzI3LjUxNzE0NzIsNDUuNjEzNzYzOSAyOC44NjEzNzE4LDQ2Ljk2MjcxNTkgMzAuNTEzMTkwMSw0Ni45NjI3MTU5IE01Mi40ODQxNzE4LDQ1Ljk2MDUyMjggQzUyLjQ4NDE3MTgsNDguMzgwODE5MyA1MC43NjU0NDE5LDUwLjQwNDI0NzMgNDguNDg5NDQ3OSw1MC44NzAyNjcyIEw0OC40ODk0NDc5LDU2Ljk4NDY0NzcgQzQ4LjQ4OTQ0NzksNTcuNTM3ODU4NCA0OC4wNDMwMzc1LDU3Ljk4Njg0MDkgNDcuNDkwNzY2OSw1Ny45ODY4NDA5IEw0MC41LDU3Ljk4Njg0MDkgTDQwLjUsNjQgTDM4LjUwMjYzOCw2NCBMMzguNTAyNjM4LDUyLjk3NTg3NSBMMzAuNTEzMTkwMSw1Mi45NzU4NzUgQzI5Ljk2MDkxOTUsNTIuOTc1ODc1IDI5LjUxNDUwOTEsNTIuNTI2ODkyNSAyOS41MTQ1MDkxLDUxLjk3MzY4MTggTDI5LjUxNDUwOTEsNDguODY1ODgwOCBDMjcuMjM4NTE1Miw0OC4zOTk4NjEgMjUuNTE5Nzg1Miw0Ni4zNzY0MzI5IDI1LjUxOTc4NTIsNDMuOTU2MTM2NCBDMjUuNTE5Nzg1Miw0MS4xOTMwODk4IDI3Ljc1OTgyNjYsMzguOTQ1MTcwNSAzMC41MTMxOTAxLDM4Ljk0NTE3MDUgQzMzLjI2NjU1MzYsMzguOTQ1MTcwNSAzNS41MDY1OTUxLDQxLjE5MzA4OTggMzUuNTA2NTk1MSw0My45NTYxMzY0IEMzNS41MDY1OTUxLDQ2LjM3NjQzMjkgMzMuNzg3ODY1MSw0OC4zOTk4NjEgMzEuNTExODcxMSw0OC44NjU4ODA4IEwzMS41MTE4NzExLDUwLjk3MTQ4ODcgTDM4LjUwMjYzOCw1MC45NzE0ODg3IEwzOC41MDI2MzgsMzcuODQxNzU1OCBDMzYuMjI2NjQ0MSwzNy4zNzU3MzYgMzQuNTA3OTE0MSwzNS4zNTIzMDggMzQuNTA3OTE0MSwzMi45MzIwMTE0IEMzNC41MDc5MTQxLDMwLjE2ODk2NDggMzYuNzQ3OTU1NSwyNy45MjEwNDU1IDM5LjUwMTMxOSwyNy45MjEwNDU1IEM0Mi4yNTQ2ODI1LDI3LjkyMTA0NTUgNDQuNDk0NzIzOSwzMC4xNjg5NjQ4IDQ0LjQ5NDcyMzksMzIuOTMyMDExNCBDNDQuNDk0NzIzOSwzNS4zNTIzMDggNDIuNzc1OTk0LDM3LjM3NTczNiA0MC41LDM3Ljg0MTc1NTggTDQwLjUsNTUuOTgyNDU0NiBMNDYuNDkyMDg1OSw1NS45ODI0NTQ2IEw0Ni40OTIwODU5LDUwLjg3MDI2NzIgQzQ0LjIxNjA5Miw1MC40MDQyNDczIDQyLjQ5NzM2Miw0OC4zODA4MTkzIDQyLjQ5NzM2Miw0NS45NjA1MjI4IEM0Mi40OTczNjIsNDMuMTk3NDc2MiA0NC43Mzc0MDM0LDQwLjk0OTU1NjkgNDcuNDkwNzY2OSw0MC45NDk1NTY5IEM1MC4yNDQxMzA0LDQwLjk0OTU1NjkgNTIuNDg0MTcxOCw0My4xOTc0NzYyIDUyLjQ4NDE3MTgsNDUuOTYwNTIyOCBNNjcsNDEuMDExNjkyOCBDNjcsNDguMzU0NzYyMyA2MS41NDQyMDU4LDUwLjk3MTQ4ODcgNTYuNDM4OTQ4Niw1MC45NzE0ODg3IEw1Ni40Mzg5NDg2LDQ4Ljk2NzEwMjMgQzU5LjAxMzU0ODEsNDguOTY3MTAyMyA2NS4wMDI2MzgsNDguMTkxNDA0OCA2NS4wMDI2MzgsNDEuMDExNjkyOCBDNjUuMDAyNjM4LDM1LjYzOTkzNzQgNjAuOTMyMDE0MywzMy42OTI2NzYxIDU3LjUxNzUyNCwzMy4wMDUxNzE1IEM1Ny4wNzIxMTIzLDMyLjkxNTk3NjMgNTYuNzQzNTQ2MywzMi41MzYxNDUxIDU2LjcxNjU4MTksMzIuMDgyMTUxNiBDNTYuNDY4OTA5LDI3Ljg3NDk0NDYgNTQuMDI2MTM1MywyNi4zODE2NzY4IDUyLjAwNzgwMSwyNi4zODE2NzY4IEM1MC42NDM2MDI4LDI2LjM4MTY3NjggNDkuMzY0MjkyNCwyNy4wMzQxMDQ2IDQ4LjQ5ODQzNiwyOC4xNzI1OTYgQzQ4LjI3NzcyNzUsMjguNDY0MjM0MiA0Ny45MTQyMDc3LDI4LjYxMjU1ODggNDcuNTU0NjgyNSwyOC41NTY0MzYgQzQ3LjE5NTE1NzMsMjguNTAyMzE3NiA0Ni44OTI1NTcsMjguMjU0Nzc1OSA0Ni43NjY3MjMyLDI3LjkxMTAyMzYgQzQ1Ljk4NDc1NiwyNS43NzkzNTg3IDQ0Ljg2MjIzODYsMjMuOTkzNDUwNSA0My40MjkxMzEzLDIyLjYwMjQwNjMgQzM5Ljc0Njk5NDUsMTkuMDE5NTY1NyAzNC43MTA2NDYzLDE4LjA0NzQzODMgMjkuOTU0OTI3NSwyMC4wMDQ3MjE2IEMyNi4wMDYxNDI4LDIxLjYxODI1MjYgMjIuOTE0MjI2NSwyNi4yODM0NjE5IDIyLjkxNDIyNjUsMzAuNjI1OTY0OSBDMjIuOTE0MjI2NSwzMS4xMDYwMTU1IDIyLjk0MzE4ODIsMzEuNTg4MDcwNCAyMy4wMDIxMTA0LDMyLjA1OTEwMTIgQzIzLjA2NDAyODYsMzIuNTYzMjA0MyAyMi43NDE0NTQ3LDMzLjAzNDIzNTEgMjIuMjUxMTAyMywzMy4xNTU1MDA1IEMxOS45MTUxODc1LDMzLjczNTc3MDQgMTUuOTk3MzYyLDM1LjUxNzY2OTggMTUuOTk3MzYyLDQwLjkzNjUyODQgQzE1Ljk5NzM2Miw0MS4xNDE5NzggMTYuMDA2MzUwMSw0MS4zMzg0MDc4IDE2LjAxNjMzNjksNDEuNTIzODEzNiBDMTYuMjUwMDI4Myw0NS42OTU5NDM4IDE5LjkzMzE2MzcsNDguOTY3MTAyMyAyNC40MDIyNjEyLDQ4Ljk2NzEwMjMgTDI1LjUxOTc4NTIsNDguOTY3MTAyMyBMMjUuNTE5Nzg1Miw1MC45NzE0ODg3IEwyNC40MDIyNjEyLDUwLjk3MTQ4ODcgQzE4Ljg3NDU2MTksNTAuOTcxNDg4NyAxNC4zMTQ1ODQ1LDQ2Ljg2OTUxMiAxNC4wMjE5NzEsNDEuNjMzMDUyNiBDMTQuMDEwOTg1NSw0MS40MTA1NjU3IDE0LDQxLjE3OTA1OTEgMTQsNDAuOTM2NTI4NCBDMTQsMzQuNjM5NzQ4NiAxOC4zNTEyNTMxLDMyLjI4NzYwMTIgMjAuOTQwODMyOSwzMS40NDc3NjMzIEMyMC45MjM4NTUzLDMxLjE3NDE2NDYgMjAuOTE2ODY0NSwzMC44OTk1NjM3IDIwLjkxNjg2NDUsMzAuNjI1OTY0OSBDMjAuOTE2ODY0NSwyNS40NDE2MTk2IDI0LjQ3ODE2MDksMjAuMDc3ODgxNyAyOS4yMDA5MjMzLDE4LjE0OTY2MiBDMzQuNzA5NjQ3NiwxNS44ODM3MDMyIDQwLjU0ODkzNTQsMTcuMDA4MTY0IDQ0LjgxODI5NjYsMjEuMTYyMjU0NyBDNDYuMTMxNTYyMSwyMi40MzYwNDIzIDQ3LjIxNDEzMjMsMjMuOTg2NDM1MSA0OC4wNDgwMzA5LDI1Ljc4NDM2OTcgQzQ5LjE3MzU0NDQsMjQuODc3Mzg0OCA1MC41NTQ3MjAyLDI0LjM3NzI5MDQgNTIuMDA3ODAxLDI0LjM3NzI5MDQgQzU0Ljk2Njg5MjgsMjQuMzc3MjkwNCA1OC4wNzY3ODU0LDI2LjQ5NTkyNjggNTguNjQzMDM3NSwzMS4yMDMyMjgyIEM2NC4wMzk5MDk2LDMyLjUyNDExODggNjcsMzUuOTg0NjkxOSA2Nyw0MS4wMTE2OTI4IiBpZD0iQVdTLUVsYXN0aWMtQmVhbnN0YWxrX0ljb25fNjRfU3F1aWQiIGZpbGw9IiNGRkZGRkYiPjwvcGF0aD4KICAgIDwvZz4KPC9zdmc+" alt="">
         <img src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjU2IDI5MiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyOTIiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYSIgeDE9IjY4LjE4OCUiIHgyPSIyNy44MjMlIiB5MT0iMTcuNDg3JSIgeTI9Ijg5Ljc1NSUiPjxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiM0MTg3M0YiLz48c3RvcCBvZmZzZXQ9IjMyLjg4JSIgc3RvcC1jb2xvcj0iIzQxOEIzRCIvPjxzdG9wIG9mZnNldD0iNjMuNTIlIiBzdG9wLWNvbG9yPSIjNDE5NjM3Ii8+PHN0b3Agb2Zmc2V0PSI5My4xOSUiIHN0b3AtY29sb3I9IiMzRkE5MkQiLz48c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMzRkFFMkEiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iYyIgeDE9IjQzLjI3NyUiIHgyPSIxNTkuMjQ1JSIgeTE9IjU1LjE2OSUiIHkyPSItMTguMzA2JSI+PHN0b3Agb2Zmc2V0PSIxMy43NiUiIHN0b3AtY29sb3I9IiM0MTg3M0YiLz48c3RvcCBvZmZzZXQ9IjQwLjMyJSIgc3RvcC1jb2xvcj0iIzU0QTA0NCIvPjxzdG9wIG9mZnNldD0iNzEuMzYlIiBzdG9wLWNvbG9yPSIjNjZCODQ4Ii8+PHN0b3Agb2Zmc2V0PSI5MC44MSUiIHN0b3AtY29sb3I9IiM2Q0MwNEEiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iZiIgeDE9Ii00LjM4OSUiIHgyPSIxMDEuNDk5JSIgeTE9IjQ5Ljk5NyUiIHkyPSI0OS45OTclIj48c3RvcCBvZmZzZXQ9IjkuMTkyJSIgc3RvcC1jb2xvcj0iIzZDQzA0QSIvPjxzdG9wIG9mZnNldD0iMjguNjQlIiBzdG9wLWNvbG9yPSIjNjZCODQ4Ii8+PHN0b3Agb2Zmc2V0PSI1OS42OCUiIHN0b3AtY29sb3I9IiM1NEEwNDQiLz48c3RvcCBvZmZzZXQ9Ijg2LjI0JSIgc3RvcC1jb2xvcj0iIzQxODczRiIvPjwvbGluZWFyR3JhZGllbnQ+PHBhdGggaWQ9ImIiIGQ9Ik0xMzQuOTIzIDEuODMyYy00LjM0NC0yLjQ0My05LjUwMi0yLjQ0My0xMy44NDYgMEw2Ljc4NyA2Ny44MDFDMi40NDMgNzAuMjQ0IDAgNzQuODU5IDAgNzkuNzQ1djEzMi4yMDhjMCA0Ljg4NyAyLjcxNSA5LjUwMiA2Ljc4NyAxMS45NDVsMTE0LjI5IDY1Ljk2OGM0LjM0NCAyLjQ0NCA5LjUwMiAyLjQ0NCAxMy44NDYgMGwxMTQuMjktNjUuOTY4YzQuMzQ0LTIuNDQzIDYuNzg3LTcuMDU4IDYuNzg3LTExLjk0NVY3OS43NDVjMC00Ljg4Ni0yLjcxNS05LjUwMS02Ljc4Ny0xMS45NDRMMTM0LjkyMyAxLjgzMloiLz48cGF0aCBpZD0iZSIgZD0iTTEzNC45MjMgMS44MzJjLTQuMzQ0LTIuNDQzLTkuNTAyLTIuNDQzLTEzLjg0NiAwTDYuNzg3IDY3LjgwMUMyLjQ0MyA3MC4yNDQgMCA3NC44NTkgMCA3OS43NDV2MTMyLjIwOGMwIDQuODg3IDIuNzE1IDkuNTAyIDYuNzg3IDExLjk0NWwxMTQuMjkgNjUuOTY4YzQuMzQ0IDIuNDQ0IDkuNTAyIDIuNDQ0IDEzLjg0NiAwbDExNC4yOS02NS45NjhjNC4zNDQtMi40NDMgNi43ODctNy4wNTggNi43ODctMTEuOTQ1Vjc5Ljc0NWMwLTQuODg2LTIuNzE1LTkuNTAxLTYuNzg3LTExLjk0NEwxMzQuOTIzIDEuODMyWiIvPjwvZGVmcz48cGF0aCBmaWxsPSJ1cmwoI2EpIiBkPSJNMTM0LjkyMyAxLjgzMmMtNC4zNDQtMi40NDMtOS41MDItMi40NDMtMTMuODQ2IDBMNi43ODcgNjcuODAxQzIuNDQzIDcwLjI0NCAwIDc0Ljg1OSAwIDc5Ljc0NXYxMzIuMjA4YzAgNC44ODcgMi43MTUgOS41MDIgNi43ODcgMTEuOTQ1bDExNC4yOSA2NS45NjhjNC4zNDQgMi40NDQgOS41MDIgMi40NDQgMTMuODQ2IDBsMTE0LjI5LTY1Ljk2OGM0LjM0NC0yLjQ0MyA2Ljc4Ny03LjA1OCA2Ljc4Ny0xMS45NDVWNzkuNzQ1YzAtNC44ODYtMi43MTUtOS41MDEtNi43ODctMTEuOTQ0TDEzNC45MjMgMS44MzJaIi8+PG1hc2sgaWQ9ImQiIGZpbGw9IiNmZmYiPjx1c2UgeGxpbms6aHJlZj0iI2IiLz48L21hc2s+PHBhdGggZmlsbD0idXJsKCNjKSIgZD0iTTI0OS40ODUgNjcuOCAxMzQuNjUgMS44MzNjLTEuMDg2LS41NDItMi40NDMtMS4wODUtMy41MjktMS4zNTdMMi40NDMgMjIwLjkxMmMxLjA4NiAxLjM1NyAyLjQ0NCAyLjQ0MyAzLjggMy4yNThsMTE0LjgzNCA2NS45NjhjMy4yNTggMS45IDcuMDU5IDIuNDQzIDEwLjU4OCAxLjM1N0wyNTIuNDcgNzAuNTE1Yy0uODE1LTEuMDg2LTEuOS0xLjktMi45ODYtMi43MTRaIiBtYXNrPSJ1cmwoI2QpIi8+PG1hc2sgaWQ9ImciIGZpbGw9IiNmZmYiPjx1c2UgeGxpbms6aHJlZj0iI2UiLz48L21hc2s+PHBhdGggZmlsbD0idXJsKCNmKSIgZD0iTTI0OS43NTYgMjIzLjg5OGMzLjI1OC0xLjkgNS43MDEtNS4xNTggNi43ODctOC42ODdMMTMwLjU3OS4yMDRjLTMuMjU4LS41NDMtNi43ODctLjI3Mi05Ljc3MyAxLjYyOEw2Ljc4NiA2Ny41M2wxMjIuOTc5IDIyNC4yMzhjMS42MjgtLjI3MiAzLjUyOS0uODE1IDUuMTU4LTEuNjNsMTE0LjgzMy02Ni4yMzlaIiBtYXNrPSJ1cmwoI2cpIi8+PC9zdmc+Cg==" alt="">
-        <span>EB srca-prod &middot; Node 22 / Express<br><small style="font-weight:500">reached via Route 53 &rarr; ALB (HTTPS 443)</small></span>
+        <span>EB srca-prod &middot; Node 22 / Express<br><small style="font-weight:500">via Route 53 &rarr; ALB HTTPS 443 (pending)</small></span>
       </div>
     </div>
 
@@ -375,7 +375,7 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
       <path class="n" d="M1098 250 H912" marker-end="url(#ar1)"/>
       <text class="el" x="995" y="243" text-anchor="middle">matching rule</text>
       <path class="n" d="M906 272 H970 V304 H1480" marker-end="url(#ar1)"/>
-      <text class="el" x="1248" y="296" text-anchor="middle">PII-scrubbed inquiry text</text>
+      <text class="el" x="1248" y="296" text-anchor="middle">inquiry categories + counts (no message text)</text>
       <path class="n" d="M1480 330 H990 V292 H912" marker-end="url(#ar1)"/>
       <text class="el" x="1248" y="346" text-anchor="middle">type/pillar suggestion</text>
       <path class="n" d="M880 308 V352 H1060 V382 H1098" marker-end="url(#ar1)"/>
@@ -388,7 +388,7 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
       <text class="el" x="475" y="450" text-anchor="middle">CRM records + CSV export</text>
       <!-- 3.0 <-> D1: read and edit the contact (two-headed flow) -->
       <path class="n" d="M912 380 H1044 V118 H1098" marker-start="url(#ar1)" marker-end="url(#ar1)"/>
-      <text class="el" x="1052" y="210" text-anchor="start">contact read + edit</text>
+      <text class="el" x="1052" y="210" text-anchor="start">contact record &#8644; changes</text>
       <path class="n" d="M1098 404 H912" marker-end="url(#ar1)"/>
       <text class="el" x="1000" y="397" text-anchor="middle">inquiries</text>
       <path class="n" d="M906 428 H1098" marker-end="url(#ar1)"/>
@@ -397,13 +397,19 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
       <text class="el" x="955" y="445" text-anchor="middle">CRM audit row</text>
 
       <!-- ===== 4.0 Authenticate user ===== -->
-      <path class="n" d="M312 522 V576 H600" marker-end="url(#ar1)"/>
-      <text class="el" x="456" y="567" text-anchor="middle">login credentials + TOTP code</text>
-      <path class="n" d="M62 800 H30 V608 H600" marker-end="url(#ar1)"/>
-      <text class="el" x="344" y="624" text-anchor="middle">login credentials</text>
+      <path class="n" d="M312 522 V570 H600" marker-end="url(#ar1)"/>
+      <text class="el" x="456" y="561" text-anchor="middle">login credentials + TOTP code</text>
+      <path class="n" d="M600 596 H290 V528" marker-end="url(#ar1)"/>
+      <text class="el" x="456" y="589" text-anchor="middle">login result</text>
+      <path class="n" d="M62 800 H30 V622 H600" marker-end="url(#ar1)"/>
+      <text class="el" x="344" y="638" text-anchor="middle">login credentials</text>
+      <path class="n" d="M600 648 H176 V822 H128" marker-end="url(#ar1)"/>
+      <text class="el" x="344" y="664" text-anchor="middle">login result</text>
       <path class="n" d="M906 576 H1098" marker-end="url(#ar1)"/>
       <path class="n" d="M1098 604 H912" marker-end="url(#ar1)"/>
-      <text class="el" x="1005" y="594" text-anchor="middle">user + session</text>
+      <text class="el" x="955" y="594" text-anchor="middle">user + session</text>
+      <path class="n" d="M906 650 H1020 V510 H1098" marker-end="url(#ar1)"/>
+      <text class="el" x="963" y="664" text-anchor="middle">auth audit event</text>
 
       <!-- ===== 5.0 Capture (phone) and 6.0 Sync ===== -->
       <path class="e" d="M132 802 H200" marker-end="url(#ar1)"/>
@@ -418,20 +424,22 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
       <text class="el" x="330" y="1000" text-anchor="middle">sync result / 409 conflict copy</text>
       <path class="e" d="M906 772 H1098" marker-end="url(#ar1)"/>
       <text class="el a" x="1000" y="765" text-anchor="middle">entry, consent, photo</text>
-      <path class="n" d="M906 804 H1056 V930 H1098" marker-end="url(#ar1)"/>
+      <path class="n" d="M906 804 H1056 V912 H1098" marker-end="url(#ar1)"/>
       <text class="el" x="985" y="797" text-anchor="middle">conflict copies</text>
       <path class="n" d="M906 836 H1044 V1062 H1098" marker-end="url(#ar1)"/>
-      <text class="el" x="988" y="829" text-anchor="middle">conflict audit row</text>
+      <text class="el" x="988" y="829" text-anchor="middle">sync audit event</text>
 
       <!-- ===== 7.0 Review field entries ===== -->
-      <path class="e" d="M1098 826 H1064 V976 H912" marker-end="url(#ar1)"/>
-      <path class="n" d="M1098 950 H1064"/>
+      <path class="e" d="M1098 826 H1064 V974 H912" marker-end="url(#ar1)"/>
+      <path class="n" d="M1098 934 H1064"/>
       <text class="el a" x="975" y="950" text-anchor="middle">pending entries</text>
       <text class="el a" x="975" y="963" text-anchor="middle">+ conflicts</text>
-      <path class="e" d="M906 1010 H1080 V800 H1098" marker-end="url(#ar1)"/>
-      <text class="el a" x="975" y="1003" text-anchor="middle">approve / return</text>
-      <path class="n" d="M906 1046 H1098" marker-end="url(#ar1)"/>
-      <text class="el" x="980" y="1039" text-anchor="middle">approval audit row</text>
+      <path class="n" d="M906 1000 H1036 V958 H1098" marker-end="url(#ar1)"/>
+      <text class="el" x="970" y="993" text-anchor="middle">conflict resolution</text>
+      <path class="e" d="M906 1026 H1080 V800 H1098" marker-end="url(#ar1)"/>
+      <text class="el a" x="965" y="1019" text-anchor="middle">review status</text>
+      <path class="n" d="M906 1052 H1098" marker-end="url(#ar1)"/>
+      <text class="el" x="975" y="1045" text-anchor="middle">review audit event</text>
       <path class="n" d="M340 1032 H600" marker-end="url(#ar1)"/>
       <text class="el" x="470" y="1025" text-anchor="middle">review decisions</text>
       <path class="n" d="M600 1046 H340" marker-end="url(#ar1)"/>
@@ -439,7 +447,8 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
 
       <!-- ===== 8.0 Publish impact ===== -->
       <path class="e" d="M1098 852 H1072 V1150 H912" marker-end="url(#ar1)"/>
-      <text class="el a" x="995" y="1143" text-anchor="middle">approved public rows</text>
+      <text class="el a" x="990" y="1130" text-anchor="middle">approved entries</text>
+      <text class="el a" x="990" y="1143" text-anchor="middle">+ public businesses</text>
       <path class="n" d="M1480 1164 H912" marker-end="url(#ar1)"/>
       <text class="el" x="1224" y="1155" text-anchor="middle">page request</text>
       <path class="e" d="M906 1196 H1480" marker-end="url(#ar1)"/>
@@ -537,7 +546,7 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
       <div class="p-sub">Admin CRM &middot; /admin/crm &middot; status, notes, contact edits, CSV export</div>
     </div>
 
-    <div class="proc" style="left:606px; top:554px; width:300px; height:76px;">
+    <div class="proc" style="left:606px; top:554px; width:300px; height:110px;">
       <div class="p-head">
         <span class="p-num">4.0</span>
         <span class="p-name">Authenticate user</span>
@@ -545,15 +554,15 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
       <div class="p-sub">Staff login + TOTP MFA &middot; Field officer login</div>
     </div>
 
-    <div class="proc main" style="left:606px; top:758px; width:300px; height:88px;">
+    <div class="proc main" style="left:606px; top:758px; width:300px; height:108px;">
       <div class="p-head">
         <span class="p-num">6.0</span>
         <span class="p-name">Sync field entries</span>
       </div>
-      <div class="p-sub">POST/PUT /api/field/entries &middot; idempotent by client_submission_id &middot; 409 on edit conflict</div>
+      <div class="p-sub">POST /api/field/entries: create, idempotent by client_submission_id &middot; PUT /entries/:id: edit, 409 on conflict &middot; photo upload separate</div>
     </div>
 
-    <div class="proc main" style="left:606px; top:962px; width:300px; height:88px;">
+    <div class="proc main" style="left:606px; top:962px; width:300px; height:110px;">
       <div class="p-head">
         <span class="p-num">7.0</span>
         <span class="p-name">Review field entries</span>
@@ -561,12 +570,12 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
       <div class="p-sub">Admin Review Queue &middot; /admin/review &middot; approve / return / resolve conflict</div>
     </div>
 
-    <div class="proc main" style="left:606px; top:1126px; width:300px; height:98px;">
+    <div class="proc main" style="left:606px; top:1126px; width:300px; height:128px;">
       <div class="p-head">
         <span class="p-num">8.0</span>
         <span class="p-name">Publish impact</span>
       </div>
-      <div class="p-sub">approved + public rows only &rarr; views public_impact_stats, public_map_pins (rounded coords) &rarr; /api/public/stats, /map</div>
+      <div class="p-sub">stats: approved entries (public_impact_stats) &middot; map: approved + public entries (public_map_pins, rounded coords) + public businesses &rarr; /api/public/stats, /api/public/map</div>
     </div>
 
     <!-- DATA STORES inside Amazon RDS PostgreSQL srca-db ================== -->
@@ -613,7 +622,7 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
     <div class="store main" style="left:1104px; top:766px; width:292px; height:94px;">
       <div class="s-id"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbDpzcGFjZT0icHJlc2VydmUiIHZpZXdCb3g9IjAgMCA0MzIuMDcxIDQ0NS4zODMiPjxnIHN0eWxlPSJmaWxsLXJ1bGU6bm9uemVybztjbGlwLXJ1bGU6bm9uemVybztmaWxsOm5vbmU7c3Ryb2tlOiNmZmY7c3Ryb2tlLXdpZHRoOjEyLjQ2NTE7c3Ryb2tlLWxpbmVjYXA6cm91bmQ7c3Ryb2tlLWxpbmVqb2luOnJvdW5kO3N0cm9rZS1taXRlcmxpbWl0OjQiPjxwYXRoIGQ9Ik0zMjMuMjA1IDMyNC4yMjdjMi44MzMtMjMuNjAxIDEuOTg0LTI3LjA2MiAxOS41NjMtMjMuMjM5bDQuNDYzLjM5MmMxMy41MTcuNjE1IDMxLjE5OS0yLjE3NCA0MS41ODctNyAyMi4zNjItMTAuMzc2IDM1LjYyMi0yNy43IDEzLjU3Mi0yMy4xNDgtNTAuMjk3IDEwLjM3Ni01My43NTUtNi42NTUtNTMuNzU1LTYuNjU1IDUzLjExMS03OC44MDMgNzUuMzEzLTE3OC44MzYgNTYuMTQ5LTIwMy4zMjItNTIuMjctNjYuNzg5LTE0Mi43NDgtMzUuMjA2LTE0NC4yNjItMzQuMzg2bC0uNDgyLjA4OWMtOS45MzgtMi4wNjItMjEuMDYtMy4yOTQtMzMuNTU0LTMuNDk2LTIyLjc2MS0uMzc0LTQwLjAzMiA1Ljk2Ny01My4xMzMgMTUuOTA0IDAgMC0xNjEuNDA4LTY2LjQ5OC0xNTMuODk5IDgzLjYyOCAxLjU5NyAzMS45MzYgNDUuNzc3IDI0MS42NTUgOTguNDcgMTc4LjMxIDE5LjI1OS0yMy4xNjMgMzcuODcxLTQyLjc0OCAzNy44NzEtNDIuNzQ4IDkuMjQyIDYuMTQgMjAuMzA3IDkuMjcyIDMxLjkxMiA4LjE0N2wuODk3LS43NjVjLS4yODEgMi44NzYtLjE1NyA1LjY4OS4zNTkgOS4wMTktMTMuNTcyIDE1LjE2Ny05LjU4NCAxNy44My0zNi43MjMgMjMuNDE2LTI3LjQ1NyA1LjY1OS0xMS4zMjYgMTUuNzM0LS43OTcgMTguMzY3IDEyLjc2OCAzLjE5MyA0Mi4zMDUgNy43MTYgNjIuMjY4LTIwLjIyNGwtLjc5NSAzLjE4OGM1LjMyNSA0LjI2IDQuOTY1IDMwLjYxOSA1LjcyIDQ5LjQ1Mi43NTYgMTguODM0IDIuMDE3IDM2LjQwOSA1Ljg1NiA0Ni43NzEgMy44MzkgMTAuMzYgOC4zNjkgMzcuMDUgNDQuMDM2IDI5LjQwNiAyOS44MDktNi4zODggNTIuNi0xNS41ODIgNTQuNjc3LTEwMS4xMDciIHN0eWxlPSJmaWxsOiMwMDA7c3Ryb2tlOiMwMDA7c3Ryb2tlLXdpZHRoOjM3LjM5NTM7c3Ryb2tlLWxpbmVjYXA6YnV0dDtzdHJva2UtbGluZWpvaW46bWl0ZXIiLz48cGF0aCBzdHJva2U9Im5vbmUiIGQ9Ik00MDIuMzk1IDI3MS4yM2MtNTAuMzAyIDEwLjM3Ni01My43Ni02LjY1NS01My43Ni02LjY1NSA1My4xMTEtNzguODA4IDc1LjMxMy0xNzguODQzIDU2LjE1My0yMDMuMzI2LTUyLjI3LTY2Ljc4NS0xNDIuNzUyLTM1LjItMTQ0LjI2Mi0zNC4zOGwtLjQ4Ni4wODdjLTkuOTM4LTIuMDYzLTIxLjA2LTMuMjkyLTMzLjU2LTMuNDk2LTIyLjc2MS0uMzczLTQwLjAyNiA1Ljk2Ny01My4xMjcgMTUuOTAyIDAgMC0xNjEuNDExLTY2LjQ5NS0xNTMuOTA0IDgzLjYzIDEuNTk3IDMxLjkzOCA0NS43NzYgMjQxLjY1NyA5OC40NzEgMTc4LjMxMiAxOS4yNi0yMy4xNjMgMzcuODY5LTQyLjc0OCAzNy44NjktNDIuNzQ4IDkuMjQzIDYuMTQgMjAuMzA4IDkuMjcyIDMxLjkwOCA4LjE0N2wuOTAxLS43NjVjLS4yOCAyLjg3Ni0uMTUyIDUuNjg5LjM2MSA5LjAxOS0xMy41NzUgMTUuMTY3LTkuNTg2IDE3LjgzLTM2LjcyMyAyMy40MTYtMjcuNDU5IDUuNjU5LTExLjMyOCAxNS43MzQtLjc5NiAxOC4zNjcgMTIuNzY4IDMuMTkzIDQyLjMwNyA3LjcxNiA2Mi4yNjYtMjAuMjI0bC0uNzk2IDMuMTg4YzUuMzE5IDQuMjYgOS4wNTQgMjcuNzExIDguNDI4IDQ4Ljk2OS0uNjI2IDIxLjI1OS0xLjA0NCAzNS44NTQgMy4xNDcgNDcuMjU0IDQuMTkxIDExLjQgOC4zNjggMzcuMDUgNDQuMDQyIDI5LjQwNiAyOS44MDktNi4zODggNDUuMjU2LTIyLjk0MiA0Ny40MDUtNTAuNTU1IDEuNTI1LTE5LjYzMSA0Ljk3Ni0xNi43MjkgNS4xOTQtMzQuMjhsMi43NjgtOC4zMDljMy4xOTItMjYuNjExLjUwNy0zNS4xOTYgMTguODcyLTMxLjIwM2w0LjQ2My4zOTJjMTMuNTE3LjYxNSAzMS4yMDgtMi4xNzQgNDEuNTkxLTcgMjIuMzU4LTEwLjM3NiAzNS42MTgtMjcuNyAxMy41NzMtMjMuMTQ4eiIgc3R5bGU9ImZpbGw6IzMzNjc5MTtzdHJva2U6bm9uZSIvPjxwYXRoIGQ9Ik0yMTUuODY2IDI4Ni40ODRjLTEuMzg1IDQ5LjUxNi4zNDggOTkuMzc3IDUuMTkzIDExMS40OTUgNC44NDggMTIuMTE4IDE1LjIyMyAzNS42ODggNTAuOSAyOC4wNDUgMjkuODA2LTYuMzkgNDAuNjUxLTE4Ljc1NiA0NS4zNTctNDYuMDUxIDMuNDY2LTIwLjA4MiAxMC4xNDgtNzUuODU0IDExLjAwNS04Ny4yODFNMTczLjEwNCAzOC4yNTZTMTEuNTgzLTI3Ljc2IDE5LjA5MiAxMjIuMzY1YzEuNTk3IDMxLjkzOCA0NS43NzkgMjQxLjY2NCA5OC40NzMgMTc4LjMxNiAxOS4yNTYtMjMuMTY2IDM2LjY3MS00MS4zMzUgMzYuNjcxLTQxLjMzNU0yNjAuMzQ5IDI2LjIwN2MtNS41OTEgMS43NTMgODkuODQ4LTM0Ljg4OSAxNDQuMDg3IDM0LjQxNyAxOS4xNTkgMjQuNDg0LTMuMDQzIDEyNC41MTktNTYuMTUzIDIwMy4zMjkiLz48cGF0aCBkPSJNMzQ4LjI4MiAyNjMuOTUzczMuNDYxIDE3LjAzNiA1My43NjQgNi42NTNjMjIuMDQtNC41NTIgOC43NzYgMTIuNzc0LTEzLjU3NyAyMy4xNTUtMTguMzQ1IDguNTE0LTU5LjQ3NCAxMC42OTYtNjAuMTQ2LTEuMDY5LTEuNzI5LTMwLjM1NSAyMS42NDctMjEuMTMzIDE5Ljk2LTI4LjczOS0xLjUyNS02Ljg1LTExLjk3OS0xMy41NzMtMTguODk0LTMwLjMzOC02LjAzNy0xNC42MzMtODIuNzk2LTEyNi44NDkgMjEuMjg3LTExMC4xODMgMy44MTMtLjc4OS0yNy4xNDYtOTkuMDAyLTEyNC41NTMtMTAwLjU5OS05Ny4zODUtMS41OTctOTQuMTkgMTE5Ljc2Mi05NC4xOSAxMTkuNzYyIiBzdHlsZT0ic3Ryb2tlLWxpbmVqb2luOmJldmVsIi8+PHBhdGggZD0iTTE4OC42MDQgMjc0LjMzNGMtMTMuNTc3IDE1LjE2Ni05LjU4NCAxNy44MjktMzYuNzIzIDIzLjQxNy0yNy40NTkgNS42Ni0xMS4zMjYgMTUuNzMzLS43OTcgMTguMzY1IDEyLjc2OCAzLjE5NSA0Mi4zMDcgNy43MTggNjIuMjY2LTIwLjIyOSA2LjA3OC04LjUwOS0uMDM2LTIyLjA4Ni04LjM4NS0yNS41NDctNC4wMzQtMS42NzEtOS40MjgtMy43NjUtMTYuMzYxIDMuOTk0eiIvPjxwYXRoIGQ9Ik0xODcuNzE1IDI3NC4wNjljLTEuMzY4LTguOTE3IDIuOTMtMTkuNTI4IDcuNTM2LTMxLjk0MiA2LjkyMi0xOC42MjYgMjIuODkzLTM3LjI1NSAxMC4xMTctOTYuMzM5LTkuNTIzLTQ0LjAyOS03My4zOTYtOS4xNjMtNzMuNDM2LTMuMTkzLS4wMzkgNS45NjggMi44ODkgMzAuMjYtMS4wNjcgNTguNTQ4LTUuMTYyIDM2LjkxMyAyMy40ODggNjguMTMyIDU2LjQ3OSA2NC45MzgiLz48cGF0aCBkPSJNMTcyLjUxNyAxNDEuN2MtLjI4OCAyLjAzOSAzLjczMyA3LjQ4IDguOTc2IDguMjA3IDUuMjM0LjczIDkuNzE0LTMuNTIyIDkuOTk4LTUuNTU5LjI4NC0yLjAzOS0zLjczMi00LjI4NS04Ljk3Ny01LjAxNS01LjIzNy0uNzMxLTkuNzE5LjMzMy05Ljk5NiAyLjM2N3oiIHN0eWxlPSJmaWxsOiNmZmY7c3Ryb2tlLXdpZHRoOjQuMTU1O3N0cm9rZS1saW5lY2FwOmJ1dHQ7c3Ryb2tlLWxpbmVqb2luOm1pdGVyIi8+PHBhdGggZD0iTTMzMS45NDEgMTM3LjU0M2MuMjg0IDIuMDM5LTMuNzMyIDcuNDgtOC45NzYgOC4yMDctNS4yMzguNzMtOS43MTgtMy41MjItMTAuMDA1LTUuNTU5LS4yNzctMi4wMzkgMy43NC00LjI4NSA4Ljk3OS01LjAxNSA1LjIzOS0uNzMgOS43MTguMzMzIDEwLjAwMiAyLjM2OHoiIHN0eWxlPSJmaWxsOiNmZmY7c3Ryb2tlLXdpZHRoOjIuMDc3NTtzdHJva2UtbGluZWNhcDpidXR0O3N0cm9rZS1saW5lam9pbjptaXRlciIvPjxwYXRoIGQ9Ik0zNTAuNjc2IDEyMy40MzJjLjg2MyAxNS45OTQtMy40NDUgMjYuODg4LTMuOTg4IDQzLjkxNC0uODA0IDI0Ljc0OCAxMS43OTkgNTMuMDc0LTcuMTkxIDgxLjQzNSIvPjwvZz48L3N2Zz4=" alt="">D6</div>
       <div class="s-body">
-        <div class="s-name">field_entries / consent_records / field_entry_photos / media_assets</div>
+        <div class="s-name">field_entries / consent_records / field_entry_photos / media_assets / projects_businesses</div>
         <div class="s-sub">synced records, consent &amp; compressed photos</div>
       </div>
     </div>
@@ -630,7 +639,7 @@ svg.edges { position:absolute; inset:0; pointer-events:none; }
       <div class="s-id"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbDpzcGFjZT0icHJlc2VydmUiIHZpZXdCb3g9IjAgMCA0MzIuMDcxIDQ0NS4zODMiPjxnIHN0eWxlPSJmaWxsLXJ1bGU6bm9uemVybztjbGlwLXJ1bGU6bm9uemVybztmaWxsOm5vbmU7c3Ryb2tlOiNmZmY7c3Ryb2tlLXdpZHRoOjEyLjQ2NTE7c3Ryb2tlLWxpbmVjYXA6cm91bmQ7c3Ryb2tlLWxpbmVqb2luOnJvdW5kO3N0cm9rZS1taXRlcmxpbWl0OjQiPjxwYXRoIGQ9Ik0zMjMuMjA1IDMyNC4yMjdjMi44MzMtMjMuNjAxIDEuOTg0LTI3LjA2MiAxOS41NjMtMjMuMjM5bDQuNDYzLjM5MmMxMy41MTcuNjE1IDMxLjE5OS0yLjE3NCA0MS41ODctNyAyMi4zNjItMTAuMzc2IDM1LjYyMi0yNy43IDEzLjU3Mi0yMy4xNDgtNTAuMjk3IDEwLjM3Ni01My43NTUtNi42NTUtNTMuNzU1LTYuNjU1IDUzLjExMS03OC44MDMgNzUuMzEzLTE3OC44MzYgNTYuMTQ5LTIwMy4zMjItNTIuMjctNjYuNzg5LTE0Mi43NDgtMzUuMjA2LTE0NC4yNjItMzQuMzg2bC0uNDgyLjA4OWMtOS45MzgtMi4wNjItMjEuMDYtMy4yOTQtMzMuNTU0LTMuNDk2LTIyLjc2MS0uMzc0LTQwLjAzMiA1Ljk2Ny01My4xMzMgMTUuOTA0IDAgMC0xNjEuNDA4LTY2LjQ5OC0xNTMuODk5IDgzLjYyOCAxLjU5NyAzMS45MzYgNDUuNzc3IDI0MS42NTUgOTguNDcgMTc4LjMxIDE5LjI1OS0yMy4xNjMgMzcuODcxLTQyLjc0OCAzNy44NzEtNDIuNzQ4IDkuMjQyIDYuMTQgMjAuMzA3IDkuMjcyIDMxLjkxMiA4LjE0N2wuODk3LS43NjVjLS4yODEgMi44NzYtLjE1NyA1LjY4OS4zNTkgOS4wMTktMTMuNTcyIDE1LjE2Ny05LjU4NCAxNy44My0zNi43MjMgMjMuNDE2LTI3LjQ1NyA1LjY1OS0xMS4zMjYgMTUuNzM0LS43OTcgMTguMzY3IDEyLjc2OCAzLjE5MyA0Mi4zMDUgNy43MTYgNjIuMjY4LTIwLjIyNGwtLjc5NSAzLjE4OGM1LjMyNSA0LjI2IDQuOTY1IDMwLjYxOSA1LjcyIDQ5LjQ1Mi43NTYgMTguODM0IDIuMDE3IDM2LjQwOSA1Ljg1NiA0Ni43NzEgMy44MzkgMTAuMzYgOC4zNjkgMzcuMDUgNDQuMDM2IDI5LjQwNiAyOS44MDktNi4zODggNTIuNi0xNS41ODIgNTQuNjc3LTEwMS4xMDciIHN0eWxlPSJmaWxsOiMwMDA7c3Ryb2tlOiMwMDA7c3Ryb2tlLXdpZHRoOjM3LjM5NTM7c3Ryb2tlLWxpbmVjYXA6YnV0dDtzdHJva2UtbGluZWpvaW46bWl0ZXIiLz48cGF0aCBzdHJva2U9Im5vbmUiIGQ9Ik00MDIuMzk1IDI3MS4yM2MtNTAuMzAyIDEwLjM3Ni01My43Ni02LjY1NS01My43Ni02LjY1NSA1My4xMTEtNzguODA4IDc1LjMxMy0xNzguODQzIDU2LjE1My0yMDMuMzI2LTUyLjI3LTY2Ljc4NS0xNDIuNzUyLTM1LjItMTQ0LjI2Mi0zNC4zOGwtLjQ4Ni4wODdjLTkuOTM4LTIuMDYzLTIxLjA2LTMuMjkyLTMzLjU2LTMuNDk2LTIyLjc2MS0uMzczLTQwLjAyNiA1Ljk2Ny01My4xMjcgMTUuOTAyIDAgMC0xNjEuNDExLTY2LjQ5NS0xNTMuOTA0IDgzLjYzIDEuNTk3IDMxLjkzOCA0NS43NzYgMjQxLjY1NyA5OC40NzEgMTc4LjMxMiAxOS4yNi0yMy4xNjMgMzcuODY5LTQyLjc0OCAzNy44NjktNDIuNzQ4IDkuMjQzIDYuMTQgMjAuMzA4IDkuMjcyIDMxLjkwOCA4LjE0N2wuOTAxLS43NjVjLS4yOCAyLjg3Ni0uMTUyIDUuNjg5LjM2MSA5LjAxOS0xMy41NzUgMTUuMTY3LTkuNTg2IDE3LjgzLTM2LjcyMyAyMy40MTYtMjcuNDU5IDUuNjU5LTExLjMyOCAxNS43MzQtLjc5NiAxOC4zNjcgMTIuNzY4IDMuMTkzIDQyLjMwNyA3LjcxNiA2Mi4yNjYtMjAuMjI0bC0uNzk2IDMuMTg4YzUuMzE5IDQuMjYgOS4wNTQgMjcuNzExIDguNDI4IDQ4Ljk2OS0uNjI2IDIxLjI1OS0xLjA0NCAzNS44NTQgMy4xNDcgNDcuMjU0IDQuMTkxIDExLjQgOC4zNjggMzcuMDUgNDQuMDQyIDI5LjQwNiAyOS44MDktNi4zODggNDUuMjU2LTIyLjk0MiA0Ny40MDUtNTAuNTU1IDEuNTI1LTE5LjYzMSA0Ljk3Ni0xNi43MjkgNS4xOTQtMzQuMjhsMi43NjgtOC4zMDljMy4xOTItMjYuNjExLjUwNy0zNS4xOTYgMTguODcyLTMxLjIwM2w0LjQ2My4zOTJjMTMuNTE3LjYxNSAzMS4yMDgtMi4xNzQgNDEuNTkxLTcgMjIuMzU4LTEwLjM3NiAzNS42MTgtMjcuNyAxMy41NzMtMjMuMTQ4eiIgc3R5bGU9ImZpbGw6IzMzNjc5MTtzdHJva2U6bm9uZSIvPjxwYXRoIGQ9Ik0yMTUuODY2IDI4Ni40ODRjLTEuMzg1IDQ5LjUxNi4zNDggOTkuMzc3IDUuMTkzIDExMS40OTUgNC44NDggMTIuMTE4IDE1LjIyMyAzNS42ODggNTAuOSAyOC4wNDUgMjkuODA2LTYuMzkgNDAuNjUxLTE4Ljc1NiA0NS4zNTctNDYuMDUxIDMuNDY2LTIwLjA4MiAxMC4xNDgtNzUuODU0IDExLjAwNS04Ny4yODFNMTczLjEwNCAzOC4yNTZTMTEuNTgzLTI3Ljc2IDE5LjA5MiAxMjIuMzY1YzEuNTk3IDMxLjkzOCA0NS43NzkgMjQxLjY2NCA5OC40NzMgMTc4LjMxNiAxOS4yNTYtMjMuMTY2IDM2LjY3MS00MS4zMzUgMzYuNjcxLTQxLjMzNU0yNjAuMzQ5IDI2LjIwN2MtNS41OTEgMS43NTMgODkuODQ4LTM0Ljg4OSAxNDQuMDg3IDM0LjQxNyAxOS4xNTkgMjQuNDg0LTMuMDQzIDEyNC41MTktNTYuMTUzIDIwMy4zMjkiLz48cGF0aCBkPSJNMzQ4LjI4MiAyNjMuOTUzczMuNDYxIDE3LjAzNiA1My43NjQgNi42NTNjMjIuMDQtNC41NTIgOC43NzYgMTIuNzc0LTEzLjU3NyAyMy4xNTUtMTguMzQ1IDguNTE0LTU5LjQ3NCAxMC42OTYtNjAuMTQ2LTEuMDY5LTEuNzI5LTMwLjM1NSAyMS42NDctMjEuMTMzIDE5Ljk2LTI4LjczOS0xLjUyNS02Ljg1LTExLjk3OS0xMy41NzMtMTguODk0LTMwLjMzOC02LjAzNy0xNC42MzMtODIuNzk2LTEyNi44NDkgMjEuMjg3LTExMC4xODMgMy44MTMtLjc4OS0yNy4xNDYtOTkuMDAyLTEyNC41NTMtMTAwLjU5OS05Ny4zODUtMS41OTctOTQuMTkgMTE5Ljc2Mi05NC4xOSAxMTkuNzYyIiBzdHlsZT0ic3Ryb2tlLWxpbmVqb2luOmJldmVsIi8+PHBhdGggZD0iTTE4OC42MDQgMjc0LjMzNGMtMTMuNTc3IDE1LjE2Ni05LjU4NCAxNy44MjktMzYuNzIzIDIzLjQxNy0yNy40NTkgNS42Ni0xMS4zMjYgMTUuNzMzLS43OTcgMTguMzY1IDEyLjc2OCAzLjE5NSA0Mi4zMDcgNy43MTggNjIuMjY2LTIwLjIyOSA2LjA3OC04LjUwOS0uMDM2LTIyLjA4Ni04LjM4NS0yNS41NDctNC4wMzQtMS42NzEtOS40MjgtMy43NjUtMTYuMzYxIDMuOTk0eiIvPjxwYXRoIGQ9Ik0xODcuNzE1IDI3NC4wNjljLTEuMzY4LTguOTE3IDIuOTMtMTkuNTI4IDcuNTM2LTMxLjk0MiA2LjkyMi0xOC42MjYgMjIuODkzLTM3LjI1NSAxMC4xMTctOTYuMzM5LTkuNTIzLTQ0LjAyOS03My4zOTYtOS4xNjMtNzMuNDM2LTMuMTkzLS4wMzkgNS45NjggMi44ODkgMzAuMjYtMS4wNjcgNTguNTQ4LTUuMTYyIDM2LjkxMyAyMy40ODggNjguMTMyIDU2LjQ3OSA2NC45MzgiLz48cGF0aCBkPSJNMTcyLjUxNyAxNDEuN2MtLjI4OCAyLjAzOSAzLjczMyA3LjQ4IDguOTc2IDguMjA3IDUuMjM0LjczIDkuNzE0LTMuNTIyIDkuOTk4LTUuNTU5LjI4NC0yLjAzOS0zLjczMi00LjI4NS04Ljk3Ny01LjAxNS01LjIzNy0uNzMxLTkuNzE5LjMzMy05Ljk5NiAyLjM2N3oiIHN0eWxlPSJmaWxsOiNmZmY7c3Ryb2tlLXdpZHRoOjQuMTU1O3N0cm9rZS1saW5lY2FwOmJ1dHQ7c3Ryb2tlLWxpbmVqb2luOm1pdGVyIi8+PHBhdGggZD0iTTMzMS45NDEgMTM3LjU0M2MuMjg0IDIuMDM5LTMuNzMyIDcuNDgtOC45NzYgOC4yMDctNS4yMzguNzMtOS43MTgtMy41MjItMTAuMDA1LTUuNTU5LS4yNzctMi4wMzkgMy43NC00LjI4NSA4Ljk3OS01LjAxNSA1LjIzOS0uNzMgOS43MTguMzMzIDEwLjAwMiAyLjM2OHoiIHN0eWxlPSJmaWxsOiNmZmY7c3Ryb2tlLXdpZHRoOjIuMDc3NTtzdHJva2UtbGluZWNhcDpidXR0O3N0cm9rZS1saW5lam9pbjptaXRlciIvPjxwYXRoIGQ9Ik0zNTAuNjc2IDEyMy40MzJjLjg2MyAxNS45OTQtMy40NDUgMjYuODg4LTMuOTg4IDQzLjkxNC0uODA0IDI0Ljc0OCAxMS43OTkgNTMuMDc0LTcuMTkxIDgxLjQzNSIvPjwvZz48L3N2Zz4=" alt="">D8</div>
       <div class="s-body">
         <div class="s-name">audit_logs</div>
-        <div class="s-sub">append-only (3.0, 6.0, 7.0 only; not 1.0/2.0)</div>
+        <div class="s-sub">append-only &middot; written by 3.0, 4.0, 6.0, 7.0 (not 1.0/2.0)</div>
       </div>
     </div>
 

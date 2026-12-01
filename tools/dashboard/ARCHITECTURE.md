@@ -16,10 +16,13 @@ Read-only project dashboard. Plain Node.js 22, CommonJS, **zero dependencies**. 
 | `lib/parse-command-center.js` | `parseCommandCenter(md)` |
 | `lib/requirements.js` | `loadRequirements(text)`, `parseDue(str)`, `parseLoose(str)`, `getDenverParts(utcMs)`, `zonedWallTimeToDate(...)`, `STATUS_ORDER` |
 | `lib/due.js` | `computeDueWindows(items, now)` |
+| `lib/check-client.js` | Browser-safe `STORAGE_KEY_V1`, `STORAGE_KEY_V2`, `loadOverrides`, `resolveChecked`, `setOverride` (inlined via `toString()`) |
+| `lib/evidence.js` | `evaluateEvidence(opts)`, `loadEvidenceRules(path)`, `parseBuildOrder(md, prs)`, `matchSliceInPr(id, pr)`, `githubBlobUrl(...)` |
 | `lib/sources.js` | `getState(opts)`, `assembleState(opts)`, `isValidGitRef(ref)` |
 | `lib/render.js` | `renderPage(state)`, `renderBody(state)`, `renderMain(state)` |
+| `lib/render-static.js` | `renderStaticPage(state, opts)`, `renderSimpleChecklist(data)`, `renderRecentlyDone(prs, buildOrder)` |
 | `server.js` | `createServer({ getState })`; listens on 127.0.0.1:4747 only when run directly |
-| `scripts/build-static.js` | `build(opts)`; CLI `npm run build` writing `dist/state.json` + `dist/index.html` (hosted layout: `lib/render-static.js`) |
+| `scripts/build-static.js` | `build(opts)`; CLI `npm run build` writing `dist/state.json` + `dist/index.html` (evaluates `data/evidence-rules.json` against `origin/main` + merged PRs) |
 | `scripts/scan-dist.js` | `scanDist(dir, opts)`; CLI `npm run check:dist` |
 
 ### `lib/util.js`

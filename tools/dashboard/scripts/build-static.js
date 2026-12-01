@@ -8,6 +8,7 @@ const { scrub, scrubPublic, formatMT } = require('../lib/util');
 const { assembleState, fetchHealth } = require('../lib/sources');
 const { renderStaticPage } = require('../lib/render-static');
 const { parseSimpleRequirements } = require('../lib/simple-requirements');
+const { evaluateEvidence, loadEvidenceRules } = require('../lib/evidence');
 const { scanDist } = require('./scan-dist');
 const { findLeaks } = require('./scrub-check');
 
@@ -268,7 +269,32 @@ async function build(opts = {}) {
     },
   });
 
-  rawState.simpleChecklist = parseSimpleRequirements(simpleMd);
+  const parsedSimple = parseSimpleRequirements(simpleMd);
+  const evidenceRules =
+    options.evidenceRules !== undefined
+      ? options.evidenceRules
+      : loadEvidenceRules(path.join(DASHBOARD_DIR, 'data', 'evidence-rules.json'));
+  const evidenceRes = await evaluateEvidence({
+    checklist: parsedSimple,
+    rules: evidenceRules,
+    prs: prRes.items,
+    prsError: prRes.error,
+    deploy,
+    fetchImpl: fetchFn,
+    headers,
+    token,
+    owner: GITHUB_OWNER,
+    repo: GITHUB_REPO,
+    timeoutMs: FETCH_TIMEOUT_MS,
+  });
+
+  rawState.simpleChecklist = evidenceRes.checklist;
+  if (Array.isArray(evidenceRes.warnings) && evidenceRes.warnings.length > 0) {
+    rawState.warnings = Array.isArray(rawState.warnings) ? rawState.warnings : [];
+    for (const w of evidenceRes.warnings) {
+      if (!rawState.warnings.includes(w)) rawState.warnings.push(w);
+    }
+  }
   const scrubbedState = deepScrubPublic(rawState);
   const stateJson = `${JSON.stringify(scrubbedState, null, 2)}\n`;
   const indexHtml = renderStaticPage(scrubbedState, { now: generatedDate });
@@ -316,11 +342,17 @@ async function build(opts = {}) {
       ? scrubbedState.panels.commits.rows.length
       : 0;
 
+  const ev =
+    scrubbedState.simpleChecklist && scrubbedState.simpleChecklist.evidence
+      ? scrubbedState.simpleChecklist.evidence
+      : { total: 0, tracked: 0, autoChecked: 0, autoPending: 0, manual: 0 };
+
   const summary = {
     outDir,
     requirements: reqCount,
     prSource,
     commits: commitCount,
+    evidence: ev,
     files: fileStats,
     findings: 0,
   };
@@ -328,7 +360,7 @@ async function build(opts = {}) {
   if (!options.quiet) {
     const filesSummary = fileStats.map((f) => `${f.name} (${f.bytes} B)`).join(', ');
     console.log(
-      `build-static: requirements=${reqCount}, simpleChecklist=${(scrubbedState.simpleChecklist && scrubbedState.simpleChecklist.total) || 0}, prSource=${prSource}, commits=${commitCount}, scanDist=0`
+      `build-static: requirements=${reqCount}, simpleChecklist=${(scrubbedState.simpleChecklist && scrubbedState.simpleChecklist.total) || 0} (auto=${ev.autoChecked}/${ev.tracked}, manual=${ev.manual}), prSource=${prSource}, commits=${commitCount}, scanDist=0`
     );
     console.log(`build-static: wrote ${filesSummary}`);
   }

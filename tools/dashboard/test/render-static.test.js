@@ -216,13 +216,102 @@ test('HTML-escapes section titles, checklist items, and requirements', () => {
   assert.ok(html.includes('&lt;b&gt;x&lt;/b&gt;'));
 });
 
-test('preserves localStorage key and checklist item ids', () => {
+test('preserves localStorage v1->v2 migration keys and checklist item ids', () => {
   const html = renderDefault();
   assert.ok(html.includes('intex-407-simple-reqs-v1'));
+  assert.ok(html.includes('intex-407-simple-reqs-v2'));
   assert.ok(html.includes('localStorage'));
   assert.ok(html.includes('data-id="s-brand-1"'));
   assert.ok(html.includes('data-id="s-brand-2"'));
   assert.ok(html.includes('data-id="s-public-site-1"'));
+});
+
+test('compact single-column vertical section rows inside centered 720px column', () => {
+  const html = renderDefault();
+  assert.ok(html.includes('<div class="check-col">'), 'expected centered .check-col wrapper');
+  assert.ok(html.includes('max-width:720px'), 'expected ~720px max-width on checklist column');
+  assert.ok(html.includes('.cards{display:flex;flex-direction:column;gap:6px}'), 'cards must stack vertically in one column');
+  assert.ok(!html.includes('repeat(auto-fill'), 'must not use a multi-column auto-fill grid');
+  assert.ok(html.includes('min-height:44px'), 'section rows should be compact (~40-48px tall)');
+  assert.ok(html.includes('class="sec-meta"'), 'right-side percentage/bar/count container present');
+});
+
+test('renders auto-checked items with auto badge, safe escaped GitHub link, and Recently done list', () => {
+  const autoState = {
+    ...state,
+    simpleChecklist: {
+      title: 'INTEX Fall 2026 (SRCA): simple checklist',
+      intro: 'Due Thursday',
+      total: 3,
+      evidence: { total: 3, tracked: 2, autoChecked: 1, autoPending: 1, manual: 1, warnings: [] },
+      buildOrder: { found: true, total: 34, done: 1, doneSlices: [{ id: '01.1', goal: 'Fix ERD', status: 'merged (#12)', prNumber: 12, prUrl: 'https://github.com/ParkerMorris11/INTEX/pull/12' }] },
+      sections: [
+        {
+          id: 's-brand',
+          title: 'Brand',
+          items: [
+            {
+              id: 's-brand-1',
+              text: 'Logo files',
+              autoChecked: true,
+              manual: false,
+              evidenceUrl: 'https://github.com/ParkerMorris11/INTEX/blob/main/docs/branding/logo.svg',
+              evidenceLabel: 'Logo "SVG" <verified>',
+            },
+            {
+              id: 's-brand-2',
+              text: 'Bad URL item',
+              autoChecked: true,
+              manual: false,
+              evidenceUrl: 'javascript:alert(1)',
+              evidenceLabel: 'Unsafe link',
+            },
+          ],
+        },
+        {
+          id: 's-public-site',
+          title: 'Public site',
+          items: [{ id: 's-public-site-1', text: 'Home page', autoChecked: false, manual: true }],
+        },
+      ],
+    },
+    panels: {
+      ...state.panels,
+      prs: {
+        rows: [
+          {
+            number: 1,
+            title: 'App baseline <script>x</script>',
+            state: 'MERGED',
+            mergedAt: '2026-12-01T16:49:37Z',
+            mergedAtMT: 'Tue, Dec 1, 9:49 AM MT',
+            url: 'https://github.com/ParkerMorris11/INTEX/pull/1',
+          },
+        ],
+      },
+    },
+  };
+
+  const html = renderStaticPage(autoState, { now: NOW });
+  assert.ok(html.includes('data-id="s-brand-1" data-auto="1" checked'), 'auto item should render checked with data-auto="1"');
+  assert.ok(html.includes('<span class="auto-badge">auto</span>'), 'auto item should render auto badge');
+  assert.ok(
+    html.includes('href="https://github.com/ParkerMorris11/INTEX/blob/main/docs/branding/logo.svg" target="_blank" rel="noopener noreferrer" title="Logo &quot;SVG&quot; &lt;verified&gt;"'),
+    'GitHub evidence link must open in new tab with noopener noreferrer and escaped title'
+  );
+  assert.ok(!html.includes('javascript:alert(1)'), 'unsafe evidence URLs must be rejected');
+
+  // Recently done sits between checklist overall bar and due-strip
+  const iChecklist = html.indexOf('id="checklist"');
+  const iRecent = html.indexOf('id="recently-done"');
+  const iDue = html.indexOf('id="due-strip"');
+  assert.ok(iRecent > iChecklist && iRecent < iDue, 'Recently done must appear under overall bar and before due-strip');
+  assert.ok(html.includes('App baseline &lt;script&gt;x&lt;/script&gt;'), 'PR title in Recently done must be escaped');
+  assert.ok(html.includes('Build order: 01.1 (1/34 slices)'), 'done build-order slices shown quietly');
+
+  // Default state with no merged PRs hides Recently done
+  const defaultHtml = renderDefault();
+  assert.ok(!defaultHtml.includes('id="recently-done"'), 'Recently done must be hidden when no merged PRs or slices exist');
 });
 
 test('collapses old content inside closed More details and links from sidebar nav', () => {

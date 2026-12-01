@@ -51,8 +51,15 @@ const FAKE_COMMITS = [
   },
 ];
 
+const FAKE_TREE = {
+  tree: [
+    { path: 'app/src/routes/public/index.js', type: 'blob' },
+    { path: 'app/src/views/public/home.ejs', type: 'blob' },
+  ],
+};
+
 describe('scripts/build-static', () => {
-  it('writes index.html and state.json with 289 requirements, static mode, and zero scanDist findings', async () => {
+  it('writes index.html and state.json with 289 requirements, auto evidence, static mode, and zero scanDist findings', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'intex-static-build-'));
     try {
       const requestedUrls = [];
@@ -63,6 +70,15 @@ describe('scripts/build-static', () => {
         }
         if (url.includes('/commits')) {
           return { ok: true, status: 200, json: async () => FAKE_COMMITS };
+        }
+        if (url.includes('/git/trees/')) {
+          return { ok: true, status: 200, json: async () => FAKE_TREE };
+        }
+        if (url.includes('app/src/routes/public/index.js')) {
+          return { ok: true, status: 200, text: async () => "router.get('/', handler);" };
+        }
+        if (url.includes('BUILD_ORDER.md')) {
+          return { ok: false, status: 404, text: async () => 'Not Found' };
         }
         throw new Error(`Unexpected URL: ${url}`);
       };
@@ -78,12 +94,13 @@ describe('scripts/build-static', () => {
         quiet: true,
       });
 
-      // GitHub pulls + commits, plus the build-time srca.life health check (stub rejects it).
-      assert.equal(requestedUrls.filter((u) => u.startsWith('https://api.github.com/')).length, 2);
+      // GitHub API: pulls + commits + main git tree (file reads use raw.githubusercontent.com when unauthenticated).
+      assert.equal(requestedUrls.filter((u) => u.startsWith('https://api.github.com/')).length, 3);
       assert.ok(requestedUrls.includes('https://srca.life/health'));
       assert.equal(summary.requirements, 289);
       assert.equal(summary.prSource, 'gh+md');
       assert.equal(summary.commits, 2);
+      assert.equal(summary.evidence.autoChecked, 1, 's-public-site-1 should auto-check from mock tree + route');
 
       const indexPath = path.join(tmpDir, 'index.html');
       const statePath = path.join(tmpDir, 'state.json');
@@ -114,10 +131,12 @@ describe('scripts/build-static', () => {
       assert.ok(html.includes('id="checklist"'), 'simple checklist is the main view');
       assert.ok(html.includes('id="check-overall-bar"'), 'overall percentage bar is present');
       assert.ok(html.includes('id="due-strip"'), 'due today strip is present');
-      assert.ok(html.includes('id="cards"'), 'card grid is present');
-      assert.equal((html.match(/class="sec-card"/g) || []).length, 14, 'one card per checklist section');
+      assert.ok(html.includes('id="cards"'), 'vertical section list is present');
+      assert.ok(html.includes('id="recently-done"'), 'recently done renders for merged PR #2');
+      assert.equal((html.match(/class="sec-card"/g) || []).length, 14, 'one row per checklist section');
       assert.ok(html.includes('<details class="more" id="more">'), 'secondary content is collapsed under More');
-      assert.ok(html.includes('intex-407-simple-reqs-v1'), 'checkbox state uses localStorage');
+      assert.ok(html.includes('intex-407-simple-reqs-v2'), 'checkbox overrides use v2 localStorage');
+      assert.ok(html.includes('data-id="s-public-site-1" data-auto="1" checked'), 'auto-verified item is pre-checked');
       assert.equal(state.simpleChecklist.total, 115);
       assert.equal(state.simpleChecklist.sections.length, 14);
       assert.ok(html.includes('57efe19'), 'build commit is stamped on the page');
@@ -148,6 +167,22 @@ describe('scripts/build-static', () => {
         if (url.includes('/commits')) {
           return { ok: true, status: 200, json: async () => FAKE_COMMITS };
         }
+        if (url.includes('/git/trees/')) {
+          return { ok: true, status: 200, json: async () => FAKE_TREE };
+        }
+        if (url.includes('/contents/app/src/routes/public/index.js')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              encoding: 'base64',
+              content: Buffer.from("router.get('/', handler);", 'utf8').toString('base64'),
+            }),
+          };
+        }
+        if (url.includes('BUILD_ORDER.md')) {
+          return { ok: false, status: 404, text: async () => 'Not Found' };
+        }
         throw new Error(`Unexpected URL: ${url}`);
       };
 
@@ -163,7 +198,7 @@ describe('scripts/build-static', () => {
         quiet: true,
       });
 
-      assert.equal(seenAuthHeaders.length, 2);
+      assert.ok(seenAuthHeaders.length >= 4, 'expected GitHub pulls, commits, tree, and contents requests');
       for (const h of seenAuthHeaders) {
         assert.equal(h, `Bearer ${fakeToken}`);
       }
@@ -180,7 +215,7 @@ describe('scripts/build-static', () => {
     }
   });
 
-  it('falls back to markdown PRs with a live PR data unavailable warning when fetch rejects', async () => {
+  it('falls back to markdown PRs and all-manual checklist with calm warnings when fetch rejects', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'intex-static-fail-'));
     try {
       const fetchReject = async () => {
@@ -199,6 +234,8 @@ describe('scripts/build-static', () => {
       });
 
       assert.equal(summary.prSource, 'md');
+      assert.equal(summary.evidence.autoChecked, 0);
+      assert.equal(summary.evidence.manual, 115);
       const state = JSON.parse(fs.readFileSync(path.join(tmpDir, 'state.json'), 'utf8'));
       assert.equal(state.panels.prs.source, 'md');
       assert.equal(state.panels.prs.rows.length, 9);
@@ -206,6 +243,12 @@ describe('scripts/build-static', () => {
         state.warnings.some((w) => w.includes('live PR data unavailable')),
         `expected "live PR data unavailable" warning, got: ${JSON.stringify(state.warnings)}`
       );
+      assert.ok(
+        state.warnings.some((w) => w.includes('GitHub evidence unavailable')),
+        `expected "GitHub evidence unavailable" warning, got: ${JSON.stringify(state.warnings)}`
+      );
+      const html = fs.readFileSync(path.join(tmpDir, 'index.html'), 'utf8');
+      assert.ok(html.includes('class="ev-warn"'), 'expected calm evidence warning banner in HTML');
       assert.deepEqual(scanDist(tmpDir, { env: {} }), []);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });

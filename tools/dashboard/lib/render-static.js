@@ -1,7 +1,8 @@
 'use strict';
-// Static, hosted view of the dashboard (Vercel). Dark, slim card grid; plain JS, no deps.
-// Main view: overall bar, one-line Due today strip, one card per checklist section
-// (click opens a modal <dialog> with that section's checkboxes). Everything else sits behind More.
+// Static, hosted view of the dashboard (Vercel). Dark SaaS compact vertical checklist; plain JS, no deps.
+// Main view (centered ~720px): overall bar, short Recently done list, one-line Due today strip,
+// compact single-column section rows (click opens a modal <dialog> with that section's checkboxes
+// + auto-verified evidence links). Everything else sits behind More.
 // Input: the same state object lib/sources.getState() returns.
 
 const esc = (v) => String(v == null ? '' : v)
@@ -9,6 +10,13 @@ const esc = (v) => String(v == null ? '' : v)
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 const { computeDue, timing } = require('./due-client');
+const {
+  STORAGE_KEY_V1,
+  STORAGE_KEY_V2,
+  loadOverrides,
+  resolveChecked,
+  setOverride,
+} = require('./check-client');
 
 const STATUS_LABEL = { done: 'Done', partial: 'Partial', missing: 'Missing', blocked: 'Blocked' };
 
@@ -42,41 +50,128 @@ const slug = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').re
 const groupLabel = (sec) => String(sec || 'General').replace(/^(IS 40\d|Presentation)\s*[—-]\s*/i, '');
 const gid = (cls, sec) => `g-${slug(cls)}-${slug(groupLabel(sec))}`;
 
+function safeEvidenceUrl(url) {
+  const s = String(url || '').trim();
+  if (/^https:\/\/github\.com\/ParkerMorris11\/INTEX\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+$/.test(s)) {
+    return s;
+  }
+  if (/^https:\/\/srca\.life(\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]*)?$/.test(s)) {
+    return s;
+  }
+  return null;
+}
+
+function shortEvidenceLinkLabel(url) {
+  const s = String(url || '');
+  const prMatch = s.match(/\/pull\/(\d+)(?:[/?#]|$)/);
+  if (prMatch) return `PR #${prMatch[1]}`;
+  const blobMatch = s.match(/\/blob\/[^/]+\/(.+)$/);
+  if (blobMatch) {
+    const parts = blobMatch[1].split('/').filter(Boolean);
+    return parts.slice(-2).join('/') || blobMatch[1];
+  }
+  if (s.startsWith('https://srca.life')) return 'srca.life';
+  return 'evidence';
+}
 
 function renderSimpleChecklist(data) {
   const simple = data && typeof data === 'object' ? data : {};
   const sections = Array.isArray(simple.sections) ? simple.sections : [];
   const total = simple.total || sections.reduce((n, s) => n + ((s.items || []).length), 0);
-  // One compact card per section; its list lives in a <dialog> opened by the card's button.
+  let overallDone = 0;
+
+  // Compact single-column row per section; its list lives in a <dialog> opened by the row button.
   const cardsHtml = sections.map((s) => {
     const id = esc(s.id);
-    const n = (s.items || []).length;
-    return `<article class="sec-card" id="${id}" data-sec="${id}">
+    const items = s.items || [];
+    const n = items.length;
+    const doneCount = items.filter((it) => Boolean(it && it.autoChecked)).length;
+    overallDone += doneCount;
+    const secPct = n ? Math.round((doneCount / n) * 100) : 0;
+    const isDoneClass = n > 0 && doneCount === n ? ' is-done' : '';
+    return `<article class="sec-card${isDoneClass}" id="${id}" data-sec="${id}">
       <h2><button type="button" class="sec-open" data-open="${id}" aria-haspopup="dialog" aria-controls="dlg-${id}">${esc(s.title)}</button></h2>
-      <div class="sec-pct" data-pct="${id}">0%</div>
-      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="${esc(s.title)} progress"><span class="seg done" data-bar="${id}" style="width:0%"></span></div>
-      <div class="sec-count mono dim" data-count="${id}">0 / ${n}</div>
+      <div class="sec-meta">
+        <span class="sec-pct" data-pct="${id}">${secPct}%</span>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${secPct}" aria-label="${esc(s.title)} progress"><span class="seg done" data-bar="${id}" style="width:${secPct}%"></span></div>
+        <span class="sec-count mono dim" data-count="${id}">${doneCount} / ${n}</span>
+      </div>
     </article>`;
   }).join('');
+
   const dialogsHtml = sections.map((s) => {
     const id = esc(s.id);
-    const n = (s.items || []).length;
-    const items = (s.items || []).map((it) => `<li><label><input type="checkbox" data-id="${esc(it.id)}"><span>${esc(it.text)}</span></label></li>`).join('');
+    const itemsList = s.items || [];
+    const n = itemsList.length;
+    const doneCount = itemsList.filter((it) => Boolean(it && it.autoChecked)).length;
+    const secPct = n ? Math.round((doneCount / n) * 100) : 0;
+    const items = itemsList.map((it) => {
+      const isAuto = Boolean(it && it.autoChecked);
+      const url = isAuto ? safeEvidenceUrl(it.evidenceUrl) : null;
+      const evLabel = isAuto && it.evidenceLabel ? String(it.evidenceLabel) : 'Auto-verified from repo';
+      const evHtml = isAuto
+        ? `<span class="ev-meta"><span class="auto-badge">auto</span>${url ? `<a class="ev-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(evLabel)}">${esc(shortEvidenceLinkLabel(url))}</a>` : ''}</span>`
+        : '';
+      return `<li class="${isAuto ? 'is-auto' : ''}"><label><input type="checkbox" data-id="${esc(it.id)}"${isAuto ? ' data-auto="1" checked' : ''}><span>${esc(it.text)}</span></label>${evHtml}</li>`;
+    }).join('');
     return `<dialog class="sec-dlg" id="dlg-${id}" data-sec="${id}" aria-labelledby="dlg-h-${id}">
-      <div class="dlg-h"><h2 id="dlg-h-${id}">${esc(s.title)}</h2><span class="mono dim" data-dlg-count="${id}">0 / ${n}</span><button type="button" class="dlg-close" data-close aria-label="Close">&times;</button></div>
-      <div class="bar" aria-hidden="true"><span class="seg done" data-dlg-bar="${id}" style="width:0%"></span></div>
+      <div class="dlg-h"><h2 id="dlg-h-${id}">${esc(s.title)}</h2><span class="mono dim" data-dlg-count="${id}">${doneCount} / ${n}</span><button type="button" class="dlg-close" data-close aria-label="Close">&times;</button></div>
+      <div class="bar" aria-hidden="true"><span class="seg done" data-dlg-bar="${id}" style="width:${secPct}%"></span></div>
       <ul class="check-list">${items}</ul>
     </dialog>`;
   }).join('');
+
+  const overallPct = total ? Math.round((overallDone / total) * 100) : 0;
+  const evidence = simple.evidence && typeof simple.evidence === 'object' ? simple.evidence : null;
+  const buildOrder = simple.buildOrder && typeof simple.buildOrder === 'object' ? simple.buildOrder : null;
+
   return {
     cardsHtml,
     dialogsHtml,
     total,
+    overallDone,
+    overallPct,
+    evidence,
+    buildOrder,
     title: simple.title || 'Simple checklist',
     intro: simple.intro || '',
   };
 }
 
+function renderRecentlyDone(prs, buildOrder) {
+  const merged = (Array.isArray(prs) ? prs : [])
+    .filter((r) => r && (r.state === 'MERGED' || Boolean(r.mergedAt)))
+    .slice()
+    .sort((a, b) => {
+      const ta = a.mergedAt ? Date.parse(a.mergedAt) : 0;
+      const tb = b.mergedAt ? Date.parse(b.mergedAt) : 0;
+      if (tb !== ta) return tb - ta;
+      return (Number(b.number) || 0) - (Number(a.number) || 0);
+    })
+    .slice(0, 5);
+
+  const doneSlices =
+    buildOrder && buildOrder.found && Array.isArray(buildOrder.doneSlices)
+      ? buildOrder.doneSlices
+      : [];
+
+  if (!merged.length && !doneSlices.length) return '';
+
+  const prItems = merged.map((r) => {
+    const url = safeEvidenceUrl(r.url);
+    const numTag = url
+      ? `<a class="recent-pr mono" href="${esc(url)}" target="_blank" rel="noopener noreferrer">#${esc(r.number)}</a>`
+      : `<span class="recent-pr mono">#${esc(r.number)}</span>`;
+    const when = r.mergedAtMT ? String(r.mergedAtMT).replace(/^\w+,\s*/, '') : '';
+    return `<li>${numTag}<span class="recent-title">${esc(r.title)}</span>${when ? `<span class="recent-when mono dim">${esc(when)}</span>` : ''}</li>`;
+  }).join('');
+
+  const sliceLine = doneSlices.length
+    ? `<p class="recent-slices dim small">Build order: ${doneSlices.map((s) => esc(s.id)).join(', ')} (${doneSlices.length}/${buildOrder.total} slices)</p>`
+    : '';
+
+  return `<section class="recent" id="recently-done" aria-label="Recently done"><div class="recent-h"><span class="k dim">Recently done</span><span class="mono dim small">${merged.length} merged PR${merged.length === 1 ? '' : 's'}</span></div>${prItems ? `<ul class="recent-list">${prItems}</ul>` : ''}${sliceLine}</section>`;
+}
 
 function mtDateKey(d) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -170,6 +265,25 @@ function renderStaticPage(state, opts = {}) {
   const nextDue = dueToday[0];
   const dueStrip = `<p class="due-strip" id="due-strip"><span class="due-dot" aria-hidden="true"></span><b id="due-today-n">${dueToday.length}</b>&nbsp;due today<span id="due-next">${nextDue ? ` · next: ${esc(nextDue.nextStep || nextDue.text)}` : ''}</span><span class="dim"> · America/Denver</span></p>`;
 
+  const recentlyDoneHtml = renderRecentlyDone(prs, check.buildOrder);
+
+  const evMetaParts = [];
+  if (check.evidence && check.evidence.tracked > 0) {
+    evMetaParts.push(`${check.evidence.autoChecked} auto`);
+    evMetaParts.push(`${check.evidence.tracked} tracked · ${check.evidence.manual} manual`);
+  }
+  if (check.buildOrder && check.buildOrder.found) {
+    evMetaParts.push(`build order ${check.buildOrder.done}/${check.buildOrder.total}`);
+  }
+  const overallNote = evMetaParts.length
+    ? `<span class="dim small overall-note">${esc(evMetaParts.join(' · '))}</span>`
+    : '';
+
+  const evWarnings =
+    check.evidence && Array.isArray(check.evidence.warnings) && check.evidence.warnings.length > 0
+      ? `<p class="ev-warn" role="status">${esc(check.evidence.warnings[0])}</p>`
+      : '';
+
   return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>SR&amp;C INTEX 4-07 · Tracker</title><style>${CSS}</style></head><body>
 <a class="skip" href="#main">Skip to content</a>
@@ -177,13 +291,17 @@ function renderStaticPage(state, opts = {}) {
 <nav><a href="#checklist" class="on">Checklist</a><a href="#more" data-more-link>More</a></nav>
 <div class="side-foot"><span class="dim">Built</span><span class="mono">${esc(state.generatedAtMT || '')}</span></div></aside>
 <main id="main">
+<div class="check-col">
 <section class="overall" id="checklist" aria-label="Overall checklist progress">
   <div class="overall-h"><h1>Checklist</h1><span class="dim small">${esc(check.intro || '')}</span></div>
-  <div class="overall-num"><span id="check-overall-pct">0%</span><span class="mono dim" id="check-overall-sub">0 / ${check.total}</span></div>
-  <div class="bar slim" id="check-overall-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Overall checklist progress"><span class="seg done" id="check-overall-bar" style="width:0%"></span></div>
+  <div class="overall-num"><span id="check-overall-pct">${check.overallPct}%</span><span class="mono dim" id="check-overall-sub">${check.overallDone} / ${check.total}</span>${overallNote}</div>
+  <div class="bar slim" id="check-overall-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${check.overallPct}" aria-label="Overall checklist progress"><span class="seg done" id="check-overall-bar" style="width:${check.overallPct}%"></span></div>
 </section>
+${recentlyDoneHtml}
 ${dueStrip}
+${evWarnings}
 <div class="cards" id="cards">${check.cardsHtml}</div>
+</div>
 ${check.dialogsHtml}
 <details class="more" id="more"><summary>More</summary><div class="more-body">
 <section class="card due-full" aria-labelledby="due-h"><div class="card-h"><h2 id="due-h">Due today</h2><span class="dim"><span id="due-today-n2">${dueToday.length}</span> items · ${due.overdue} overdue · <span id="due-asof">as of build</span> · <span id="stat-days">${esc(daysLeft)}</span> days left</span></div><div class="scroll short due-wrap">${dueTable(dueToday, 'Nothing due today.', 'due-today-body')}</div>
@@ -256,38 +374,55 @@ table.due col.c-due{width:136px}table.due col.c-tim{width:96px}table.due col.c-c
 table.due .owner{white-space:normal}table.due .chip{white-space:nowrap}
 @media (max-width:1000px){body{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}nav{flex-direction:row;flex-wrap:wrap}.side-foot{display:none}.grid2{grid-template-columns:1fr}}
 
-.overall{display:flex;flex-direction:column;gap:6px;padding:4px 0}
+.check-col{width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.overall{display:flex;flex-direction:column;gap:6px;padding:2px 0}
 .overall-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.overall-num{display:flex;align-items:baseline;gap:10px}#check-overall-pct{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.overall-num{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}#check-overall-pct{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.overall-note{margin-left:auto}
 .bar.slim{height:6px}
-.due-strip{margin:0;display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:12px;min-width:0;white-space:nowrap;overflow:hidden}
+.recent{padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);display:flex;flex-direction:column;gap:5px}
+.recent-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.recent-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.recent-list li{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}
+.recent-pr{color:var(--success);text-decoration:none;flex:none}.recent-pr:hover{text-decoration:underline}
+.recent-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-when{flex:none;font-size:11px;white-space:nowrap}
+.recent-slices{margin:2px 0 0}
+.due-strip{margin:0;display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:12px;min-width:0;white-space:nowrap;overflow:hidden}
 .due-strip #due-next{overflow:hidden;text-overflow:ellipsis;color:var(--text-secondary)}.due-dot{width:6px;height:6px;border-radius:50%;background:var(--warning);flex:none}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
-.sec-card{position:relative;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);backdrop-filter:blur(12px);transition:border-color .15s ease-out,background .15s ease-out;scroll-margin-top:12px}
+.ev-warn{margin:0;padding:7px 12px;border:1px solid rgba(251,191,36,.28);border-radius:10px;background:rgba(251,191,36,.07);color:var(--warning);font-size:12px}
+.cards{display:flex;flex-direction:column;gap:6px}
+.sec-card{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);backdrop-filter:blur(12px);transition:border-color .15s ease-out,background .15s ease-out;scroll-margin-top:12px}
 .sec-card:hover{border-color:rgba(255,255,255,.18);background:var(--raised)}
 .sec-card:has(.sec-open:focus-visible){outline:2px solid #9ec5ff;outline-offset:2px}
-.sec-card h2{flex:1;font-size:13px;font-weight:600;letter-spacing:-.01em;line-height:1.35}
-.sec-open{all:unset;cursor:pointer;display:block}.sec-open::after{content:"";position:absolute;inset:0;border-radius:12px}.sec-open:focus-visible{outline:none}
-.sec-pct{font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.1}.sec-card .bar{height:5px}.sec-count{font-size:11px}
+.sec-card h2{flex:1;min-width:0;font-size:13px;font-weight:500;letter-spacing:-.01em;line-height:1.3}
+.sec-open{all:unset;cursor:pointer;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sec-open::after{content:"";position:absolute;inset:0;border-radius:10px}.sec-open:focus-visible{outline:none}
+.sec-meta{display:flex;align-items:center;gap:10px;flex:none}
+.sec-pct{font-size:12px;font-weight:600;width:36px;text-align:right;font-variant-numeric:tabular-nums}.sec-card .bar{width:88px;height:5px;flex:none}.sec-count{font-size:11px;width:44px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sec-card.is-done .sec-pct{color:var(--success)}
-.sec-dlg{width:min(560px,calc(100vw - 32px));max-height:min(80vh,720px);padding:0;border:1px solid var(--border);border-radius:14px;background:#111215;color:var(--foreground);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.sec-dlg{width:min(620px,calc(100vw - 32px));max-height:min(80vh,720px);padding:0;border:1px solid var(--border);border-radius:14px;background:#111215;color:var(--foreground);box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .sec-dlg::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(2px)}
 .sec-dlg[open]{display:flex;flex-direction:column}
 .dlg-h{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}.dlg-h h2{flex:1;font-size:14px}
 .dlg-close{font:inherit;font-size:18px;line-height:1;width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:var(--raised);cursor:pointer}.dlg-close:hover{background:#2a2d33}
 .sec-dlg>.bar{height:4px;margin:0 16px 8px}
 .check-list{list-style:none;margin:0;padding:0 8px 12px;display:grid;gap:1px;overflow:auto}
-.check-list label{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:8px;cursor:pointer;line-height:1.45}
-.check-list label:hover{background:rgba(255,255,255,.04)}
+.check-list li{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;border-radius:8px;padding:0 6px 0 0}
+.check-list li:hover{background:rgba(255,255,255,.04)}
+.check-list label{display:flex;gap:10px;align-items:flex-start;padding:7px 4px 7px 8px;flex:1;min-width:0;cursor:pointer;line-height:1.45}
 .check-list input{margin:3px 0 0;accent-color:var(--success);width:15px;height:15px;flex:none}
 .check-list label:has(input:checked){color:var(--text-secondary)}
 .check-list label:has(input:checked) span{text-decoration:line-through}
+.ev-meta{display:inline-flex;align-items:center;gap:6px;padding-top:8px;flex:none;white-space:nowrap}
+.auto-badge{font-size:10px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--success);background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.28);border-radius:999px;padding:0 6px;line-height:1.6}
+.check-list li.is-overridden .auto-badge{color:var(--text-secondary);background:rgba(156,163,175,.1);border-color:rgba(156,163,175,.25);text-decoration:line-through}
+.ev-link{font-size:11px;color:var(--text-secondary);text-decoration:none;font-family:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}.ev-link:hover{color:var(--foreground);text-decoration:underline}
 .more{border-top:1px solid var(--border);padding-top:10px}.more>summary{cursor:pointer;width:max-content;font-size:12px;color:var(--text-secondary);padding:4px 8px;border-radius:7px;list-style:none}.more>summary::-webkit-details-marker{display:none}.more>summary:hover{color:var(--foreground);background:var(--raised)}
 .more>summary::after{content:" ›"}.more[open]>summary::after{content:" ⌄"}
 .more-body{display:flex;flex-direction:column;gap:14px;margin-top:12px}
 .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em}
-@media (max-width:700px){main{padding:14px 16px 32px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}#check-overall-pct{font-size:28px}}
-@media (max-width:380px){.cards{grid-template-columns:1fr}}
+@media (max-width:700px){main{padding:14px 14px 32px}#check-overall-pct{font-size:26px}.overall-note{margin-left:0}}
+@media (max-width:520px){.sec-card{padding:8px 10px;gap:8px}.sec-meta{gap:7px}.sec-card .bar{width:54px}.recent-when{display:none}.check-list li{flex-wrap:wrap}.ev-meta{padding:0 0 6px 33px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
@@ -321,15 +456,23 @@ run();setInterval(run,60000);})();`;
 
 
 const CHECK_JS = `(function(){'use strict';
-var KEY='intex-407-simple-reqs-v1';
-var cards=document.querySelectorAll('.sec-card[data-sec]');
+var KEY_V1=${JSON.stringify(STORAGE_KEY_V1)};
+var KEY_V2=${JSON.stringify(STORAGE_KEY_V2)};
+var loadOverrides=${loadOverrides.toString()};
+var resolveChecked=${resolveChecked.toString()};
+var setOverride=${setOverride.toString()};
 var dlgs=document.querySelectorAll('dialog.sec-dlg[data-sec]');
 if(!dlgs.length)return;
 var boxes=document.querySelectorAll('dialog.sec-dlg input[type="checkbox"][data-id]');
-var saved={};
-try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){saved={}}
+var overrides=loadOverrides(typeof localStorage!=='undefined'?localStorage:null,KEY_V2,KEY_V1);
 function pct(n,d){return d?Math.round(n/d*100):0}
 function q(sel){return document.querySelector(sel)}
+function syncRowState(b){
+  var li=b.closest('li');
+  if(!li)return;
+  var isAuto=b.getAttribute('data-auto')==='1';
+  li.classList.toggle('is-overridden',isAuto&&!b.checked);
+}
 function paint(){
   var total=0,on=0;
   dlgs.forEach(function(dlg){
@@ -354,14 +497,14 @@ function paint(){
   if(ow)ow.setAttribute('aria-valuenow',String(op));if(sub)sub.textContent=on+' / '+total;
 }
 boxes.forEach(function(b){
-  if(saved[b.getAttribute('data-id')])b.checked=true;
+  var id=b.getAttribute('data-id');
+  var isAuto=b.getAttribute('data-auto')==='1';
+  b.checked=resolveChecked(id,isAuto,overrides);
+  syncRowState(b);
   b.addEventListener('change',function(){
-    var map={};
-    // Keep ticks for ids not on this page (e.g. an older list) so nothing is lost.
-    for(var k in saved){if(Object.prototype.hasOwnProperty.call(saved,k)&&saved[k])map[k]=true}
-    boxes.forEach(function(x){var i=x.getAttribute('data-id');if(x.checked)map[i]=true;else delete map[i]});
-    saved=map;
-    try{localStorage.setItem(KEY,JSON.stringify(map))}catch(e){}
+    overrides=setOverride(overrides,id,b.checked);
+    try{localStorage.setItem(KEY_V2,JSON.stringify(overrides))}catch(e){}
+    syncRowState(b);
     paint();
   });
 });
@@ -381,4 +524,12 @@ dlgs.forEach(function(d){
 paint();
 })();`;
 
-module.exports = { renderStaticPage, renderSimpleChecklist, initials, textStatus };
+module.exports = {
+  renderStaticPage,
+  renderSimpleChecklist,
+  renderRecentlyDone,
+  safeEvidenceUrl,
+  shortEvidenceLinkLabel,
+  initials,
+  textStatus,
+};

@@ -175,7 +175,14 @@ async function findPhoto(photoUuid) {
  */
 async function recordPhoto({ entryId, photoUuid, key, bytes, size, contentType, width, height, userId, consent, caption }) {
   const existing = await findPhoto(photoUuid);
-  if (existing) return { photo: existing, duplicate: true };
+  if (existing) {
+    if (Number(existing.entry_id) !== Number(entryId)) {
+      const err = new Error('This photo ID belongs to a different entry.');
+      err.code = 'PHOTO_ENTRY_MISMATCH';
+      throw err;
+    }
+    return { photo: existing, duplicate: true };
+  }
 
   const client = await db.pool.connect();
   try {
@@ -229,7 +236,14 @@ async function recordPhoto({ entryId, photoUuid, key, bytes, size, contentType, 
     // Two retries raced each other: the UNIQUE photo_uuid means the other one won. That's a success.
     if (err && err.code === '23505') {
       const again = await findPhoto(photoUuid);
-      if (again) return { photo: again, duplicate: true };
+      if (again) {
+        if (Number(again.entry_id) !== Number(entryId)) {
+          const mismatch = new Error('This photo ID belongs to a different entry.');
+          mismatch.code = 'PHOTO_ENTRY_MISMATCH';
+          throw mismatch;
+        }
+        return { photo: again, duplicate: true };
+      }
     }
     throw err;
   } finally {

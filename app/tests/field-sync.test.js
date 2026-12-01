@@ -208,3 +208,67 @@ test('a field worker cannot see or edit another worker\'s entry', async () => {
   assert.equal(list.status, 200);
   assert.ok(!list.json().entries.some((e) => e.id === entry.id));
 });
+
+const TINY_JPEG = Buffer.from(
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
+  'base64'
+);
+
+async function postDirectPhoto(c, entryId, photoUuid) {
+  const presign = await c.postJson(`/api/field/entries/${entryId}/photos/presign`, {
+    photo_uuid: photoUuid,
+    content_type: 'image/jpeg',
+    size: TINY_JPEG.length,
+  });
+  if (presign.status !== 200 || presign.json().mode !== 'direct') return presign;
+  const form = new FormData();
+  form.append('photo_uuid', photoUuid);
+  form.append('content_type', 'image/jpeg');
+  form.append('width', '1');
+  form.append('height', '1');
+  form.append('consent', JSON.stringify({ no_people: true, kind: 'site' }));
+  form.append('photo', new Blob([TINY_JPEG], { type: 'image/jpeg' }), `${photoUuid}.jpg`);
+  return c.request('POST', presign.json().upload_url, {
+    body: form,
+    headers: { 'x-csrf-token': presign.json().csrf_token, accept: 'application/json' },
+  });
+}
+
+test('photo_uuid is idempotent on the same entry and rejected across different entries/owners', async () => {
+  const entryA = await createEntry(worker.client);
+  const entryB = await createEntry(worker.client);
+  const entryOther = await createEntry(worker2.client);
+  const photoUuid = h.uuid();
+
+  const up1 = await postDirectPhoto(worker.client, entryA.id, photoUuid);
+  assert.equal(up1.status, 201, up1.text);
+
+  // Retrying presign for the same entry returns mode: 'done'
+  const againPresign = await worker.client.postJson(`/api/field/entries/${entryA.id}/photos/presign`, {
+    photo_uuid: photoUuid,
+    content_type: 'image/jpeg',
+    size: TINY_JPEG.length,
+  });
+  assert.equal(againPresign.status, 200);
+  assert.equal(againPresign.json().mode, 'done');
+
+  // Reusing the same photo_uuid on a different entry (same owner) is refused with 409
+  const crossEntry = await worker.client.postJson(`/api/field/entries/${entryB.id}/photos/presign`, {
+    photo_uuid: photoUuid,
+    content_type: 'image/jpeg',
+    size: TINY_JPEG.length,
+  });
+  assert.equal(crossEntry.status, 409);
+
+  // Reusing the same photo_uuid by another worker on their own entry is also refused with 409
+  const crossUser = await worker2.client.postJson(`/api/field/entries/${entryOther.id}/photos/presign`, {
+    photo_uuid: photoUuid,
+    content_type: 'image/jpeg',
+    size: TINY_JPEG.length,
+  });
+  assert.equal(crossUser.status, 409);
+
+  const { rows } = await h.db.query('SELECT COUNT(*)::int AS n, MIN(entry_id) AS eid FROM field_entry_photos WHERE photo_uuid = $1', [photoUuid]);
+  assert.equal(rows[0].n, 1);
+  assert.equal(rows[0].eid, entryA.id);
+});

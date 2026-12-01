@@ -29,6 +29,27 @@ route's heading was visible when inspected at the end of the capture. This was
 one navigation per route. FCP does not time map tile completion, form readiness,
 or the first paint of a specific heading.
 
+**Suspected cause of `/field` miss:** The `/field` → `/field/` redirect adds a
+full ≥ 2.0 s round trip under Slow 3G latency (follow-up: link `/field/` directly
+or serve `/field` without a redirect; not fixed in this evidence PR).
+
+## Pending Network-tab screenshots (`CL-D02`)
+
+**Status: PENDING (Parker/James capture).** No Network-tab screenshots, HARs, or
+traces are committed yet. Capture one screenshot per route (`/field`, `/`, `/map`,
+`/contact`) in a headed Chrome window:
+
+1. Start the local Neon-backed test app (step 1 below; never capture with
+   production credentials or cookies).
+2. Open a fresh Incognito window at **390 × 844** mobile emulation, open DevTools
+   → **Network**, check **Disable cache**, set throttling to **Slow 3G**, and in
+   **Application → Service Workers** check **Bypass for network**.
+3. For each route (`/field`, `/`, `/map`, `/contact`), clear the Network log,
+   navigate from `about:blank` to `http://127.0.0.1:<port><route>`, wait for
+   load plus five quiet seconds, and screenshot the DevTools Network footer
+   showing the **transferred** total and request list (omit any headers with
+   cookies or tokens). Use a fresh Incognito window per route.
+
 ## Repeat in Chrome DevTools
 
 1. From a checkout without `app/.env`, privately load the approved Neon test
@@ -46,7 +67,46 @@ or the first paint of a specific heading.
    the Network **transferred** total (not resource size), the FCP marker, and
    whether the heading is visible. Restart with a fresh context for each route.
 
-**Handoff:** Report the `/field` miss as a known issue. These results cover
-`CL-D02`, `CL-D04`, and the performance portion of the IS 403 Offline PWA rubric
-and `PRES-08`. They support the `401-82` handoff, but do not replace the separate
-10-entry airplane-mode test or show that the app works on a real phone.
+### Inline CDP snippet (Node 22, zero dependencies)
+
+Start headless Chrome with `--remote-debugging-port=9222` on a fresh user-data
+dir per route, then run the CDP commands below against the page WebSocket URL:
+
+```js
+// Usage: node -e "..." http://127.0.0.1:3000/field
+const targetUrl = process.argv[1];
+const pages = await (await fetch('http://127.0.0.1:9222/json/list')).json();
+const ws = new WebSocket(pages.find((p) => p.type === 'page').webSocketDebuggerUrl);
+let seq = 0, bytes = 0;
+const send = (method, params = {}) => new Promise((res) => {
+  const id = ++seq;
+  const onMsg = (e) => { const d = JSON.parse(e.data); if (d.id === id) { ws.removeEventListener('message', onMsg); res(d.result); } };
+  ws.addEventListener('message', onMsg);
+  ws.send(JSON.stringify({ id, method, params }));
+});
+ws.addEventListener('message', (e) => {
+  const { method, params } = JSON.parse(e.data);
+  if (method === 'Network.loadingFinished') bytes += params.encodedDataLength || 0;
+  if (method === 'Network.requestWillBeSent' && params.redirectResponse) bytes += params.redirectResponse.encodedDataLength || 0;
+});
+await new Promise((r) => ws.addEventListener('open', r, { once: true }));
+await send('Page.enable');
+await send('Network.enable');
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+await send('Network.setCacheDisabled', { cacheDisabled: true });
+await send('Network.setBypassServiceWorker', { bypass: true });
+await send('Network.emulateNetworkConditions', { offline: false, latency: 2000, downloadThroughput: 50000, uploadThroughput: 50000 });
+await send('Page.navigate', { url: targetUrl });
+await new Promise((r) => setTimeout(r, 15000));
+const fcp = await send('Runtime.evaluate', { expression: "performance.getEntriesByName('first-contentful-paint')[0]?.startTime", returnByValue: true });
+console.log({ targetUrl, bytes, fcpMs: Math.round(fcp?.result?.value || 0) });
+ws.close();
+```
+
+**Handoff:** Report the `/field` miss as a known issue (suspected cause:
+`/field` → `/field/` redirect). These results cover the byte-budget measurements
+for `CL-D02` (**Network-tab screenshots pending — Parker/James capture**), the
+**FCP portion of `CL-D04` (LCP pending)**, and the performance portion of the
+IS 403 Offline PWA rubric and `PRES-08`. They support the `401-82` handoff, but
+do not replace the separate 10-entry airplane-mode test or show that the app
+works on a real phone.

@@ -1,0 +1,31 @@
+{
+  "base": "http://localhost:3099",
+  "ranAt": "2026-12-01T16:07:56.430Z",
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "results": {
+    "/map": {
+      "320": {
+        "status": 200,
+        "kb": 159.8,
+        "requests": 20,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 193.1,
+        "requests": 29,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    }
+  }
+}

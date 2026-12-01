@@ -14,8 +14,8 @@
  *    consent is withdrawn.
  */
 
-// v2: navigation caching fix + consent "where may we use this photo" question.
-const CACHE_VERSION = 'srca-field-v2';
+// v3: safe update (no unconditional skipWaiting), no-CSRF login offline fallback.
+const CACHE_VERSION = 'srca-field-v3';
 const SHELL = [
   '/field/',
   '/field/css/field.css',
@@ -45,8 +45,13 @@ self.addEventListener('install', (event) => {
         if (response.ok && !response.redirected) await cache.put(url, response);
       } catch { /* offline during install: the fetch handler fills gaps later */ }
     }));
-    await self.skipWaiting();
   })());
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -88,9 +93,15 @@ self.addEventListener('fetch', (event) => {
 
   if (!url.pathname.startsWith('/field')) return;
 
-  // The field login page: try the network, show the last copy if offline.
+  // The field login page carries a session-specific CSRF token, so never cache
+  // its HTML; on network failure, return a clean static offline notice.
   if (url.pathname.startsWith('/field/login')) {
-    event.respondWith(networkFirst(request, '/field/login').catch(() => caches.match('/field/')));
+    event.respondWith(
+      fetch(request).catch(() => new Response(
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · SR&amp;C Field</title></head><body style="font:18px/1.5 system-ui,sans-serif;max-width:420px;margin:2rem auto;padding:0 1rem"><h1>You are offline</h1><p>Connect to mobile data or Wi-Fi to sign in.</p><p><a href="/field/">Return to SR&amp;C Field</a></p></body></html>',
+        { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
+      ))
+    );
     return;
   }
 

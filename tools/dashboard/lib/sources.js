@@ -7,7 +7,7 @@ const { performance } = require('node:perf_hooks');
 
 const { scrub, formatMT } = require('./util');
 const { parseCommandCenter } = require('./parse-command-center');
-const { parseChecklist } = require('./parse-checklist');
+const { loadRequirements } = require('./requirements');
 
 const DEFAULT_REPO_ROOT = path.resolve(__dirname, '../../..');
 const HEALTH_URL = 'https://srca.life/health';
@@ -101,16 +101,16 @@ function normalizeExecOutput(out) {
   return '';
 }
 
-async function readMarkdownDoc(repoRoot, relPath) {
+async function readRepoFile(repoRoot, relPath) {
   const fullPath = path.join(repoRoot, ...relPath.split('/'));
   try {
     const content = await fs.readFile(fullPath, 'utf8');
-    return { content, warning: null };
+    return { content, found: true, warning: null };
   } catch (err) {
     if (err && err.code === 'ENOENT') {
-      return { content: '', warning: `${relPath} not found` };
+      return { content: null, found: false, warning: `${relPath} not found` };
     }
-    return { content: '', warning: `${relPath} unreadable (${shortReason(err, 120)})` };
+    return { content: null, found: false, warning: `${relPath} unreadable (${shortReason(err, 120)})` };
   }
 }
 
@@ -146,23 +146,37 @@ function safeParseCommandCenter(md, warnings) {
   };
 }
 
-function safeParseChecklist(md, warnings) {
+function safeLoadRequirements(reqDoc, warnings) {
+  if (!reqDoc || !reqDoc.found) {
+    const empty = loadRequirements(null);
+    if (reqDoc && reqDoc.warning) {
+      empty.error = reqDoc.warning;
+    }
+    return empty;
+  }
+
   try {
-    const parsed = parseChecklist(md);
-    if (parsed && typeof parsed === 'object') {
-      return parsed;
+    const loaded = loadRequirements(reqDoc.content);
+    if (loaded && typeof loaded === 'object') {
+      if (!loaded.found) {
+        warnings.push(scrub(loaded.error || 'docs/requirements.json invalid'));
+      } else if (Array.isArray(loaded.invalid) && loaded.invalid.length > 0) {
+        warnings.push(
+          `docs/requirements.json has ${loaded.invalid.length} invalid requirement(s)`
+        );
+      }
+      return loaded;
     }
   } catch (err) {
-    warnings.push(`CHECKLIST.md parse failed (${shortReason(err, 120)})`);
+    const reason = shortReason(err, 120);
+    warnings.push(`docs/requirements.json load failed (${reason})`);
+    const empty = loadRequirements(null);
+    empty.error = `requirements.json load failed (${reason})`;
+    return empty;
   }
-  return {
-    found: false,
-    total: 0,
-    done: 0,
-    partial: 0,
-    missing: 0,
-    buckets: [],
-  };
+
+  warnings.push('docs/requirements.json invalid');
+  return loadRequirements(null);
 }
 
 async function fetchGhPrs(execFn, repoRoot) {
@@ -485,12 +499,17 @@ async function fetchHealth(fetchFn, nowFn) {
     const responseMs = Math.max(0, Math.round(performance.now() - start));
     const checkedDate = toDate(typeof nowFn === 'function' ? nowFn() : new Date());
 
+    let isApp = false;
     let dbUp = null;
     if (bodyText) {
       try {
         const parsed = JSON.parse(bodyText);
-        dbUp = extractDbUp(parsed);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          isApp = true;
+          dbUp = extractDbUp(parsed);
+        }
       } catch {
+        isApp = false;
         dbUp = null;
       }
     }
@@ -498,18 +517,26 @@ async function fetchHealth(fetchFn, nowFn) {
     const httpStatus = typeof res.status === 'number' ? res.status : null;
     const ok = Boolean(res.ok);
 
+    let message;
+    if (ok && isApp) {
+      message = 'SR&C app is live';
+    } else if (!ok) {
+      message = `Responding with HTTP ${httpStatus ?? 'error'}`;
+    } else {
+      message = 'Responding, but not the SR&C app yet (default server page)';
+    }
+
     return {
       url: HEALTH_URL,
       reachable: true,
       httpStatus,
       ok,
+      isApp,
       dbUp,
       responseMs,
       checkedAt: checkedDate.toISOString(),
       checkedAtMT: formatMT(checkedDate),
-      message: ok
-        ? `HTTP ${httpStatus ?? 200} OK`
-        : `HTTP ${httpStatus ?? 'error'}`,
+      message,
       reason: null,
     };
   } catch (err) {
@@ -519,11 +546,12 @@ async function fetchHealth(fetchFn, nowFn) {
       reachable: false,
       httpStatus: null,
       ok: false,
+      isApp: false,
       dbUp: null,
       responseMs: null,
       checkedAt: checkedDate.toISOString(),
       checkedAtMT: formatMT(checkedDate),
-      message: 'not deployed yet / unreachable',
+      message: 'Not deployed yet / unreachable',
       reason: shortReason(err, 120),
     };
   }
@@ -582,9 +610,9 @@ async function getState(opts = {}) {
   const warnings = [];
 
   try {
-    const [ccDoc, checklistDoc, ghResult, gitResult, branch, health] = await Promise.all([
-      readMarkdownDoc(resolvedRoot, 'docs/COMMAND_CENTER.md'),
-      readMarkdownDoc(resolvedRoot, 'docs/CHECKLIST.md'),
+    const [ccDoc, reqDoc, ghResult, gitResult, branch, health] = await Promise.all([
+      readRepoFile(resolvedRoot, 'docs/COMMAND_CENTER.md'),
+      readRepoFile(resolvedRoot, 'docs/requirements.json'),
       fetchGhPrs(execFn, resolvedRoot),
       fetchGitCommits(execFn, resolvedRoot),
       fetchGitBranch(execFn, resolvedRoot),
@@ -592,10 +620,10 @@ async function getState(opts = {}) {
     ]);
 
     if (ccDoc.warning) warnings.push(ccDoc.warning);
-    if (checklistDoc.warning) warnings.push(checklistDoc.warning);
+    if (reqDoc.warning) warnings.push(reqDoc.warning);
 
-    const cc = safeParseCommandCenter(ccDoc.content, warnings);
-    const rubric = safeParseChecklist(checklistDoc.content, warnings);
+    const cc = safeParseCommandCenter(ccDoc.content ?? '', warnings);
+    const requirements = safeLoadRequirements(reqDoc, warnings);
 
     if (ghResult.warning) {
       warnings.push(ghResult.warning);
@@ -617,7 +645,7 @@ async function getState(opts = {}) {
         prs,
         nextUp: cc.nextUp,
         domains: cc.domains,
-        rubric,
+        requirements,
         deploy: {
           ...health,
           lastDeploy,
@@ -644,17 +672,18 @@ async function getState(opts = {}) {
         prs: { found: false, source: 'md', rows: [] },
         nextUp: { found: false, items: [] },
         domains: { found: false, rows: [] },
-        rubric: { found: false, total: 0, done: 0, partial: 0, missing: 0, buckets: [] },
+        requirements: loadRequirements(null),
         deploy: {
           url: HEALTH_URL,
           reachable: false,
           httpStatus: null,
           ok: false,
+          isApp: false,
           dbUp: null,
           responseMs: null,
           checkedAt: generatedDate.toISOString(),
           checkedAtMT: formatMT(generatedDate),
-          message: 'not deployed yet / unreachable',
+          message: 'Not deployed yet / unreachable',
           reason: shortReason(err, 120),
           lastDeploy: 'unknown',
         },

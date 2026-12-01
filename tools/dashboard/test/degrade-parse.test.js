@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { parseCommandCenter } = require('../lib/parse-command-center');
-const { parseChecklist } = require('../lib/parse-checklist');
+const { loadRequirements } = require('../lib/requirements');
 
 const MISSING_FIXTURE = path.resolve(__dirname, 'fixtures/command-center-missing.md');
 
@@ -38,25 +38,17 @@ describe('degradation when sections or files are missing', () => {
     }
   });
 
-  it('returns found:false and zeroed buckets on empty or undefined checklist input', () => {
-    for (const input of ['', undefined, null, '# Empty doc\n## No items\nJust text']) {
-      const res = parseChecklist(input);
+  it('returns found:false and empty collections on missing or invalid requirements input', () => {
+    for (const input of ['', undefined, null, '{not-json', '{"other":1}']) {
+      const res = loadRequirements(input);
       assert.equal(res.found, false);
+      assert.equal(typeof res.error, 'string');
       assert.equal(res.total, 0);
       assert.equal(res.done, 0);
       assert.equal(res.partial, 0);
       assert.equal(res.missing, 0);
-      assert.deepEqual(
-        res.buckets.map((b) => [b.name, b.total, b.done, b.partial, b.missing, b.sections.length]),
-        [
-          ['IS 401', 0, 0, 0, 0, 0],
-          ['IS 402', 0, 0, 0, 0, 0],
-          ['IS 403', 0, 0, 0, 0, 0],
-          ['IS 404', 0, 0, 0, 0, 0],
-          ['Presentation', 0, 0, 0, 0, 0],
-          ['Other', 0, 0, 0, 0, 0],
-        ]
-      );
+      assert.deepEqual(res.classes, []);
+      assert.deepEqual(res.nextSteps, []);
     }
   });
 });

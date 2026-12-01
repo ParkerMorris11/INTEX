@@ -2,6 +2,8 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
 const path = require('node:path');
 
 const { getState } = require('../lib/sources');
@@ -129,14 +131,15 @@ describe('lib/sources getState', () => {
     assert.equal(deploy.url, 'https://srca.life/health');
     assert.equal(deploy.reachable, false);
     assert.equal(deploy.ok, false);
+    assert.equal(deploy.isApp, false);
     assert.equal(deploy.httpStatus, null);
-    assert.equal(deploy.message, 'not deployed yet / unreachable');
+    assert.equal(deploy.message, 'Not deployed yet / unreachable');
     assert.equal(typeof deploy.reason, 'string');
     assert.ok(deploy.reason.length > 0);
     assert.match(deploy.checkedAtMT, /MT$/);
   });
 
-  it('parses healthy deploy JSON response with dbUp and responseMs', async () => {
+  it('parses healthy deploy JSON response with isApp:true, dbUp, and responseMs', async () => {
     const state = await getState({
       repoRoot: REPO_ROOT,
       exec: makeExecStub({ ghOutput: [] }),
@@ -148,11 +151,51 @@ describe('lib/sources getState', () => {
     const { deploy } = state.panels;
     assert.equal(deploy.reachable, true);
     assert.equal(deploy.ok, true);
+    assert.equal(deploy.isApp, true);
     assert.equal(deploy.httpStatus, 200);
     assert.equal(deploy.dbUp, 'up');
+    assert.equal(deploy.message, 'SR&C app is live');
     assert.equal(typeof deploy.responseMs, 'number');
     assert.ok(deploy.responseMs >= 0);
     assert.match(deploy.checkedAtMT, /MT$/);
+  });
+
+  it('flags HTTP 200 HTML default server page with isApp:false and non-app message', async () => {
+    const ebHtml =
+      '<!DOCTYPE html><html><head><title>Elastic Beanstalk</title></head><body>Congratulations!</body></html>';
+    const state = await getState({
+      repoRoot: REPO_ROOT,
+      exec: makeExecStub({ ghOutput: [] }),
+      fetchImpl: makeOkFetch(ebHtml, 200, true),
+      now: FIXED_NOW,
+      cache: false,
+    });
+
+    const { deploy } = state.panels;
+    assert.equal(deploy.reachable, true);
+    assert.equal(deploy.ok, true);
+    assert.equal(deploy.isApp, false);
+    assert.equal(deploy.httpStatus, 200);
+    assert.equal(deploy.dbUp, null);
+    assert.equal(deploy.message, 'Responding, but not the SR&C app yet (default server page)');
+  });
+
+  it('reports HTTP status message when reachable but not ok', async () => {
+    const state = await getState({
+      repoRoot: REPO_ROOT,
+      exec: makeExecStub({ ghOutput: [] }),
+      fetchImpl: makeOkFetch('{"status":"degraded","db":false}', 503, false),
+      now: FIXED_NOW,
+      cache: false,
+    });
+
+    const { deploy } = state.panels;
+    assert.equal(deploy.reachable, true);
+    assert.equal(deploy.ok, false);
+    assert.equal(deploy.isApp, true);
+    assert.equal(deploy.httpStatus, 503);
+    assert.equal(deploy.dbUp, false);
+    assert.equal(deploy.message, 'Responding with HTTP 503');
   });
 
   it('parses git log stub output into commit rows with cleaned refs and dateMT', async () => {
@@ -190,8 +233,10 @@ describe('lib/sources getState', () => {
 
     assert.deepEqual(
       Object.keys(state.panels).sort(),
-      ['commits', 'deploy', 'domains', 'log', 'nextUp', 'prs', 'rubric']
+      ['commits', 'deploy', 'domains', 'log', 'nextUp', 'prs', 'requirements']
     );
+    assert.equal(state.panels.requirements.found, true);
+    assert.equal(state.panels.requirements.total, 289);
     assert.equal(state.branch, 'feat/project-dashboard');
     assert.match(state.generatedAtMT, /MT$/);
     assert.equal(typeof state.commandCenterUpdated, 'string');
@@ -274,13 +319,39 @@ describe('lib/sources getState', () => {
     });
 
     assert.ok(state.warnings.includes('docs/COMMAND_CENTER.md not found'));
-    assert.ok(state.warnings.includes('docs/CHECKLIST.md not found'));
+    assert.ok(state.warnings.includes('docs/requirements.json not found'));
+    assert.equal(state.panels.requirements.found, false);
     assert.equal(state.panels.prs.source, 'gh+md');
     assert.deepEqual(
       state.panels.prs.rows.map((r) => r.number),
       [2]
     );
+    assert.equal(state.panels.deploy.isApp, true);
     assert.equal(state.panels.deploy.dbUp, true);
     assert.equal(state.panels.deploy.lastDeploy, 'unknown');
+  });
+
+  it('handles invalid requirements.json with found:false and a warning without rejecting', async () => {
+    const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'intex-dash-badreq-'));
+    try {
+      await fs.mkdir(path.join(tmpRoot, 'docs'), { recursive: true });
+      await fs.writeFile(path.join(tmpRoot, 'docs', 'requirements.json'), '{not valid json', 'utf8');
+
+      const state = await getState({
+        repoRoot: tmpRoot,
+        exec: makeExecStub({ ghOutput: [] }),
+        fetchImpl: makeOkFetch(),
+        now: FIXED_NOW,
+        cache: false,
+      });
+
+      assert.equal(state.panels.requirements.found, false);
+      assert.ok(
+        state.warnings.some((w) => /requirements\.json/i.test(w)),
+        `expected warning mentioning requirements.json, got: ${JSON.stringify(state.warnings)}`
+      );
+    } finally {
+      await fs.rm(tmpRoot, { recursive: true, force: true });
+    }
   });
 });

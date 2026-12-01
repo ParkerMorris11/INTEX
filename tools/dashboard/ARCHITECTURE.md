@@ -13,7 +13,7 @@ Local, read-only dashboard. Plain Node.js 22, CommonJS, **zero dependencies**, n
 |---|---|
 | `lib/util.js` | `escapeHtml(s)`, `scrub(s)`, `stripInline(md)`, `formatMT(dateOrIso)`, `findSection(md, headingPrefix)`, `parseTable(lines)` |
 | `lib/parse-command-center.js` | `parseCommandCenter(md)` |
-| `lib/parse-checklist.js` | `parseChecklist(md)` |
+| `lib/requirements.js` | `loadRequirements(text)`, `parseDue(str)`, `STATUS_ORDER` |
 | `lib/sources.js` | `getState(opts)` |
 | `lib/render.js` | `renderPage(state)` |
 | `server.js` | `createServer({ getState })`; listens on 127.0.0.1:4747 only when run directly |
@@ -38,13 +38,6 @@ Local, read-only dashboard. Plain Node.js 22, CommonJS, **zero dependencies**, n
 ```
 All string values are `stripInline`'d plain text (not escaped). `number` is an integer. Columns are matched by header name, never by position.
 
-### `lib/parse-checklist.js` → `parseChecklist(md)`
-```js
-{ found, total, done, partial, missing,
-  buckets: [{ name, total, done, partial, missing, sections: [{ name, total, done, partial, missing }] }] }
-```
-Buckets always in order `IS 401, IS 402, IS 403, IS 404, Presentation, Other` (empty buckets kept, with zeros).
-
 ### `lib/sources.js` → `getState({ repoRoot, exec, fetchImpl, now })`
 `exec(cmd, args, { cwd, timeout })` → `Promise<string>` (stdout) defaults to a promisified `execFile`. `fetchImpl` defaults to global `fetch`. Both injectable for tests. Caches the result for 10 s.
 ```js
@@ -52,13 +45,13 @@ Buckets always in order `IS 401, IS 402, IS 403, IS 404, Presentation, Other` (e
   generatedAt, generatedAtMT, branch, commandCenterUpdated,
   warnings: string[],
   panels: {
-    prs:     { found, source: 'gh+md'|'md', rows: [{ ...md row, state: 'OPEN'|'MERGED'|'CLOSED'|null, mergedAt, mergedAtMT, url, reviewDecision, updatedAt, updatedAtMT }] },
-    nextUp:  { found, items },
-    domains: { found, rows },
-    rubric:  { ...parseChecklist result },
-    deploy:  { url: 'https://srca.life/health', reachable, httpStatus, ok, dbUp, responseMs, checkedAt, checkedAtMT, message, lastDeploy },
-    log:     { found, entries },
-    commits: { found, rows: [{ sha, refs, date, dateMT, subject }] }
+    prs:          { found, source: 'gh+md'|'md', rows: [{ ...md row, state: 'OPEN'|'MERGED'|'CLOSED'|null, mergedAt, mergedAtMT, url, reviewDecision, updatedAt, updatedAtMT }] },
+    nextUp:       { found, items },
+    domains:      { found, rows },
+    requirements: { ...loadRequirements result },
+    deploy:       { url: 'https://srca.life/health', reachable, httpStatus, ok, isApp, dbUp, responseMs, checkedAt, checkedAtMT, message, reason, lastDeploy },
+    log:          { found, entries },
+    commits:      { found, rows: [{ sha, refs, date, dateMT, subject }] }
   }
 }
 ```

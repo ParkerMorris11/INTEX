@@ -767,9 +767,11 @@ test('/contact serves conditional field markup, external inquiry-form.js, and st
   const page = await anon.get('/contact');
   assert.equal(page.status, 200);
 
-  // Conditional containers exist and start hidden for default inquiry_type="other".
-  assert.match(page.text, /<div[^>]*data-conditional="university_program"[^>]*\bhidden\b[^>]*>/);
-  assert.match(page.text, /<div[^>]*data-conditional="giving_range"[^>]*\bhidden\b[^>]*>/);
+  // Conditional containers exist and are rendered visible, so the form works
+  // without JS; inquiry-form.js hides them per inquiry_type (see inquiry-form-toggle.test.js).
+  assert.match(page.text, /<div[^>]*data-conditional="university_program"[^>]*>/);
+  assert.match(page.text, /<div[^>]*data-conditional="giving_range"[^>]*>/);
+  assert.doesNotMatch(page.text, /<div[^>]*data-conditional="[^"]*"[^>]*\bhidden\b[^>]*>/);
   assert.match(page.text, /name="university_program"/);
   assert.match(page.text, /name="giving_range"/);
 
@@ -789,8 +791,9 @@ test('/contact serves conditional field markup, external inquiry-form.js, and st
   const js = await anon.get('/js/inquiry-form.js');
   assert.equal(js.status, 200);
   assert.match(js.headers.get('content-type') || '', /javascript/i);
-  assert.match(js.text, /data-conditional="giving_range"/);
-  assert.match(js.text, /data-conditional="university_program"/);
+  assert.match(js.text, /data-conditional="/);
+  assert.match(js.text, /'giving_range'/);
+  assert.match(js.text, /'university_program'/);
 });
 
 // ===========================================================================

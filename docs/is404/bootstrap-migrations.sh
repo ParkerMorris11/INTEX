@@ -390,9 +390,9 @@ const expectAfter = Number(process.env.EXPECT_AFTER);
   }
   const seqGrants = {};
   for (const s of seqs) {
-    const r = (await c.query(`SELECT has_sequence_privilege('srca_app', format('public.%I', $1), 'USAGE') AS usage,
-      has_sequence_privilege('srca_app', format('public.%I', $1), 'SELECT') AS sel,
-      has_sequence_privilege('srca_app', format('public.%I', $1), 'UPDATE') AS upd`, [s])).rows[0];
+    const r = (await c.query(`SELECT has_sequence_privilege('srca_app', format('public.%I', $1::text), 'USAGE') AS usage,
+      has_sequence_privilege('srca_app', format('public.%I', $1::text), 'SELECT') AS sel,
+      has_sequence_privilege('srca_app', format('public.%I', $1::text), 'UPDATE') AS upd`, [s])).rows[0];
     seqGrants[s] = r;
     if (!r.usage || !r.sel || r.upd) grantsOk = false;
   }

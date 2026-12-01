@@ -293,9 +293,14 @@ async function pullStatuses(me) {
     if (!s || e.owner_user_id !== me.id) continue;
     if (e.dirty || e.sync_state === 'conflict') continue; // local edits win until sent
     const changed = s.version_number !== e.version_number || s.review_status !== e.review_status || (s.reviewer_note || null) !== e.reviewer_note;
-    if (!changed) continue;
+    const unlocked = e.sync_state === 'locked' && s.review_status !== 'approved';
+    if (!changed && !unlocked) continue;
     if (s.version_number > (e.version_number || 0)) e.data = serverToData(s); // an admin edited it
     applyServer(e, s);
+    if (unlocked) {
+      e.sync_state = 'synced';
+      e.last_error = null;
+    }
     await store.entries.put(e);
   }
 }

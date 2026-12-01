@@ -2,7 +2,7 @@
 
 **TL;DR**
 - One PostgreSQL 16 schema, built by 8 numbered migrations (`migrations/001`–`008`). It merges the two copies of the schema in James's specs into one set.
-- `npm run db:migrate` (`node src/db/migrate.js`) applies only **new** migrations. Each one runs in its own transaction, behind an advisory lock, and is recorded in `schema_migrations`. The seed (`node src/db/seeds/seed.js`) is run **once, by hand**.
+- `npm run db:migrate` (`node src/db/migrate.js`) applies only **new** migrations. Each one runs in its own transaction, behind an advisory lock, and is recorded in `schema_migrations`. Locally the seed (`node src/db/seeds/seed.js`) is run by hand; in AWS `npm run db:bootstrap` runs both on every deploy (existing rows are left alone).
 - Public numbers come from the **`public_impact_stats` view**, which reads approved `field_entries` only. The seed reproduces the Nov 2026 baseline: **105** WASH stations / **455** people, **977** children in school, **65** widows & single mothers, **110** local staff.
 
 ---
@@ -22,12 +22,12 @@ node src/db/seeds/seed.js
 |---|---|
 | `DATABASE_URL` or `PGHOST/PGUSER/PGPASSWORD/PGDATABASE/PGPORT` | normal app connection via `src/config/db` |
 | `PGSSL=true` | RDS in AWS |
-| `MIGRATE_DATABASE_URL` | optional separate **migration login** that can change tables (B02). If set, migrate.js and seed.js use it instead of `src/config/db` |
+| `BOOTSTRAP_DATABASE_URL` (alias `MIGRATE_DATABASE_URL`) | local / Neon **master** login for `db:bootstrap`, migrate and seed |
 | `SEED_DATABASE_URL` | optional, seed only |
-| `SEED_DEMO_PASSWORD` | demo login password, 12+ chars. **Required in production.** Unset locally = a random password, printed once by `npm run seed` |
-| `DB_SECRET_ARN` / `MIGRATE_SECRET_ARN` | AWS only: Secrets Manager ARNs for the `srca_app` / `srca_migrator` logins. migrate.js and seed.js load `MIGRATE_SECRET_ARN` first (see `src/config/loadSecrets.js`) |
+| `SEED_PASSWORD` (alias `SEED_DEMO_PASSWORD`) | demo login password, 12+ chars. **Required in production.** Unset locally = a random password |
+| `DB_SECRET_ARN` + `DB_HOST` | AWS only: the RDS master secret, used by `db:bootstrap`, migrate and seed. The running app never reads it (see `src/config/loadSecrets.js`) |
 
-**Demo logins** (all use `SEED_DEMO_PASSWORD`, MFA not enrolled yet, so they set it up on first sign-in; grader passwords go through the submission portal only):
+**Demo logins** (all use `SEED_PASSWORD`, MFA not enrolled yet, so they set it up on first sign-in; grader passwords go through the submission portal only):
 
 | Email | Role | Brief name |
 |---|---|---|
@@ -199,22 +199,10 @@ RETURNING *;   -- 0 rows → respond 409 with the server copy
 
 ## 7. Least-privilege app login (B02 / IS 404)
 
-Run once as the RDS master user, after migrations. Keep the passwords in Secrets Manager.
-```sql
-CREATE ROLE srca_migrator LOGIN PASSWORD '...';   -- owns and changes tables (MIGRATE_DATABASE_URL)
-CREATE ROLE srca_app      LOGIN PASSWORD '...';   -- the running app (DATABASE_URL)
-GRANT CONNECT ON DATABASE srca TO srca_app;
-GRANT USAGE ON SCHEMA public TO srca_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO srca_app;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO srca_app;
-REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM srca_app;          -- append-only, twice over
-REVOKE INSERT, UPDATE, DELETE ON schema_migrations FROM srca_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE srca_migrator IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO srca_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE srca_migrator IN SCHEMA public
-  GRANT USAGE, SELECT ON SEQUENCES TO srca_app;
-```
-`srca_app` cannot create, alter or drop tables.
+`npm run db:bootstrap` (`src/db/bootstrap.js`) does this on every deploy, signed in as the RDS master: it creates or updates the role `srca_app` and grants it
+`CONNECT` on the database, `USAGE` (not `CREATE`) on schema `public`, `SELECT/INSERT/UPDATE/DELETE` on all tables, `USAGE/SELECT` on sequences, the same for future tables, and **no** `UPDATE/DELETE/TRUNCATE` on `audit_logs`. `srca_app` cannot create, alter or drop tables.
+
+`docs/is402/roles_grants.sql` shows the same grants plus an optional separate `srca_migrator` role, which production does not create.
 
 ## 8. Notes for other lanes
 

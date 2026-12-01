@@ -22,13 +22,15 @@ Written **Tue Dec 1, 2026 (MT)** on branch `docs/next-plans`, based on `feature/
 - Skip pure UI polish (brand application, redesign): that's the parked `d4/public-brand` lane, Wednesday.
 
 ### Migration numbers
-Highest merged migration: **012** (`012_migration_status_fn.sql`). New ones start at **013**. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main and use the next free number.
+Highest merged migration on `main`: **012** (`012_migration_status_fn.sql`). Open PRs already reserve `013`–`015` (`#20`, `#23`, `#25`), and optional `03` Phase B (`06.3`) moves to **016**. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
 
-| Number | Plan | Table(s) |
+| Number | Plan / PR | Table(s) |
 |---|---|---|
-| 013 | 01 | `additional_contacts` |
+| 013 | PR #20 (`013_crm_contacts_notes.sql`; supersedes director 01 `additional_contacts`) | `inquiry_contacts` (do NOT rebuild) |
+| 014 | PR #23 (`014_email_outbox.sql`) | `email_outbox` |
+| 015 | PR #25 (`015_crm_followups.sql`) | CRM follow-ups |
 | — (superseded, archive-only; claims no number) | 02 | `donor_updates`, `donor_update_sources` |
-| 014 | 03 Phase B (optional) | `university_application_scores`, `university_milestones` |
+| 016 | 03 Phase B / `06.3` (optional, `016_university_board.sql`) | `university_application_scores`, `university_milestones` |
 
 If merge order differs, the **later** PR renumbers before merge. Never renumber or edit a migration that has been applied to RDS (`migrate.js` fails on checksum drift). After merges, the deploy worker's predeploy bootstrap applies them.
 
@@ -72,9 +74,9 @@ Deferred on purpose (strategy §6): donor video layer, public stories page, send
 ## Plan list
 | # | File | Goal (one line) | Serves | Rubric lines | Type | Owner (suggested) |
 |---|---|---|---|---|---|---|
-| 01 | [01-admin-crm-gaps.md](01-admin-crm-gaps.md) | Additional contacts per CRM record, audit-log page, owner-reassignment email | IS 403 · IS 402 | 403-5, 403-4, 402-1, 402-6, 402-7; CL-C05, CL-C09, CL-F03 | Code (migration 013) | Spencer + builder |
+| 01 | [01-admin-crm-gaps.md](01-admin-crm-gaps.md) | Additional contacts per CRM record (superseded by PR #20 `013_crm_contacts_notes.sql`), audit-log page, owner-reassignment email | IS 403 · IS 402 | 403-5, 403-4, 402-1, 402-6, 402-7; CL-C05, CL-C09, CL-F03 | Code (013 via PR #20; no new migration) | Spencer + builder |
 | 02 | [02-ai-drafts-donor-updates.md](02-ai-drafts-donor-updates.md) | Saved reply drafts + donor updates from approved entries with sources; never auto-sent; AI off by default; Product AI doc | IS 403 · Presentation | 403-8, P-4, P-5, P-8; CL-E03–E07 | Code (migration: superseded, archive-only) + doc | James + builder |
-| 03 | [03-university-board.md](03-university-board.md) | Public university board + apply into CRM + admin review; scoring/milestones optional | IS 403 · Presentation · IS 402 | 403-2, P-2, 402-6, P-1; CL-B10 | Code (014 only if Phase B) | James or Spencer |
+| 03 | [03-university-board.md](03-university-board.md) | Public university board + apply into CRM + admin review; scoring/milestones optional | IS 403 · Presentation · IS 402 | 403-2, P-2, 402-6, P-1; CL-B10 | Code (016 only if Phase B) | James or Spencer |
 | 04 | [04-field-offline-proof.md](04-field-offline-proof.md) | Measure size + Slow 3G, automated 10-entry offline test, recorded real-Android live run, vertical-slice evidence | IS 403 · Presentation · IS 401 | 403-7, P-3, 401-7, 401-6; CL-D02–D11 | Code (scripts) + human | Builder; James, Spencer, Parker |
 | 05 | [05-hostile-pass-security-tests.md](05-hostile-pass-security-tests.md) | Automate faculty's overnight attacks; fix failures; `SECURITY.md` control map | IS 403 · IS 404 · Presentation | 403-4, 403-1, 403-5, 403-6, 404-6, P-6 | Code (tests + fixes) | Parker + builder |
 | 06 | [06-live-verification-a11y.md](06-live-verification-a11y.md) | Live-site checks, Lighthouse + keyboard on public/admin/field, a11y-only fixes, grader access note | IS 403 · IS 401 · IS 404 · Presentation | 403-9, 403-2, 403-3, 403-6, 401-6, 404-8, P-5 | Human + small fixes | Liam, James, Spencer |
@@ -123,7 +125,7 @@ Weights are our team rubric (each slice out of 100). ✅ = plan moves that crite
 Each is **the first slice only**, on its own feature branch, as a PR into `feature/app-scaffold` that is **opened, not merged**:
 1. **04 Slice 1** — branch `plan04/s1-field-perf-script`: `tools/field-proof/perf.js` + `docs/field/PERF_RESULTS.md` (~180 lines). New folders only; no app files.
 2. **05 Slice 1** — branch `plan05/s1-hostile-auth-rbac`: `app/tests/hostile.test.js` route inventory + auth/RBAC cases (~250 lines, tests only; failures marked `todo`, fixed in later one-case PRs).
-3. **01 Slice 1** — branch `plan01/s1-additional-contacts-routes`: migration 013 + CRM extra-contact routes + tests (~250 lines).
+3. **01 Slice 1** — *(superseded by PR #20 `013_crm_contacts_notes.sql`, table `inquiry_contacts`; do NOT rebuild)*.
 
 These three don't edit the same files. Next slices follow in order within each plan; 05's fix PRs and all of 02/03 rebase after 01's slices that touch `admin/index.js`. No UI polish and no deploy work in any slice.
 
@@ -142,7 +144,7 @@ Rule for every slice: one PR into `feature/app-scaffold` (opened, not merged), i
 |---|---|
 | 01 CRM gaps | S1 contacts schema + routes · S2 contacts card on CRM detail · S3 owner-reassignment email · S4 audit-log page |
 | 02 AI drafts | S1 saved reply drafts (no send) · S2 migration (superseded, archive-only) + donor builder · S3 donor-update admin screens · S4 Product AI doc (ship even if S1–S3 cut) · S5 optional Bedrock wording |
-| 03 University board | S1 public board read-only · S2 apply into CRM · S3 admin challenges · S4 admin applications · S5 optional scoring (014) · S6 optional milestones |
+| 03 University board | S1 public board read-only · S2 apply into CRM · S3 admin challenges · S4 admin applications · S5 optional scoring (016) · S6 optional milestones |
 | 04 Field proof | S1 size + Slow-3G script · S2 automated 10-entry offline test · S3 phone test script + results template · S4 live results |
 | 05 Hostile tests | S1 inventory + auth/RBAC cases · S2 injection/XSS/size · S3 abuse/data/errors · S4…n one fix per failing case · last `SECURITY.md` |
 | 06 Live verification | S1 live checks + Lighthouse record · S2…n one a11y fix per page · last grader access note |

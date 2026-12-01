@@ -20,10 +20,10 @@
 - CRM routes live in `app/src/routes/admin/index.js` (`GET /crm` ~731, `GET /crm/:id` ~815, `POST /crm/:id/owner` ~942, `POST /crm/:id/contact` ~1102). Writes are guarded by `requireCrmEdit` (~659); viewers are read-only.
 - `POST /crm/:id/owner` writes the owner and an audit row but **sends no email**. `sendStaffAlert()` exists in `app/src/services/email.js:109` and is used only by the public form (`app/src/routes/api/inquiries.js` ~226). Email is log-only (masked) until `SES_FROM_EMAIL` is set.
 - `audit_logs` is append-only (001) and written by `logAudit(...)` for ~25 actions (CRM, CMS, review, photos, users, triage). **There is no page to read it.**
-- Highest migration today: **012** (`012_migration_status_fn.sql`). This plan reserves **013** (see README). Before creating a migration, run `ls app/src/db/migrations/` on current origin/main and use the next free number.
+- Highest migration on `main`: **012** (`012_migration_status_fn.sql`). **Superseded:** PR #20 (`013_crm_contacts_notes.sql`, table `inquiry_contacts`, `/admin/crm/:id/contacts`) already owns **013** and satisfies additional contacts — do **not** rebuild it (`014`/`015` are reserved by PRs `#23`/`#25`, `016` by optional `06.3`). Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
 
 ## Files to touch
-- `app/src/db/migrations/013_additional_contacts.sql` (new)
+- `app/src/db/migrations/013_additional_contacts.sql` (**SUPERSEDED by PR #20 `013_crm_contacts_notes.sql` — do NOT create or rebuild**)
 - `app/src/routes/admin/index.js` (CRM section + new `GET /audit`)
 - `app/src/views/admin/crm-detail.ejs` (contacts card)
 - `app/src/views/admin/audit.ejs` (new)
@@ -66,11 +66,8 @@
 ## PR slices
 Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
 
-**Slice 1 — Additional contacts: schema + routes** · branch `plan01/s1-additional-contacts-routes` · ~250 lines
-- Goal: Migration 013 `additional_contacts` plus add/edit/delete routes with RBAC, IDOR check and PII-free audit rows. No view yet.
-- Files: `app/src/db/migrations/013_additional_contacts.sql`, `app/src/routes/admin/index.js` (CRM section only), `app/src/db/bootstrap.js` only if grants are explicit, `app/tests/crm-contacts.test.js`
-- Tests: Migration applies on empty DB and on a DB at 012; editor CRUD works; viewer 403 ×3; foreign `cid` 404; second primary refused; bootstrap twice is idempotent.
-- Done when: Routes work by POST with tests green; nothing visible changes in the UI yet.
+**Slice 1 — *(Superseded by PR #20 `013_crm_contacts_notes.sql`)* Additional contacts: schema + routes** · do NOT rebuild
+- Goal: Superseded by PR #20 (`013_crm_contacts_notes.sql`, table `inquiry_contacts`, `/admin/crm/:id/contacts`). Remaining acceptance (RBAC/Neon tests) is covered by PR #20's review.
 
 **Slice 2 — Additional contacts: CRM detail card** · branch `plan01/s2-additional-contacts-view` · ~120 lines
 - Goal: Show, add, edit and remove extra contacts on the CRM detail page with existing admin styles.
@@ -92,7 +89,7 @@ Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on it
 
 ## Risks / conflicts
 - `app/src/routes/admin/index.js` is the hotspot shared with plans 02 and 03. **Merge this plan first**; 02 and 03 rebase on it.
-- Migration number: 013 is reserved here. If any other branch lands a 013 first, renumber **this** branch before merge. Never renumber a migration that has already been applied to RDS.
+- Migration number: **013 is already owned by PR #20 (`013_crm_contacts_notes.sql`)** (`014`/`015` by PRs `#23`/`#25`, `016` by optional `06.3`). Do not create a duplicate `013` migration. Never renumber a migration that has already been applied to RDS.
 - After merge the deploy worker must run the predeploy bootstrap (it applies pending migrations). This plan does not deploy.
 - IS 402 artifacts (`srca_init.sql`, DBML) were verified through 011; see plan 09 for whether to regenerate.
 

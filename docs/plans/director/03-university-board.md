@@ -34,7 +34,7 @@
 2. **Challenge detail + apply:** the inquiry form with `inquiry_type=university` and a hidden, server-validated `challenge_id`. On POST, in one transaction: run the normal inquiry path (dedupe contact by email, consent required, triage), then insert `university_applications` (`university_name` from the form's university field, `team_summary` + `proposal_text` from new required textareas with length limits). Duplicate application by the same contact → friendly message, no second row (the unique constraint backs it up).
 3. **Admin** `/admin/university` (editor/admin write, viewer read): create/edit/close challenges (fields above), list applications per challenge, change status, add reviewer notes. Audit rows `UNIVERSITY_CHALLENGE_SAVED`, `UNIVERSITY_APPLICATION_STATUS` (ids only).
 4. **Content:** SR&C has not given us real challenges. **Do not invent one.** Seed nothing in production. For the demo, staff create one challenge live, or a demo-seed row clearly titled "Example project (waiting on SR&C)" using only the pillar names. Mark copy with `TODO(SR&C)`.
-### Phase B (optional, needs a team yes; migration 014 reserved)
+### Phase B (optional, needs a team yes; migration 016 reserved)
 5. `university_application_scores` (application FK, criterion, score 1–5, reviewer FK, unique per application+criterion+reviewer) and `university_milestones` (application FK, title, due_date, funding_note, status, progress_report). Admin forms only. If not approved by **Wed 6 PM**, skip and add "scoring and milestones deferred" to plan 11's scope-change list.
 
 ## Tests (Neon test DB only)
@@ -76,13 +76,13 @@ Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on it
 - Done when: An application moves Applied → Under Review → Approved/Declined.
 
 **Slice 5 — (Optional, team yes needed) Scoring** · branch `plan03/s5-university-scoring` · ~200 lines
-- Goal: Migration 014 `university_application_scores` + score form.
-- Files: migration 014, admin route + view, test
+- Goal: Migration 016 `university_application_scores` + score form.
+- Files: migration 016, admin route + view, test
 - Tests: One score per criterion+reviewer; 1–5 only.
 - Done when: Scores visible per application.
 
 **Slice 6 — (Optional, team yes needed) Milestones** · branch `plan03/s6-university-milestones` · ~200 lines
-- Goal: Milestones table (add to 014 only if slice 5 hasn't merged; otherwise 015) + admin form.
+- Goal: Milestones table (add to 016 only if slice 5 hasn't merged; otherwise 017) + admin form.
 - Files: migration, admin route + view, test
 - Tests: Viewer 403; dates validated.
 - Done when: Milestones tracked per approved application.
@@ -90,7 +90,7 @@ Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on it
 ## Risks / conflicts
 - Shares `admin/index.js` with plans 01 and 02 (rebase after them) and `public/index.js` with nothing currently open (D4 touches layouts/map only).
 - Touching `inquiries.js` risks the inquiry rules merged in PRs #5 and #9. Keep changes additive; `inquiry-form.test.js` and `inquiry-rules.test.js` must stay green.
-- Phase B needs migration **014** (`014_university_board.sql`); renumber if another branch takes it first. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main and use the next free number.
+- Phase B needs migration **016** (`016_university_board.sql`); `013`–`015` are reserved by open PRs `#20`/`#23`/`#25`; renumber if another branch takes `016` first. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
 
 ## Out of scope
 - Funding transfers, student logins, file uploads, public progress reports, nav redesign, UI polish, AWS changes.

@@ -59,7 +59,7 @@
    - Zero `_id` surrogate columns on tabs 1–4.
    - Multi-selects/repeating groups split in 1NF (`inquiry_pillars`, `inquiry_support_types`, `field_entry_photos`, `consent_records`).
    - Explicit 3NF note on `field_entries.pillar_id` (composite FK to `projects_businesses(id, pillar_id)`).
-7. Write `docs/is402/SCHEMA_DELTA.md` documenting evolutions (`009` TOTP hardening, `010` consent CHECK, `011` credential_version, `012` `applied_migrations()` function, plus placeholders for `013+` like `additional_contacts`), citing Prof. Hilton's verbal rule (`402-10`: do not redo initial Excel/ERD/SQL once locked).
+7. Write `docs/is402/SCHEMA_DELTA.md` documenting evolutions (`009` TOTP hardening, `010` consent CHECK, `011` credential_version, `012` `applied_migrations()` function, plus `013`–`015` from open PRs `#20` `013_crm_contacts_notes.sql` / `inquiry_contacts`, `#23` `014_email_outbox.sql`, `#25` `015_crm_followups.sql`, and optional `016_university_board.sql`), citing Prof. Hilton's verbal rule (`402-10`: do not redo initial Excel/ERD/SQL once locked).
 8. Write `docs/is402/LIVE_CRUD_PROOF.sql` with read-only `SELECT` queries showing a synthetic persisted inquiry and approved field entry on the Neon test database. Capture sanitized evidence and label it separately from the deployed live URL.
 
 ## Tests
@@ -76,7 +76,7 @@
 ## Risks & Conflicts
 - **Schema evolution trap (`402-10`):** Do **not** regenerate the Excel workbook or ERD after `013+` migrations land; log `013+` changes in `SCHEMA_DELTA.md` instead.
 - **Human-only steps:** Spencer must personally review `IS402_Team4-07_Normalization.xlsx` so he can defend every 2NF→3NF split in Q&A, place `SRCA_ERD.png` on Tuesday's FigJam board, and confirm exact IS 402 upload slots (Excel + ERD + `.sql`) in `#intex`.
-- **Conflict avoidance:** Do not touch `app/src/db/migrations/` (owned by Plan 03 / D3 starting at `013`). Before creating a migration, run `ls app/src/db/migrations/` on current origin/main and use the next free number.
+- **Conflict avoidance:** Do not touch `app/src/db/migrations/` (`013`–`015` are reserved by open PRs `#20`/`#23`/`#25`; `016` is reserved for optional `06.3`). Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
 
 ## Out of Scope
 - Editing live RDS or running `srca_init.sql` on production.

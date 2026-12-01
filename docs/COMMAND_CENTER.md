@@ -1,7 +1,187 @@
 # INTEX Command Center — Team 4-07
 
-Last updated: **Tue Dec 1, ~8:15 AM (pre-deploy fixes pushed to a branch)**. Update the percentages and checkboxes whenever something lands. Self-grades come from our own rubric, not official scores.
+Last updated: **Tue Dec 1, 8:25 AM MT**. This is the single live board. Every T3 thread updates its own section below after each commit (see the [update rules](#how-agents-update-this-file)). Self-grades come from our own rubric, not official scores.
 
+## 🔴 Focus right now: finish the PR stack, then deploy
+The domain threads (Wave 1 onward) **wait until #2–#9 are merged into `feature/app-scaffold`**. Their prompts are ready in [`docs/t3-prompts/`](t3-prompts/).
+
+### PR status (#1–#9)
+| PR | Branch → base | Title | First review | Fixes | Opus re-review | Codex (ChatGPT Sol) review | Merge state |
+|---|---|---|---|---|---|---|---|
+| #1 | `feature/app-scaffold` → `main` | App baseline: Express/PostgreSQL, offline Field PWA, tests, docs | 🟥 changes requested | ✅ pushed on `feat/eb-runtime-config` | ⏳ pending | ⏳ pending | open. Merges **last**, only after the live smoke test passes |
+| #2 | `chore/is402-docs` → `feature/app-scaffold` | IS 402 deliverables + verified init/roles SQL | 🟥 changes requested | ✅ pushed | ⏳ pending | ⏳ pending | open |
+| #3 | `docs/truth-pass` → `feature/app-scaffold` | Truth pass: handoff draft + Secrets Manager deploy docs | 🟥 changes requested | ✅ pushed | ⏳ pending | ⏳ pending | open |
+| #4 | `feat/wave1-secrets-mfa` → `feature/app-scaffold` | Secrets Manager creds, startup DB check, encrypted MFA + replay guard | 🟩 approve with nits | ✅ pushed | ⏳ pending | ⏳ pending | open |
+| #5 | `feat/inquiry-form-fields` → `feature/app-scaffold` | Inquiry form: country, role, support types, newsletter opt-in | 🟩 approve with nits | ✅ pushed | ⏳ pending | ⏳ pending | open |
+| #6 | `feat/ai-accuracy-harness` → `feature/app-scaffold` | AI accuracy harness: 30 labeled inquiries + report | 🟥 changes requested | ✅ pushed | ⏳ pending | ⏳ pending | open |
+| #7 | `feat/a11y-public-pages` → `feature/app-scaffold` | Accessibility pass: axe clean on public pages + audit doc | 🟩 approve with nits | ✅ pushed | ⏳ pending | ⏳ pending | open |
+| #8 | `feat/rds-tls-verify` → `feature/app-scaffold` | Verify RDS TLS with bundled CA in production | 🟩 approve with nits | ✅ pushed | ⏳ pending | ⏳ pending | open |
+| #9 | `feat/eb-runtime-config` → `feature/app-scaffold` | EB runtime config: managed RDS secret, HTTPS redirect, Procfile | 🟥 changes requested | ✅ pushed | ⏳ pending | ⏳ pending | open |
+
+All fix commits live on `feat/eb-runtime-config` (the top of the stack). Merge order is #2 → #9, no squash.
+
+### Next up (in order)
+1. [ ] Finish the Node 22 tests on the Neon test database (running now in the T3 thread **"INTEX build 1: Node 22 engines + tests on Neon"**)
+2. [ ] Opus re-review of every fix (#1, #2, #3, #6, #9 first, then the nits on #4, #5, #7, #8)
+3. [ ] Codex (ChatGPT Sol, high effort) independent review of the whole stack
+4. [ ] Merge #2 → #9 into `feature/app-scaffold`, in order, no squash
+5. [ ] Deploy to srca.life (EB `srca-prod`)
+6. [ ] Live smoke test: HTTPS, HTTP→HTTPS 301, `/health` shows the DB up, MFA login, rotated seed passwords (`BASE_URL=https://srca.life npm run smoke`)
+7. [ ] Merge #1 into `main`, then save the PR URL for the IS 404 PDF
+8. [ ] Start the Wave 1 domain threads (D1 and D2 below)
+
+## How we drive T3
+T3 Code runs as a background service on Parker's Mac (`t3@0.1.12`, T3 Connect on). Every thread started this way shows up in the T3 app under the **INTEX** project.
+
+**Models we use**
+| Role | Provider id | Model | Effort option |
+|---|---|---|---|
+| Director (plans, splits work, checks results) | `claudeAgent` | `claude-opus-5-5` (Claude Opus) | `--option effort=high` |
+| Builder (writes code and tests) | `antigravity` | `gemini-4-neon` (Neon) | set by the director with `delegate_task` (option ids come from `orchestrator_capabilities`) |
+| Reviewer (independent second opinion) | `codex` | `gpt-6.1-sol` (ChatGPT Sol) | `--option reasoningEffort=high` |
+
+The Neon *model* builds. Tests run against the Neon *test database* through `TEST_DATABASE_URL` (see `app/tests/README.md`). Production is RDS, and no thread touches it.
+
+**Start a domain thread** (Opus directs, in its own worktree and branch). Run from the repo root on the Mac:
+```sh
+cd ~/Documents/Personal/INTEX
+t3 thread start . - \
+  --title "INTEX D1 · IS 402 database evidence" \
+  --provider claudeAgent --model claude-opus-5-5 --option effort=high \
+  --worktree feature/app-scaffold --branch d1/is402-evidence \
+  < docs/t3-prompts/d1-is402-database.md
+```
+Use `--worktree feat/eb-runtime-config` only if the stack isn't merged yet. The command prints the thread id; paste it into the status table.
+
+**Inside a thread**, the Opus director uses T3's own tools: `delegate_task` / `create_threads` to hand building to Neon (one builder at a time per domain), and `t3_thread_wait` / `t3_thread_read` to follow it. Subagent threads appear under their parent in the T3 app.
+
+**Codex review** of a domain branch, before any PR:
+```sh
+t3 thread start . "Review branch d1/is402-evidence against feature/app-scaffold. Report P0/P1/P2 findings with file:line. Don't edit anything." \
+  --title "Codex review · D1" \
+  --provider codex --model gpt-6.1-sol --option reasoningEffort=high \
+  --worktree d1/is402-evidence
+```
+
+**Follow along**
+```sh
+t3 thread list --json        # every INTEX thread, newest first, with status and branch
+t3 thread show <id> --messages 5
+t3 thread send <id> "message"   # queued as the next turn; nothing is interrupted
+```
+
+**Limits.** At most **3 builder threads run at once** on the Mac (Wave 0 counts as one). T3 Workflows are switched off on this server (Settings → Labs), and we don't need them.
+
+## Domains & agents (live board)
+Waves run in order. A wave starts when the one before it has landed, or sooner if its domains don't touch the same files.
+
+| # | Domain | Rubric | Wave | T3 thread (Opus directs) | Builder / reviewer | Human owner | Status | Branch / PR | Last update |
+|---|---|---|---|---|---|---|---|---|---|
+| D0 | PR stack, deploy, merge to main | 403-all, 404-3/4/5/6/7, 402-5/8 | **0** | "INTEX build 1: Node 22 engines + tests on Neon" (`mcp:6cec7126…`) | Neon (high) / Opus + Codex | Parker | 🟡 running | `feat/eb-runtime-config` · PRs #1–#9 | Tue 8:15 AM |
+| D1 | IS 402 database evidence | 402-2/3/4/5/6/8, 401-5 | 1 | — | Neon (high) / Codex Sol (high) | Spencer | ⏸️ prompt ready | `d1/is402-evidence` | Tue 8:25 AM |
+| D2 | Architecture, data flow + IS 404 PDF | 404-1…9, 404-EC, 401-5, P-4 | 1 | — | Neon (high) / Codex Sol (high) | Parker (diagrams), James (data flow), Spencer (costs) | ⏸️ prompt ready | `d2/is404-architecture` | Tue 8:25 AM |
+| D3 | Admin CRM + university project board | 403-5, 403-6, 403-C, 402-1 | 2 | — | Neon (high) / Codex Sol (high) | James (board), Parker | ⏸️ prompt ready | `d3/admin-crm` | Tue 8:25 AM |
+| D4 | Public site, brand, accessibility, privacy | 403-2, 403-3, 403-9, 403-10 (privacy), 401-6 | 2 | — | Neon (high) / Codex Sol (high) | Liam | ⏸️ prompt ready | `d4/public-brand-a11y` | Tue 8:25 AM |
+| D5 | Field PWA: offline + performance proof | 403-7, 403-6, P-3 | 3 | — | Neon (high) / Codex Sol (high) | James (real Android test) | ⏸️ prompt ready | `d5/field-offline-perf` | Tue 8:25 AM |
+| D6 | AI features + AI documentation | 403-8, P-8 | 3 | — | Neon (high) / Codex Sol (high) | James | ⏸️ prompt ready | `d6/ai-features` | Tue 8:25 AM |
+| D7 | Security, email + ops handoff | 403-10, 404-6, Collab-03 | 3 | — | Neon (high) / Codex Sol (high) | Parker, Spencer (backup restore) | ⏸️ prompt ready | `d7/security-ops` | Tue 8:25 AM |
+| D8 | IS 401 FigJam + Trello evidence | 401-1…9 | rolling (drafts only) | — | Opus drafts / Codex checks | Liam, Spencer, James, Parker | ⏸️ prompt ready | `d8/is401-drafts` | Tue 8:25 AM |
+| D9 | Presentation, Q&A + submission | P-1…8, 403-1 | 4 | — | Opus drafts / Codex checks | Liam, James, Parker, all four | ⏸️ prompt ready | `d9/presentation` | Tue 8:25 AM |
+
+**Order and dependencies**
+- **Wave 0 (now):** D0. Everything else depends on the stack being merged; D5, D6 and D7 also need srca.life live.
+- **Wave 1 (right after #2–#9 merge, before tonight's 6–8 PM FigJam deadlines):** D1 (ERD due 6 PM) and D2 (architecture diagram due 8 PM). Both are mostly docs, so they don't collide with D0's code.
+- **Wave 2 (after the deploy is live, target Wed noon):** D3 (additional contacts due Tue 10 PM) and D4 (brand tokens due Wed noon). Both change app code. D3 owns the migrations, so D4 doesn't touch `app/src/db/`.
+- **Wave 3 (Wed, live site needed):** D5, D6, D7. Run at most 2 at once, plus any Wave 2 thread still open.
+- **Wave 4 (Thu, after the noon feature freeze):** D9. D8 runs alongside every wave as drafts the team pastes into FigJam.
+
+## Domain checklists
+Each thread ticks its own boxes and adds a line to its own log. Done means the box is true on a branch that Codex has reviewed. Live-site items also need to be true on srca.life.
+
+### D0 · PR stack, deploy, merge to main (Wave 0, running)
+Goal: all 9 PRs reviewed and merged, the app live on https://srca.life, and #1 merged into main.
+- [x] Fix commits for #1, #2, #3, #6, #9 and the nits on #4, #5, #7, #8, pushed on `feat/eb-runtime-config`
+- [x] `npm run db:bootstrap` idempotent on Neon (2 runs: second changed nothing); `npm test` 60/60 on Neon
+- [ ] Node 22 engines + full test pass · [ ] Opus re-review · [ ] Codex review
+- [ ] Merge #2→#9 · [ ] Deploy srca-prod · [ ] Live smoke · [ ] Merge #1 → main
+- Log:
+  - Tue 8:15 AM · pre-deploy fixes pushed (see the Tue 8:15 AM note below)
+
+### D1 · IS 402 database evidence (Wave 1) · Spencer · prompt: [`t3-prompts/d1-is402-database.md`](t3-prompts/d1-is402-database.md)
+Goal: every IS 402 artifact is accurate, matches the live schema, and is ready to submit.
+- [ ] ERD image (PNG + SVG) generated from the merged migrations: every table, field, type, PK/FK, crow's-foot cardinality and optionality
+- [ ] `srca_init.sql` runs clean on an empty PG 16 (Neon branch), creates and populates every table; output saved to `docs/is402/SQL_VERIFICATION.md`
+- [ ] `roles_grants.sql` matches what `db:bootstrap` actually creates; schema-change explanation written
+- [ ] Normalization workbook review notes for Spencer (UNF→1NF→2NF→3NF, no IDs before the Surrogate Keys tab); the workbook stays Spencer's
+- [ ] SQL proof script for the live read/write screenshot (create + update) ready for Parker's Wed 2 PM evidence
+- Log:
+
+### D2 · Architecture, data flow + IS 404 PDF (Wave 1) · Parker / James / Spencer · prompt: [`t3-prompts/d2-is404-architecture.md`](t3-prompts/d2-is404-architecture.md)
+Goal: labeled diagrams for Tue FigJam and the IS 404 PDF, and a handoff doc that matches reality.
+- [ ] System architecture diagram (2 AZs, public subnets, ALB, EB/EC2, RDS, Secrets Manager, Route 53, ACM), SVG + PNG
+- [ ] Data-flow diagram (visitor / field phone → ALB → app → RDS → public numbers), for James to review
+- [ ] `IS404_HANDOFF_DRAFT.md` corrected so nothing overclaims; trust, security, reliability and scale bullets, traffic flow, health + troubleshooting, every DB role and grant
+- [ ] Evidence checklist + read-only AWS CLI commands for Parker to run (EB config, describe-subnets, describe-vpcs, `validate-template`)
+- [ ] Cost range + assumptions table, for Spencer to check against the AWS pricing calculator
+- Log:
+
+### D3 · Admin CRM + university project board (Wave 2) · James / Parker · prompt: [`t3-prompts/d3-admin-crm.md`](t3-prompts/d3-admin-crm.md)
+- [ ] `additional_contacts` per CRM record (migration 010 + CRM detail UI + tests)
+- [ ] "Only if" inquiry rules enforced on the server, with tests (if D0 hasn't already shipped them)
+- [ ] University project board: public list, apply form, admin rubric scoring, milestones + progress reports
+- [ ] CRM filters (pillar, owner, status), CSV export, 5-day flag checked against the rubric
+- Log:
+
+### D4 · Public site, brand, accessibility, privacy (Wave 2) · Liam · prompt: [`t3-prompts/d4-public-brand-a11y.md`](t3-prompts/d4-public-brand-a11y.md)
+- [ ] Brand kit v2 tokens + font pairing B (Fraunces / Montserrat) applied
+- [ ] Content slots ready for Liam's real copy (contact person, About, Accountability, business profiles), with no invented facts
+- [ ] axe 0 serious + Lighthouse a11y ≥ 95 on public, admin and field pages; impact-map table twin
+- [ ] Privacy policy updated (newsletter, country, role, retention); "unsubscribe" copy fixed
+- Log:
+
+### D5 · Field PWA: offline + performance proof (Wave 3) · James · prompt: [`t3-prompts/d5-field-offline-perf.md`](t3-prompts/d5-field-offline-perf.md)
+- [ ] First load < 1 MB and readable < 5 s on slow 3G, measured with a script and the results saved
+- [ ] 10-entry offline test automated (Playwright, offline mode) + a script for James's real Android airplane-mode video
+- [ ] Conflict handling + photo consent path covered by tests
+- Log:
+
+### D6 · AI features + AI documentation (Wave 3) · James · prompt: [`t3-prompts/d6-ai-features.md`](t3-prompts/d6-ai-features.md)
+- [ ] AI draft-reply screen (staff edit, never auto-sent; rules/template fallback when AI is off)
+- [ ] Donor-update draft from approved entries, with every figure linked to its source entry
+- [ ] AI doc: service, data sent, monthly cost, fallback, 30-inquiry results (honest: rules-only where true)
+- Log:
+
+### D7 · Security, email + ops handoff (Wave 3) · Parker / Spencer · prompt: [`t3-prompts/d7-security-ops.md`](t3-prompts/d7-security-ops.md)
+- [ ] Threat model, build-vs-buy (CRM / CMS / email), admin guide, runbook, running-cost list
+- [ ] SES plan for srca.life (SPF, DKIM, DMARC, auto-reply + owner notification): code plus a step list for Parker. No agent touches AWS
+- [ ] Backup-restore test steps for Spencer + a place for the screenshot evidence
+- [ ] Hostile-pass test script (bad input, duplicate email, consent withdrawal, viewer edit attempts, SQL injection)
+- Log:
+
+### D8 · IS 401 FigJam + Trello evidence (rolling, drafts only) · Liam / Spencer / James / Parker · prompt: [`t3-prompts/d8-is401-drafts.md`](t3-prompts/d8-is401-drafts.md)
+- [ ] Problem/solution matrix cols 3–5, wireframe-vs-final table, scope cuts/adds, future plans + handoff note (drafts the team edits)
+- [ ] 5-page review table template + real-user test template (Wed)
+- [ ] Retro / self-eval / hours table template (Thu)
+- Humans own the screenshots, Trello moves, PNG exports and submissions
+- Log:
+
+### D9 · Presentation, Q&A + submission (Wave 4) · Liam / James / Parker · prompt: [`t3-prompts/d9-presentation.md`](t3-prompts/d9-presentation.md)
+- [ ] Deck outline built on SRCA's problems; demo script (donor, funder, partner paths, staff admin, offline field)
+- [ ] Handoff slides (architecture, data flow, how to extend) + honest status slide (finished / not finished / known issues / accounts / cost)
+- [ ] Cross-training Q&A bank (every layer); final AI disclosure draft; submission zip script (from main, no node_modules / .localpg / .env)
+- Log:
+
+## Update log (director)
+- Tue 8:25 AM · Board reorganized around the PR stack + 10 domains. Wave 0 is running in T3. Waves 1–4 prompts are ready and wait for the merges.
+
+## How agents update this file
+1. Edit **only your own domain's section**: tick boxes and add one log line `- Tue 3:40 PM · <what landed> · <commit sha>`. Use Mountain Time.
+2. Update **your row** in the domains table: status (⏸️ waiting · 🟡 running · 🔍 in review · ✅ done · 🟥 blocked), branch / PR, last update.
+3. Do this in the same commit as the work, or right after it, on your own domain branch. Since each thread only touches its own lines, merges stay clean.
+4. Never change another domain's section, the PR table (D0 and the director only) or the percentages (the director moves those once something is true on srca.life).
+5. If you're blocked, set 🟥 and say what you need in one line.
+
+---
 ## ✅ Tue Dec 1, ~8:15 AM — pre-deploy fixes on `feat/eb-runtime-config` (not merged, not deployed)
 - [x] App signs in as `srca_app`; `npm run db:bootstrap` + `npm run smoke`; password change/reset; `/health` 503 when the DB is down
 - [x] `npm test` 60/60 on a Neon test database; bootstrap + smoke verified on Neon
@@ -167,5 +347,5 @@ Everything about building the app lives on the **[build board](BUILD_COMMAND_CEN
 ## Key links
 - FigJam: https://www.figma.com/board/hft5SECR1xbEoyaEczGHqt
 - Trello: https://trello.com/b/xs9etxoz/2026f-intex-4-07
-- Build board: `docs/BUILD_COMMAND_CENTER.md` · Whole project: `docs/WHOLE_PROJECT_ON_A_PAGE.md`
+- Live board: this file · Domain prompts: `docs/t3-prompts/` · Build board: `docs/BUILD_COMMAND_CENTER.md` · Whole project: `docs/WHOLE_PROJECT_ON_A_PAGE.md`
 - Scorecard: `docs/grading/SCORECARD.md` · Direction: `docs/BIG_PICTURE_DIRECTION.md` · Rubric: `docs/rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md`

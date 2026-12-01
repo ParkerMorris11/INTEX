@@ -63,8 +63,8 @@
 [PASTE COMPLETE CLOUDSHELL DESCRIBE-SUBNETS TABLE OUTPUT / SCREENSHOT HERE]
 ```
 
-```text
-[PASTE COMPLETE CLOUDSHELL DESCRIBE-VPCS OUTPUT / SCREENSHOT HERE]
+```json
+[PASTE COMPLETE CLOUDSHELL DESCRIBE-VPCS JSON OUTPUT / SCREENSHOT HERE]
 ```
 
 ### 1.3 AWS Aurora & RDS Console Screenshots (`404-20`, `404-12`)
@@ -135,7 +135,7 @@ aws elasticbeanstalk update-environment --region ap-southeast-2 \
 
 ## 5. Database Roles & Least-Privilege Grants (`404-29`)
 
-Provisioned by `app/src/db/bootstrap.js` (`applyGrants`) and migrations `001`–`015` (no passwords recorded; passwords live only in Secrets Manager). Migrations `013`–`015` (`013_crm_contacts_notes.sql`, `014_email_outbox.sql`, `015_crm_followups.sql`) add CRM tables **`inquiry_contacts`**, **`inquiry_note_revisions`**, **`email_outbox`**, and **`crm_followups`** (applying to production today via the out-of-band CRM deploy); `applyGrants` and `ALTER DEFAULT PRIVILEGES` grant `srca_app` the same DML + sequence privileges (and revoke `TRUNCATE`) on all four new tables automatically:
+Provisioned by `app/src/db/bootstrap.js` (`applyGrants`) (no passwords recorded; passwords live only in Secrets Manager). Migrations `001`–`012` are verified live on production (`schema up to date (12 migrations)`, 13:56 MST); migrations `013`–`015` (`013_crm_contacts_notes.sql`, `014_email_outbox.sql`, `015_crm_followups.sql`) add CRM tables **`inquiry_contacts`**, **`inquiry_note_revisions`**, **`email_outbox`**, and **`crm_followups`** via the Dec 1 out-of-band CRM deploy. `applyGrants` and `ALTER DEFAULT PRIVILEGES` grant `srca_app` the same DML + sequence privileges (and revoke `TRUNCATE`) on all four CRM tables automatically:
 
 | Role | Purpose & Where Used | Privileges Granted | Explicitly Revoked / Restricted |
 |---|---|---|---|
@@ -181,39 +181,49 @@ Actuals (Cost Explorer): Nov 2026 usage $18.33 (partial month), credits −$18.3
 
 ### A.1 CloudShell VPC & Subnet Outputs (`404-18`, `404-19`) → Paste into **Section 1.2**
 1. Open **AWS CloudShell** and confirm the top-right Region selector is **`ap-southeast-2` (Sydney)**.
-2. Run both commands below (screenshot both outputs AND copy the full text into **Section 1.2**):
+2. Run both **exact required rubric commands** below (screenshot both outputs AND paste the complete, unedited output into **Section 1.2**):
 
 ```bash
 VPC_ID="vpc-077ce199d817f3709"
 
-# VPC verification (table + rubric JSON format)
-aws ec2 describe-vpcs --filters Name=tag:Name,Values=srca-vpc \
-  --query 'Vpcs[].[VpcId,CidrBlock,IsDefault]' --output table
+# Required 404-18 exact rubric command (includes Name, SubnetId, AZ, CIDR, State):
+aws ec2 describe-subnets --filters "Name=vpc-id,Values=$VPC_ID" \
+  --query "Subnets[*].{Name:Tags[?Key=='Name']|[0].Value,SubnetId:SubnetId,AZ:AvailabilityZone,CIDR:CidrBlock,State:State}" \
+  --output table
 
+# Required 404-19 exact rubric command (JSON showing IsDefault: false + non-overlapping CIDRs):
 aws ec2 describe-vpcs --vpc-ids "$VPC_ID" \
   --query 'Vpcs[0].{VpcId:VpcId,IsDefault:IsDefault,PrimaryIPv4:CidrBlock,AssociatedIPv4CIDRs:CidrBlockAssociationSet[?CidrBlockState.State==`associated`].CidrBlock}' \
   --output json
+```
 
-# Subnets verification (table)
+3. *(Optional supplemental checks — do not replace the required outputs above):*
+```bash
+aws ec2 describe-vpcs --filters Name=tag:Name,Values=srca-vpc \
+  --query 'Vpcs[].[VpcId,CidrBlock,IsDefault]' --output table
 aws ec2 describe-subnets --filters Name=vpc-id,Values="$VPC_ID" \
   --query 'Subnets[].[SubnetId,CidrBlock,AvailabilityZone,MapPublicIpOnLaunch,Tags[?Key==`Name`]|[0].Value]' \
   --output table
 ```
 
 ### A.2 Elastic Beanstalk Saved Configuration (`404-17`) → Paste into **Section 1.1**
-1. **Console:** Go to **Elastic Beanstalk → Environments → `srca-prod` → Actions → Save configuration**, save as `is404`, then open **Saved configurations**, download/view the full file, and paste its complete text into **Section 1.1**.
-2. **CLI alternatives:**
+1. **Console + S3 download (recommended):** Go to **Elastic Beanstalk → Environments → `srca-prod` → Actions → Save configuration** and save as `is404`. Then retrieve the full YAML file either from the EB S3 bucket at `resources/templates/srca/is404` or locally from an `eb init`'d `app/` directory via `eb config get is404` (writes `.elasticbeanstalk/saved_configs/is404.cfg.yml`).
+2. **Local EB CLI shortcut** (run in local `app/`, not CloudShell where `eb` is not preinstalled):
    ```bash
    eb config save srca-prod --cfg is404
-   # or read-only JSON/YAML export:
+   # reads from .elasticbeanstalk/saved_configs/is404.cfg.yml
+   ```
+3. *(Fallback reference only — returns live JSON option settings, not the saved config YAML):*
+   ```bash
    aws elasticbeanstalk describe-configuration-settings \
      --application-name srca --environment-name srca-prod --region ap-southeast-2
    ```
-3. **Audit before pasting:** Confirm `APP_SECRET_ARN` is present, `DB_SECRET_ARN` is absent, `HealthCheckPath` is `/health`, zero plaintext passwords appear, and mask 12-digit AWS account IDs as `[redacted]`.
+4. **Audit before pasting into Section 1.1:** Confirm `APP_SECRET_ARN` is present, `DB_SECRET_ARN` is absent, `HealthCheckPath` is `/health`, zero plaintext passwords appear, and mask 12-digit AWS account IDs as `[redacted]`.
 
 ### A.3 AWS RDS Console Screenshots (`404-20`) → Paste into **Section 1.3**
 1. Open **Amazon RDS → Databases** (`ap-southeast-2`) and take an uncropped screenshot of the Databases table showing all 5 required columns: **DB identifier (`srca-db`), Status (`Available`), Role, Engine (`PostgreSQL 16.13`), and Region & AZ (`ap-southeast-2b`)**.
 2. Click **`srca-db`** and capture:
-   - **Connectivity & security** tab — showing `Publicly accessible: No`, VPC (`srca-vpc`), subnets (`srca-db-a`, `srca-db-b`), and VPC security group (`DbSg`).
-   - **Configuration** tab — showing DB engine/version (`16.13`), instance class (`db.t4g.micro`), Multi-AZ (`No`), encryption (`Enabled`), backup retention (`7 days`), and deletion protection (`Enabled`).
+   - **Connectivity & security** tab — showing `Publicly accessible: No`, VPC (`srca-vpc`), DB subnet group / subnet IDs, and the CloudFormation-generated DB security group.
+   - **Configuration** tab — showing DB engine/version (`16.13`), instance class (`db.t4g.micro`), Multi-AZ (`No`), and encryption (`Enabled`).
+   - **Maintenance & backups** tab — showing 7-day automated backup retention and deletion protection (`Enabled`).
 3. Paste all screenshots into **Section 1.3**.

@@ -1,14 +1,31 @@
 # IS 404 Infrastructure Handoff Documentation — Solomon Rise & Care Association (SR&C)
 
 **Team 4-07** · Liam Tanaka, Spencer Warren, James Richardson, Parker Morris  
-**Live Custom DNS URL:** `https://srca.life`  
-**GitHub Merged PR (`feature → main`):** `https://github.com/ParkerMorris11/INTEX/pull/1` *(update with final merged PR URL if additional PRs merge)*  
-**Status:** Ready-to-assemble draft — paste Spencer's live AWS outputs in the `[PASTE ...]` slots before exporting to PDF by **Thu Dec 3, 9:00 PM**.
+**Live Custom DNS URL:** `https://srca.life` — ⏳ *planned: not live yet (no ACM cert, ALB or DNS record as of Mon Nov 30, 11:50 PM MT)*  
+**GitHub PR (`feature → main`):** `https://github.com/ParkerMorris11/INTEX/pull/1` — ⏳ *open, **not merged yet**; update to the merged PR URL once Parker merges*  
+**Status:** Draft — paste Spencer's live AWS outputs in the `[PASTE ...]` slots before exporting to PDF by **Thu Dec 3, 9:00 PM**.
+
+> **Truth-pass legend (remove before export once every item is ✅):** ✅ built and verified · 🔧 code done, not live on AWS yet · ⏳ planned / in progress. Every claim below must be ✅ with evidence pasted in §8 before this becomes the PDF; anything still ⏳ on Thursday moves to a "Known gaps" line instead of being stated as fact.
+>
+> | Item | Status (Mon Nov 30, 11:50 PM MT) |
+> |---|---|
+> | Custom VPC `srca-network` 10.20.0.0/16, 2 AZs, public + private subnets | ✅ live (CloudFormation) |
+> | Route 53 hosted zone `srca.life` | ✅ live |
+> | ACM certificate, ALB 443 listener, 80→443 redirect, HSTS | ⏳ not created (443 block in `.ebextensions/01_node.config` is commented out) |
+> | Elastic Beanstalk env (ALB, 2 AZs, min 1 / max 2) | ⏳ not created |
+> | RDS PostgreSQL 16 in private subnets, SG from app SG only | ⏳ not created |
+> | DB credentials + `SESSION_SECRET` from Secrets Manager | ⏳ secret not created; loader code in progress (overnight PR) |
+> | `srca_app` / `srca_migrator` roles | 🔧 SQL verified on local PG 16 (`docs/is402/SQL_VERIFICATION.md`), not yet run on RDS |
+> | RDS TLS verified with CA bundle | ⏳ bundle not in repo; `PGSSL_REJECT_UNAUTHORIZED` defaults to false |
+> | TOTP MFA | 🔧 works locally (tests pass); **encryption at rest + replay guard in progress** (overnight PR) |
+> | Automated backups + restore test | ⏳ RDS not created; restore test not done |
+> | CloudWatch log streaming | 🔧 configured in `.ebextensions`, not live |
+> | GitHub PR merged to `main` | ⏳ PR #1 open |
 
 ---
 
 ## 1. Why SR&C Can Trust This Solution
-Our infrastructure is built on AWS industry-standard isolation and least-privilege controls: the Node.js application runs across two Availability Zones in AWS Sydney (`ap-southeast-2`) behind an HTTPS-enforcing Application Load Balancer, while PostgreSQL lives in private database subnets unreachable from the public internet. All database credentials are stored in AWS Secrets Manager (never in code or plaintext config files), and the running application connects using a restricted `srca_app` role that cannot modify tables or alter the append-only audit log. Automated daily RDS backups and a documented restore test ensure SR&C never loses field records or donor history.
+*(Target design — true once every row in the legend above is ✅.)* Our infrastructure is built on AWS industry-standard isolation and least-privilege controls: the Node.js application runs across two Availability Zones in AWS Sydney (`ap-southeast-2`) behind an HTTPS-enforcing Application Load Balancer, while PostgreSQL lives in private database subnets unreachable from the public internet. All database credentials are stored in AWS Secrets Manager (never in code or plaintext config files), and the running application connects using a restricted `srca_app` role that cannot modify tables or alter the append-only audit log. Automated daily RDS backups and a restore test (⏳ to be run and screenshotted Wed) ensure SR&C never loses field records or donor history.
 
 ---
 
@@ -21,20 +38,20 @@ Our infrastructure is built on AWS industry-standard isolation and least-privile
 ## 3. Security, Reliability & Scalability Features
 
 ### Security
-- **HTTPS Everywhere:** ACM TLS certificate on ALB port `443` (`ELBSecurityPolicy-TLS13-1-2-2021-06`) with HTTP (`80`) → HTTPS (`443`) redirect and HSTS; `TRUST_PROXY=2` ensures secure `HttpOnly`/`SameSite` cookies behind ALB + nginx.
-- **Network Isolation:** Custom VPC (`10.20.0.0/16`, strictly non-overlapping with IS 404 lab CIDR `10.10.0.0/16`); RDS PostgreSQL sits in private subnets with Security Group ingress allowed **only** from the Beanstalk EC2 Security Group on port `5432`.
-- **Secrets Management & Least Privilege:** DB credentials (`srca_app`, `srca_migrator`) and `SESSION_SECRET` fetched from **AWS Secrets Manager** via scoped EC2 IAM instance role; RDS TLS verified with the `ap-southeast-2` CA bundle.
-- **Application Security:** Staff RBAC (`admin`/`editor`/`viewer`/`field`), mandatory TOTP MFA (encrypted at rest + 30s replay protection) with revocable 30-day trusted devices, CSRF tokens, rate limiting, parameterized SQL (`$1, $2`), and append-only `audit_logs` protected by DB triggers.
+- **HTTPS Everywhere** ⏳ *(planned)*: ACM TLS certificate on ALB port `443` (`ELBSecurityPolicy-TLS13-1-2-2021-06`) with HTTP (`80`) → HTTPS (`443`) redirect and HSTS; `TRUST_PROXY=2` ensures secure `HttpOnly`/`SameSite` cookies behind ALB + nginx.
+- **Network Isolation** ✅ VPC live / ⏳ RDS not created: Custom VPC (`10.20.0.0/16`, strictly non-overlapping with IS 404 lab CIDR `10.10.0.0/16`); RDS PostgreSQL sits in private subnets with Security Group ingress allowed **only** from the Beanstalk EC2 Security Group on port `5432`.
+- **Secrets Management & Least Privilege** ⏳ *(in progress)*: DB credentials (`srca_app`, `srca_migrator`) and `SESSION_SECRET` fetched from **AWS Secrets Manager** via scoped EC2 IAM instance role; RDS TLS to be verified with the `ap-southeast-2` CA bundle (⏳ bundle + `PGSSL_REJECT_UNAUTHORIZED=true` not done yet).
+- **Application Security:** Staff RBAC (`admin`/`editor`/`viewer`/`field`), mandatory TOTP MFA with revocable 30-day trusted devices (✅ local; ⏳ encryption at rest + 30 s replay protection in progress), CSRF tokens, rate limiting, parameterized SQL (`$1, $2`), and append-only `audit_logs` protected by DB triggers.
 
 ### Reliability
-- **Multi-AZ Load Balancing:** ALB spans `ap-southeast-2a` and `ap-southeast-2b` with `/health` DB liveness checks every interval and 20-second connection draining (`DeregistrationDelay: 20`) for zero-drop deploys.
-- **Automated Daily Backups:** RDS automated daily snapshots (7-day retention) with a verified restore test completed prior to launch.
-- **Offline-First Field Resilience:** Field PWA stores entries and compressed photos in IndexedDB with idempotent UUIDs and durable conflict resolution (`field_entry_conflicts`) so intermittent connectivity never drops data.
-- **Centralized Logging:** Elastic Beanstalk streams application and nginx logs to Amazon CloudWatch (7-day retention).
+- **Multi-AZ Load Balancing** ⏳ *(planned)*: ALB spans `ap-southeast-2a` and `ap-southeast-2b` with `/health` DB liveness checks every interval and 20-second connection draining (`DeregistrationDelay: 20`) for zero-drop deploys.
+- **Automated Daily Backups** ⏳ *(planned)*: RDS automated daily snapshots (7-day retention). Restore test **not done yet** — run it Wed (restore snapshot to a temp instance, query a row, screenshot, delete the temp instance) and paste the evidence here.
+- **Offline-First Field Resilience** ✅ *(local, tested in `field-sync.test.js`)*: Field PWA stores entries and compressed photos in IndexedDB with idempotent UUIDs and durable conflict resolution (`field_entry_conflicts`) so intermittent connectivity never drops data.
+- **Centralized Logging** 🔧 *(configured, not live)*: Elastic Beanstalk streams application and nginx logs to Amazon CloudWatch (7-day retention).
 
 ### Scalability
-- **Auto Scaling Group:** Configured across 2 AZs (`MinSize: 1`, `MaxSize: 2`), scaling automatically during donor campaigns or field sync spikes.
-- **Stateless Web Tier:** Express sessions persist in PostgreSQL (`session` table via `connect-pg-simple`), allowing seamless horizontal scaling across multiple EC2 instances without sticky-session fragility.
+- **Auto Scaling Group** ⏳ *(planned)*: Configured across 2 AZs (`MinSize: 1`, `MaxSize: 2`), scaling automatically during donor campaigns or field sync spikes.
+- **Stateless Web Tier** ✅ *(code)*: Express sessions persist in PostgreSQL (`session` table via `connect-pg-simple`), allowing seamless horizontal scaling across multiple EC2 instances without sticky-session fragility.
 - **Cost-Aware Media & AI:** Compressed WebP/JPEG uploads (S3 presigned or DB fallback) and optional AWS Bedrock AI (shipped OFF at `$0/mo`, capped at 500 calls/mo).
 
 ---
@@ -46,7 +63,7 @@ Our infrastructure is built on AWS industry-standard isolation and least-privile
 1. A donor or field officer requests `https://srca.life`; **Route 53** resolves the Alias record to the **Application Load Balancer (ALB)** in `ap-southeast-2`.
 2. Any plain `http://` request on port `80` is redirected (`301`) to `https://` on port `443`, where the ALB terminates TLS using the issued **ACM certificate**.
 3. The ALB forwards decrypted HTTP traffic over the VPC to healthy **Elastic Beanstalk EC2** instances across `ap-southeast-2a` / `ap-southeast-2b` on port `80` (**nginx** reverse proxy), which proxies to **Node.js/Express** on port `8080` (`TRUST_PROXY=2`).
-4. On startup, the Node app retrieves `srca_app` credentials from **AWS Secrets Manager** using its scoped IAM instance role (never plaintext env vars).
+4. On startup, the Node app retrieves `srca_app` credentials from **AWS Secrets Manager** using its scoped IAM instance role (never plaintext env vars). ⏳ *Loader in progress; env properties hold only `DB_SECRET_ARN`.*
 5. Express executes parameterized SQL queries over **TLS-verified PostgreSQL (`5432`)** to the **RDS PostgreSQL 16** instance in the private subnet (Security Group restricts `5432` strictly to the EC2 SG) and returns the rendered HTML/JSON response back through nginx and the ALB.
 
 ---

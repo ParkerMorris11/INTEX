@@ -21,6 +21,9 @@
     <span class="eyebrow" style="color:#FFFFFF">Solomon Rise &amp; Care</span>
     <h1><%= hero.title %></h1>
     <p><%= hero.body_text %></p>
+    <% if (hero.media_id) { %>
+      <p><img src="/api/public/media/<%= hero.media_id %>" alt="<%= hero.media_alt || '' %>" style="max-width:480px;height:auto;border-radius:8px;"></p>
+    <% } %>
     <div class="btn-row">
       <a class="btn btn-primary" href="<%= heroCta.url %>"><%= heroCta.label %></a>
       <a class="btn btn-secondary" href="/map">See our impact map</a>

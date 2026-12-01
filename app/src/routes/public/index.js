@@ -178,12 +178,16 @@ async function cmsSections(pageSlug) {
   try {
     // Only the PUBLISHED copy is read here; drafts stay inside /admin.
     const { rows } = await db.query(
-      `SELECT section_key, published_title, published_body, published_cta_label, published_cta_url
-         FROM cms_sections
-        WHERE page_slug = $1
-          AND is_visible = TRUE
-          AND published_at IS NOT NULL
-        ORDER BY display_order`,
+      `SELECT s.section_key, s.published_title, s.published_body,
+              s.published_cta_label, s.published_cta_url,
+              pm.id AS media_id, pm.alt_text AS media_alt
+         FROM cms_sections s
+         LEFT JOIN publishable_media pm ON pm.id = s.published_media_id
+        WHERE s.page_slug = $1
+          AND s.is_visible = TRUE
+          AND s.is_archived = FALSE
+          AND s.published_at IS NOT NULL
+        ORDER BY s.display_order, s.id`,
       [pageSlug]
     );
     const out = {};
@@ -195,6 +199,8 @@ async function cmsSections(pageSlug) {
         // A button needs both a label and a safe link, or we show none.
         cta_label: ctaUrl ? r.published_cta_label : null,
         cta_url: r.published_cta_label ? ctaUrl : null,
+        media_id: r.media_id || null,
+        media_alt: r.media_alt || '',
       };
     });
     return out;

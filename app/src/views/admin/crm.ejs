@@ -31,7 +31,7 @@
     <div><label for="ni-name">Full name</label><input id="ni-name" name="full_name" maxlength="150" required></div>
     <div><label for="ni-email">Email</label><input id="ni-email" name="email" type="email" maxlength="255" required></div>
     <div><label for="ni-phone">Phone (optional)</label><input id="ni-phone" name="phone" maxlength="50"></div>
-    <div><label for="ni-org">Organization (optional)</label><input id="ni-org" name="organization" maxlength="150"></div>
+    <div><label for="ni-org">Organization (required for funders, universities, businesses)</label><input id="ni-org" name="organization" maxlength="150"></div>
     <div>
       <label for="ni-type">Type</label>
       <select id="ni-type" name="inquiry_type">
@@ -61,6 +61,16 @@
       </div>
     <% } %>
     <div class="span-all"><label for="ni-msg">What they asked about</label><textarea id="ni-msg" name="message" rows="3" maxlength="4000" required></textarea></div>
+    <div>
+      <label for="ni-consent-method">How they agreed to be contacted</label>
+      <select id="ni-consent-method" name="consent_method" required>
+        <option value="">Choose one</option>
+        <% Object.keys(consentMethods).forEach(function (k) { %><option value="<%= k %>"><%= consentMethods[k] %></option><% }) %>
+      </select>
+    </div>
+    <div class="span-all">
+      <label><input type="checkbox" name="consent_attested" required> This person agreed to be contacted by SR&amp;C. (Your name and the time are recorded.)</label>
+    </div>
     <div><button type="submit" class="btn btn-primary">Save inquiry</button></div>
   </form>
 </details>

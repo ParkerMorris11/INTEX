@@ -33,6 +33,13 @@ const loginLimiter = makeLimiter({
   message: 'Too many sign-in attempts from this network. Please wait 15 minutes and try again.',
 });
 
+// Change-password posts (each one checks the current password).
+const passwordLimiter = makeLimiter({
+  windowMinutes: 15,
+  limit: 10,
+  message: 'Too many password change attempts. Please wait 15 minutes and try again.',
+});
+
 // Public forms: contact / get involved / university applications.
 const publicFormLimiter = makeLimiter({
   windowMinutes: 10,
@@ -47,4 +54,4 @@ const apiLimiter = makeLimiter({
   message: 'Too many requests. Please slow down.',
 });
 
-module.exports = { makeLimiter, loginLimiter, publicFormLimiter, apiLimiter };
+module.exports = { makeLimiter, loginLimiter, passwordLimiter, publicFormLimiter, apiLimiter };

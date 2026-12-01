@@ -1,37 +1,39 @@
 # IS 404 Infrastructure Handoff Documentation — Solomon Rise & Care Association (SR&C)
 
 **Team 4-07** · Liam Tanaka, Spencer Warren, James Richardson, Parker Morris  
-**Live Custom DNS URL:** `https://srca.life` — ⏳ *planned: not live yet (no ACM cert, ALB or DNS record as of Mon Nov 30, 11:50 PM MT)*  
+**Live Custom DNS URL:** `https://srca.life` — ⏳ *not live yet: as of Tue Dec 1, 2026 the ACM certificate is issued and EB `srca-prod` is running the AWS sample app, but the SR&C app is NOT deployed*  
 **GitHub PR (`feature → main`):** `https://github.com/ParkerMorris11/INTEX/pull/1` — ⏳ *open, **not merged yet**; update to the merged PR URL once Parker merges*  
 **Status:** Draft — paste Spencer's live AWS outputs in the `[PASTE ...]` slots before exporting to PDF by **Thu Dec 3, 9:00 PM**.
 
 > **Truth-pass legend (remove before export once every item is ✅):** ✅ built and verified · 🔧 code done, not live on AWS yet · ⏳ planned / in progress. Every claim below must be ✅ with evidence pasted in §8 before this becomes the PDF; anything still ⏳ on Thursday moves to a "Known gaps" line instead of being stated as fact.
 >
-> | Item | Status (Mon Nov 30, 11:50 PM MT) |
+> | Item | Status (as of Tue Dec 1, 2026, from Parker's AWS console check; re-check before export) |
 > |---|---|
 > | Custom VPC `srca-network` 10.20.0.0/16, 2 AZs, public + private subnets | ✅ live (CloudFormation) |
 > | Route 53 hosted zone `srca.life` | ✅ live |
-> | ACM certificate, ALB 443 listener, 80→443 redirect, HSTS | ⏳ not created (443 block in `.ebextensions/01_node.config` is commented out) |
-> | Elastic Beanstalk env (ALB, 2 AZs, min 1 / max 2) | ⏳ not created |
-> | RDS PostgreSQL 16 in private subnets, SG from app SG only | ⏳ not created |
+> | ACM certificate | ✅ issued (Tue Dec 1, 2026) |
+> | ALB 443 listener with that certificate, 80→443 redirect, HSTS | ⏳ not verified: the redirect and HSTS ship with the app deploy (`.ebextensions/01_node.config`); confirm the 443 listener exists BEFORE deploying, or port 80 will redirect to nothing |
+> | DNS `srca.life` → load balancer | ⏳ not verified |
+> | Elastic Beanstalk env `srca-prod` | 🔧 running the AWS sample app (Tue Dec 1, 2026); **SR&C app not deployed yet** |
+> | RDS PostgreSQL `srca-db` | 🔧 available (Tue Dec 1, 2026); private subnets / SG rule to be evidenced in §8; schema not created yet (bootstrap runs on first deploy) |
 > | DB credentials + `SESSION_SECRET` from Secrets Manager | 🔧 loader code done (overnight PR #4); secrets not created in AWS yet |
-> | `srca_app` / `srca_migrator` roles | 🔧 SQL verified on local PG 16 (`docs/is402/SQL_VERIFICATION.md`), not yet run on RDS |
+> | `srca_app` runtime role | 🔧 created by `npm run db:bootstrap` (verified on a test database), not yet run on RDS |
 > | RDS TLS verified with CA bundle | 🔧 code done (overnight PR #8: bundle in `app/certs/`, verification on by default in production); not live |
 > | TOTP MFA | 🔧 works locally; encryption at rest (AES-256-GCM) + replay guard done in overnight PR #4, not live |
-> | Automated backups + restore test | ⏳ RDS not created; restore test not done |
+> | Automated backups + restore test | ⏳ RDS exists; backup retention to be evidenced; restore test not done (report measured restore time and data recency) |
 > | CloudWatch log streaming | 🔧 configured in `.ebextensions`, not live |
 > | GitHub PR merged to `main` | ⏳ PR #1 open |
 
 ---
 
 ## 1. Why SR&C Can Trust This Solution
-*(Target design — true once every row in the legend above is ✅.)* Our infrastructure is built on AWS industry-standard isolation and least-privilege controls: the Node.js application runs across two Availability Zones in AWS Sydney (`ap-southeast-2`) behind an HTTPS-enforcing Application Load Balancer, while PostgreSQL lives in private database subnets unreachable from the public internet. All database credentials are stored in AWS Secrets Manager (never in code or plaintext config files), and the running application connects using a restricted `srca_app` role that cannot modify tables or alter the append-only audit log. Automated daily RDS backups and a restore test (⏳ to be run and screenshotted Wed) ensure SR&C never loses field records or donor history.
+*(Target design — true once every row in the legend above is ✅.)* Our infrastructure is built on AWS industry-standard isolation and least-privilege controls: the Node.js application runs on one instance in AWS Sydney (`ap-southeast-2`), behind a two-Availability-Zone, HTTPS-enforcing Application Load Balancer, while PostgreSQL lives in private database subnets unreachable from the public internet. All database credentials are stored in AWS Secrets Manager (never in code or plaintext config files), and the running application connects using a restricted `srca_app` role that cannot modify tables or alter the append-only audit log. Automated daily RDS backups (point-in-time restore within the retention window) and a restore test (⏳ to be run and screenshotted Wed) limit how much data SR&C could lose; the restore test will report the measured restore time and how recent the restored data was. Backups reduce data loss; they cannot promise zero data loss.
 
 ---
 
 ## 2. Hosting Region & Availability Zone Justification
 - **Chosen Region:** **`ap-southeast-2` (Sydney, Australia)** — the geographically and network-closest AWS region to the Solomon Islands (subsea/satellite traffic from Honiara routes through Australia), minimizing round-trip latency for SR&C's field officers on slow/intermittent 3G/4G connections while serving US donors quickly via lightweight (<300 KB Lite) pages and static asset caching.
-- **Availability Zones:** **2 AZs (`ap-southeast-2a` and `ap-southeast-2b`)** — Elastic Beanstalk is configured with `MinSize: 1` / `MaxSize: 2` across both public subnets behind an Application Load Balancer, giving SR&C zero-downtime scaling and automatic failover if an AZ degrades while keeping baseline monthly cost low.
+- **Availability Zones:** **2 AZs (`ap-southeast-2a` and `ap-southeast-2b`)** — the Application Load Balancer and subnets span both. To keep cost down Elastic Beanstalk runs **one instance** (`MinSize: 1` / `MaxSize: 1`): if it or its AZ fails, Auto Scaling replaces it and the site is briefly unavailable. Raising `MaxSize`/`MinSize` later adds failover.
 
 ---
 
@@ -40,17 +42,17 @@
 ### Security
 - **HTTPS Everywhere** ⏳ *(planned)*: ACM TLS certificate on ALB port `443` (`ELBSecurityPolicy-TLS13-1-2-2021-06`) with HTTP (`80`) → HTTPS (`443`) redirect and HSTS; `TRUST_PROXY=2` ensures secure `HttpOnly`/`SameSite` cookies behind ALB + nginx.
 - **Network Isolation** ✅ VPC live / ⏳ RDS not created: Custom VPC (`10.20.0.0/16`, strictly non-overlapping with IS 404 lab CIDR `10.10.0.0/16`); RDS PostgreSQL sits in private subnets with Security Group ingress allowed **only** from the Beanstalk EC2 Security Group on port `5432`.
-- **Secrets Management & Least Privilege** ⏳ *(in progress)*: DB credentials (`srca_app`, `srca_migrator`) and `SESSION_SECRET` fetched from **AWS Secrets Manager** via scoped EC2 IAM instance role; RDS TLS verified with the `ap-southeast-2` CA bundle (🔧 code done, PR #8; confirm live).
+- **Secrets Management & Least Privilege** ⏳ *(in progress)*: The app signs in as `srca_app` with a password and `SESSION_SECRET` from **AWS Secrets Manager** via a scoped EC2 IAM instance role; only the deploy-time bootstrap reads the RDS master secret; RDS TLS verified with the `ap-southeast-2` CA bundle (🔧 code done, PR #8; confirm live).
 - **Application Security:** Staff RBAC (`admin`/`editor`/`viewer`/`field`), mandatory TOTP MFA with revocable 30-day trusted devices (✅ local; 🔧 encryption at rest + 30 s replay protection done in PR #4, not live), CSRF tokens, rate limiting, parameterized SQL (`$1, $2`), and append-only `audit_logs` protected by DB triggers.
 
 ### Reliability
-- **Multi-AZ Load Balancing** ⏳ *(planned)*: ALB spans `ap-southeast-2a` and `ap-southeast-2b` with `/health` DB liveness checks every interval and 20-second connection draining (`DeregistrationDelay: 20`) for zero-drop deploys.
+- **Load balancer health checks** ⏳ *(planned)*: ALB spans `ap-southeast-2a` and `ap-southeast-2b`; `/health` returns 503 when the database is unreachable; 20-second connection draining (`DeregistrationDelay: 20`). With one instance, a deploy means a short outage.
 - **Automated Daily Backups** ⏳ *(planned)*: RDS automated daily snapshots (7-day retention). Restore test **not done yet** — run it Wed (restore snapshot to a temp instance, query a row, screenshot, delete the temp instance) and paste the evidence here.
 - **Offline-First Field Resilience** ✅ *(local, tested in `field-sync.test.js`)*: Field PWA stores entries and compressed photos in IndexedDB with idempotent UUIDs and durable conflict resolution (`field_entry_conflicts`) so intermittent connectivity never drops data.
 - **Centralized Logging** 🔧 *(configured, not live)*: Elastic Beanstalk streams application and nginx logs to Amazon CloudWatch (7-day retention).
 
 ### Scalability
-- **Auto Scaling Group** ⏳ *(planned)*: Configured across 2 AZs (`MinSize: 1`, `MaxSize: 2`), scaling automatically during donor campaigns or field sync spikes.
+- **Auto Scaling Group** ⏳ *(planned)*: one instance (`MinSize: 1`, `MaxSize: 1`), replaced automatically if it fails. Scaling out means raising `MaxSize`.
 - **Stateless Web Tier** ✅ *(code)*: Express sessions persist in PostgreSQL (`session` table via `connect-pg-simple`), allowing seamless horizontal scaling across multiple EC2 instances without sticky-session fragility.
 - **Cost-Aware Media & AI:** Compressed WebP/JPEG uploads (S3 presigned or DB fallback) and optional AWS Bedrock AI (shipped OFF at `$0/mo`, capped at 500 calls/mo).
 
@@ -62,14 +64,14 @@
 **Traffic Flow (Public Internet → Backend Database):**
 1. A donor or field officer requests `https://srca.life`; **Route 53** resolves the Alias record to the **Application Load Balancer (ALB)** in `ap-southeast-2`.
 2. Any plain `http://` request on port `80` is redirected (`301`) to `https://` on port `443`, where the ALB terminates TLS using the issued **ACM certificate**.
-3. The ALB forwards decrypted HTTP traffic over the VPC to healthy **Elastic Beanstalk EC2** instances across `ap-southeast-2a` / `ap-southeast-2b` on port `80` (**nginx** reverse proxy), which proxies to **Node.js/Express** on port `8080` (`TRUST_PROXY=2`).
-4. On startup, the Node app retrieves `srca_app` credentials from **AWS Secrets Manager** using its scoped IAM instance role (never plaintext env vars). ⏳ *Loader in progress; env properties hold only `DB_SECRET_ARN`.*
+3. The ALB forwards decrypted HTTP traffic over the VPC to the healthy **Elastic Beanstalk EC2** instance on port `80` (**nginx** reverse proxy), which proxies to **Node.js/Express** on port `8080` (`TRUST_PROXY=2`).
+4. On startup, the Node app reads the `srca_app` password from **AWS Secrets Manager** (`APP_SECRET_ARN`) using its scoped IAM instance role; env properties hold only ARNs and non-secret values. 🔧 *Code done, not live.*
 5. Express executes parameterized SQL queries over **TLS-verified PostgreSQL (`5432`)** to the **RDS PostgreSQL 16** instance in the private subnet (Security Group restricts `5432` strictly to the EC2 SG) and returns the rendered HTML/JSON response back through nginx and the ALB.
 
 ---
 
 ## 5. Application Health Checks & Troubleshooting Guide
-- **Quick Health Check:** Visit `https://srca.life/health` — healthy response returns HTTP `200` with JSON `{"status":"ok","db":{"status":"up","latencyMs":...}}`.
+- **Quick Health Check:** Visit `https://srca.life/health` — healthy response returns HTTP `200` with JSON `{"status":"ok","db":{"status":"up","latencyMs":...}}`; if the database ping fails it returns `503` with `{"status":"degraded","db":{"status":"down"}}`.
 - **Beanstalk Console:** Open *Elastic Beanstalk → Environments → srca-prod*; confirm **Health = Ok (Green)** and review *Events* for recent deploys or scaling actions.
 - **Logs:** Open *CloudWatch → Log groups* (or *Beanstalk → Logs → Request Last 100 Lines*) to inspect `web.stdout.log` (Node/Express errors) and `nginx/error.log`.
 - **Common Troubleshooting:**
@@ -81,22 +83,27 @@
 
 ## 6. Database Roles & Grants (Least Privilege)
 *(Full runnable SQL in `docs/is402/roles_grants.sql`)*
-- **`srca_migrator` (Schema / Migration Role — used ONLY during migrations):**
-  - `USAGE, CREATE` on schema `public`
-  - `ALL PRIVILEGES` on all tables and sequences in schema `public`
+- **RDS master (deploy-time bootstrap and migrations only):** owns the schema; its password is the RDS-managed secret. The running app's code never requests it, but the instance role can read it (see the known risk below).
 - **`srca_app` (Runtime Application Role — used by Node/Express in production):**
   - `USAGE` on schema `public` (NO `CREATE` on schema)
   - `SELECT, INSERT, UPDATE, DELETE` on all tables in schema `public`
   - `USAGE, SELECT` on all sequences in schema `public`
   - **Explicitly REVOKED:** `UPDATE, DELETE, TRUNCATE` on `audit_logs` (append-only security)
 - **`PUBLIC`:** `CREATE` revoked on schema `public`.
+- **`srca_ops` schema (bootstrap bookkeeping):** bcrypt fingerprints of the last applied `DB_APP_PASSWORD` / `SEED_PASSWORD`, so redeploys only change them when the secret changed. No grants: `srca_app` cannot see it.
+
+### Known risk — ACCEPTED-RISK (needs Parker sign-off): the instance role can read the master secret
+The predeploy hook runs `npm run db:bootstrap` on the web instance, so the EC2 instance role has `secretsmanager:GetSecretValue` on the RDS master secret as well as the app secret. The app's own startup never requests the master secret, but that is a code rule, not an IAM boundary: anyone who gets code execution on the instance could read it and gain full control of the database.
+- **Why accepted now:** one-week project on a single `t3.micro`; a separate deploy pipeline (CodeBuild/CodePipeline in the VPC) is out of scope.
+- **Mitigations in place:** at boot the app removes `DB_SECRET_ARN` from its own environment and never requests the master secret (tested); the app signs in as least-privilege `srca_app`; the master secret is RDS-managed (rotatable without code changes, bootstrap reads it fresh each run); no secret is in EB properties or the repo; RDS is not publicly accessible (only `web-sg` can reach 5432).
+- **Plan to close it:** run migrations/role provisioning from a separate job with its own IAM role (e.g. CodeBuild in the VPC), remove the master-secret ARN and its `GetSecretValue` permission from the instance profile, then confirm with `aws secretsmanager get-secret-value` from the instance that access is denied. Split `SEED_PASSWORD` out of the runtime app secret at the same time.
 
 ---
 
 ## 7. Monthly AWS Cost Estimate (Range & Assumptions)
 - **Estimated Monthly Range:** **`$55 – $100 / month`** *(update with exact AWS Pricing Calculator export for `ap-southeast-2` on Wednesday)*
 - **Assumptions:**
-  - Elastic Beanstalk EC2: 1–2 × `t3.small` (or `t4g.small`) in `ap-southeast-2` (`Min 1 / Max 2`): ~$17–$34/mo
+  - Elastic Beanstalk EC2: 1 × `t3.small` (or `t4g.small`) in `ap-southeast-2` (`Min 1 / Max 1`): ~$17/mo
   - Application Load Balancer (1 ALB, low LCU traffic): ~$18–$22/mo
   - RDS PostgreSQL 16 (`db.t4g.micro`, 20 GB gp3 storage, 7-day automated backups, Single-AZ): ~$15–$22/mo
   - VPC: **No NAT Gateway** (saves ~$35/mo; EC2 instances sit in public subnets with SG locked to ALB-only ingress)

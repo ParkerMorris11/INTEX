@@ -28,6 +28,7 @@
 //   GET  /site, POST /site/:key/draft (cms:edit), /publish + /rollback/:rev (cms:publish)
 //   GET/POST /documents, /documents/:id, /documents/:id/delete      cms:edit (public switch: cms:publish)
 //   GET  /users, /roles + create/assign/deactivate/reset MFA        roles:manage
+//   POST /users/:id/reset-password (temporary password)             roles:manage
 //        (no self-edits; only a Master Admin can grant or touch Master Admin)
 //   GET/POST /settings/triage      owner routing table              roles:manage
 //   GET/POST /settings/ai          AI switch (ships OFF)            Master Admin only
@@ -50,11 +51,13 @@ const {
 } = require('../../middleware/permissions');
 const fieldOnlyGuard = require('../../middleware/fieldOnlyGuard');
 const { logAudit } = require('../../middleware/audit');
+const { passwordProblem } = require('../../services/passwordRules');
 const authHelpers = require('../../middleware/auth');
 const csrf = require('../../middleware/csrf');
 const businessDays = require('../../services/businessDays');
 const consentService = require('../../services/consent');
 const triageRules = require('../../services/triageRules');
+const { conditionalRuleError, CONSENT_METHODS } = require('../../services/inquiryValidation');
 const bedrock = require('../../services/ai/bedrock');
 // The USD giving-range categories live with the public form, so there is one list.
 const { GIVING_RANGES } = require('../public');
@@ -742,6 +745,7 @@ router.get('/crm', canViewCrm, async (req, res, next) => {
       owners: await crmOwners(),
       givingRanges: GIVING_RANGES,
       manualSources: MANUAL_SOURCES,
+      consentMethods: CONSENT_METHODS,
     });
   } catch (err) {
     next(err);
@@ -1024,12 +1028,29 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
   const type = triageRules.normalizeType(b.inquiry_type);
   const pillarId = toId(b.pillar_id);
   const source = Object.prototype.hasOwnProperty.call(MANUAL_SOURCES, b.source) ? b.source : 'email';
+  const organization = String(b.organization || '').trim().slice(0, 150) || null;
   // Giving range: a category from the same USD list as the public form, and
   // only if this person may see money at all. Anything else is not stored.
   const givingRange = hasPermission(req.user, 'crm:view_financials') && GIVING_RANGES.includes(b.giving_range)
     ? b.giving_range : null;
+  // Consent is never assumed: the staff member attests that the person agreed
+  // to be contacted and says how. Who attested and when is the audit row below.
+  const consentAttested = b.consent_attested === 'on' || b.consent_attested === 'true';
+  const consentMethod = Object.prototype.hasOwnProperty.call(CONSENT_METHODS, b.consent_method) ? b.consent_method : null;
   if (!name || !EMAIL_RE.test(email) || !message) {
     flash(req, 'error', 'A name, a valid email and a short summary of what they asked are required.');
+    return res.redirect(303, '/admin/crm#new-inquiry');
+  }
+  if (!consentAttested || !consentMethod) {
+    flash(req, 'error', 'Only log someone who agreed to be contacted: tick the consent box and say how they agreed.');
+    return res.redirect(303, '/admin/crm#new-inquiry');
+  }
+  // Same conditional rules as the public form (services/inquiryValidation.js).
+  const ruleError = conditionalRuleError({
+    inquiryType: type, organization, givingRange: String(b.giving_range || '').trim(), universityProgram: null,
+  });
+  if (ruleError) {
+    flash(req, 'error', ruleError.message);
     return res.redirect(303, '/admin/crm#new-inquiry');
   }
   try {
@@ -1045,8 +1066,7 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
                phone = COALESCE(EXCLUDED.phone, contacts.phone),
                organization_name = COALESCE(EXCLUDED.organization_name, contacts.organization_name)
          RETURNING id`,
-        [email, name, String(b.phone || '').trim().slice(0, 50) || null,
-          String(b.organization || '').trim().slice(0, 150) || null]
+        [email, name, String(b.phone || '').trim().slice(0, 50) || null, organization]
       );
       const inquiry = await client.query(
         `INSERT INTO inquiries
@@ -1063,7 +1083,10 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
           [id, rules.pillar_id]);
       }
       // No names or message text in the audit log, only what kind of record it was.
-      await logAudit(req, 'CRM_INQUIRY_CREATED', 'inquiries', id, { inquiry_type: rules.inquiry_type, source }, client);
+      // The audit row (actor + time) is the record of the consent attestation.
+      await logAudit(req, 'CRM_INQUIRY_CREATED', 'inquiries', id, {
+        inquiry_type: rules.inquiry_type, source, consent_attested: true, consent_method: consentMethod,
+      }, client);
       return id;
     });
     flash(req, 'success', `Inquiry #${newId} logged. The reply clock starts now.`);
@@ -1742,6 +1765,44 @@ router.post('/users/:id/active', requirePermission('roles:manage'), async (req, 
     await logAudit(req, active ? 'USER_REACTIVATED' : 'USER_DEACTIVATED', 'users', userId,
       active ? {} : { sessions_ended: sessionsEnded });
     flash(req, 'success', active ? 'User reactivated.' : 'User deactivated. Their past work stays attributed to them.');
+    res.redirect(303, '/admin/users');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Forgotten password: the admin types a temporary one and shares it privately.
+// MFA is not touched. Setting someone's password is a step toward using their
+// account, so the same rule as handing out roles applies: you can't do it to an
+// account holding permissions you don't hold.
+router.post('/users/:id/reset-password', requirePermission('roles:manage'), async (req, res, next) => {
+  const userId = toId(req.params.id);
+  if (!userId) return notFound(res, 'That user');
+  if (userId === req.user.id) {
+    flash(req, 'error', 'To change your own password, use "Change password" in the menu.');
+    return res.redirect(303, '/admin/users');
+  }
+  const password = String(req.body.temp_password || '');
+  try {
+    const target = await guardAccountAction(req, res, userId, 'PASSWORD_RESET');
+    if (!target) return undefined;
+    if (grantProblem(req.user, target.permissions, isMasterAdmin(target))) {
+      return refuse(req, res, 'PASSWORD_RESET', 'users', userId,
+        'You can only reset the password of someone whose permissions you also hold.');
+    }
+    const problem = passwordProblem(password);
+    if (problem) {
+      flash(req, 'error', problem);
+      return res.redirect(303, '/admin/users');
+    }
+    const bcrypt = require('bcrypt');
+    // One transaction (middleware/auth.js setPassword): every session and
+    // trusted device of theirs ends, and they must choose their own password
+    // at next sign-in before anything else works.
+    await authHelpers.setPassword(req, userId, await bcrypt.hash(password, 12), {
+      mustChange: true, auditAction: 'PASSWORD_RESET',
+    });
+    flash(req, 'success', 'Temporary password set. Share it privately: they must choose their own when they sign in.');
     res.redirect(303, '/admin/users');
   } catch (err) {
     next(err);

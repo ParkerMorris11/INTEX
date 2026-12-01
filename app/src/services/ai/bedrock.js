@@ -37,6 +37,13 @@ const ALLOWED_PILLARS = ['education', 'clean-water-shelter', 'job-creation', 'ge
 const clients = new Map();
 let sdk = null;
 
+/** Tests only: route every call to a stub client (and stub SDK commands). */
+function _setTestClient(client, sdkStub) {
+  clients.clear();
+  sdk = sdkStub || null;
+  if (client) clients.set('*', client);
+}
+
 // Read the settings row. Any DB problem counts as "off" (fail safe, $0).
 async function getSettings() {
   try {
@@ -66,6 +73,7 @@ async function callsThisMonth(runner = db) {
 // Load the Bedrock SDK only when needed. If it isn't installed, AI is simply
 // "Unavailable" and the rules keep working.
 function getClient(region) {
+  if (clients.has('*')) return clients.get('*');
   if (clients.has(region)) return clients.get(region);
   try {
     sdk = sdk || require('@aws-sdk/client-bedrock-runtime');
@@ -205,4 +213,4 @@ async function suggestTriage(inquiry, { inquiryId = null, isSpam = false } = {})
   }
 }
 
-module.exports = { getSettings, isEnabled, getStatus, suggestTriage, ALLOWED_PILLARS };
+module.exports = { getSettings, isEnabled, getStatus, suggestTriage, ALLOWED_PILLARS, _setTestClient };

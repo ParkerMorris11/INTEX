@@ -23,7 +23,7 @@ const PgSession = require('connect-pg-simple')(session);
 
 const env = require('./config/env');
 const db = require('./config/db');
-const { loadUser } = require('./middleware/auth');
+const { loadUser, requirePasswordChange } = require('./middleware/auth');
 const csrf = require('./middleware/csrf');
 const fieldOnlyGuard = require('./middleware/fieldOnlyGuard');
 const readOnlyGuard = require('./middleware/readOnly');
@@ -106,13 +106,14 @@ app.use(compression());
 // ---------------------------------------------------------------------------
 // GET /health — used by the load balancer and by us when troubleshooting
 // ---------------------------------------------------------------------------
-// Always answers 200 so a brief database blip doesn't make AWS kill healthy web
-// servers; the body says whether the database is reachable.
+// 200 when the database answers; 503 (with db.status "down") when the ping fails
+// or takes over 2 seconds, so the load balancer, a deploy and `npm run smoke`
+// all see a broken database instead of a green check.
 app.get('/health', async (req, res) => {
   const body = { status: 'ok', app: 'srca', env: env.NODE_ENV, uptimeSec: Math.round(process.uptime()), time: new Date().toISOString() };
   try {
     const ms = await Promise.race([
-      db.ping(),
+      db.ping({ timeoutMs: 2000 }),
       new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2000)),
     ]);
     body.db = { status: 'up', latencyMs: ms };
@@ -122,7 +123,7 @@ app.get('/health', async (req, res) => {
     body.status = 'degraded';
     body.db = { status: 'down' };
   }
-  res.set('Cache-Control', 'no-store').json(body);
+  res.status(body.db.status === 'up' ? 200 : 503).set('Cache-Control', 'no-store').json(body);
 });
 
 // ---------------------------------------------------------------------------
@@ -212,6 +213,8 @@ app.use(express.json({ limit: '1mb' }));
 // CSRF token for every view, then who is signed in (one DB query, cached on req).
 app.use(csrf.provideToken);
 app.use(loadUser);
+// After an admin reset, the temporary password must be replaced before anything else.
+app.use(requirePasswordChange);
 
 // Read-only rules, before any router: while an admin is previewing a role,
 // and for Viewer accounts in /admin, every write gets a 403 (middleware/readOnly.js).

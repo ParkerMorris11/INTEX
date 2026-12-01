@@ -1,6 +1,17 @@
+-- !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!!
+--
+--   Do NOT run on the production RDS database; production uses npm run db:bootstrap
+--
+--   This file is the IS 402 deliverable for an EMPTY grading/local database
+--   only. It creates the five demo accounts with an UNUSABLE password (no
+--   password is stored in this repository) and no roles. To make them usable,
+--   run it with a bcrypt hash of a password you choose:
+--     PGOPTIONS="-c srca.demo_password_hash=<bcrypt hash>" psql ... -f srca_init.sql
+--
+-- !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!!
 -- =============================================================================
 -- Solomon Rise & Care Association (SR&C) — Complete PostgreSQL 16 Init Script
--- Team 4-07 (IS 402 Deliverable) — Generated from migrations 001–008 + seeds
+-- Team 4-07 (IS 402 Deliverable) — Generated from migrations 001–011 + seeds
 -- Usage: psql -v ON_ERROR_STOP=1 -d <fresh_db> -f srca_init.sql
 -- =============================================================================
 
@@ -1258,6 +1269,91 @@ WHERE m.is_public = TRUE
 
 
 -- -----------------------------------------------------------------------------
+-- MIGRATION: 009_totp_hardening.sql
+-- -----------------------------------------------------------------------------
+-- =============================================================================
+-- 009_totp_hardening.sql — MFA secrets encrypted at rest + no code replay
+--
+-- * totp_secret becomes TEXT: it now holds AES-256-GCM ciphertext
+--   ("enc:v1:..."), written by src/services/totpCrypto.js. Existing plaintext
+--   rows keep working and are re-encrypted at the user's next sign-in.
+-- * totp_last_used_step: the last accepted 30-second TOTP step. /mfa/verify
+--   only accepts a code whose step is strictly greater (atomic UPDATE), so a
+--   code seen over someone's shoulder can't be reused inside its window.
+-- =============================================================================
+ALTER TABLE users
+  ALTER COLUMN totp_secret TYPE TEXT,
+  ADD COLUMN IF NOT EXISTS totp_last_used_step BIGINT;
+
+COMMENT ON COLUMN users.totp_secret IS
+  'AES-256-GCM encrypted TOTP seed (enc:v1:<iv>:<tag>:<ct>); NULL when MFA is not enrolled.';
+COMMENT ON COLUMN users.totp_last_used_step IS
+  'Last accepted 30-second TOTP step; blocks replay of a code inside its window.';
+
+
+-- -----------------------------------------------------------------------------
+-- MIGRATION: 010_consent_no_default.sql
+-- -----------------------------------------------------------------------------
+-- =============================================================================
+-- 010_consent_no_default.sql  —  Require explicit contact consent on inquiries
+--
+-- Previously inquiries.consent_to_contact had DEFAULT TRUE, so an INSERT that
+-- omitted the column silently recorded consent without the visitor agreeing,
+-- and nothing in the schema stopped consent_to_contact = FALSE from being
+-- stored. Drop the default (keeping NOT NULL) and add a CHECK constraint that
+-- consent_to_contact IS TRUE.
+-- =============================================================================
+
+ALTER TABLE inquiries
+  ALTER COLUMN consent_to_contact DROP DEFAULT;
+
+ALTER TABLE inquiries
+  DROP CONSTRAINT IF EXISTS inquiries_consent_required;
+
+ALTER TABLE inquiries
+  ADD CONSTRAINT inquiries_consent_required
+  CHECK (consent_to_contact IS TRUE) NOT VALID;
+
+-- Validate the constraint when all existing rows satisfy it (all seeded demo
+-- rows and public form submissions have consent_to_contact = TRUE). If an
+-- older database somehow holds a legacy FALSE row, leave the constraint
+-- NOT VALID so the migration still succeeds while blocking any new FALSE rows.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM inquiries WHERE consent_to_contact IS NOT TRUE) THEN
+    ALTER TABLE inquiries VALIDATE CONSTRAINT inquiries_consent_required;
+  END IF;
+END $$;
+
+
+-- -----------------------------------------------------------------------------
+-- MIGRATION: 011_credential_version.sql
+-- -----------------------------------------------------------------------------
+-- =============================================================================
+-- 011_credential_version.sql  —  Password changes end every older session
+--
+-- credential_version goes up by one whenever a password is changed or reset.
+-- A session (and a half-finished login waiting for its MFA code) remembers the
+-- version it signed in with; middleware/auth.js signs it out as soon as the
+-- two differ, so an old session or an in-flight login with the old password
+-- can never outlive a password change.
+--
+-- must_change_password is set by an admin's "reset password" (a temporary
+-- password); the user must pick their own before doing anything else.
+-- =============================================================================
+
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS credential_version   INTEGER NOT NULL DEFAULT 1,
+  ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS password_changed_at  TIMESTAMPTZ;
+
+COMMENT ON COLUMN users.credential_version IS
+  'Bumped on every password change/reset; sessions signed in with an older value are ended.';
+COMMENT ON COLUMN users.must_change_password IS
+  'TRUE after an admin sets a temporary password; cleared when the user picks their own.';
+
+
+-- -----------------------------------------------------------------------------
 -- SEED: 01_reference.sql
 -- -----------------------------------------------------------------------------
 -- =============================================================================
@@ -1464,8 +1560,9 @@ ON CONFLICT (template_key) DO NOTHING;
 -- seeds/02_demo_data.sql  —  Demo logins, the Nov 2026 baseline field data,
 -- triage rules, CMS text, and sample CRM records.
 --
--- Loaded ONCE, on purpose (B02) — never on deploy. Safe to re-run: every
--- insert skips rows that already exist.
+-- Safe to re-run: every insert skips rows that already exist. In AWS it runs
+-- on each deploy via npm run db:bootstrap; the seed logins' passwords and
+-- roles are only (re)applied when SEED_PASSWORD changes (see below).
 --
 -- BASELINE: SR&C's verified Nov 2026 numbers, and nothing else:
 --   105 WASH stations serving 450+ people   (stored as 450, the "at least" figure)
@@ -1489,17 +1586,22 @@ ON CONFLICT (template_key) DO NOTHING;
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- Demo users for graders. Password for all five: ChangeMe!2026
--- seed.js hashes it with bcrypt and passes the hash in the setting
--- srca.demo_password_hash; if this file is run by hand in psql, the
--- pre-computed bcrypt hash below (same password) is used instead.
+-- Demo users for graders. There is NO password in this file (the repo is
+-- public). seed.js / bootstrap.js hash SEED_PASSWORD with bcrypt and pass the
+-- hash in the transaction-local setting srca.demo_password_hash; bootstrap only
+-- does that when SEED_PASSWORD changed, so a redeploy never undoes a password
+-- change or a role revocation.
+-- Without the setting (e.g. this file run by hand in psql) the five users are
+-- still created, so the demo rows below have their authors, but with an
+-- unusable hash ('!' never matches bcrypt): nobody can sign in as them, and no
+-- roles are granted, until a password is set. To set one by hand:
+--   PGOPTIONS="-c srca.demo_password_hash=<bcrypt hash>" psql -f ...
 -- MFA is NOT enrolled yet (totp_secret NULL): each grader sets it up once on
 -- first sign-in.
 -- -----------------------------------------------------------------------------
 INSERT INTO users (email, full_name, password_hash, mfa_enabled)
 SELECT v.email, v.full_name,
-       COALESCE(NULLIF(current_setting('srca.demo_password_hash', TRUE), ''),
-                '$2b$12$CUSadM9yjQLQpp5IDX032Oa5mFTPzXDUR9MjAp1A6rORFFuNGdOFC'),
+       COALESCE(NULLIF(current_setting('srca.demo_password_hash', TRUE), ''), '!no-password-set'),
        FALSE
 FROM (VALUES
   ('admin@srca.life',    'Demo Admin'),
@@ -1510,6 +1612,8 @@ FROM (VALUES
 ) AS v(email, full_name)
 ON CONFLICT (email) DO NOTHING;
 
+-- Roles only come with a password (see above): an ordinary re-run must not
+-- give back a role an admin removed.
 INSERT INTO user_roles (user_id, role_id)
 SELECT u.id, r.id
 FROM (VALUES
@@ -1521,6 +1625,7 @@ FROM (VALUES
 ) AS v(email, role_name)
 JOIN users u ON u.email = v.email
 JOIN roles r ON r.role_name = v.role_name
+WHERE COALESCE(current_setting('srca.demo_password_hash', TRUE), '') <> ''
 ON CONFLICT DO NOTHING;
 
 -- -----------------------------------------------------------------------------
@@ -1743,12 +1848,12 @@ BEGIN
   RETURNING id INTO v_tomasi;
 
   -- 1) OVERDUE donor inquiry: 10 days old, auto-reply only.
-  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, giving_range, message, source_page, status,
+  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, giving_range, message, consent_to_contact, source_page, status,
                          owner_user_id, triage_rule_id, partnership_fit, triaged_at,
                          auto_reply_sent_at, created_at)
   VALUES (v_morgan, 'donor', v_water, '$1,000–$5,000',
           'I would like to fund a WASH station for a family this year. How do gifts get tracked?',
-          'get-involved', 'New', v_admin,
+          TRUE, 'get-involved', 'New', v_admin,
           (SELECT id FROM triage_rule_for('donor', v_water)), 'high_fit',
           NOW() - INTERVAL '10 days', NOW() - INTERVAL '10 days' + INTERVAL '1 minute', NOW() - INTERVAL '10 days')
   RETURNING id INTO v_inq;
@@ -1757,10 +1862,10 @@ BEGIN
     SELECT v_inq, id FROM support_types WHERE support_key = 'one_time_gift';
 
   -- 2) Same person, new volunteer inquiry yesterday (not overdue).
-  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, message, source_page, status,
+  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, message, consent_to_contact, source_page, status,
                          owner_user_id, triage_rule_id, partnership_fit, triaged_at, auto_reply_sent_at, created_at)
   VALUES (v_morgan, 'volunteer_mentor', v_edu,
-          'Could I also mentor students remotely?', 'get-involved', 'New', v_editor,
+          'Could I also mentor students remotely?', TRUE, 'get-involved', 'New', v_editor,
           (SELECT id FROM triage_rule_for('volunteer_mentor', v_edu)), 'standard',
           NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day')
   RETURNING id INTO v_inq;
@@ -1769,11 +1874,11 @@ BEGIN
     SELECT v_inq, id FROM support_types WHERE support_key = 'mentoring';
 
   -- 3) University inquiry, 2 days old.
-  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, university_program, message, source_page, status,
+  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, university_program, message, consent_to_contact, source_page, status,
                          owner_user_id, triage_rule_id, partnership_fit, triaged_at, auto_reply_sent_at, created_at)
   VALUES (v_priya, 'university', v_water, 'Civil Engineering capstone',
           'Our capstone team is interested in the water quality challenge for next semester.',
-          'get-involved', 'New', v_editor,
+          TRUE, 'get-involved', 'New', v_editor,
           (SELECT id FROM triage_rule_for('university', v_water)), 'standard',
           NOW() - INTERVAL '2 days', NOW() - INTERVAL '2 days', NOW() - INTERVAL '2 days')
   RETURNING id INTO v_inq;
@@ -1782,12 +1887,12 @@ BEGIN
     SELECT v_inq, id FROM support_types WHERE support_key = 'student_project';
 
   -- 4) Business inquiry already answered by a human (status Contacted).
-  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, message, source_page, status,
+  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, message, consent_to_contact, source_page, status,
                          owner_user_id, triage_rule_id, partnership_fit, triaged_at,
                          auto_reply_sent_at, last_human_response_at, created_at)
   VALUES (v_tomasi, 'business', v_jobs,
           'We could buy produce from the farming pilot for our shop each week.',
-          'get-involved', 'Contacted', v_admin,
+          TRUE, 'get-involved', 'Contacted', v_admin,
           (SELECT id FROM triage_rule_for('business', v_jobs)), 'high_fit',
           NOW() - INTERVAL '6 days', NOW() - INTERVAL '6 days', NOW() - INTERVAL '5 days', NOW() - INTERVAL '6 days')
   RETURNING id INTO v_inq;
@@ -1804,8 +1909,8 @@ END $$;
 
 -- -----------------------------------------------------------------------------
 -- MIGRATION LEDGER: tell the app's migration runner (app/src/db/migrate.js) that
--- 001-008 are already applied, so `npm run migrate` on a DB built from this
--- script only applies 009+ instead of failing on "relation already exists".
+-- 001-011 are already applied, so `npm run migrate` on a DB built from this
+-- script only applies 012+ instead of failing on "relation already exists".
 -- Checksums are SHA-256 of the files in app/src/db/migrations/.
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -1821,7 +1926,10 @@ INSERT INTO schema_migrations (filename, checksum) VALUES
   ('005_crm.sql', 'f17f0d1500ef5d59957586d18fa650c1065a629142593e57e4fbedb7bba54ae5'),
   ('006_ai_and_triage.sql', 'ec87a4b276dbc99a2fef54c6cda29e4d18b7b4601330966dbbc300e088517ff8'),
   ('007_session.sql', '2c59f1df615191abd1c415f9d01b1552b5f576564b05d5c8ce5ddbc64a625172'),
-  ('008_conflicts_consent_map_privacy.sql', 'ed0fe7bca52ae7c22c78a85b62ffe113be003b40d427cbf3f9e0ff679eec0b86')
+  ('008_conflicts_consent_map_privacy.sql', 'ed0fe7bca52ae7c22c78a85b62ffe113be003b40d427cbf3f9e0ff679eec0b86'),
+  ('009_totp_hardening.sql', 'd803fb28ccf60e5409ed74d860533d28b9445ff911bcfd16b8e877d0767a4f0d'),
+  ('010_consent_no_default.sql', '8608aeb27ecd092b2892b8e3a2e0eb93bd9ffb5011cc2e18864896d7053ada80'),
+  ('011_credential_version.sql', 'd7bc98d4afde4ddea7b5a4e13d739e7cdac232376ea5746f244954aabc63291c')
 ON CONFLICT (filename) DO NOTHING;
 
 

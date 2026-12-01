@@ -6,6 +6,7 @@
  *   POST     /api/auth/login same password step as JSON (field PWA)
  *   GET      /api/auth/me    who am I? 401 when signed out (PWA uses it before syncing)
  *   POST     /logout
+ *   GET/POST /account/password  signed-in "Change password" (any role)
  *   GET/POST /mfa/setup      first-time authenticator enrollment (QR code)
  *   GET/POST /mfa/verify     6-digit code on a new / untrusted device
  *   POST     /admin/preview/start, /admin/preview/stop   Preview-as-Role on/off
@@ -40,9 +41,10 @@ const QRCode = require('qrcode');
 const db = require('../../config/db');
 const env = require('../../config/env');
 const { logAudit } = require('../../middleware/audit');
-const { fetchUser } = require('../../middleware/auth');
-const { isAdminUser, hasPermission, forbidden } = require('../../middleware/permissions');
-const { loginLimiter } = require('../../middleware/rateLimit');
+const { fetchUser, setPassword } = require('../../middleware/auth');
+const { isAdminUser, hasPermission, forbidden, requireLogin } = require('../../middleware/permissions');
+const { loginLimiter, passwordLimiter } = require('../../middleware/rateLimit');
+const { passwordProblem } = require('../../services/passwordRules');
 const csrf = require('../../middleware/csrf');
 
 const router = express.Router();
@@ -77,7 +79,7 @@ const TRUST_COOKIE_PREFIX = 'srca_td_';
 const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
 
 // Every auth page is personal and holds a CSRF token: never cache it anywhere.
-router.use(['/login', '/field/login', '/mfa', '/api/auth', '/logout'], (req, res, next) => {
+router.use(['/login', '/field/login', '/mfa', '/api/auth', '/logout', '/account'], (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
@@ -220,6 +222,8 @@ async function completeLogin(req, res, user, entry, { trustDevice = false } = {}
   // regenerate() throws away the old session id (anti session-fixation).
   await new Promise((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve())));
   req.session.userId = user.id;
+  // The password version this session signed in with (see middleware/auth.js loadUser).
+  req.session.credVersion = user.credentialVersion;
   req.session.loginEntry = entry;
   req.session.authenticatedAt = Date.now();
   // Field staff get days, not hours, so they can sync after a trip without signing in again.
@@ -298,7 +302,7 @@ async function passwordStep(req, res, entry) {
   }
 
   // Otherwise park the login in the session until the code is checked.
-  req.session.pending = { userId: user.id, entry, startedAt: Date.now() };
+  req.session.pending = { userId: user.id, entry, startedAt: Date.now(), credVersion: user.credentialVersion };
   return { redirect: hasMfa ? '/mfa/verify' : '/mfa/setup' };
 }
 
@@ -382,8 +386,8 @@ router.post('/api/auth/login', loginLimiter, csrf.verifyApi, async (req, res, ne
 /** Who is signed in. The PWA calls this before syncing so entries go out under the right person. */
 router.get('/api/auth/me', (req, res) => {
   if (!req.user) return res.status(401).json({ error: 'unauthorized' });
-  const { id, name, email, roles, permissions } = req.user;
-  return res.json({ user: { id, name, email, roles, permissions }, csrfToken: req.csrfToken() });
+  const { id, name, email, roles, permissions, mustChangePassword } = req.user;
+  return res.json({ user: { id, name, email, roles, permissions, mustChangePassword }, csrfToken: req.csrfToken() });
 });
 
 // ---------------------------------------------------------------------------
@@ -449,17 +453,33 @@ router.post('/mfa/setup', loginLimiter, csrf.verify, async (req, res, next) => {
     }
 
     // Code works: save the secret, encrypted at rest, and burn this code's step
-    // so the same code can't be replayed on /mfa/verify.
-    await db.query(
+    // so the same code can't be replayed on /mfa/verify. First writer wins:
+    // the row must still be unenrolled and on the password version this login
+    // started with, so a second setup page open elsewhere can't overwrite a
+    // secret that was just enrolled.
+    const enrolled = await db.query(
       `UPDATE users
           SET totp_secret = $1, totp_last_used_step = $2, mfa_enabled = TRUE, mfa_enrolled_at = NOW()
-        WHERE id = $3`,
-      [encryptTotpSecret(pending.setupSecret), setupStep, pending.userId]
+        WHERE id = $3 AND mfa_enabled = FALSE AND totp_secret IS NULL AND credential_version = $4
+        RETURNING id`,
+      [encryptTotpSecret(pending.setupSecret), setupStep, pending.userId, pending.credVersion]
     );
+    if (enrolled.rowCount !== 1) {
+      // Someone (another tab or device) finished setup first, or the password
+      // changed: this secret is thrown away and the login starts again.
+      delete req.session.pending;
+      await logAudit(req, 'MFA_SETUP_SUPERSEDED', 'users', pending.userId, { actorUserId: pending.userId });
+      return res.redirect(303, '/login');
+    }
     await logAudit(req, 'MFA_ENROLLED', 'users', pending.userId, { actorUserId: pending.userId });
 
     const user = await fetchUser(pending.userId);
-    if (!user) return res.redirect('/login');
+    // The password was changed or reset while this login waited for its code:
+    // the password it started with is no longer valid, so start again.
+    if (!user || user.credentialVersion !== pending.credVersion) {
+      delete req.session.pending;
+      return res.redirect(303, '/login');
+    }
     const redirect = await completeLogin(req, res, user, pending.entry, { trustDevice: req.body.trust === 'on' });
     return res.redirect(303, redirect);
   } catch (err) {
@@ -531,7 +551,12 @@ router.post('/mfa/verify', loginLimiter, csrf.verify, async (req, res, next) => 
     }
 
     const user = await fetchUser(pending.userId);
-    if (!user) return res.redirect('/login');
+    // The password was changed or reset while this login waited for its code:
+    // the password it started with is no longer valid, so start again.
+    if (!user || user.credentialVersion !== pending.credVersion) {
+      delete req.session.pending;
+      return res.redirect(303, '/login');
+    }
     const redirect = await completeLogin(req, res, user, pending.entry, { trustDevice: req.body.trust === 'on' });
     return res.redirect(303, redirect);
   } catch (err) {
@@ -590,6 +615,60 @@ router.post('/logout', (req, res, next) => {
       return res.redirect(303, target);
     });
   });
+});
+
+// ---------------------------------------------------------------------------
+// Change password (self-service, any signed-in staff member)
+// ---------------------------------------------------------------------------
+// Here, not under /admin, so field-only accounts and read-only Viewers can use
+// it too. Preview-as-Role still blocks it (middleware/readOnly.js). MFA is not
+// touched. Wrong "current password" tries count toward the same lockout as
+// sign-in, so a borrowed, already-signed-in browser can't guess it.
+
+function renderPassword(req, res, { error = null, changed = false } = {}) {
+  return res.render('auth/password', {
+    title: 'Change password',
+    error,
+    changed,
+    required: Boolean(req.user && req.user.mustChangePassword),
+    backHref: isAdminUser(req.user) ? '/admin' : '/field',
+  });
+}
+
+router.get('/account/password', requireLogin, (req, res) => renderPassword(req, res, { changed: req.query.changed === '1' }));
+// (While must_change_password is set, middleware/auth.js requirePasswordChange sends every other page here.)
+
+router.post('/account/password', passwordLimiter, requireLogin, csrf.verify, async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const current = String(req.body.current_password || '');
+    const nextPassword = String(req.body.new_password || '');
+    const confirm = String(req.body.confirm_password || '');
+    const refuse = (status, error) => renderPassword(req, res.status(status), { error });
+
+    if (await isLockedOut(userId)) return refuse(429, LOCKED_MESSAGE);
+    const problem = passwordProblem(nextPassword)
+      || (nextPassword !== confirm ? 'The two new passwords do not match.' : null);
+    if (problem) return refuse(400, problem);
+
+    const { rows } = await db.query('SELECT password_hash FROM users WHERE id = $1', [userId]);
+    if (!current || current.length > 200 || !(await bcrypt.compare(current, rows[0].password_hash))) {
+      const locked = await recordFailure(req, userId, 'PASSWORD_CHANGE_FAILED', 'bad_current_password');
+      return locked ? refuse(429, LOCKED_MESSAGE) : refuse(401, 'Your current password is not right.');
+    }
+    if (nextPassword === current) return refuse(400, 'Pick a new password that is different from the current one.');
+
+    // One transaction: new hash + credential version, trusted devices revoked,
+    // other sessions ended, audit row. This session stays signed in.
+    const result = await setPassword(req, userId, await bcrypt.hash(nextPassword, 12), {
+      mustChange: false, auditAction: 'PASSWORD_CHANGED', keepSid: req.sessionID,
+    });
+    req.session.credVersion = result.credentialVersion;
+    await new Promise((resolve, reject) => req.session.save((err) => (err ? reject(err) : resolve())));
+    return res.redirect(303, '/account/password?changed=1');
+  } catch (err) {
+    return next(err);
+  }
 });
 
 // ---------------------------------------------------------------------------

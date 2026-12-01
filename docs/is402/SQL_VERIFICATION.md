@@ -37,7 +37,23 @@ Run as the admin user with throwaway passwords substituted for `<MIGRATOR_PASS>`
 
 3. **Managed-Postgres bug fixed in `roles_grants.sql` (step 1b).** On Neon the non-superuser admin got `permission denied to change default privileges` at step 5. Same thing would happen on RDS. Fix: `GRANT srca_migrator TO CURRENT_USER;` right after the roles are created, so the admin can set default privileges and transfer ownership for `srca_migrator`.
 
-## RDS run order (for the IS 404 PDF)
-1. As the RDS master user: `psql -v ON_ERROR_STOP=1 -f docs/is402/srca_init.sql` (or `npm run migrate && npm run seed`; not both).
-2. As the RDS master user: `roles_grants.sql` with the two passwords taken from Secrets Manager.
-3. App runs as `srca_app`; deploy-time migrations run as `srca_migrator`.
+## RDS (production): do not run `srca_init.sql`
+**Do NOT run `srca_init.sql` on the production RDS database; production uses `npm run db:bootstrap`.** The script is the IS 402 deliverable for an empty grading or local database.
+
+Production order (automatic, from the Elastic Beanstalk predeploy hook; see `app/README.md`):
+1. `npm run db:bootstrap` connects as the RDS master, applies pending migrations, creates or updates the `srca_app` role with least-privilege grants, and loads the reference and demo seed.
+2. The app then runs as `srca_app`.
+
+`roles_grants.sql` also describes a separate `srca_migrator` role. It was verified (§2) but the production bootstrap does not create it: migrations run as the RDS master.
+
+## 4. Drift fix after migration 009 (Tue Dec 1, 2026)
+`srca_init.sql` and `SRCA_ERD.dbml` were generated from 001–008 and missed 009 (`users.totp_secret` → `TEXT`, new `users.totp_last_used_step`, two column comments). Both are patched, and the ledger now records 009. The sections above describe the earlier 001–008 run.
+
+Re-checked on a throwaway local PostgreSQL 16.15:
+- `srca_init.sql` on an empty database: exit 0.
+- `pg_dump -s` compared with a database built by `npm run migrate`: **0 differing lines**.
+- `schema_migrations` (file names + checksums): identical.
+- `SRCA_ERD.dbml` compared with `information_schema.columns`: all 33 tables, **0 column or type mismatches** (the `schema_migrations` ledger is not drawn).
+
+## 5. No demo password in the repo (Tue Dec 1, 2026, director re-review)
+`srca_init.sql` and `app/src/db/seeds/02_demo_data.sql` no longer contain a known demo password or a fallback bcrypt hash. Run by hand without `srca.demo_password_hash`, the five demo users are created with an unusable hash (`!no-password-set`, which bcrypt never matches) and no roles, so the baseline rows still have their authors. Set a password with `PGOPTIONS="-c srca.demo_password_hash=<bcrypt hash>"`. Migrations and the schema are unchanged (seed text only), so the `pg_dump -s` comparison above still applies.

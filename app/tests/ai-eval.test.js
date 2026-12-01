@@ -17,7 +17,7 @@ test('the dataset has 30+ labeled inquiries with every field labeled', () => {
   }
 });
 
-test('no AI payload carries an email, phone, link or name (0/30 leaks)', async () => {
+test('no AI payload carries an email, phone, link or any of the 3 fixture names (0/30)', async () => {
   const r = await harness.main({ argv: [], log: () => {} });
   assert.equal(r.leaks, 0, JSON.stringify(r.cases.filter((c) => c.pii.length).map((c) => [c.id, c.pii])));
   assert.equal(r.rules.n, 30);

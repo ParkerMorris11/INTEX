@@ -63,6 +63,7 @@ code, .perm { font-size: 0.85em; background: var(--mist); border: 1px solid var(
 .admin-sidebar nav a[aria-current="page"] { background: var(--white); color: var(--navy); }
 .admin-userbox { margin-top: auto; font-size: 0.9rem; }
 .admin-userbox a, .admin-userbox .btn-link { color: var(--white); }
+.admin-userbox a { display: block; }
 .admin-username { font-weight: 600; margin: 0; }
 .admin-roles { margin: 0 0 var(--space-2); opacity: 0.85; }
 .btn-link { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }

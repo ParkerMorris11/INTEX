@@ -1,6 +1,6 @@
 // Solomon Rise & Care Association (SR&C) — Complete 33-Table PostgreSQL 16 ERD
 // Paste directly into https://dbdiagram.io to export high-res Crow's Foot PNG & PDF
-// Generated directly from verified PostgreSQL 16 information_schema (migrations 001-008)
+// Generated directly from verified PostgreSQL 16 information_schema (migrations 001-010)
 
 Project SRCA_INTEX_F26 {
   database_type: "PostgreSQL"
@@ -214,7 +214,7 @@ Table inquiries {
   giving_range varchar(80)
   university_program varchar(150)
   message text [not null]
-  consent_to_contact boolean [not null]
+  consent_to_contact boolean [not null, note: 'No default; CHECK (consent_to_contact IS TRUE) via inquiries_consent_required (migration 010).']
   source_page varchar(120) [not null]
   status varchar(30) [not null]
   owner_user_id integer
@@ -438,7 +438,8 @@ Table users {
   email varchar(255) [unique, not null]
   full_name varchar(150) [not null]
   password_hash text [not null]
-  totp_secret varchar(128)
+  totp_secret text [note: 'AES-256-GCM encrypted TOTP seed (enc:v1:<iv>:<tag>:<ct>); NULL when MFA is not enrolled.']
+  totp_last_used_step bigint [note: 'Last accepted 30-second TOTP step; blocks replay of a code inside its window.']
   mfa_enabled boolean [not null]
   mfa_enrolled_at timestamptz
   is_active boolean [not null]
@@ -447,6 +448,9 @@ Table users {
   locked_until timestamptz
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
+  credential_version integer [not null, note: 'Bumped on every password change/reset; sessions signed in with an older value are ended.']
+  must_change_password boolean [not null, note: 'TRUE after an admin sets a temporary password; cleared when the user picks their own.']
+  password_changed_at timestamptz
 }
 
 TableGroup Auth_RBAC_Audit {

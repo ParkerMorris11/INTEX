@@ -40,7 +40,7 @@ source "$STATE"
 REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 APP=srca ENV=srca-prod DB=srca-db
 ROLE=${ROLE:-srca-temp-$RUN_ID} TAGK=srca-temp TAGV=${TAGV:-$RUN_ID}
-SUBNET=subnet-05768f4f818acdc36 APPSG=sg-0c927f707bf655a39 VPC=vpc-077ce199d817f3709
+SUBNET=subnet-05768f4f818acdc36 APPSG=sg-0c927f707bf655a39 RUNNER_SG=${RUNNER_SG:-sg-08c2a84f86b53a4b6} VPC=vpc-077ce199d817f3709
 MASK="s/${EXPECT_ACCT}/<ACCT>/g"   # mask the real account id only (labels/snapshot ids also hold 12+ digit runs)
 
 log(){ printf -- '- %s %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$*" | sed -E "$MASK" | tee -a "$LOG"; }
@@ -290,7 +290,7 @@ runner)
     AMI=$(q ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 --query Parameter.Value --output text)
     for i in 1 2 3 4 5 6; do   # instance profile propagation
       if out=$(aws ec2 run-instances --client-token "$CTOKEN" --image-id "$AMI" --instance-type t3.micro \
-        --subnet-id $SUBNET --security-group-ids $APPSG --associate-public-ip-address --iam-instance-profile Name="$ROLE" \
+        --subnet-id $SUBNET --security-group-ids "$RUNNER_SG" --associate-public-ip-address --iam-instance-profile Name="$ROLE" \
         --metadata-options HttpTokens=required,HttpPutResponseHopLimit=1,HttpEndpoint=enabled \
         --block-device-mappings 'DeviceName=/dev/xvda,Ebs={VolumeSize=8,VolumeType=gp3,Encrypted=true,DeleteOnTermination=true}' \
         --instance-initiated-shutdown-behavior terminate --user-data $'#!/bin/bash\nshutdown -h +120' \
@@ -301,7 +301,7 @@ runner)
     done
     [ -n "${IID:-}" ] || die "run-instances never accepted the profile"
   fi
-  log "runner $IID launched (t3.micro, $SUBNET, AppSg, IMDSv2, no key)"
+  log "runner $IID launched (t3.micro, $SUBNET, $RUNNER_SG, IMDSv2, no key)"
   aws ec2 wait instance-running --instance-ids "$IID"
   for i in $(seq 1 30); do
     p=$(aws ssm describe-instance-information --filters Key=InstanceIds,Values="$IID" --query 'InstanceInformationList[0].PingStatus' --output text 2>/dev/null || true)

@@ -200,6 +200,7 @@ Approved by Parker (t170u, 2:13 PM MT): apply CRM migrations `013–015` to `src
 
 - `DB_SECRET_ARN` was removed from EB env properties (13:54 MT). `bootstrap-migrations.sh` fetches the master secret ARN read-only from `aws rds describe-db-instances --db-instance-identifier srca-db --query 'DBInstances[0].MasterUserSecret.SecretArn'` and G0 asserts `DB_SECRET_ARN` is **absent** from EB.
 - `HealthCheckPath` is `/health` (asserted in G0 and `deploy`).
+- `DbSg` (`sg-0aea5f6db16840eb8`) now accepts TCP 5432 from the EB instance SG (`sg-08c2a84f86b53a4b6`, `AWSEBSecurityGroup`) rather than `AppSg`, so the temp runner uses `RUNNER_SG=sg-08c2a84f86b53a4b6` (matching the live EB instance's DB egress SG without modifying any security group).
 - Current live version `srca-30efa09-20261201120737` (Ready/Green) already uses master-free `preflight.js` hooks and is registered (`PROCESSED`) in EB — it is the backup/rollback target (additive migrations 013–015 are backwards-compatible with it because `preflight.js` checks only the bundle's own 001–012 migrations).
 
 ### Migrations 013–015 & `srca_app` grants audit

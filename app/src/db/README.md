@@ -51,7 +51,7 @@ createdb srca_check && psql -v ON_ERROR_STOP=1 -d srca_check -f srca_full.sql
 - `created_at` / `updated_at` are `TIMESTAMPTZ`. The `set_updated_at()` trigger keeps `updated_at` current, so app code never sets it.
 - Emails on `users` and `contacts` are **trimmed and lower-cased by a trigger**, so `INSERT ... ON CONFLICT (email)` dedupes `Sela@X.org` and `sela@x.org`.
 - Inquiry status values are exactly: `New`, `Contacted`, `In Conversation`, `Partner-Donor`, `Closed`.
-- Pillar slugs: `education`, `clean-water-shelter`, `job-creation`.
+- Pillar slugs = SR&C's four program areas (company profile; migration 013): `education-support`, `housing-repair`, `clean-water-sanitation`, `humanitarian-assistance`. `job-creation` (Local Jobs) is kept with `is_retired = TRUE`: never on public pages or new inquiry forms, still shown (marked retired) on past inquiries in admin.
 - Money is stored as written (usually SBD, plus `currency_code`) and **shown in USD** using `currency_rates.usd_per_unit`.
 - `pg` returns `DATE` columns (`as_of_date`, `entry_date`) as JS `Date` at local midnight. Format them with that in mind, or select `to_char(as_of_date, 'Mon DD, YYYY')`.
 
@@ -74,7 +74,7 @@ createdb srca_check && psql -v ON_ERROR_STOP=1 -d srca_check -f srca_full.sql
 ### Programs & field data (002, 003)
 | Table | Key columns | Relationships / rules |
 |---|---|---|
-| **pillars** | PK id · UQ slug | 3 rows |
+| **pillars** | PK id · UQ slug · is_retired | 4 program areas + retired Job Creation |
 | **projects_businesses** | PK id · FK pillar_id · record_kind (project/business) · UQ slug · public lat/lng (generalized) | → pillars |
 | **currency_rates** | PK currency_code · usd_per_unit · as_of_date | D4 |
 | **field_entries** | PK id · **UQ client_submission_id (UUID)** · FK pillar_id · FK (project_id, pillar_id) · entry_type · entry_date · units_count · people_served · active_employees · latitude/longitude (private) · notes · recorded_by · sync_status · review_status · approved_at/by · returned_at/by · reviewer_note · is_public · **version_number** | → users, pillars, projects_businesses, currency_rates |
@@ -147,6 +147,7 @@ erDiagram
 | `inquiry_flags` | `inquiry_id, business_days_open, is_overdue` (New + no human reply + 5 or more business days) | CRM list, dashboard counter |
 | `business_days_between(a, b)` | Mon–Fri day count | overdue logic |
 | `triage_rule_for(type, pillar_id)` | the best active rule (exact type+pillar → type only → pillar only → catch-all) | POST inquiry |
+| `remap_legacy_pillars()` | moves old-model pillars onto the four areas (water-only → water, housing-only → housing, unclear → both; old ticked box kept; Local Jobs retired). Idempotent (013) | migration 013, tests |
 
 **Optimistic locking for the field API:**
 ```sql

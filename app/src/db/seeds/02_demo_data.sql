@@ -240,7 +240,7 @@ WHERE s.published_at IS NOT NULL
 INSERT INTO university_challenges (pillar_id, title, problem_statement, desired_outcome, eligibility, funding_info, created_by)
 SELECT pl.id, v.title, v.problem, v.outcome, v.eligibility, v.funding, u.id
 FROM (VALUES
-  ('clean-water-shelter', 'Low-cost water quality checks for WASH stations',
+  ('clean-water-sanitation', 'Low-cost water quality checks for WASH stations',
    'DEMO challenge (for SR&C to confirm): a simple way for crews to check tank water quality after installation.',
    'A test routine under US$5 per station that a field officer can run and log on a phone.',
    'Undergraduate or graduate teams; remote work with one optional field visit.',
@@ -269,8 +269,9 @@ DECLARE
   v_inq      INTEGER;
   v_admin    INTEGER := (SELECT id FROM users WHERE email = 'admin@srca.life');
   v_editor   INTEGER := (SELECT id FROM users WHERE email = 'editor@srca.life');
-  v_water    INTEGER := (SELECT id FROM pillars WHERE slug = 'clean-water-shelter');
-  v_edu      INTEGER := (SELECT id FROM pillars WHERE slug = 'education');
+  v_water    INTEGER := (SELECT id FROM pillars WHERE slug = 'clean-water-sanitation');
+  v_edu      INTEGER := (SELECT id FROM pillars WHERE slug = 'education-support');
+  -- Job Creation is retired (migration 013); Tomasi's past inquiry keeps it as history.
   v_jobs     INTEGER := (SELECT id FROM pillars WHERE slug = 'job-creation');
 BEGIN
   IF EXISTS (SELECT 1 FROM contacts WHERE email = 'morgan.ellis@example.org') THEN

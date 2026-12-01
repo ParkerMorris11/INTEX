@@ -72,12 +72,16 @@ JOIN permissions p ON p.permission_key = g.permission_key
 ON CONFLICT DO NOTHING;
 
 -- -----------------------------------------------------------------------------
--- Pillars (SR&C's three areas of work).
+-- Pillars: SR&C's four program areas (company profile, CT 134 of 2026).
+-- Job Creation is kept only as a RETIRED row: it is not a program area, but
+-- the pilot businesses and past inquiries still point at it (migration 013).
 -- -----------------------------------------------------------------------------
-INSERT INTO pillars (slug, name, icon_key, short_description, display_order) VALUES
-  ('education',           'Education',             'book-open', 'School fees, uniforms, books and mentoring so Solomon Islands children stay in school.', 1),
-  ('clean-water-shelter', 'Clean Water & Shelter', 'droplet',   'WASH stations at members'' homes, cyclone-resilient repairs, and food support for widows and single mothers.', 2),
-  ('job-creation',        'Job Creation',          'briefcase', '"A job first, then a business": local jobs today and community businesses that can sustain themselves.', 3)
+INSERT INTO pillars (slug, name, icon_key, short_description, display_order, is_retired) VALUES
+  ('education-support',       'Education Support',                 'book-open',     'Tuition fees from nursery to Form 7, uniforms and books for families in genuine need, and mentoring for students.', 1, FALSE),
+  ('housing-repair',          'Housing Repair & Home Improvement', 'home',          'Structural repairs for widows, the elderly and single parents, and homes made stronger against natural disasters.', 2, FALSE),
+  ('clean-water-sanitation',  'Clean Water & Sanitation',          'droplet',       'Water tanks, washing sinks, and hygiene and sanitation so every family has safe drinking water.', 3, FALSE),
+  ('humanitarian-assistance', 'Humanitarian Assistance',           'hands-helping', 'Aid in emergencies and disasters, with local Church leaders identifying urgent needs.', 4, FALSE),
+  ('job-creation',            'Job Creation',                      'briefcase',     'Retired: no longer a program area. Kept so past inquiries and the pilot businesses keep their history.', 99, TRUE)
 ON CONFLICT (slug) DO NOTHING;
 
 -- -----------------------------------------------------------------------------
@@ -104,16 +108,16 @@ INSERT INTO projects_businesses
 SELECT pl.id, v.record_kind, v.slug, v.name, v.area, v.summary, NULL,
        v.status, v.lat, v.lng, TRUE, v.is_public, v.display_order
 FROM (VALUES
-  ('clean-water-shelter', 'project',  'wash-stations', 'WASH Stations Program',
+  ('clean-water-sanitation', 'project', 'wash-stations', 'WASH Stations Program',
    'Solomon Islands', 'Water tank, toilet, shower and sink built at members'' homes by local SR&C crews.',
    'Ongoing', -9.43::numeric, 159.95::numeric, TRUE, 1),
-  ('clean-water-shelter', 'project',  'home-repairs', 'Cyclone-Resilient Home Repairs',
+  ('housing-repair',      'project',  'home-repairs', 'Cyclone-Resilient Home Repairs',
    'Solomon Islands', 'Repairs that help widows, elderly members and single parents stay safe through cyclone season.',
    'Ongoing', -9.43, 159.95, TRUE, 2),
-  ('clean-water-shelter', 'project',  'food-support', 'Widows & Single Mothers Food Support',
+  ('humanitarian-assistance', 'project', 'food-support', 'Widows & Single Mothers Food Support',
    'Solomon Islands', 'Food support for widows and single mothers in SR&C communities.',
    'Ongoing', -9.43, 159.95, TRUE, 3),
-  ('education',           'project',  'school-fees', 'School Fees Program',
+  ('education-support',   'project',  'school-fees', 'School Fees Program',
    'Honiara and outer islands', 'School fees, uniforms, books and supplies, plus academic and spiritual mentoring (Nursery through Form 7).',
    'Ongoing', -9.43, 159.95, TRUE, 1),
   ('job-creation',        'business', 'cafe-pilot', 'Café & Shave Ice Pilot',

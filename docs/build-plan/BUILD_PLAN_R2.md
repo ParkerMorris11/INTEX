@@ -494,7 +494,7 @@ Run in order after all 5 lanes land (using the throwaway local Postgres 16 flow 
    - Withdraw consent on `/admin/consent` → verify `GET /api/public/media/:id` immediately returns `404` and `CONSENT_WITHDRAWN` appears in `/admin/audit`.
 
 ### 5.3 Visual, Accessibility & Performance Verification
-- **Headless Chrome Screenshots (`1280×800` desktop + `390×844` mobile, saved to `docs/grading/shots-r2/`):**
+- **Headless Chrome Screenshots (`1280×800` desktop + `390×844` mobile, saved to `docs/archive/grading/shots-r2/`):**
   - Capture all key routes: `/`, `/our-work`, `/our-work/education`, `/our-work/water-shelter`, `/our-work/jobs`, `/map`, `/how-we-count`, `/accountability`, `/about`, `/get-involved`, `/login`, `/admin`, `/admin/review`, `/admin/crm`, `/admin/roles`, `/admin/audit`, `/admin/projects`, `/admin/donor-updates`, `/field/`.
   - Assert **`0px` horizontal overflow** (`document.documentElement.scrollWidth <= window.innerWidth`) at `390px` AND `320px` on every page.
 - **WCAG 2.2 AA (`axe-core` + Chrome Lighthouse + Manual Checks):**

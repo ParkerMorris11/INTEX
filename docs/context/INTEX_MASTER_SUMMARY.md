@@ -180,7 +180,7 @@
 - **IS 404 PDF Deliverable Checklist:**
   1. Custom DNS URL to the live web app
   2. Full text of the Beanstalk Saved Configuration file
-  3. Complete AWS CloudShell output for `describe-subnets` and `describe-vpcs` (exact commands in [WEBSITE_BRIEF_ARCHIVE.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/WEBSITE_BRIEF_ARCHIVE.md))
+  3. Complete AWS CloudShell output for `describe-subnets` and `describe-vpcs` (exact commands in [context/WEBSITE_BRIEF_ARCHIVE.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/WEBSITE_BRIEF_ARCHIVE.md))
   4. Screenshot of AWS Aurora & RDS database table (DB identifier, status, role, engine, Region & AZ)
   5. GitHub URL to merged PR (feature branch → `main`)
   6. **Handoff Documentation:**
@@ -251,10 +251,10 @@ Comparing the public INTEX case text, professor slides, client deck, live FigJam
 
 ## 9. Key Links & Repo Docs Index
 - **Master Week Checklist:** [INTEX_WEEK_CHECKLIST.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/INTEX_WEEK_CHECKLIST.md)
-- **Exact FigJam Board Guide:** [FIGJAM_BOARD_GUIDE.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/FIGJAM_BOARD_GUIDE.md)
-- **Detailed Kickoff Transcript Notes:** [KICKOFF_NOTES_AND_TRANSCRIPT.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/KICKOFF_NOTES_AND_TRANSCRIPT.md)
-- **Both Slide Decks Digest:** [PRESENTATION_DECKS_DIGEST.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/PRESENTATION_DECKS_DIGEST.md)
-- **Full Website Brief & Schedule Archive:** [WEBSITE_BRIEF_ARCHIVE.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/WEBSITE_BRIEF_ARCHIVE.md)
+- **Exact FigJam Board Guide:** [figjam/FIGJAM_BOARD_GUIDE.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/FIGJAM_BOARD_GUIDE.md)
+- **Detailed Kickoff Transcript Notes:** [context/KICKOFF_NOTES_AND_TRANSCRIPT.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/KICKOFF_NOTES_AND_TRANSCRIPT.md)
+- **Both Slide Decks Digest:** [context/PRESENTATION_DECKS_DIGEST.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/PRESENTATION_DECKS_DIGEST.md)
+- **Full Website Brief & Schedule Archive:** [context/WEBSITE_BRIEF_ARCHIVE.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/WEBSITE_BRIEF_ARCHIVE.md)
 - **Project Brief & Submission Portal:** https://intex.schuetzler.net/projects/intex-f26
 - **Team 4-07 FigJam Board:** https://www.figma.com/board/hft5SECR1xbEoyaEczGHqt/2026F-INTEX-Figma-template-4-07?node-id=0-1
 - **2026F Trello Template:** https://trello.com/b/SNRJ3PzG/2026f-intex-template

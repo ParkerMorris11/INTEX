@@ -178,7 +178,7 @@ Settle D1–D4 and D6 at **Tue 9:00** before the schema session. They change the
 - **Watch out:** if the repo is public, grader logins and MFA setup go in the portal notes, never in the README.
 - **Decision:** ______ · **by:** ______
 
-**D8. AI: build all three features, ship them off, nothing to maintain** *(Parker, Mon Nov 30; shaped by [Sol](grading/SOL_AI_GUIDANCE.md) + [Neon](grading/NEON_AI_GUIDANCE.md))*
+**D8. AI: build all three features, ship them off, nothing to maintain** *(Parker, Mon Nov 30; shaped by [Sol](archive/grading/SOL_AI_GUIDANCE.md) + [Neon](archive/grading/NEON_AI_GUIDANCE.md))*
 - **The rule:** SRCA never *needs* AI. Everything works at $0 with no AI account. AI is a helper an admin can switch on, and nothing breaks if it stops working.
 - **Always on ($0, nothing to maintain):**
   - **Rules sort every inquiry:** type from which Get Involved path they used, pillar from ticked boxes, value from the giving range, spam from the hidden trap + rate limit + link count, and owner from a routing table an admin edits in the admin site.

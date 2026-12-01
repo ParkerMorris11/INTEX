@@ -2,7 +2,7 @@
 
 ## Current grade
 
-These are our own grades against our own rubric (`docs/rubric/R1_is401.md` uses team-proposed weights), not official scores. They come from the two snapshot files in `docs/grading/`; nobody opened the live board or Trello.
+These are our own grades against our own rubric (`docs/rubric/R1_is401.md` uses team-proposed weights), not official scores. They come from the two snapshot files in `docs/archive/grading/`; nobody opened the live board or Trello.
 
 | Area | Score now | Score if all 'before-tonight' fixes done | Max |
 |---|---|---|---|
@@ -161,4 +161,4 @@ Do the first two before anyone drags a card.
 
 ## How to re-grade
 
-After a round of fixes, refresh `docs/grading/FIGJAM_SNAPSHOT.md` and `docs/grading/TRELLO_SNAPSHOT.md` from the live board and Trello, including whether the link, both screenshots, wireframes and the burndown sprint now exist. Then rerun the grading workflow. Tick the boxes above as things land, move anything missed tonight into "this week" with the points it cost, and update the three scores and the timestamp in the title.
+After a round of fixes, refresh `docs/archive/grading/FIGJAM_SNAPSHOT.md` and `docs/archive/grading/TRELLO_SNAPSHOT.md` from the live board and Trello, including whether the link, both screenshots, wireframes and the burndown sprint now exist. Then rerun the grading workflow. Tick the boxes above as things land, move anything missed tonight into "this week" with the points it cost, and update the three scores and the timestamp in the title.

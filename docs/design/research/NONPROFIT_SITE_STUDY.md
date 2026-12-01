@@ -3,7 +3,7 @@
 **TL;DR**
 - We reviewed **39 live nonprofit sites** in 6 sweeps: water, education, livelihoods, Pacific/AU-NZ peers, award winners and transparency leaders. Not one of the premium sites uses a gradient hero, small type or rows of equal bordered cards, and those three habits are why our mockups look like a template.
 - The premium look comes from 12 repeatable moves. The biggest are: a real photo of a named person, much bigger type with a serif paired to a sans, 80-90% neutral colour with one accent kept for Donate, stats designed as a band, chart or giant number, and proof built into the page (dates, sources, maps, where the money goes).
-- These findings become the buildable spec in [`SRC_DESIGN_SPEC_V2.md`](./SRC_DESIGN_SPEC_V2.md).
+- These findings become the buildable spec in [`SRC_DESIGN_SPEC_V2.md`](SRC_DESIGN_SPEC_V2.md).
 
 **Method and caveats**
 - Sites were opened with WebFetch, curl and headless Chrome on **2026-11-30**. Fonts and colours come from the live CSS where we could read it.

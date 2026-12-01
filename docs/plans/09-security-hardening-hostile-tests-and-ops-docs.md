@@ -74,7 +74,7 @@
    - MFA bypass attempts (hitting `/admin` directly before `/mfa/verify`).
    - `/health` returns `503` when DB ping fails (unit/integration verification confirming PR #9's fix).
 6. Run the admin axe audit in Slice 4; record defects without bundling redesign or fixes.
-7. Author `docs/SECURITY.md` and the complete `docs/ops/` suite (`THREAT_MODEL.md`, `BUILD_VS_BUY.md`, `ADMIN_GUIDE.md`, `RUNBOOK.md`, `COSTS.md`, `SES_SETUP.md`, `BACKUP_RESTORE_TEST.md`, `IAM_INSTANCE_POLICY.json`), pulling verified facts from `app/` and `docs/neon-review/CLIENT_AI_SECURITY_REVIEW.md` without inventing any SR&C details.
+7. Author `docs/SECURITY.md` and the complete `docs/ops/` suite (`THREAT_MODEL.md`, `BUILD_VS_BUY.md`, `ADMIN_GUIDE.md`, `RUNBOOK.md`, `COSTS.md`, `SES_SETUP.md`, `BACKUP_RESTORE_TEST.md`, `IAM_INSTANCE_POLICY.json`), pulling verified facts from `app/` and `docs/archive/neon-review/CLIENT_AI_SECURITY_REVIEW.md` without inventing any SR&C details.
 
 ## Tests
 - Run `npm run check` (including `hostile.test.js` and `security-roles.test.js`) on **Neon test DB** (never RDS/production).

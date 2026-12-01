@@ -5,7 +5,7 @@
 - **Fonts:** change to **Fraunces** (a free serif, for headlines and big numbers) plus **Montserrat** (body and UI). League Spartan stays only inside the logo artwork. Colour is about 70% white or sand, 20% navy, 8% pillar colours and 2% sun yellow. Yellow is only ever the Donate button, map dots and the "rise line".
 - **Signature:** one ownable motif, the **rise line**, a rising diagonal taken from the flag. Trust is built into every page: a "Last updated" date and a source line under each number, a map of the real sites, and a "where your dollar goes" sentence.
 
-Research basis: [`NONPROFIT_SITE_STUDY.md`](./NONPROFIT_SITE_STUDY.md) (39 verified sites). "← *Site*" marks the site that inspired each decision. **[TBD]** marks a value SR&C must supply. We never invent numbers, costs or registrations.
+Research basis: [`NONPROFIT_SITE_STUDY.md`](NONPROFIT_SITE_STUDY.md) (39 verified sites). "← *Site*" marks the site that inspired each decision. **[TBD]** marks a value SR&C must supply. We never invent numbers, costs or registrations.
 
 ---
 

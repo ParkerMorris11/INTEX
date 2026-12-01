@@ -1,6 +1,6 @@
 # IS 403 Independent Review — SR&C Node/Express Application
 
-**Reviewed:** 2026-11-30 (read-only audit of `app/`, `docs/rubric/R3_is403.md`, `docs/rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md`, `docs/WEBSITE_BRIEF_ARCHIVE.md`, `docs/grading/BUILD_REVIEW_1.md`, `docs/grading/BUILD_REVIEW_2.md`, and `docs/sol-plan/APP_STRUCTURE.md`).  
+**Reviewed:** 2026-11-30 (read-only audit of `app/`, `docs/rubric/R3_is403.md`, `docs/rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md`, `docs/context/WEBSITE_BRIEF_ARCHIVE.md`, `docs/archive/grading/BUILD_REVIEW_1.md`, `docs/archive/grading/BUILD_REVIEW_2.md`, and `docs/archive/sol-plan/APP_STRUCTURE.md`).  
 **Scope:** IS 403 Business Programming (14 `[Class]` items) + Client Wishlist Functional Criteria (66 `[Client]` items, Parts A–F) + "CRUD on all tables" / "go the extra mile".  
 **Note:** No files in `app/` were modified, no git commands were run, and no live server or browser pass was executed during this review. Test counts (`23/23`) are cited from `app/BUILD_STATUS.md:130` and verified by reading `app/tests/*.test.js`.
 
@@ -17,7 +17,7 @@
   3. **Public site looks unfinished:** Text-only `SR&C` logo (no SVG/PNGs in `app/public/img/brand/`), zero photos on Home/Pillar/Business pages, yellow "This page is a placeholder" banners on `/about` and `/accountability`, no named contact person on `/contact`, and 4 brief-required inquiry fields omitted from `_inquiry-form.ejs` even though the backend already accepts them.
   4. **Verification & handoff proof not yet captured:** No Lighthouse/axe pass, no real-phone 10-entry airplane-mode test log, no backup restore test, and no `app/docs/` bundle (Build vs. Buy, Threat Model, Product AI Spec + 30-inquiry report, Admin Guide, Runbook).
 - **Strategic scope call (per brief §"Your Job"):** Explicitly keep **University Project Board (`CL-B10`)** scoped to V1 (pre-filled `/get-involved/university` inquiry path + optional lightweight read-only open-problems list) and **AI (`CL-E01`–`CL-E04`)** scoped to rules-first + Bedrock triage shipped OFF ($0/mo), **and go the extra mile** by adding a **$0 SQL-backed Donor Update Draft Generator** (`/admin/donor-updates`) that turns approved field entries into a donor/World Vision update with clickable `[Entry #ID]` source links — directly solving Corey's #1 partner-proof problem while closing `CL-E04`.
-- **Fact flag (do not pick without client confirmation):** `docs/WEBSITE_BRIEF_ARCHIVE.md:13` says `~115 employees`; the client deck and seed data (`app/BUILD_STATUS.md:5`) say `110 local employees`. Keep flagging this gap until SR&C confirms.
+- **Fact flag (do not pick without client confirmation):** `docs/context/WEBSITE_BRIEF_ARCHIVE.md:13` says `~115 employees`; the client deck and seed data (`app/BUILD_STATUS.md:5`) say `110 local employees`. Keep flagging this gap until SR&C confirms.
 
 ### Self-Grading Breakdown (Current State)
 

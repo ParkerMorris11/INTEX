@@ -2,7 +2,7 @@
 
 **TL;DR**
 - 🎯 **Goal:** by 4 AM, the app looks like SR&C (Neon's UI direction applied), the three products are connected end to end (field entry → review → live public stats/map, inquiry → CRM), while Spencer brings up AWS (srca.life).
-- 🤝 **Help running:** Claude builds; **Gemini Neon** sets the UI/UX direction (`docs/neon-ui/`); **ChatGPT Sol** plans the structure and connection map (`docs/sol-plan/`); fix round 1 closes the review bugs and adds tests.
+- 🤝 **Help running:** Claude builds; **Gemini Neon** sets the UI/UX direction (`docs/neon-ui/`); **ChatGPT Sol** plans the structure and connection map (`docs/archive/sol-plan/`); fix round 1 closes the review bugs and adds tests.
 - ⏱️ **Hours:** 7.5 h are logged on your Trello cards by block (table at the bottom). If a block runs short or long, change that card's timer.
 
 ## Blocks

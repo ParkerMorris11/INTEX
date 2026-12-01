@@ -27,7 +27,7 @@ Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); that file wins over a
 
 ## Still-true background
 
-Client and context: [`INTEX_MASTER_SUMMARY.md`](INTEX_MASTER_SUMMARY.md), [`KICKOFF_NOTES_AND_TRANSCRIPT.md`](KICKOFF_NOTES_AND_TRANSCRIPT.md), [`PRESENTATION_DECKS_DIGEST.md`](PRESENTATION_DECKS_DIGEST.md), [`WEBSITE_BRIEF_ARCHIVE.md`](WEBSITE_BRIEF_ARCHIVE.md), [`SOLOMON_ISLANDS_RESEARCH.md`](SOLOMON_ISLANDS_RESEARCH.md), [`FOUNDERS_AND_USERS_PLAYBOOK.md`](FOUNDERS_AND_USERS_PLAYBOOK.md), [`client-photos/`](client-photos/).
+Client and context: [`context/INTEX_MASTER_SUMMARY.md`](context/INTEX_MASTER_SUMMARY.md), [`context/KICKOFF_NOTES_AND_TRANSCRIPT.md`](context/KICKOFF_NOTES_AND_TRANSCRIPT.md), [`context/PRESENTATION_DECKS_DIGEST.md`](context/PRESENTATION_DECKS_DIGEST.md), [`context/WEBSITE_BRIEF_ARCHIVE.md`](context/WEBSITE_BRIEF_ARCHIVE.md), [`context/SOLOMON_ISLANDS_RESEARCH.md`](context/SOLOMON_ISLANDS_RESEARCH.md), [`context/FOUNDERS_AND_USERS_PLAYBOOK.md`](context/FOUNDERS_AND_USERS_PLAYBOOK.md), [`client-photos/`](client-photos/).
 Design and layout: [`layout/`](layout/), [`design/ACCESSIBILITY_STANDARD.md`](design/ACCESSIBILITY_STANDARD.md), [`branding/`](branding/), [`ADAPTIVE_SITE_PLAN.md`](ADAPTIVE_SITE_PLAN.md), [`SITE_CONTENT_INVENTORY.md`](SITE_CONTENT_INVENTORY.md).
 Specs (James): [`specs/ADMIN_PORTAL_RBAC_SPEC.md`](specs/ADMIN_PORTAL_RBAC_SPEC.md), [`specs/FIELD_PWA_SPEC.md`](specs/FIELD_PWA_SPEC.md).
 
@@ -40,17 +40,17 @@ Specs (James): [`specs/ADMIN_PORTAL_RBAC_SPEC.md`](specs/ADMIN_PORTAL_RBAC_SPEC.
 | [`REPO_STRUCTURE.md`](REPO_STRUCTURE.md) | Replaced by the "Real tree" in `AGENTS.md` §2 |
 | [`COMMAND_CENTER.md`](COMMAND_CENTER.md), [`BUILD_COMMAND_CENTER.md`](BUILD_COMMAND_CENTER.md), [`MASTER_ACTION_PLAN.md`](MASTER_ACTION_PLAN.md) | Trackers from before `plans/BUILD_ORDER.md` became the one build order. Their decision logs are still useful; their status is not |
 | [`AWS_STATUS_AND_NEXT_STEPS.md`](AWS_STATUS_AND_NEXT_STEPS.md) | Nov 30 snapshot. Current state: `is404/IS404_PDF.md` |
-| [`grading/SCORECARD.md`](grading/SCORECARD.md) | Last updated Nov 30, 1:15 PM |
+| [`archive/grading/SCORECARD.md`](archive/grading/SCORECARD.md) | Last updated Nov 30, 1:15 PM |
 
 ## History (kept for the record)
 
 Nothing here drives work now.
 
-- Night plans whose time has passed: [`TONIGHT_PLAN.md`](TONIGHT_PLAN.md), [`sol-plan/PARKER_TONIGHT.md`](sol-plan/PARKER_TONIGHT.md), [`BUILD_PROMPTS.md`](BUILD_PROMPTS.md), [`FABLE_WIN_PLAN.md`](FABLE_WIN_PLAN.md) (merged into `MASTER_ACTION_PLAN.md`), [`GAME_PLAN.md`](GAME_PLAN.md) (lane ownership still holds), [`figjam/FIGJAM_GAME_PLAN.md`](figjam/FIGJAM_GAME_PLAN.md).
+- Night plans whose time has passed: [`archive/TONIGHT_PLAN.md`](archive/TONIGHT_PLAN.md), [`archive/sol-plan/PARKER_TONIGHT.md`](archive/sol-plan/PARKER_TONIGHT.md), [`archive/BUILD_PROMPTS.md`](archive/BUILD_PROMPTS.md), [`archive/FABLE_WIN_PLAN.md`](archive/FABLE_WIN_PLAN.md) (merged into `MASTER_ACTION_PLAN.md`), [`GAME_PLAN.md`](GAME_PLAN.md) (lane ownership still holds), [`archive/figjam/FIGJAM_GAME_PLAN.md`](archive/figjam/FIGJAM_GAME_PLAN.md).
 - The Nov 30 build plan and its lane specs: [`build-plan/`](build-plan/), [`neon-baseline/`](neon-baseline/).
-- Nov 30 reviews: [`neon-review/`](neon-review/), [`grading/`](grading/) (latest build review is `BUILD_REVIEW_2.md`).
-- Earlier plan drafts: [`plans/director/`](plans/director/).
-- Monday service pitch (submitted): [`SERVICE_PROJECT_PITCH.md`](SERVICE_PROJECT_PITCH.md).
+- Nov 30 reviews: [`archive/neon-review/`](archive/neon-review/), [`archive/grading/`](archive/grading/) (latest build review is `BUILD_REVIEW_2.md`).
+- Earlier plan drafts: [`archive/plans-director/`](archive/plans-director/).
+- Monday service pitch (submitted): [`context/SERVICE_PROJECT_PITCH.md`](context/SERVICE_PROJECT_PITCH.md).
 
 ## Not written yet
 

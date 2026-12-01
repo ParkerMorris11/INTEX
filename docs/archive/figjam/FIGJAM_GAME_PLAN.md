@@ -112,7 +112,7 @@ All five drafts passed review. Neon's wording and direction are kept. The direct
 
 ## 6. Fable oversight ruling (supersedes §5 where they conflict)
 
-Claude Fable reviewed everything from three angles (client fit, grading risk, feasibility) and ruled **GO WITH CHANGES**. The full memo is in [`docs/BIG_PICTURE_DIRECTION.md`](../BIG_PICTURE_DIRECTION.md). Its edits are already applied to the pending board content:
+Claude Fable reviewed everything from three angles (client fit, grading risk, feasibility) and ruled **GO WITH CHANGES**. The full memo is in [`docs/BIG_PICTURE_DIRECTION.md`](../../BIG_PICTURE_DIRECTION.md). Its edits are already applied to the pending board content:
 - **Personas:** the team's live personas, **Sela Monlux** (donor) and **Samuel Ini** (water-tank crew), are used everywhere. Neon's Samuel Talo and Claire Bennett are retired.
 - **Matrix:** 5 overstated "problem" claims softened (no invented facts about World Vision or SR&C's current process); naming unified to **SR&C**.
 - **Journey:** mapped to Samuel Ini's WASH job day, with consent moved *before* the photos; unverified office steps reworded.

@@ -13,5 +13,5 @@ For EACH persona provide exactly these board fields:
 - Pain Points (3 stickies — concrete, product-relevant; Persona 1 must include offline/data cost/photo upload/paper receipts/proving work; Persona 2 must include no website, unverifiable claims, slow response to inquiries, governance transparency)
 - Quotes (2 stickies, in their voice; Persona 1 may use a light, respectful touch of Solomon Pijin with English gloss — keep it authentic, not caricatured; mark any Pijin [VERIFY])
 
-Then: "Justification — why these are the most important personas" (3–5 sentences; adapt the justification in docs/FOUNDERS_AND_USERS_PLAYBOOK.md; mention they cover the two sides of the bottleneck and why donors/board/universities are covered by extension).
+Then: "Justification — why these are the most important personas" (3–5 sentences; adapt the justification in docs/context/FOUNDERS_AND_USERS_PLAYBOOK.md; mention they cover the two sides of the bottleneck and why donors/board/universities are covered by extension).
 Also add "Personas we considered but didn't pick" (3 bullets, one line each).

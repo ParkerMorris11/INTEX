@@ -1,11 +1,11 @@
 # Master Action Plan: Team 4-07 (SR&C)
 
 Written Mon Nov 30, ~11:30 PM MT. Everything due **Thu Dec 3, 11:59 PM** (our target: **9:00 PM**). Present **Fri Dec 4, 3:00 PM, TNRB 1216**.
-Merges `FABLE_WIN_PLAN.md`, all 11 files in `neon-review/`, `STUDENT_TIPS.md`, `grading/BOARDS_REVIEW_MON_NIGHT_2.md`, `COMMAND_CENTER.md`, `REQUIREMENTS_PROGRESS.md`, `AWS_STATUS_AND_NEXT_STEPS.md` and the official brief. **This is the last plan document.** From here on we only write deliverables.
+Merges `archive/FABLE_WIN_PLAN.md`, all 11 files in `archive/neon-review/`, `context/STUDENT_TIPS.md`, `archive/grading/BOARDS_REVIEW_MON_NIGHT_2.md`, `COMMAND_CENTER.md`, `REQUIREMENTS_PROGRESS.md`, `AWS_STATUS_AND_NEXT_STEPS.md` and the official brief. **This is the last plan document.** From here on we only write deliverables.
 
 ## TL;DR
 
-- **Thesis: "Every number has a receipt."** A field officer records a school-fee receipt or WASH station on a cheap Android with no signal, an editor approves it, the public number moves, and anyone can trace it back to the entry. Winner = most rubric points + the presentation (`STUDENT_TIPS.md`), so we rank every hour by points + pitch impact.
+- **Thesis: "Every number has a receipt."** A field officer records a school-fee receipt or WASH station on a cheap Android with no signal, an editor approves it, the public number moves, and anyone can trace it back to the entry. Winner = most rubric points + the presentation (`context/STUDENT_TIPS.md`), so we rank every hour by points + pitch impact.
 - **The 3 things that matter most:**
   1. **Live on https://srca.life by Tue night.** This unlocks IS 404 (now ~8/100), Wednesday's working-page proof, and faculty's Thursday-night testing. Fix the 3 deploy blockers first: ALB port 8080, Secrets Manager wiring, and the 443 listener.
   2. **The phone → review → public number loop, proven on a real Android in airplane mode.** Run the 10-entry test, record a backup video, and make the trace-back ("How we count") work. This is the demo, Corey's #1 ask, and the acceptance test the brief names.
@@ -318,7 +318,7 @@ Answers to draft from: BRAND_PRESENTATION_REVIEW §5 (12 questions), with the D7
 
 ---
 
-## 10. Critic fixes (Mon Nov 30, checked against `rubric/` R1–R5 + `WEBSITE_BRIEF_ARCHIVE.md`)
+## 10. Critic fixes (Mon Nov 30, checked against `rubric/` R1–R5 + `context/WEBSITE_BRIEF_ARCHIVE.md`)
 
 All changes below are already made in the rows above.
 

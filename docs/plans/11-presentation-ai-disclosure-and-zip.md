@@ -20,7 +20,7 @@
 ## Current State (Verified on `feat/eb-runtime-config`)
 - **Existing drafts:**
   - `docs/MASTER_ACTION_PLAN.md` §7: 20-minute phone-first run-of-show (Liam ~5:30, James ~5:00, Spencer ~5:15, Parker ~2:45; target 18:30, hard stop 19:30) and 11-topic Q&A ownership map.
-  - `docs/neon-review/BRAND_PRESENTATION_REVIEW.md`: 12 repo-grounded Q&A answers (**stale in Q#8** — still lists TOTP plaintext & RDS TLS as open, even though PRs #4, #8, #9 fixed them).
+  - `docs/archive/neon-review/BRAND_PRESENTATION_REVIEW.md`: 12 repo-grounded Q&A answers (**stale in Q#8** — still lists TOTP plaintext & RDS TLS as open, even though PRs #4, #8, #9 fixed them).
   - `docs/AI_DISCLOSURE_DRAFT.md` (59 lines): Solid 4-section draft, **but** line 16 still says `migrations 001–009` (now `001–011+`), line 9 still says app is not deployed, and it lacks the Design.com logo human-redraw provenance note.
 - **Missing:**
   1. `docs/presentation/DECK_OUTLINE.md` (10–12 slide blueprint with exact claims, verified Nov 2026 numbers, chart specs, and honest status slide).

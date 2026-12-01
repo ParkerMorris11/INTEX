@@ -9,7 +9,7 @@
 **Stack Lock:** Express 4, Node 22, plain JavaScript, EJS, PostgreSQL (no TypeScript, no new framework, no new build step).  
 **PR Discipline:** Numbered PR slices are ≤300 changed lines, one concern each. Follow the [Neon-only verification gate](BUILD_ORDER.md#neon-only-verification).
 
-**Product Focus Today (Tue Dec 1):** Bare working website. Pure visual/UI polish and brand-kit styling are **Wednesday work** (`d4/public-brand`) and are out of scope here. *(Archived director reference drafts are preserved under `docs/plans/director/`.)*
+**Product Focus Today (Tue Dec 1):** Bare working website. Pure visual/UI polish and brand-kit styling are **Wednesday work** (`d4/public-brand`) and are out of scope here. *(Archived director reference drafts are preserved under `docs/archive/plans-director/`.)*
 
 ---
 

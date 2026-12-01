@@ -79,6 +79,8 @@ export const TYPES = {
 
 const MAX_PHOTOS = 4;
 
+export const PHOTO_CONSENT_GUIDANCE = 'Record one person per photo, or take photos with no faces.';
+
 // Where a person's photo may be used, narrowest first. Keys match
 // consent_records.permitted_uses on the server; the first one is the default.
 const USES = [
@@ -425,6 +427,7 @@ function buildConsentPanel(onPhoto) {
     status.textContent = ok ? '' : 'Fill in consent first — then the camera opens.';
   }
   const panel = h('div', { class: 'consent-panel' },
+    h('p', { class: 'help' }, PHOTO_CONSENT_GUIDANCE),
     h('p', { class: 'consent-q' }, 'What is in this photo?'),
     h('label', { class: 'check' }, peopleYes, h('span', {}, 'People')),
     h('label', { class: 'check' }, receiptRadio, h('span', {}, 'A receipt (no people)')),

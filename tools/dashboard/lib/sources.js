@@ -1,0 +1,670 @@
+'use strict';
+
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { execFile } = require('node:child_process');
+const { performance } = require('node:perf_hooks');
+
+const { scrub, formatMT } = require('./util');
+const { parseCommandCenter } = require('./parse-command-center');
+const { parseChecklist } = require('./parse-checklist');
+
+const DEFAULT_REPO_ROOT = path.resolve(__dirname, '../../..');
+const HEALTH_URL = 'https://srca.life/health';
+const CACHE_TTL_MS = 10_000;
+const EXEC_MAX_BUFFER = 4 * 1024 * 1024;
+const HEALTH_BODY_MAX_BYTES = 64 * 1024;
+const GH_TIMEOUT_MS = 15_000;
+const GIT_TIMEOUT_MS = 10_000;
+const HEALTH_TIMEOUT_MS = 5_000;
+
+const GH_PR_FIELDS =
+  'number,title,state,mergedAt,headRefName,baseRefName,url,reviewDecision,updatedAt';
+
+const DB_KEYS = ['db', 'database', 'dbUp', 'db_up', 'dbOk'];
+const DB_SUBKEYS = ['up', 'ok', 'status'];
+
+const stateCache = new Map();
+
+function defaultExec(cmd, args, opts = {}) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      cmd,
+      args,
+      {
+        cwd: opts.cwd,
+        timeout: opts.timeout,
+        maxBuffer: EXEC_MAX_BUFFER,
+        encoding: 'utf8',
+        windowsHide: true,
+      },
+      (err, stdout, stderr) => {
+        if (err) {
+          if (stderr && !err.stderr) {
+            err.stderr = stderr;
+          }
+          reject(err);
+          return;
+        }
+        resolve(typeof stdout === 'string' ? stdout : String(stdout ?? ''));
+      }
+    );
+  });
+}
+
+function toDate(val) {
+  const d = val instanceof Date ? val : new Date(val);
+  return Number.isNaN(d.getTime()) ? new Date() : d;
+}
+
+function shortReason(err, maxLen = 120) {
+  if (!err) return 'unknown error';
+  let raw = '';
+  if (typeof err === 'string') {
+    raw = err;
+  } else {
+    const stderr = typeof err.stderr === 'string' ? err.stderr.trim() : '';
+    const msg = typeof err.message === 'string' ? err.message.trim() : '';
+    const name = typeof err.name === 'string' ? err.name.trim() : '';
+    const cause = err.cause;
+    const causeDetail =
+      cause && typeof cause === 'object'
+        ? cause.code || cause.message || ''
+        : typeof cause === 'string'
+          ? cause
+          : '';
+
+    if (stderr) {
+      raw = stderr;
+    } else if (msg) {
+      raw = name && name !== 'Error' && !msg.startsWith(name) ? `${name}: ${msg}` : msg;
+      if (causeDetail && !raw.includes(causeDetail)) {
+        raw = `${raw} (${causeDetail})`;
+      }
+    } else if (name) {
+      raw = causeDetail ? `${name} (${causeDetail})` : name;
+    } else {
+      raw = String(err);
+    }
+  }
+
+  // Always scrub before truncating so partial tokens cannot slip past regexes.
+  const cleaned = scrub(raw).replace(/\s+/g, ' ').trim();
+  if (!cleaned) return 'unknown error';
+  if (cleaned.length <= maxLen) return cleaned;
+  return `${cleaned.slice(0, maxLen - 1)}…`;
+}
+
+function normalizeExecOutput(out) {
+  if (typeof out === 'string') return out;
+  if (out && typeof out.stdout === 'string') return out.stdout;
+  return '';
+}
+
+async function readMarkdownDoc(repoRoot, relPath) {
+  const fullPath = path.join(repoRoot, ...relPath.split('/'));
+  try {
+    const content = await fs.readFile(fullPath, 'utf8');
+    return { content, warning: null };
+  } catch (err) {
+    if (err && err.code === 'ENOENT') {
+      return { content: '', warning: `${relPath} not found` };
+    }
+    return { content: '', warning: `${relPath} unreadable (${shortReason(err, 120)})` };
+  }
+}
+
+function safeParseCommandCenter(md, warnings) {
+  try {
+    const parsed = parseCommandCenter(md);
+    if (parsed && typeof parsed === 'object') {
+      return {
+        lastUpdated: parsed.lastUpdated ?? null,
+        prs: parsed.prs && Array.isArray(parsed.prs.rows)
+          ? parsed.prs
+          : { found: false, rows: [] },
+        nextUp: parsed.nextUp && Array.isArray(parsed.nextUp.items)
+          ? parsed.nextUp
+          : { found: false, items: [] },
+        domains: parsed.domains && Array.isArray(parsed.domains.rows)
+          ? parsed.domains
+          : { found: false, rows: [] },
+        log: parsed.log && Array.isArray(parsed.log.entries)
+          ? parsed.log
+          : { found: false, entries: [] },
+      };
+    }
+  } catch (err) {
+    warnings.push(`COMMAND_CENTER.md parse failed (${shortReason(err, 120)})`);
+  }
+  return {
+    lastUpdated: null,
+    prs: { found: false, rows: [] },
+    nextUp: { found: false, items: [] },
+    domains: { found: false, rows: [] },
+    log: { found: false, entries: [] },
+  };
+}
+
+function safeParseChecklist(md, warnings) {
+  try {
+    const parsed = parseChecklist(md);
+    if (parsed && typeof parsed === 'object') {
+      return parsed;
+    }
+  } catch (err) {
+    warnings.push(`CHECKLIST.md parse failed (${shortReason(err, 120)})`);
+  }
+  return {
+    found: false,
+    total: 0,
+    done: 0,
+    partial: 0,
+    missing: 0,
+    buckets: [],
+  };
+}
+
+async function fetchGhPrs(execFn, repoRoot) {
+  try {
+    const raw = normalizeExecOutput(
+      await execFn(
+        'gh',
+        ['pr', 'list', '--state', 'all', '--limit', '30', '--json', GH_PR_FIELDS],
+        { cwd: repoRoot, timeout: GH_TIMEOUT_MS }
+      )
+    );
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      throw new Error('gh returned non-array JSON');
+    }
+    return { ok: true, items: parsed, warning: null };
+  } catch (err) {
+    return {
+      ok: false,
+      items: [],
+      warning: `gh unavailable — showing COMMAND_CENTER.md values (${shortReason(err, 120)})`,
+    };
+  }
+}
+
+function cleanOptionalString(val) {
+  if (val === null || val === undefined) return null;
+  const s = scrub(String(val)).trim();
+  return s.length > 0 ? s : null;
+}
+
+function mergePrRows(mdPrs, ghResult) {
+  const mdRows = Array.isArray(mdPrs && mdPrs.rows) ? mdPrs.rows : [];
+
+  if (!ghResult.ok) {
+    const rows = mdRows
+      .map((row) => ({
+        number: Number(row.number),
+        title: row.title ?? '',
+        head: row.head ?? '',
+        base: row.base ?? '',
+        firstReview: row.firstReview ?? '',
+        fixes: row.fixes ?? '',
+        opusReview: row.opusReview ?? '',
+        codexReview: row.codexReview ?? '',
+        mergeNote: row.mergeNote ?? '',
+        state: null,
+        mergedAt: null,
+        mergedAtMT: '—',
+        url: null,
+        reviewDecision: null,
+        updatedAt: null,
+        updatedAtMT: '—',
+      }))
+      .sort((a, b) => a.number - b.number);
+
+    return {
+      found: Boolean(mdPrs && mdPrs.found),
+      source: 'md',
+      rows,
+    };
+  }
+
+  const ghByNumber = new Map();
+  for (const item of ghResult.items) {
+    if (!item || typeof item !== 'object') continue;
+    const num = Number(item.number);
+    if (Number.isInteger(num) && num > 0) {
+      ghByNumber.set(num, item);
+    }
+  }
+
+  const seen = new Set();
+  const rows = [];
+
+  for (const row of mdRows) {
+    const num = Number.isInteger(row.number) ? row.number : Number(row.number);
+    const hasValidNum = Number.isInteger(num) && num > 0;
+    if (hasValidNum) seen.add(num);
+    const gh = hasValidNum ? ghByNumber.get(num) : undefined;
+
+    if (gh) {
+      const mdTitle = typeof row.title === 'string' ? row.title.trim() : '';
+      const mdHead = typeof row.head === 'string' ? row.head.trim() : '';
+      const mdBase = typeof row.base === 'string' ? row.base.trim() : '';
+      const mergedAt = cleanOptionalString(gh.mergedAt);
+      const updatedAt = cleanOptionalString(gh.updatedAt);
+
+      rows.push({
+        number: num,
+        title: mdTitle ? row.title : scrub(String(gh.title ?? '')).trim(),
+        head: mdHead ? row.head : scrub(String(gh.headRefName ?? '')).trim(),
+        base: mdBase ? row.base : scrub(String(gh.baseRefName ?? '')).trim(),
+        firstReview: row.firstReview ?? '',
+        fixes: row.fixes ?? '',
+        opusReview: row.opusReview ?? '',
+        codexReview: row.codexReview ?? '',
+        mergeNote: row.mergeNote ?? '',
+        state: cleanOptionalString(gh.state),
+        mergedAt,
+        mergedAtMT: mergedAt ? formatMT(mergedAt) : '—',
+        url: cleanOptionalString(gh.url),
+        reviewDecision: cleanOptionalString(gh.reviewDecision),
+        updatedAt,
+        updatedAtMT: updatedAt ? formatMT(updatedAt) : '—',
+      });
+    } else {
+      rows.push({
+        number: hasValidNum ? num : null,
+        title: row.title ?? '',
+        head: row.head ?? '',
+        base: row.base ?? '',
+        firstReview: row.firstReview ?? '',
+        fixes: row.fixes ?? '',
+        opusReview: row.opusReview ?? '',
+        codexReview: row.codexReview ?? '',
+        mergeNote: row.mergeNote ?? '',
+        state: null,
+        mergedAt: null,
+        mergedAtMT: '—',
+        url: null,
+        reviewDecision: null,
+        updatedAt: null,
+        updatedAtMT: '—',
+      });
+    }
+  }
+
+  for (const [num, gh] of ghByNumber.entries()) {
+    if (num >= 1 && num <= 9 && !seen.has(num)) {
+      const mergedAt = cleanOptionalString(gh.mergedAt);
+      const updatedAt = cleanOptionalString(gh.updatedAt);
+      rows.push({
+        number: num,
+        title: scrub(String(gh.title ?? '')).trim(),
+        head: scrub(String(gh.headRefName ?? '')).trim(),
+        base: scrub(String(gh.baseRefName ?? '')).trim(),
+        firstReview: '',
+        fixes: '',
+        opusReview: '',
+        codexReview: '',
+        mergeNote: '',
+        state: cleanOptionalString(gh.state),
+        mergedAt,
+        mergedAtMT: mergedAt ? formatMT(mergedAt) : '—',
+        url: cleanOptionalString(gh.url),
+        reviewDecision: cleanOptionalString(gh.reviewDecision),
+        updatedAt,
+        updatedAtMT: updatedAt ? formatMT(updatedAt) : '—',
+      });
+    }
+  }
+
+  rows.sort((a, b) => a.number - b.number);
+
+  return {
+    found: Boolean((mdPrs && mdPrs.found) || rows.length > 0),
+    source: 'gh+md',
+    rows,
+  };
+}
+
+function formatGitRefs(raw) {
+  const scrubbed = scrub(String(raw ?? ''));
+  const parts = scrubbed
+    .split(', ')
+    .map((part) => part.trim().replace(/^HEAD\s*->\s*/, '').trim())
+    .filter((part) => part && part !== 'HEAD' && part !== 'origin/HEAD');
+  return parts.length > 0 ? parts.join(', ') : '—';
+}
+
+async function fetchGitCommits(execFn, repoRoot) {
+  try {
+    const raw = normalizeExecOutput(
+      await execFn(
+        'git',
+        ['log', '--all', '-n', '15', '--date=iso-strict', '--format=%h%x1f%D%x1f%ad%x1f%s'],
+        { cwd: repoRoot, timeout: GIT_TIMEOUT_MS }
+      )
+    );
+    const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
+    const rows = lines.map((line) => {
+      const parts = line.split('\x1f');
+      const sha = scrub((parts[0] || '').trim());
+      const refs = formatGitRefs(parts[1] || '');
+      const date = scrub((parts[2] || '').trim());
+      const dateMT = formatMT(date);
+      const subject = scrub(parts.slice(3).join(' ').trim());
+      return { sha, refs, date, dateMT, subject };
+    });
+    return {
+      commits: { found: true, rows },
+      warning: null,
+    };
+  } catch (err) {
+    return {
+      commits: { found: false, rows: [] },
+      warning: `git log unavailable (${shortReason(err, 120)})`,
+    };
+  }
+}
+
+async function fetchGitBranch(execFn, repoRoot) {
+  try {
+    const raw = normalizeExecOutput(
+      await execFn('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
+        cwd: repoRoot,
+        timeout: 5_000,
+      })
+    );
+    const branch = scrub(raw.trim());
+    return branch || null;
+  } catch {
+    return null;
+  }
+}
+
+async function readCappedText(res, maxBytes = HEALTH_BODY_MAX_BYTES) {
+  if (res && res.body && typeof res.body.getReader === 'function') {
+    const reader = res.body.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        const buf = Buffer.from(value);
+        if (total + buf.length > maxBytes) {
+          chunks.push(buf.subarray(0, maxBytes - total));
+          total = maxBytes;
+          await reader.cancel().catch(() => {});
+          break;
+        }
+        chunks.push(buf);
+        total += buf.length;
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    return Buffer.concat(chunks, total).toString('utf8');
+  }
+
+  if (res && typeof res.text === 'function') {
+    const text = await res.text();
+    if (typeof text !== 'string') return '';
+    return Buffer.byteLength(text, 'utf8') > maxBytes
+      ? Buffer.from(text, 'utf8').subarray(0, maxBytes).toString('utf8')
+      : text;
+  }
+
+  return '';
+}
+
+function extractDbUp(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return null;
+  }
+
+  let val;
+  for (const key of DB_KEYS) {
+    if (
+      Object.prototype.hasOwnProperty.call(parsed, key) &&
+      parsed[key] !== undefined &&
+      parsed[key] !== null
+    ) {
+      val = parsed[key];
+      break;
+    }
+  }
+
+  if (val === undefined || val === null) {
+    return null;
+  }
+
+  if (typeof val === 'object' && !Array.isArray(val)) {
+    let subVal;
+    for (const subKey of DB_SUBKEYS) {
+      if (
+        Object.prototype.hasOwnProperty.call(val, subKey) &&
+        val[subKey] !== undefined &&
+        val[subKey] !== null
+      ) {
+        subVal = val[subKey];
+        break;
+      }
+    }
+    val = subVal;
+  }
+
+  if (typeof val === 'boolean') {
+    return val;
+  }
+  if (typeof val === 'string') {
+    const cleaned = scrub(val).replace(/\s+/g, ' ').trim();
+    return cleaned ? cleaned.slice(0, 40) : null;
+  }
+  return null;
+}
+
+async function fetchHealth(fetchFn, nowFn) {
+  const start = performance.now();
+  try {
+    if (typeof fetchFn !== 'function') {
+      throw new Error('fetch unavailable');
+    }
+    const res = await fetchFn(HEALTH_URL, {
+      signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+      redirect: 'follow',
+      headers: { accept: 'application/json' },
+    });
+
+    let bodyText = '';
+    try {
+      bodyText = await readCappedText(res, HEALTH_BODY_MAX_BYTES);
+    } catch {
+      bodyText = '';
+    }
+
+    const responseMs = Math.max(0, Math.round(performance.now() - start));
+    const checkedDate = toDate(typeof nowFn === 'function' ? nowFn() : new Date());
+
+    let dbUp = null;
+    if (bodyText) {
+      try {
+        const parsed = JSON.parse(bodyText);
+        dbUp = extractDbUp(parsed);
+      } catch {
+        dbUp = null;
+      }
+    }
+
+    const httpStatus = typeof res.status === 'number' ? res.status : null;
+    const ok = Boolean(res.ok);
+
+    return {
+      url: HEALTH_URL,
+      reachable: true,
+      httpStatus,
+      ok,
+      dbUp,
+      responseMs,
+      checkedAt: checkedDate.toISOString(),
+      checkedAtMT: formatMT(checkedDate),
+      message: ok
+        ? `HTTP ${httpStatus ?? 200} OK`
+        : `HTTP ${httpStatus ?? 'error'}`,
+      reason: null,
+    };
+  } catch (err) {
+    const checkedDate = toDate(typeof nowFn === 'function' ? nowFn() : new Date());
+    return {
+      url: HEALTH_URL,
+      reachable: false,
+      httpStatus: null,
+      ok: false,
+      dbUp: null,
+      responseMs: null,
+      checkedAt: checkedDate.toISOString(),
+      checkedAtMT: formatMT(checkedDate),
+      message: 'not deployed yet / unreachable',
+      reason: shortReason(err, 120),
+    };
+  }
+}
+
+function findLastDeploy(logEntries, nextUpItems, prRows) {
+  if (Array.isArray(logEntries)) {
+    for (const entry of logEntries) {
+      const text = entry && typeof entry.text === 'string' ? entry.text.trim() : '';
+      if (text && /deploy/i.test(text)) {
+        const when = entry && typeof entry.when === 'string' ? entry.when.trim() : '';
+        return scrub(when ? `${when} · ${text}` : text);
+      }
+    }
+  }
+
+  if (Array.isArray(nextUpItems)) {
+    for (const item of nextUpItems) {
+      const text = item && typeof item.text === 'string' ? item.text.trim() : '';
+      if (text && /deploy/i.test(text)) {
+        return scrub(text);
+      }
+    }
+  }
+
+  if (Array.isArray(prRows)) {
+    for (const row of prRows) {
+      const note = row && typeof row.mergeNote === 'string' ? row.mergeNote.trim() : '';
+      if (note && /deploy/i.test(note)) {
+        return scrub(note);
+      }
+    }
+  }
+
+  return 'unknown';
+}
+
+async function getState(opts = {}) {
+  const options = opts && typeof opts === 'object' ? opts : {};
+  const resolvedRoot = path.resolve(options.repoRoot || DEFAULT_REPO_ROOT);
+  const execFn = typeof options.exec === 'function' ? options.exec : defaultExec;
+  const fetchFn = options.fetchImpl !== undefined ? options.fetchImpl : globalThis.fetch;
+  const nowFn = typeof options.now === 'function' ? options.now : () => new Date();
+  const useCache = options.cache !== false;
+
+  const generatedDate = toDate(nowFn());
+  const nowMs = generatedDate.getTime();
+
+  if (useCache) {
+    const cached = stateCache.get(resolvedRoot);
+    if (cached && nowMs >= cached.ts && nowMs - cached.ts < CACHE_TTL_MS) {
+      return cached.state;
+    }
+  }
+
+  const warnings = [];
+
+  try {
+    const [ccDoc, checklistDoc, ghResult, gitResult, branch, health] = await Promise.all([
+      readMarkdownDoc(resolvedRoot, 'docs/COMMAND_CENTER.md'),
+      readMarkdownDoc(resolvedRoot, 'docs/CHECKLIST.md'),
+      fetchGhPrs(execFn, resolvedRoot),
+      fetchGitCommits(execFn, resolvedRoot),
+      fetchGitBranch(execFn, resolvedRoot),
+      fetchHealth(fetchFn, nowFn),
+    ]);
+
+    if (ccDoc.warning) warnings.push(ccDoc.warning);
+    if (checklistDoc.warning) warnings.push(checklistDoc.warning);
+
+    const cc = safeParseCommandCenter(ccDoc.content, warnings);
+    const rubric = safeParseChecklist(checklistDoc.content, warnings);
+
+    if (ghResult.warning) {
+      warnings.push(ghResult.warning);
+    }
+    if (gitResult.warning) {
+      warnings.push(gitResult.warning);
+    }
+
+    const prs = mergePrRows(cc.prs, ghResult);
+    const lastDeploy = findLastDeploy(cc.log.entries, cc.nextUp.items, prs.rows);
+
+    const state = {
+      generatedAt: generatedDate.toISOString(),
+      generatedAtMT: formatMT(generatedDate),
+      branch,
+      commandCenterUpdated: cc.lastUpdated,
+      warnings,
+      panels: {
+        prs,
+        nextUp: cc.nextUp,
+        domains: cc.domains,
+        rubric,
+        deploy: {
+          ...health,
+          lastDeploy,
+        },
+        log: cc.log,
+        commits: gitResult.commits,
+      },
+    };
+
+    if (useCache) {
+      stateCache.set(resolvedRoot, { ts: nowMs, state });
+    }
+
+    return state;
+  } catch (err) {
+    warnings.push(`state collection failed (${shortReason(err, 120)})`);
+    return {
+      generatedAt: generatedDate.toISOString(),
+      generatedAtMT: formatMT(generatedDate),
+      branch: null,
+      commandCenterUpdated: null,
+      warnings,
+      panels: {
+        prs: { found: false, source: 'md', rows: [] },
+        nextUp: { found: false, items: [] },
+        domains: { found: false, rows: [] },
+        rubric: { found: false, total: 0, done: 0, partial: 0, missing: 0, buckets: [] },
+        deploy: {
+          url: HEALTH_URL,
+          reachable: false,
+          httpStatus: null,
+          ok: false,
+          dbUp: null,
+          responseMs: null,
+          checkedAt: generatedDate.toISOString(),
+          checkedAtMT: formatMT(generatedDate),
+          message: 'not deployed yet / unreachable',
+          reason: shortReason(err, 120),
+          lastDeploy: 'unknown',
+        },
+        log: { found: false, entries: [] },
+        commits: { found: false, rows: [] },
+      },
+    };
+  }
+}
+
+module.exports = {
+  getState,
+};

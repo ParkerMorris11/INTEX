@@ -1,0 +1,286 @@
+'use strict';
+
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+const { getState } = require('../lib/sources');
+
+const REPO_ROOT = path.resolve(__dirname, '../../..');
+const FIXED_NOW = () => new Date('2026-12-01T15:30:00.000Z');
+
+const SAMPLE_GIT_LOG = [
+  'a1b2c3d\x1fHEAD -> feat/project-dashboard, origin/feat/project-dashboard, origin/HEAD\x1f2026-12-01T08:25:00-07:00\x1fAdd dashboard architecture contract',
+  'e4f5a6b\x1fHEAD, origin/main\x1f2026-12-01T07:10:00-07:00\x1fInitial app baseline',
+].join('\n');
+
+function makeExecStub({ ghOutput, ghError, gitLog = SAMPLE_GIT_LOG, branch = 'feat/project-dashboard' } = {}) {
+  return async (cmd, args) => {
+    if (cmd === 'gh') {
+      if (ghError) throw ghError;
+      return typeof ghOutput === 'string' ? ghOutput : JSON.stringify(ghOutput ?? []);
+    }
+    if (cmd === 'git' && args[0] === 'log') {
+      return gitLog;
+    }
+    if (cmd === 'git' && args[0] === 'rev-parse') {
+      return `${branch}\n`;
+    }
+    throw new Error(`Unexpected command: ${cmd} ${args.join(' ')}`);
+  };
+}
+
+function makeOkFetch(body = '{"status":"ok","db":"up"}', status = 200, ok = true) {
+  return async () => ({
+    status,
+    ok,
+    text: async () => body,
+  });
+}
+
+describe('lib/sources getState', () => {
+  it('merges gh PR JSON with COMMAND_CENTER.md rows (PR #1 MERGED, source gh+md, 9 rows)', async () => {
+    const ghPrs = [
+      {
+        number: 1,
+        title: 'PR #1 from gh',
+        state: 'MERGED',
+        mergedAt: '2026-12-01T15:00:00Z',
+        headRefName: 'feature/app-scaffold',
+        baseRefName: 'main',
+        url: 'https://github.com/ParkerMorris11/INTEX/pull/1',
+        reviewDecision: 'APPROVED',
+        updatedAt: '2026-12-01T15:05:00Z',
+      },
+    ];
+
+    const state = await getState({
+      repoRoot: REPO_ROOT,
+      exec: makeExecStub({ ghOutput: ghPrs }),
+      fetchImpl: makeOkFetch(),
+      now: FIXED_NOW,
+      cache: false,
+    });
+
+    assert.equal(state.panels.prs.source, 'gh+md');
+    assert.equal(state.panels.prs.found, true);
+    assert.equal(state.panels.prs.rows.length, 9);
+
+    const pr1 = state.panels.prs.rows.find((r) => r.number === 1);
+    assert.ok(pr1, 'expected PR #1 row');
+    assert.equal(pr1.state, 'MERGED');
+    assert.equal(pr1.url, 'https://github.com/ParkerMorris11/INTEX/pull/1');
+    assert.equal(pr1.reviewDecision, 'APPROVED');
+    assert.equal(pr1.mergedAt, '2026-12-01T15:00:00Z');
+    assert.match(pr1.mergedAtMT, /MT$/);
+    assert.match(pr1.updatedAtMT, /MT$/);
+    // Markdown title wins when non-empty
+    assert.notEqual(pr1.title, 'PR #1 from gh');
+    assert.ok(pr1.title.length > 0);
+  });
+
+  it('falls back to md when gh throws and scrubs leaked tokens from warnings', async () => {
+    const leakedToken = `ghp_${'A1b2C3d4E5f6'.repeat(3)}`;
+    assert.equal(leakedToken.length, 40);
+
+    const state = await getState({
+      repoRoot: REPO_ROOT,
+      exec: makeExecStub({
+        ghError: new Error(`HTTP 401 bad credentials for token ${leakedToken}`),
+      }),
+      fetchImpl: makeOkFetch(),
+      now: FIXED_NOW,
+      cache: false,
+    });
+
+    assert.equal(state.panels.prs.source, 'md');
+    assert.equal(state.panels.prs.rows.length, 9);
+    assert.ok(
+      state.warnings.some((w) => w.startsWith('gh unavailable')),
+      `expected a warning starting with "gh unavailable", got: ${JSON.stringify(state.warnings)}`
+    );
+    assert.equal(state.panels.prs.rows[0].state, null);
+
+    const serialized = JSON.stringify(state);
+    assert.equal(
+      serialized.includes(leakedToken),
+      false,
+      'leaked ghp_ token must not appear anywhere in serialized state'
+    );
+    assert.equal(
+      serialized.includes('ghp_'),
+      false,
+      'scrubbed state must not retain ghp_ prefix of leaked token'
+    );
+  });
+
+  it('reports unreachable deploy state when fetch rejects', async () => {
+    const state = await getState({
+      repoRoot: REPO_ROOT,
+      exec: makeExecStub({ ghOutput: [] }),
+      fetchImpl: async () => {
+        throw new TypeError('fetch failed');
+      },
+      now: FIXED_NOW,
+      cache: false,
+    });
+
+    const { deploy } = state.panels;
+    assert.equal(deploy.url, 'https://srca.life/health');
+    assert.equal(deploy.reachable, false);
+    assert.equal(deploy.ok, false);
+    assert.equal(deploy.httpStatus, null);
+    assert.equal(deploy.message, 'not deployed yet / unreachable');
+    assert.equal(typeof deploy.reason, 'string');
+    assert.ok(deploy.reason.length > 0);
+    assert.match(deploy.checkedAtMT, /MT$/);
+  });
+
+  it('parses healthy deploy JSON response with dbUp and responseMs', async () => {
+    const state = await getState({
+      repoRoot: REPO_ROOT,
+      exec: makeExecStub({ ghOutput: [] }),
+      fetchImpl: makeOkFetch('{"status":"ok","db":"up"}', 200, true),
+      now: FIXED_NOW,
+      cache: false,
+    });
+
+    const { deploy } = state.panels;
+    assert.equal(deploy.reachable, true);
+    assert.equal(deploy.ok, true);
+    assert.equal(deploy.httpStatus, 200);
+    assert.equal(deploy.dbUp, 'up');
+    assert.equal(typeof deploy.responseMs, 'number');
+    assert.ok(deploy.responseMs >= 0);
+    assert.match(deploy.checkedAtMT, /MT$/);
+  });
+
+  it('parses git log stub output into commit rows with cleaned refs and dateMT', async () => {
+    const state = await getState({
+      repoRoot: REPO_ROOT,
+      exec: makeExecStub({ ghOutput: [], gitLog: SAMPLE_GIT_LOG }),
+      fetchImpl: makeOkFetch(),
+      now: FIXED_NOW,
+      cache: false,
+    });
+
+    const { commits } = state.panels;
+    assert.equal(commits.found, true);
+    assert.equal(commits.rows.length, 2);
+
+    assert.equal(commits.rows[0].sha, 'a1b2c3d');
+    assert.equal(commits.rows[0].refs, 'feat/project-dashboard, origin/feat/project-dashboard');
+    assert.match(commits.rows[0].dateMT, /MT$/);
+    assert.equal(commits.rows[0].subject, 'Add dashboard architecture contract');
+
+    assert.equal(commits.rows[1].sha, 'e4f5a6b');
+    assert.equal(commits.rows[1].refs, 'origin/main');
+    assert.match(commits.rows[1].dateMT, /MT$/);
+    assert.equal(commits.rows[1].subject, 'Initial app baseline');
+  });
+
+  it('returns all 7 panel keys and top-level metadata', async () => {
+    const state = await getState({
+      repoRoot: REPO_ROOT,
+      exec: makeExecStub({ ghOutput: [] }),
+      fetchImpl: makeOkFetch(),
+      now: FIXED_NOW,
+      cache: false,
+    });
+
+    assert.deepEqual(
+      Object.keys(state.panels).sort(),
+      ['commits', 'deploy', 'domains', 'log', 'nextUp', 'prs', 'rubric']
+    );
+    assert.equal(state.branch, 'feat/project-dashboard');
+    assert.match(state.generatedAtMT, /MT$/);
+    assert.equal(typeof state.commandCenterUpdated, 'string');
+    assert.ok(Array.isArray(state.warnings));
+    assert.match(state.panels.deploy.lastDeploy, /deploy/i);
+  });
+
+  it('caches state for 10s per repoRoot and refreshes after TTL or when cache:false', async () => {
+    let calls = 0;
+    const countingExec = async (cmd, args) => {
+      calls += 1;
+      return makeExecStub({ ghOutput: [] })(cmd, args);
+    };
+
+    const t0 = new Date('2026-12-01T16:00:00.000Z');
+    const t5 = new Date('2026-12-01T16:00:05.000Z');
+    const t11 = new Date('2026-12-01T16:00:11.000Z');
+
+    const first = await getState({
+      repoRoot: REPO_ROOT,
+      exec: countingExec,
+      fetchImpl: makeOkFetch(),
+      now: () => t0,
+    });
+    const callsAfterFirst = calls;
+    assert.ok(callsAfterFirst > 0);
+
+    const second = await getState({
+      repoRoot: REPO_ROOT,
+      exec: countingExec,
+      fetchImpl: makeOkFetch(),
+      now: () => t5,
+    });
+    assert.equal(calls, callsAfterFirst, 'expected cached result within 10s');
+    assert.strictEqual(second, first);
+
+    const third = await getState({
+      repoRoot: REPO_ROOT,
+      exec: countingExec,
+      fetchImpl: makeOkFetch(),
+      now: () => t11,
+    });
+    assert.ok(calls > callsAfterFirst, 'expected cache refresh after 10s');
+    assert.notStrictEqual(third, first);
+  });
+
+  it('handles missing docs without rejecting and adds gh PRs 1–9 when absent from markdown', async () => {
+    const missingRoot = path.join(REPO_ROOT, 'tools', 'dashboard', '__nonexistent_root__');
+    const ghPrs = [
+      {
+        number: 2,
+        title: 'Docs PR',
+        state: 'OPEN',
+        mergedAt: null,
+        headRefName: 'chore/is402-docs',
+        baseRefName: 'feature/app-scaffold',
+        url: 'https://github.com/ParkerMorris11/INTEX/pull/2',
+        reviewDecision: '',
+        updatedAt: '2026-12-01T15:00:00Z',
+      },
+      {
+        number: 12,
+        title: 'Out-of-range PR',
+        state: 'OPEN',
+        mergedAt: null,
+        headRefName: 'feat/extra',
+        baseRefName: 'main',
+        url: 'https://github.com/ParkerMorris11/INTEX/pull/12',
+        reviewDecision: '',
+        updatedAt: '2026-12-01T15:00:00Z',
+      },
+    ];
+
+    const state = await getState({
+      repoRoot: missingRoot,
+      exec: makeExecStub({ ghOutput: ghPrs }),
+      fetchImpl: makeOkFetch('{"database":{"ok":true}}', 200, true),
+      now: FIXED_NOW,
+      cache: false,
+    });
+
+    assert.ok(state.warnings.includes('docs/COMMAND_CENTER.md not found'));
+    assert.ok(state.warnings.includes('docs/CHECKLIST.md not found'));
+    assert.equal(state.panels.prs.source, 'gh+md');
+    assert.deepEqual(
+      state.panels.prs.rows.map((r) => r.number),
+      [2]
+    );
+    assert.equal(state.panels.deploy.dbUp, true);
+    assert.equal(state.panels.deploy.lastDeploy, 'unknown');
+  });
+});

@@ -49,5 +49,5 @@ The outputs have no Exports; EB and RDS were configured with these IDs directly.
 
 ## Rules
 
-- **Never run `update-stack` on `srca-network` with `srca-vpc-next.yaml`** without a change-set review first (`create-change-set`, then `describe-change-set` and check every `Replacement: True`). Its logical ID changes would replace the VPC, subnets and SGs that production uses.
+- **Never run `update-stack` on `srca-network` with `srca-vpc-next.yaml`.** Its logical ID changes would replace the VPC, subnets and SGs that production uses. If `srca-vpc-next.yaml` is ever used, deploy it as a separate stack.
 - Keep `srca-vpc.yaml` equal to the deployed template. If the stack is ever updated, re-export it with `aws cloudformation get-template --stack-name srca-network --template-stage Original`.

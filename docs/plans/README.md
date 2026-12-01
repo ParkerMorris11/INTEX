@@ -44,12 +44,15 @@ Use [BUILD_ORDER.md](BUILD_ORDER.md) for the only execution sequence, prerequisi
 | 09 | [09-security-hardening-hostile-tests-and-ops-docs.md](09-security-hardening-hostile-tests-and-ops-docs.md) | Add hostile security tests (`hostile.test.js`), `srca_app` least-privilege test, secret-scrub/dependency-audit evidence, admin axe check, `docs/SECURITY.md`, and complete `docs/ops/` pack. | `IS 403 \| IS 404 \| Presentation` | `403-4`, `403-9`, `403-10`, `404-6`, `CL-F01`–`CL-F10` | 4 |
 | 10 | [10-is401-figjam-and-handoff-drafts.md](10-is401-figjam-and-handoff-drafts.md) | Prepare written IS 401 FigJam drafts (Tue/Wed/Thu), Matrix cols 3–5, nightly PNG checklist, user-test script, and non-developer handoff acceptance test script (`CL-F11`). | `IS 401 \| IS 403` | `401-2`, `401-5`–`401-9`, `CL-F11` | 2 |
 | 11 | [11-presentation-ai-disclosure-and-zip.md](11-presentation-ai-disclosure-and-zip.md) | Full 20% Friday presentation prep plan (20 min pitch + visitor/staff/offline demo, 5 min Q&A, backup video, 40-Q cross-training drill), finalized `AI_DISCLOSURE_DRAFT.md`, and `scripts/make-submission-zip.sh`. | `Presentation \| IS 403` | `P-1`–`P-8`, `403-1`, `AI-03`–`AI-07` | 4 |
+| 12 | [12-donations-pathway-and-sample.md](12-donations-pathway-and-sample.md) | Keep donors on the inquiry flow, say plainly that no gift is taken online, document what real donations would take; optional sample page. | `IS 403 \| Presentation` | `CL-B09`, `CL-B12`, `CL-C03` | 3 |
+
+**Status check, Tue Dec 1 evening:** [DEC2_WORKSTREAMS.md](DEC2_WORKSTREAMS.md) (donations, AI, low bandwidth, security). Which docs are current: [`../README.md`](../README.md).
 
 ---
 
 ## Gap Analysis Summary (Verified Against Merged `origin/main` @ `67c656c`)
 
-- **Migration Numbering Rule:** Highest landed migration on `main` is **`012_migration_status_fn.sql`** (`009_totp_hardening.sql`, `010_consent_no_default.sql`, `011_credential_version.sql`, `012_migration_status_fn.sql`). Migrations `013`–`016` are reserved by open PRs: `#20` (`013_crm_contacts_notes.sql`, table `inquiry_contacts` — satisfies `03.1`, do NOT rebuild), `#23` (`014_email_outbox.sql`), `#25` (`015_crm_followups.sql`), and `#27` (`016_consent_coverage.sql`). Optional `06.3` owns **`017_university_board.sql`**. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
+- **Migration Numbering Rule (updated Tue Dec 1, evening):** `001`–`015` are on `main` (`013` PR #20, `014` PR #23, `015` PR #25). `016_consent_coverage.sql` is reserved by draft PR #27. Optional `06.3` owns **`017_university_board.sql`**. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
 - **Scope note:** The 4-program-area switch was **CANCELLED**; the site keeps the 3 pillars (Education, Water & Shelter, Local Jobs).
 - **Already Covered (Verify/Evidence Only — Do Not Rebuild):**
   - All 10 public routes + live DB-backed stats with as-of dates + Leaflet/OpenStreetMap map (~11 km / ~1 km rounding).

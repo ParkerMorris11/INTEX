@@ -1,13 +1,13 @@
 # IS 404 Infrastructure Handoff Documentation — Solomon Rise & Care Association (SR&C)
 
 **Team 4-07** · Liam Tanaka, Spencer Warren, James Richardson, Parker Morris  
-**Live Custom DNS URL:** `https://srca.life` — ✅ *live: the SR&C app runs on EB `srca-prod` (version `srca-6fc6643-20261201163725`, Immutable deploy Tue Dec 1, 2026 16:37–16:47 MST, smoke 13/14 — the one miss is the ALB port-80 redirect keeping an explicit `:443`; previous release `srca-1723c91-20261201150445` (CRM) smoke 15/15)*  
+**Live Custom DNS URL:** `https://srca.life` — ✅ *live: the SR&C app runs on EB `srca-prod` (version `srca-6fc6643-20261201163725`, Immutable deploy Tue Dec 1, 2026 16:37–16:47 MST, smoke 13/14 — the one miss is the ALB port-80 redirect keeping an explicit `:443`; previous release `srca-1723c91-20261201150445` (CRM))*  
 **GitHub PR (`feature → main`):** `https://github.com/ParkerMorris11/INTEX/pull/1` — ✅ merged (Tue Dec 1, 2026)  
 **Status:** Draft — paste Spencer's live AWS outputs in the `[PASTE ...]` slots before exporting to PDF by **Thu Dec 3, 9:00 PM**.
 
 > **Truth-pass legend (remove before export once every item is ✅):** ✅ built and verified · 🔧 built or deployed, one check still open · ⏳ planned / in progress. Every claim below must be ✅ with evidence pasted in §8 before this becomes the PDF; anything still ⏳ on Thursday moves to a "Known gaps" line instead of being stated as fact.
 >
-> | Item | Status (as of Tue Dec 1, 2026 15:29 MST, from `docs/is404/evidence/` and the runbook's Result section; re-check before export) |
+> | Item | Status (as of Tue Dec 1, 2026 16:55 MST, from `docs/is404/evidence/` and the runbook's Result section; re-check before export) |
 > |---|---|
 > | Custom VPC `srca-network` 10.20.0.0/16, 2 AZs, public + private subnets | ✅ live (CloudFormation) |
 > | Route 53 hosted zone `srca.life` | ✅ live |
@@ -15,7 +15,7 @@
 > | ALB 443 listener with that certificate, 80→443 redirect, HSTS | ✅ 443 HTTPS (`ELBSecurityPolicy-TLS13-1-2-2021-06`, ACM cert) and 80 → 301 HTTPS (`lb-listeners.txt`; smoke checks HTTP→HTTPS 301). HSTS header: capture in §8 |
 > | DNS `srca.life` → load balancer | ✅ public HTTPS on `https://srca.life` passed (`vpc-subnets.txt`); screenshot the Route 53 alias for §8 |
 > | Elastic Beanstalk env `srca-prod` | ✅ Ready/Green on the SR&C app `srca-6fc6643-20261201163725` (Immutable deploy 16:37–16:47 MST, 0 ERROR events, 0 ALB 5xx; built from `main` at `6fc6643`) |
-> | RDS PostgreSQL `srca-db` | ✅ available, not publicly accessible, in private subnets `srca-db-a`/`srca-db-b`; 5432 open only to the app SG (`rds-srca-db.txt`, `rds-sg-ingress.txt`). Schema at 15 migrations, applied by the bootstrap runner outside the web instance (runbook) |
+> | RDS PostgreSQL `srca-db` | ✅ available, not publicly accessible, in private subnets `srca-db-a`/`srca-db-b`; 5432 open only to a security group on the EB instance (live: the EB-managed SG since 14:40 MST Dec 1; `rds-sg-ingress.txt` is the 11:42 MST snapshot showing `AppSg`, re-capture before export; `rds-srca-db.txt`). Schema at 15 migrations, applied by the bootstrap runner outside the web instance (runbook) |
 > | DB credentials + `SESSION_SECRET` from Secrets Manager | ✅ app reads `srca/app` at boot and connects as `srca_app`; EB properties hold ARNs only; `DB_SECRET_ARN` removed from EB on Dec 1 (`eb-env-var-names.txt`, `post-deploy-hardening.txt`) |
 > | `srca_app` runtime role | ✅ live on RDS; exact grants and `db:preflight` as `srca_app` verified by the bootstrap runner (runbook G4/G5) |
 > | RDS TLS verified with CA bundle | 🔧 deployed (PR #8: bundle in `app/certs/`, verification on by default in production); `PGSSL_REJECT_UNAUTHORIZED` is set on EB, so confirm its value is not `false` before export |
@@ -41,7 +41,7 @@
 
 ### Security
 - **HTTPS Everywhere** ✅ *(live, `lb-listeners.txt`)*: ACM TLS certificate on ALB port `443` (`ELBSecurityPolicy-TLS13-1-2-2021-06`) with HTTP (`80`) → HTTPS (`443`) redirect and HSTS; `TRUST_PROXY=2` ensures secure `HttpOnly`/`SameSite` cookies behind ALB + nginx.
-- **Network Isolation** ✅ *(live, `rds-sg-ingress.txt`)*: Custom VPC (`10.20.0.0/16`, strictly non-overlapping with IS 404 lab CIDR `10.10.0.0/16`); RDS PostgreSQL sits in private subnets with Security Group ingress on port `5432` allowed **only** from a security group attached to the EB instance (live source since 14:40 MST Dec 1 is the EB-managed instance SG; the CloudFormation template still says `AppSg`, see `evidence/prod-verify-2026-12-01-1635.md`).
+- **Network Isolation** ✅ *(live, `rds-sg-ingress.txt`)*: Custom VPC (`10.20.0.0/16`, strictly non-overlapping with IS 404 lab CIDR `10.10.0.0/16`); RDS PostgreSQL sits in private subnets with Security Group ingress on port `5432` allowed **only** from a security group attached to the EB instance (since 14:40 MST Dec 1 the live source is the EB-managed instance SG; the CloudFormation template and the 11:42 MST snapshot `rds-sg-ingress.txt` still show `AppSg`, so re-capture `describe-security-groups` for §8).
 - **Secrets Management & Least Privilege** ✅ *(live)*: The app signs in as `srca_app` with a password and `SESSION_SECRET` from **AWS Secrets Manager** via a scoped EC2 IAM instance role that can read the app secret only (the RDS master secret is denied; bootstrap runs outside the web instance); RDS TLS verified with the `ap-southeast-2` CA bundle (🔧 deployed, PR #8; confirm the EB `PGSSL_REJECT_UNAUTHORIZED` value).
 - **Application Security:** Staff RBAC (`admin`/`editor`/`viewer`/`field`), mandatory TOTP MFA with revocable 30-day trusted devices (🔧 deployed with encryption at rest + 30 s replay protection, PR #4; admin MFA enforcement check pending Thu Dec 3), CSRF tokens, rate limiting, parameterized SQL (`$1, $2`), and append-only `audit_logs` protected by DB triggers.
 
@@ -132,4 +132,4 @@ Earlier builds ran `npm run db:bootstrap` in the predeploy hook on the web insta
 `[INSERT SCREENSHOT SHOWING: DB identifier | Status | Role | Engine | Region & AZ]`
 
 ### D. Optional Extra Credit (+1 pt): CloudFormation VPC Template
-- File: `app/infra/cloudformation/srca-vpc.yaml`, body byte-identical to the template of the live stack `srca-network` with only a 5-line comment header added (`CREATE_COMPLETE` 2026-11-30; drift detection 2026-12-01: `IN_SYNC`, 13/13 supported resources in sync, 0 drifted). `aws cloudformation validate-template` passes. Notes: `app/infra/cloudformation/README.md`. *(Paste the full YAML here as the appendix.)*
+- File: `app/infra/cloudformation/srca-vpc.yaml`, body byte-identical to the template of the live stack `srca-network` with only a 5-line comment header added (`CREATE_COMPLETE` 2026-11-30; drift detection 2026-12-01: `IN_SYNC`, 13/13 supported resources in sync, 0 drifted — this check predates the 14:40 MST Dec 1 DbSg ingress change; re-run drift detection before export, DbSg is expected to show MODIFIED). `aws cloudformation validate-template` passes. Notes: `app/infra/cloudformation/README.md`. *(Paste the full YAML here as the appendix.)*

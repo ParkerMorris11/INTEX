@@ -42,4 +42,4 @@
 ## 6. App Updates & Closed-App Limits
 
 - **Keep the app open to send:** Android stops web apps when you swipe them closed. If you recorded entries offline, open the app once you are back on signal or Wi-Fi and leave it open until the top says **"Everything is sent"**.
-- **App updates:** New versions wait until you reload when idle, so an update will never erase your form or interrupt an active upload.
+- **App updates:** A new version downloads in the background. It turns on the next time you fully close the app and open it again. An update will never erase your form or stop an upload.

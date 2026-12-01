@@ -1,6 +1,6 @@
 # Repo structure: ParkerMorris11/INTEX
 
-_Updated Tue Dec 1, 8:40 AM MT. Proposal for team review._ The app folder layout from Monday's plan is kept in [§7](#7-app-folder-layout-original-plan).
+_Updated Tue Dec 1, 8:31 AM MT. Proposal for team review._ The app folder layout from Monday's plan is kept in [§7](#7-app-folder-layout-original-plan).
 
 ## TL;DR
 - Three top-level areas: **`app/`** (the SRCA app, the only thing Beanstalk deploys), **`docs/`** (every class deliverable and plan) and **`tools/`** (team-only helpers like the dashboard, never deployed).
@@ -8,7 +8,7 @@ _Updated Tue Dec 1, 8:40 AM MT. Proposal for team review._ The app folder layout
 - **Branch flow:** `<domain>/<topic>` → PR into `feature/app-scaffold` → after the live smoke test, `feature/app-scaffold` → `main` (PR #1). Nobody pushes straight to `main`, and nobody force-pushes.
 - **No files move until PRs #1–#9 merge.** The cleanup moves in §6 are a follow-up.
 
-## 1. Current layout (audit, Tue 8:35 AM)
+## 1. Current layout (audit, Tue 8:31 AM)
 | Path | What's there | Verdict |
 |---|---|---|
 | `app/` | Express app: `src/`, `field-app/`, `public/`, `tests/`, `scripts/`, `infra/cloudformation/`, `.ebextensions/`, `.platform/`, `certs/`, `Procfile`, `BUILD_STATUS.md` | ✅ Good. Self-contained, and it's what gets zipped and deployed |

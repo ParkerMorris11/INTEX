@@ -95,7 +95,7 @@ Waves run in order. A wave starts when the one before it has landed, or sooner i
 - **Wave 3 (Wed, live site needed):** D5, D6, D7. Run at most 2 at once, plus any Wave 2 thread still open.
 - **Wave 4 (Thu, after the noon feature freeze):** D9. D8 runs alongside every wave as drafts the team pastes into FigJam.
 
-### T3 threads right now (Tue 8:40 AM MT)
+### T3 threads right now (Tue 8:31 AM MT)
 `t3 thread list` shows only top-level threads. Subagent threads (the Neon builders a director starts) appear under their parent in the T3 app, but the CLI doesn't list them. There are no extra worktrees on disk, so the subagents work in their parent's folder and branch.
 
 | Thread | Started by | Model | Branch / worktree | Domain | Status | Overlap risk |
@@ -188,7 +188,7 @@ Goal: labeled diagrams for Tue FigJam and the IS 404 PDF, and a handoff doc that
 - Log:
 
 ## Update log (director)
-- Tue 8:40 AM · `docs/requirements.json` (all 289 requirements, structured) added; the dashboard now groups by class from it. README repo map, `docs/REPO_STRUCTURE.md` rewritten, PR + issue templates added. Codex model is now gpt-6.2-sol (medium). Parker's T3 threads recorded in the threads table.
+- Tue 8:31 AM · `docs/requirements.json` (all 289 requirements, structured) added; the dashboard now groups by class from it. README repo map, `docs/REPO_STRUCTURE.md` rewritten, PR + issue templates added. Codex model is now gpt-6.2-sol (medium). Parker's T3 threads recorded in the threads table.
 - Tue 8:30 AM · Codex reviews now run at medium effort (Parker). The live dashboard thread "INTEX dashboard" (`mcp:0c6df4f5…`) is building on `feat/project-dashboard`.
 - Tue 8:25 AM · Board reorganized around the PR stack + 10 domains. Wave 0 is running in T3. Waves 1–4 prompts are ready and wait for the merges.
 

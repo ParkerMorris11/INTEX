@@ -806,6 +806,10 @@ test('/privacy includes honest retention and AI-boundary disclosures with strict
   assert.match(page.text, /pending confirmation with SR&amp;C leadership/i);
   assert.match(page.text, /href="\/contact"/);
   assert.match(page.text, /mailto:hello@srca\.life/);
+  assert.match(page.text, /until SR&amp;C staff delete them\. Nothing is deleted automatically yet\./);
+  // No invented retention period anywhere in the retention section.
+  const retention = page.text.split('<h2>How long we keep your information</h2>')[1].split('<h2>')[0];
+  assert.doesNotMatch(retention, /\b\d+\s*(days?|weeks?|months?|years?)\b/i);
 
   // AI-boundary section: rules default, Bedrock off by default, categories/counts only, no beneficiary/child/photo data.
   assert.match(page.text, /<h2>Automated helpers \(AI\)<\/h2>/);
@@ -813,8 +817,8 @@ test('/privacy includes honest retention and AI-boundary disclosures with strict
   assert.match(page.text, /Amazon Bedrock/i);
   assert.match(page.text, /off by default/i);
   assert.match(page.text, /categories and counts/i);
-  assert.match(page.text, /never sent/i);
-  assert.match(page.text, /Beneficiary personal details, child names, field notes/i);
+  assert.match(page.text, /organization, and message text are never sent\./);
+  assert.match(page.text, /field notes, and photos are never sent to AI\./);
   assert.match(page.text, /never assigns an owner, sends email, or publishes/i);
 
   // CSP-safe: no inline event handlers or inline scripts.

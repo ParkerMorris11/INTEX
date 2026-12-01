@@ -79,7 +79,7 @@ const INVOLVE_PATHS = {
     inquiryType: 'business',
     title: 'Partner as a business',
     intro: 'Businesses can sponsor projects, share skills, or help local businesses grow. Tell us how you would like to help.',
-    showGiving: true,
+    showGiving: false,
   },
 };
 
@@ -156,7 +156,7 @@ async function formLocals(query, extra) {
     showTypeSelect: false,
     preselectPillar: null,
     sent: query.thanks === '1' || query.sent === '1',
-    formError: query.error === 'missing',
+    formError: ['missing', 'organization', 'giving_range', 'university_program'].includes(query.error) ? query.error : null,
   }, extra);
 }
 

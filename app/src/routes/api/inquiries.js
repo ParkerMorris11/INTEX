@@ -37,6 +37,14 @@ router.use(express.json({ limit: '20kb' }));
 // The hidden trap field on the public form is name="website".
 const HONEYPOT_FIELDS = ['website', 'company_website'];
 
+// Conditional form rules:
+//   - Organization is required for institutional/organizational inquiry types
+//     (not required for individual types: donor, volunteer_mentor, other).
+//   - Giving range is only accepted for donor and funder inquiries.
+//   - University program is only accepted for university inquiries.
+const ORG_REQUIRED_TYPES = ['funder', 'university', 'business'];
+const GIVING_ALLOWED_TYPES = ['donor', 'funder'];
+
 function clean(value, max = 500) {
   return String(value == null ? '' : value).trim().slice(0, max);
 }
@@ -75,6 +83,8 @@ router.post('/', async (req, res, next) => {
   const consent = consentRaw === 'on' || consentRaw === 'true' || consentRaw === true;
   const pillarSlugs = toArray(body.pillars || body.pillar);
   const inquiryType = triageRules.normalizeType(body.inquiry_type || body.type);
+  const organization = clean(body.organization, 150) || null;
+  const universityProgram = clean(body.university_program, 150) || null;
   // Giving range must be one of the dropdown's USD categories. Anything else
   // (for example a crafted post with an exact amount) is not stored at all:
   // the CRM only ever holds a category, never a dollar figure.
@@ -94,6 +104,36 @@ router.post('/', async (req, res, next) => {
   if (!name || !emailLooksValid || !message || !consent) {
     if (wantsJson(req)) return res.status(400).json({ error: 'missing_fields' });
     return res.redirect(303, backTo(req, 'error=missing'));
+  }
+
+  if (ORG_REQUIRED_TYPES.includes(inquiryType) && !organization) {
+    if (wantsJson(req)) {
+      return res.status(400).json({
+        error: 'organization_required',
+        message: 'Organization is required for funder, university, and business inquiries.',
+      });
+    }
+    return res.redirect(303, backTo(req, 'error=organization'));
+  }
+
+  if (givingRaw && !GIVING_ALLOWED_TYPES.includes(inquiryType)) {
+    if (wantsJson(req)) {
+      return res.status(400).json({
+        error: 'giving_range_not_allowed',
+        message: 'Giving range is only accepted for donor or funder inquiries.',
+      });
+    }
+    return res.redirect(303, backTo(req, 'error=giving_range'));
+  }
+
+  if (universityProgram && inquiryType !== 'university') {
+    if (wantsJson(req)) {
+      return res.status(400).json({
+        error: 'university_program_not_allowed',
+        message: 'University program is only accepted for university inquiries.',
+      });
+    }
+    return res.redirect(303, backTo(req, 'error=university_program'));
   }
 
   try {
@@ -135,7 +175,7 @@ router.post('/', async (req, res, next) => {
                newsletter_opt_in = contacts.newsletter_opt_in OR EXCLUDED.newsletter_opt_in,
                updated_at = NOW()
          RETURNING id`,
-        [emailAddr, name, clean(body.phone, 50) || null, clean(body.organization, 150) || null,
+        [emailAddr, name, clean(body.phone, 50) || null, organization,
           orgRole, countryState, newsletter]
       );
 
@@ -148,7 +188,7 @@ router.post('/', async (req, res, next) => {
          VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, 'New', $8, 'rules', $9, $10, $11, $12, NOW())
          RETURNING id`,
         [contact.rows[0].id, rules.inquiry_type, rules.pillar_id, givingRange,
-          clean(body.university_program, 150) || null, message,
+          universityProgram, message,
           clean(body.source_page, 120) || 'contact', rules.owner_user_id, rules.triage_rule_id,
           rules.partnership_fit, rules.is_spam, rules.spam_reason]
       );

@@ -87,6 +87,13 @@ const ENTRY_TYPES = {
     metrics: {},
     required: [],
   },
+  story: {
+    label: 'Community story',
+    peopleRequired: false,
+    consentRequired: true,
+    metrics: {},
+    required: [],
+  },
 };
 
 // Older names from the first draft of the field spec, accepted so an older
@@ -120,7 +127,7 @@ function cleanMetrics(type, raw) {
 }
 
 /** Validates a phone payload. Returns { errors: [...] } or { value }. */
-function cleanEntryInput(body) {
+function cleanEntryInput(body, { requireConsent = true } = {}) {
   const errors = [];
   const b = body || {};
   const type = TYPE_ALIASES[b.entry_type] || b.entry_type;
@@ -153,6 +160,19 @@ function cleanEntryInput(body) {
     for (const key of spec.required) if (metrics[key] === undefined) errors.push(`Missing ${key.replace(/_/g, ' ')}.`);
   }
 
+  // Story entries require person consent (never "no people").
+  let consent = null;
+  if (spec && spec.consentRequired && (requireConsent || b.consent !== undefined)) {
+    const checked = photos.validateConsent(b.consent);
+    if (checked.error) {
+      errors.push(checked.error);
+    } else if (checked.value.no_people) {
+      errors.push('A story entry requires person consent.');
+    } else {
+      consent = checked.value;
+    }
+  }
+
   // GPS is optional: under tree canopy or indoors it often fails, and saving
   // must never be blocked by that. The typed place name is the fallback.
   let lat = null;
@@ -177,6 +197,7 @@ function cleanEntryInput(body) {
       entry_date: entryDate,
       people_served: peopleServed,
       metrics,
+      consent,
       latitude: lat,
       longitude: lng,
       location_note: text(b.location_note, 300),
@@ -366,14 +387,30 @@ router.post('/entries', requirePermission('field:submit_own'), async (req, res, 
     const names = Object.keys(cols);
     const params = Object.values(cols);
     // ON CONFLICT covers two retries racing each other past the check above.
-    const created = await db.query(
-      `INSERT INTO field_entries (${names.join(', ')})
-       VALUES (${names.map((_, i) => `$${i + 1}`).join(', ')})
-       ON CONFLICT (client_submission_id) DO NOTHING
-       RETURNING *`,
-      params
-    );
-    if (created.rows[0]) return res.status(201).json({ entry: toApiEntry(created.rows[0]) });
+    // Story entries also write their story-level consent record in the same
+    // transaction so a story can never exist without consent.
+    const createdRow = await db.withTransaction(async (client) => {
+      const created = await client.query(
+        `INSERT INTO field_entries (${names.join(', ')})
+         VALUES (${names.map((_, i) => `$${i + 1}`).join(', ')})
+         ON CONFLICT (client_submission_id) DO NOTHING
+         RETURNING *`,
+        params
+      );
+      if (!created.rows[0]) return null;
+      if (v.consent) {
+        await client.query(
+          `INSERT INTO consent_records
+             (field_entry_id, media_id, person_name, is_minor, guardian_name, guardian_relationship,
+              permitted_uses, recorded_by)
+           VALUES ($1, NULL, $2, $3, $4, $5, $6, $7)`,
+          [created.rows[0].id, v.consent.person_name, v.consent.is_minor, v.consent.guardian_name,
+            v.consent.guardian_relationship, v.consent.permitted_uses || 'internal_only', req.user.id]
+        );
+      }
+      return created.rows[0];
+    });
+    if (createdRow) return res.status(201).json({ entry: toApiEntry(createdRow) });
 
     const raced = await db.query('SELECT * FROM field_entries WHERE client_submission_id = $1', [csid]);
     return res.status(200).json({ entry: toApiEntry(raced.rows[0]), duplicate: true });
@@ -480,9 +517,18 @@ router.put('/entries/:id', requirePermission('field:submit_own'), async (req, re
     const expected = Number(req.body && req.body.version_number);
     if (!Number.isInteger(expected) || expected !== row.version_number) return await sendConflict(row);
 
-    const parsed = cleanEntryInput(req.body);
+    const parsed = cleanEntryInput(req.body, { requireConsent: false });
     if (parsed.errors) return res.status(400).json({ error: 'validation', messages: parsed.errors });
     const v = parsed.value;
+    if (ENTRY_TYPES[v.entry_type].consentRequired && !v.consent) {
+      const hasConsent = await db.query(
+        'SELECT 1 FROM consent_records WHERE field_entry_id = $1 AND media_id IS NULL AND withdrawn_at IS NULL LIMIT 1',
+        [id]
+      );
+      if (!hasConsent.rowCount) {
+        return res.status(400).json({ error: 'validation', messages: ['Consent is required for a story entry.'] });
+      }
+    }
     const pillarId = await projectPillar(v.project_id);
     if (pillarId === undefined) {
       return res.status(400).json({ error: 'validation', messages: ['That project is not active any more.'] });
@@ -524,6 +570,17 @@ router.put('/entries/:id', requirePermission('field:submit_own'), async (req, re
       client.release();
       client = null;
       return await sendConflict(await loadEntry(id));
+    }
+
+    if (v.consent) {
+      await client.query(
+        `INSERT INTO consent_records
+           (field_entry_id, media_id, person_name, is_minor, guardian_name, guardian_relationship,
+            permitted_uses, recorded_by)
+         VALUES ($1, NULL, $2, $3, $4, $5, $6, $7)`,
+        [id, v.consent.person_name, v.consent.is_minor, v.consent.guardian_name,
+          v.consent.guardian_relationship, v.consent.permitted_uses || 'internal_only', req.user.id]
+      );
     }
 
     // Every successful edit is audited. An edit to an APPROVED entry (only

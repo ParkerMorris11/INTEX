@@ -281,12 +281,12 @@ BEGIN
   RETURNING id INTO v_tomasi;
 
   -- 1) OVERDUE donor inquiry: 10 days old, auto-reply only.
-  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, giving_range, message, source_page, status,
+  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, giving_range, message, consent_to_contact, source_page, status,
                          owner_user_id, triage_rule_id, partnership_fit, triaged_at,
                          auto_reply_sent_at, created_at)
   VALUES (v_morgan, 'donor', v_water, '$1,000–$5,000',
           'I would like to fund a WASH station for a family this year. How do gifts get tracked?',
-          'get-involved', 'New', v_admin,
+          TRUE, 'get-involved', 'New', v_admin,
           (SELECT id FROM triage_rule_for('donor', v_water)), 'high_fit',
           NOW() - INTERVAL '10 days', NOW() - INTERVAL '10 days' + INTERVAL '1 minute', NOW() - INTERVAL '10 days')
   RETURNING id INTO v_inq;
@@ -295,10 +295,10 @@ BEGIN
     SELECT v_inq, id FROM support_types WHERE support_key = 'one_time_gift';
 
   -- 2) Same person, new volunteer inquiry yesterday (not overdue).
-  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, message, source_page, status,
+  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, message, consent_to_contact, source_page, status,
                          owner_user_id, triage_rule_id, partnership_fit, triaged_at, auto_reply_sent_at, created_at)
   VALUES (v_morgan, 'volunteer_mentor', v_edu,
-          'Could I also mentor students remotely?', 'get-involved', 'New', v_editor,
+          'Could I also mentor students remotely?', TRUE, 'get-involved', 'New', v_editor,
           (SELECT id FROM triage_rule_for('volunteer_mentor', v_edu)), 'standard',
           NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day')
   RETURNING id INTO v_inq;
@@ -307,11 +307,11 @@ BEGIN
     SELECT v_inq, id FROM support_types WHERE support_key = 'mentoring';
 
   -- 3) University inquiry, 2 days old.
-  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, university_program, message, source_page, status,
+  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, university_program, message, consent_to_contact, source_page, status,
                          owner_user_id, triage_rule_id, partnership_fit, triaged_at, auto_reply_sent_at, created_at)
   VALUES (v_priya, 'university', v_water, 'Civil Engineering capstone',
           'Our capstone team is interested in the water quality challenge for next semester.',
-          'get-involved', 'New', v_editor,
+          TRUE, 'get-involved', 'New', v_editor,
           (SELECT id FROM triage_rule_for('university', v_water)), 'standard',
           NOW() - INTERVAL '2 days', NOW() - INTERVAL '2 days', NOW() - INTERVAL '2 days')
   RETURNING id INTO v_inq;
@@ -320,12 +320,12 @@ BEGIN
     SELECT v_inq, id FROM support_types WHERE support_key = 'student_project';
 
   -- 4) Business inquiry already answered by a human (status Contacted).
-  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, message, source_page, status,
+  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, message, consent_to_contact, source_page, status,
                          owner_user_id, triage_rule_id, partnership_fit, triaged_at,
                          auto_reply_sent_at, last_human_response_at, created_at)
   VALUES (v_tomasi, 'business', v_jobs,
           'We could buy produce from the farming pilot for our shop each week.',
-          'get-involved', 'Contacted', v_admin,
+          TRUE, 'get-involved', 'Contacted', v_admin,
           (SELECT id FROM triage_rule_for('business', v_jobs)), 'high_fit',
           NOW() - INTERVAL '6 days', NOW() - INTERVAL '6 days', NOW() - INTERVAL '5 days', NOW() - INTERVAL '6 days')
   RETURNING id INTO v_inq;

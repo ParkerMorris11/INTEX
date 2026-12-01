@@ -20,7 +20,7 @@
 - CRM routes live in `app/src/routes/admin/index.js` (`GET /crm` ~731, `GET /crm/:id` ~815, `POST /crm/:id/owner` ~942, `POST /crm/:id/contact` ~1102). Writes are guarded by `requireCrmEdit` (~659); viewers are read-only.
 - `POST /crm/:id/owner` writes the owner and an audit row but **sends no email**. `sendStaffAlert()` exists in `app/src/services/email.js:109` and is used only by the public form (`app/src/routes/api/inquiries.js` ~226). Email is log-only (masked) until `SES_FROM_EMAIL` is set.
 - `audit_logs` is append-only (001) and written by `logAudit(...)` for ~25 actions (CRM, CMS, review, photos, users, triage). **There is no page to read it.**
-- Highest migration on `main`: **012** (`012_migration_status_fn.sql`). **Superseded:** PR #20 (`013_crm_contacts_notes.sql`, table `inquiry_contacts`, `/admin/crm/:id/contacts`) already owns **013** and satisfies additional contacts — do **not** rebuild it (`014`/`015` are reserved by PRs `#23`/`#25`, `016` by optional `06.3`). Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
+- Highest migration on `main`: **012** (`012_migration_status_fn.sql`). **Superseded:** PR #20 (`013_crm_contacts_notes.sql`, table `inquiry_contacts`, `/admin/crm/:id/contacts`) already owns **013** and satisfies additional contacts — do **not** rebuild it (`014`/`015`/`016` are reserved by PRs `#23`/`#25`/`#27`, `017` by optional `06.3`). Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
 
 ## Files to touch
 - `app/src/db/migrations/013_additional_contacts.sql` (**SUPERSEDED by PR #20 `013_crm_contacts_notes.sql` — do NOT create or rebuild**)
@@ -33,10 +33,10 @@
 - `app/README.md` (one line naming the new CRUD entity)
 
 ## Steps
-1. **Migration 013** `additional_contacts`:
-   - `id` identity PK; `contact_id` FK → `contacts(id) ON DELETE CASCADE`, NOT NULL; `full_name VARCHAR(150) NOT NULL`; `role_title VARCHAR(120)`; `email VARCHAR(254)`; `phone VARCHAR(40)`; `is_primary BOOLEAN NOT NULL DEFAULT FALSE`; `created_by` FK → `users(id) ON DELETE RESTRICT`; `created_at`, `updated_at` + the existing `set_updated_at()` trigger.
-   - `CHECK (email IS NOT NULL OR phone IS NOT NULL)`; partial unique index: one `is_primary = TRUE` per `contact_id`; index on `contact_id`.
-   - Comment header in the same style as 005 (why the table exists, CL-C05).
+1. **(SUPERSEDED, archive only — covered by PR #20 `013_crm_contacts_notes.sql`; do NOT rebuild)** ~~**Migration 013** `additional_contacts`:~~
+   - ~~`id` identity PK; `contact_id` FK → `contacts(id) ON DELETE CASCADE`, NOT NULL; `full_name VARCHAR(150) NOT NULL`; `role_title VARCHAR(120)`; `email VARCHAR(254)`; `phone VARCHAR(40)`; `is_primary BOOLEAN NOT NULL DEFAULT FALSE`; `created_by` FK → `users(id) ON DELETE RESTRICT`; `created_at`, `updated_at` + the existing `set_updated_at()` trigger.~~
+   - ~~`CHECK (email IS NOT NULL OR phone IS NOT NULL)`; partial unique index: one `is_primary = TRUE` per `contact_id`; index on `contact_id`.~~
+   - ~~Comment header in the same style as 005 (why the table exists, CL-C05).~~
    - Do **not** edit any migration ≤ 012 (the runner fails on checksum drift).
 2. **Grants:** confirm the `srca_app` role can `SELECT/INSERT/UPDATE/DELETE` the new table after `npm run db:bootstrap` (read `bootstrap.js`; add the table only if grants are explicit). No `TRUNCATE`.
 3. **Routes** (all parameterized, all behind `requireCrmEdit` for writes, `canViewCrm` for reads):
@@ -56,12 +56,12 @@
 - `npm test` full suite stays green; `npm run db:bootstrap` twice on the test DB is idempotent.
 
 ## Acceptance criteria
-- [ ] Migration 013 applies on an empty test DB and on a DB already at 012.
+- [ ] *(SUPERSEDED, archive only — covered by PR #20 `013_crm_contacts_notes.sql`)* Migration 013 applies on an empty test DB and on a DB already at 012.
 - [ ] A CRM record shows, adds, edits and removes extra contacts; viewers can't write (test).
 - [ ] Reassigning an inquiry produces one staff alert (log-only locally) and an audit row.
 - [ ] `/admin/audit` lists real rows with filters; non-admins get 403.
 - [ ] All new SQL is parameterized; no PII in audit `details`.
-- [ ] Plan 09's schema-change list gets a line for 013 (hand the text to Spencer).
+- [ ] *(SUPERSEDED, archive only — covered by PR #20 `013_crm_contacts_notes.sql`)* Plan 09's schema-change list gets a line for 013 (hand the text to Spencer).
 
 ## PR slices
 Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on its own branch, one concern, **about 300 changed lines or fewer**, with no unrelated refactors, formatting-only diffs or drive-by cleanup. Rebase on `feature/app-scaffold` before opening. Tests run on the Neon test DB only.
@@ -89,7 +89,7 @@ Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on it
 
 ## Risks / conflicts
 - `app/src/routes/admin/index.js` is the hotspot shared with plans 02 and 03. **Merge this plan first**; 02 and 03 rebase on it.
-- Migration number: **013 is already owned by PR #20 (`013_crm_contacts_notes.sql`)** (`014`/`015` by PRs `#23`/`#25`, `016` by optional `06.3`). Do not create a duplicate `013` migration. Never renumber a migration that has already been applied to RDS.
+- Migration number: **013 is already owned by PR #20 (`013_crm_contacts_notes.sql`)** (`014`/`015`/`016` by PRs `#23`/`#25`/`#27`, `017` by optional `06.3`). Do not create a duplicate `013` migration. Never renumber a migration that has already been applied to RDS.
 - After merge the deploy worker must run the predeploy bootstrap (it applies pending migrations). This plan does not deploy.
 - IS 402 artifacts (`srca_init.sql`, DBML) were verified through 011; see plan 09 for whether to regenerate.
 

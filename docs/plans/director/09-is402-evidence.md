@@ -20,7 +20,7 @@
 - `docs/is402/srca_init.sql`: creates the schema, loads seed data (with unusable `!no-password-set` hashes unless `srca.demo_password_hash` is set), and records migrations `001`–`011` with SHA-256 checksums in `schema_migrations`.
 - `docs/is402/roles_grants.sql`: defines least-privilege `srca_migrator` and `srca_app` roles, revokes `UPDATE`/`DELETE`/`TRUNCATE` on `audit_logs`, and transfers object ownership to `srca_migrator`.
 - `docs/is402/SQL_VERIFICATION.md`: records the `001`–`008` run (local PG 16 + Neon), the `009` drift fix, and the demo-password removal. **Gap:** it does not record a re-run of `srca_init.sql`, `pg_dump -s` diff, or `roles_grants.sql` check after migrations `010` and `011`.
-- `app/src/db/migrations/`: `001_rbac.sql` through `012_migration_status_fn.sql` exist on `main` (`012` adds only the `applied_migrations()` function, no tables). Open PRs reserve `013`–`015`: `#20` (`013_crm_contacts_notes.sql`, `inquiry_contacts`), `#23` (`014_email_outbox.sql`), `#25` (`015_crm_followups.sql`); optional `06.3` reserves `016` (`016_university_board.sql`, university scoring/milestones); `donor_updates` / `donor_update_sources` is superseded, archive-only, and claims no number. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
+- `app/src/db/migrations/`: `001_rbac.sql` through `012_migration_status_fn.sql` exist on `main` (`012` adds only the `applied_migrations()` function, no tables). Open PRs reserve `013`–`016`: `#20` (`013_crm_contacts_notes.sql`, `inquiry_contacts`), `#23` (`014_email_outbox.sql`), `#25` (`015_crm_followups.sql`), `#27` (`016_consent_coverage.sql`); optional `06.3` reserves `017` (`017_university_board.sql`, university scoring/milestones); `donor_updates` / `donor_update_sources` is superseded, archive-only, and claims no number. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
 - `docs/rubric/R2_is402.md`: documents the rubric weights and traps (verbal no-redo rule, separate surrogate-keys tab, 1NF/3NF traps, and ambiguous upload slots for ERD and `.sql`).
 
 ## Files to touch
@@ -60,7 +60,7 @@
      - `010_consent_no_default.sql`: drop `DEFAULT TRUE` on `inquiries.consent_to_contact` + `CHECK (consent_to_contact IS TRUE)` so consent is always explicit.
      - `011_credential_version.sql`: `users.credential_version`, `must_change_password`, `password_changed_at` so password changes invalidate older sessions.
      - `012_migration_status_fn.sql`: read-only `applied_migrations()` function for the predeploy check (no tables).
-     - Any of `013` (`013_crm_contacts_notes.sql`, PR #20), `014` (`014_email_outbox.sql`, PR #23), `015` (`015_crm_followups.sql`, PR #25), or `016` (optional university scoring/milestones, `016_university_board.sql`) that merge.
+     - Any of `013` (`013_crm_contacts_notes.sql`, PR #20), `014` (`014_email_outbox.sql`, PR #23), `015` (`015_crm_followups.sql`, PR #25), `016` (`016_consent_coverage.sql`, PR #27), or `017` (optional university scoring/milestones, `017_university_board.sql`) that merge.
    - **Cutoff rule:** if `013+` merge **before Thu 3 PM MT**, regenerate `srca_init.sql` and `SRCA_ERD.dbml` using the same process as `SQL_VERIFICATION.md` §4 (`pg_dump -s` diff = 0), re-run Step 3, and re-export the ERD image. Otherwise, freeze and submit the verified `011` artifacts alongside `SCHEMA_CHANGES.md`.
 
 5. **Confirm portal upload slots (open question — owner: Parker):**
@@ -75,7 +75,7 @@
 - [ ] `docs/is402/WORKBOOK_REVIEW.md` records a complete tab-by-tab review (`UNF` → `1NF` → `2NF` → `3NF` → `Surrogate Keys`), all defects fixed, and Spencer can explain each step aloud.
 - [ ] `docs/is402/SRCA_ERD.png` and `docs/is402/SRCA_ERD.pdf` show all tables, fields, types, PKs/FKs, crow's-foot cardinality, and optionality; PNG is on Tuesday's FigJam.
 - [ ] `docs/is402/SQL_VERIFICATION.md` has a dated `011` (or latest) empty-DB run, `pg_dump -s` 0-line diff, row counts, and `roles_grants.sql` results.
-- [ ] `docs/is402/SCHEMA_CHANGES.md` lists `009`–`011` plus `012` and any merged `013`–`016` migrations and matches the Thu 3 PM cutoff decision.
+- [ ] `docs/is402/SCHEMA_CHANGES.md` lists `009`–`011` plus `012` and any merged `013`–`017` migrations and matches the Thu 3 PM cutoff decision.
 - [ ] Portal upload slots for Excel, ERD, and `.sql` are confirmed with faculty before submission.
 
 ## PR slices
@@ -100,7 +100,7 @@ Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on it
 - Done when: 0-line diff recorded with date.
 
 **Slice 4 — Schema-change list** · branch `plan09/s4-schema-changes` · docs ~40 lines
-- Goal: `SCHEMA_CHANGES.md` for 009–012 and any merged 013–016.
+- Goal: `SCHEMA_CHANGES.md` for 009–012 and any merged 013–017.
 - Files: that file
 - Tests: Each line matches its migration file.
 - Done when: Q&A-ready list.
@@ -115,7 +115,7 @@ Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on it
 - **AI-generated workbook:** `IS402_Team4-07_Normalization.xlsx` is unreviewed. Faculty open every tab and ask teammates to explain specific 2NF/3NF splits in Q&A; skipping Step 1 risks 30 points (`402-2` + `402-3`).
 - **ERD/SQL mismatch:** The submitted ERD image must match whatever `srca_init.sql` version is submitted (either both at `011`, or both regenerated after `013+`).
 - **Wrong database target:** Never run `srca_init.sql` on production RDS (production uses `npm run db:bootstrap` from the EB predeploy hook). Never hand-edit any database.
-- **File overlap:** `docs/is402/*` is owned by this plan; coordinate with open PRs `#20`/`#23`/`#25` and plan 06 only if `013`–`016` merge before Thu 3 PM.
+- **File overlap:** `docs/is402/*` is owned by this plan; coordinate with open PRs `#20`/`#23`/`#25`/`#27` and plan 06 only if `013`–`017` merge before Thu 3 PM.
 
 ## Out of scope
 - Rebuilding the Excel workbook, ERD, or `srca_init.sql` from scratch.

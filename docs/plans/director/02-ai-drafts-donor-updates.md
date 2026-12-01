@@ -24,7 +24,7 @@
 - No donor-update table, route or view. No Product AI doc.
 
 ## Files to touch
-- `app/src/db/migrations/013_donor_updates.sql` (**SUPERSEDED — archive-only; claims no migration number.** `013`–`015` are reserved by open PRs `#20` `013_crm_contacts_notes.sql`, `#23` `014_email_outbox.sql`, and `#25` `015_crm_followups.sql`; optional `06.3` owns `016_university_board.sql`. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.)
+- `app/src/db/migrations/013_donor_updates.sql` (**SUPERSEDED — archive-only; claims no migration number.** `013`–`016` are reserved by open PRs `#20` `013_crm_contacts_notes.sql`, `#23` `014_email_outbox.sql`, `#25` `015_crm_followups.sql`, and `#27` `016_consent_coverage.sql`; optional `06.3` owns `017_university_board.sql`. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.)
 - `app/src/services/ai/drafts.js` (new: template builders + optional Bedrock call)
 - `app/src/services/ai/bedrock.js` (add `suggestReplyWording` / `suggestDonorWording` only in Phase B)
 - `app/src/routes/admin/index.js` (CRM draft routes; donor-update routes)
@@ -93,7 +93,7 @@ Each slice is **one PR into `feature/app-scaffold`** (opened, not merged), on it
 - Done when: AI stays OFF by default; switching it on without access degrades cleanly.
 
 ## Risks / conflicts
-- Shares `admin/index.js` with plans 01 and 03: rebase after 01 merges. Migration number: **superseded, archive-only; no number reserved** (`013`–`015` are reserved by open PRs `#20` `013_crm_contacts_notes.sql`, `#23` `014_email_outbox.sql`, `#25` `015_crm_followups.sql`; optional `06.3` owns `016_university_board.sql`). Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number. Never renumber after RDS has applied it.
+- Shares `admin/index.js` with plans 01 and 03: rebase after 01 merges. Migration number: **superseded, archive-only; no number reserved** (`013`–`016` are reserved by open PRs `#20` `013_crm_contacts_notes.sql`, `#23` `014_email_outbox.sql`, `#25` `015_crm_followups.sql`, and `#27` `016_consent_coverage.sql`; optional `06.3` owns `017_university_board.sql`). Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number. Never renumber after RDS has applied it.
 - Strategy deferral: if the team decides to cut, ship **only step 7 (the doc)** and the reply "Save draft" (step 1, no migration). Record the cut in plan 11's scope-change list.
 - Do not enable Bedrock in AWS or request model access from this plan; that is a human AWS step.
 

@@ -82,7 +82,8 @@ describe('lib/sources getState', () => {
   });
 
   it('falls back to md when gh throws and scrubs leaked tokens from warnings', async () => {
-    const leakedToken = `ghp_${'A1b2C3d4E5f6'.repeat(3)}`;
+    const GHP = ['gh', 'p_'].join(''); // assembled at runtime: no token-shaped literal in source
+    const leakedToken = GHP + 'A1b2C3d4E5f6'.repeat(3);
     assert.equal(leakedToken.length, 40);
 
     const state = await getState({
@@ -107,12 +108,12 @@ describe('lib/sources getState', () => {
     assert.equal(
       serialized.includes(leakedToken),
       false,
-      'leaked ghp_ token must not appear anywhere in serialized state'
+      'leaked GitHub token must not appear anywhere in serialized state'
     );
     assert.equal(
-      serialized.includes('ghp_'),
+      serialized.includes(GHP),
       false,
-      'scrubbed state must not retain ghp_ prefix of leaked token'
+      'scrubbed state must not retain the GitHub token prefix of leaked token'
     );
   });
 

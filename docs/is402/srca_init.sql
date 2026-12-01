@@ -1,6 +1,15 @@
+-- !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!!
+--
+--   Do NOT run on the production RDS database; production uses npm run db:bootstrap
+--
+--   This file is the IS 402 deliverable for an EMPTY grading/local database
+--   only. It loads demo accounts whose default password is public in this
+--   repository.
+--
+-- !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!! WARNING !!!
 -- =============================================================================
 -- Solomon Rise & Care Association (SR&C) — Complete PostgreSQL 16 Init Script
--- Team 4-07 (IS 402 Deliverable) — Generated from migrations 001–008 + seeds
+-- Team 4-07 (IS 402 Deliverable) — Generated from migrations 001–009 + seeds
 -- Usage: psql -v ON_ERROR_STOP=1 -d <fresh_db> -f srca_init.sql
 -- =============================================================================
 
@@ -1258,6 +1267,29 @@ WHERE m.is_public = TRUE
 
 
 -- -----------------------------------------------------------------------------
+-- MIGRATION: 009_totp_hardening.sql
+-- -----------------------------------------------------------------------------
+-- =============================================================================
+-- 009_totp_hardening.sql — MFA secrets encrypted at rest + no code replay
+--
+-- * totp_secret becomes TEXT: it now holds AES-256-GCM ciphertext
+--   ("enc:v1:..."), written by src/services/totpCrypto.js. Existing plaintext
+--   rows keep working and are re-encrypted at the user's next sign-in.
+-- * totp_last_used_step: the last accepted 30-second TOTP step. /mfa/verify
+--   only accepts a code whose step is strictly greater (atomic UPDATE), so a
+--   code seen over someone's shoulder can't be reused inside its window.
+-- =============================================================================
+ALTER TABLE users
+  ALTER COLUMN totp_secret TYPE TEXT,
+  ADD COLUMN IF NOT EXISTS totp_last_used_step BIGINT;
+
+COMMENT ON COLUMN users.totp_secret IS
+  'AES-256-GCM encrypted TOTP seed (enc:v1:<iv>:<tag>:<ct>); NULL when MFA is not enrolled.';
+COMMENT ON COLUMN users.totp_last_used_step IS
+  'Last accepted 30-second TOTP step; blocks replay of a code inside its window.';
+
+
+-- -----------------------------------------------------------------------------
 -- SEED: 01_reference.sql
 -- -----------------------------------------------------------------------------
 -- =============================================================================
@@ -1804,8 +1836,8 @@ END $$;
 
 -- -----------------------------------------------------------------------------
 -- MIGRATION LEDGER: tell the app's migration runner (app/src/db/migrate.js) that
--- 001-008 are already applied, so `npm run migrate` on a DB built from this
--- script only applies 009+ instead of failing on "relation already exists".
+-- 001-009 are already applied, so `npm run migrate` on a DB built from this
+-- script only applies 010+ instead of failing on "relation already exists".
 -- Checksums are SHA-256 of the files in app/src/db/migrations/.
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -1821,7 +1853,8 @@ INSERT INTO schema_migrations (filename, checksum) VALUES
   ('005_crm.sql', 'f17f0d1500ef5d59957586d18fa650c1065a629142593e57e4fbedb7bba54ae5'),
   ('006_ai_and_triage.sql', 'ec87a4b276dbc99a2fef54c6cda29e4d18b7b4601330966dbbc300e088517ff8'),
   ('007_session.sql', '2c59f1df615191abd1c415f9d01b1552b5f576564b05d5c8ce5ddbc64a625172'),
-  ('008_conflicts_consent_map_privacy.sql', 'ed0fe7bca52ae7c22c78a85b62ffe113be003b40d427cbf3f9e0ff679eec0b86')
+  ('008_conflicts_consent_map_privacy.sql', 'ed0fe7bca52ae7c22c78a85b62ffe113be003b40d427cbf3f9e0ff679eec0b86'),
+  ('009_totp_hardening.sql', 'd803fb28ccf60e5409ed74d860533d28b9445ff911bcfd16b8e877d0767a4f0d')
 ON CONFLICT (filename) DO NOTHING;
 
 

@@ -438,7 +438,8 @@ Table users {
   email varchar(255) [unique, not null]
   full_name varchar(150) [not null]
   password_hash text [not null]
-  totp_secret varchar(128)
+  totp_secret text [note: 'AES-256-GCM encrypted TOTP seed (enc:v1:<iv>:<tag>:<ct>); NULL when MFA is not enrolled.']
+  totp_last_used_step bigint [note: 'Last accepted 30-second TOTP step; blocks replay of a code inside its window.']
   mfa_enabled boolean [not null]
   mfa_enrolled_at timestamptz
   is_active boolean [not null]

@@ -1,6 +1,7 @@
 # INTEX Team 4-07 — Remaining Work Plans (`docs/plans/`)
 
-**Branch:** `docs/next-plans` (based on merged `feature/app-scaffold` @ `82bc9d3`, where PRs #2–#9 and migrations `001`–`011` are already landed; PR #1 `feature/app-scaffold → main` merged as `67c656c`)  
+**Branch:** `docs/next-plans` (merged with `origin/main` @ `67c656c` — **PRs #1–#9 are already merged into `main`**, migrations `001`–`011` are landed; **base all new work on `origin/main` and open all new PRs targeting `main`**)  
+**Single Source of Truth for Execution Order:** **[BUILD_ORDER.md](BUILD_ORDER.md)** (27 ordered PR slices across all 5 × 20% slices — stick to it after Codex review; do not invent a second order).  
 **Client:** Solomon Rise & Care (SR&C, `srca.life`)  
 **Deadlines (Mountain Time):** All deliverables **Thu Dec 3, 11:59 PM MT** (target 9:00 PM) · Presentation **Fri Dec 4, 3:00–3:45 PM MT, TNRB 1216** (20 min pitch + live demo, 5 min Q&A)  
 **Grade Breakdown:** Five equal **20% slices** — **IS 401 (20%)**, **IS 402 (20%)**, **IS 403 (20%)**, **IS 404 (20%)**, and **Presentation (20%)**. Official INTEX docs publish no per-item points; item weights inside each slice come from our team self-grading rubric in `docs/rubric/`.  
@@ -24,7 +25,7 @@
 
 ## Recommended Build Order by Weighted Rubric Value
 
-> **Start after Codex reviews these plans.** `feature/app-scaffold` already has PRs #2–#9 merged (`82bc9d3`). Deploy work (`srca.life` / AWS) is owned by the separate deploy worker + Parker/Spencer. UI polish stays deferred to Wednesday (`d4/public-brand`).
+> **Start after Codex reviews these plans.** Follow **[BUILD_ORDER.md](BUILD_ORDER.md)** strictly — base every new branch on **`origin/main` (`67c656c`)** and open every PR targeting **`main`**. Deploy work (`srca.life` / AWS) is owned by the separate deploy worker + Parker/Spencer. UI polish stays deferred to Wednesday (`d4/public-brand`).
 
 ### Top 3 Highest-Value, Non-Conflicting Code Builds to Start First — **First Slice Only** (Wave A)
 Each builder starts **only Slice 1** (≤ 300 lines, disjoint files, zero merge conflicts, Neon test DB only):
@@ -68,7 +69,7 @@ Each builder starts **only Slice 1** (≤ 300 lines, disjoint files, zero merge 
 
 ---
 
-## Gap Analysis Summary (Verified Against Merged `feature/app-scaffold` @ `82bc9d3`)
+## Gap Analysis Summary (Verified Against Merged `origin/main` @ `67c656c`)
 
 - **Migration Numbering Rule:** Highest landed migration is **`011_credential_version.sql`** (`009_totp_hardening.sql`, `010_consent_no_default.sql`, `011_credential_version.sql`). **All new app migrations MUST start at `012_...`**.
 - **Already Covered (Verify/Evidence Only — Do Not Rebuild):**

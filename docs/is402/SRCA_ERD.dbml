@@ -1,6 +1,6 @@
 // Solomon Rise & Care Association (SR&C) — Complete 33-Table PostgreSQL 16 ERD
 // Paste directly into https://dbdiagram.io to export high-res Crow's Foot PNG & PDF
-// Generated directly from verified PostgreSQL 16 information_schema (migrations 001-008)
+// Generated directly from verified PostgreSQL 16 information_schema (migrations 001-010)
 
 Project SRCA_INTEX_F26 {
   database_type: "PostgreSQL"
@@ -214,7 +214,7 @@ Table inquiries {
   giving_range varchar(80)
   university_program varchar(150)
   message text [not null]
-  consent_to_contact boolean [not null]
+  consent_to_contact boolean [not null, note: 'No default; CHECK (consent_to_contact IS TRUE) via inquiries_consent_required (migration 010).']
   source_page varchar(120) [not null]
   status varchar(30) [not null]
   owner_user_id integer

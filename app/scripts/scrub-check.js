@@ -38,6 +38,7 @@
  *     kinds are still checked there.
  *   - ALLOWED_LINES: exact known false positives or synthetic test values, matched by
  *     a hash of the whole line. Change the line and the exception stops applying.
+ *   - ORG_PUBLIC_CONTACTS: SRCA's public org phones/Gmail (hashed), in a few docs/ paths only.
  *   - Whole-value placeholders only: empty, <...>, ${VAR}/$VAR, changeme, change-me,
  *     replace-me, placeholder, redacted, xxx..., ***..., "...". In .js/.ejs files an
  *     unquoted identifier or member expression (seedPassword, process.env.X) is code,
@@ -129,6 +130,39 @@ const ALLOWED_LINES = new Set([
   'app/tests/secrets.test.js|Secret assignment|6a994c33e1335853',
 ]);
 
+/**
+ * SRCA's own PUBLIC org contact details (the two +677 Solomon Islands org phones and
+ * the org Gmail), which Parker asked to keep in the client/design/planning docs.
+ * Stored as `${kind}|${sha256(normalized value).slice(0,16)}` (phone: digits only;
+ * email: lower-case) so this file doesn't repeat them. Personal-data kinds only, only
+ * under ORG_CONTACT_PATHS, and only when EVERY email/phone on the line is one of
+ * these: any other address or number on the same line is still flagged.
+ */
+const ORG_CONTACT_PATHS = [
+  'docs/client-photos/',
+  'docs/design/mockup-bf/',
+  'docs/branding/',
+  'docs/build-plan/',
+  'docs/neon-baseline/',
+];
+const ORG_PUBLIC_CONTACTS = new Set([
+  'Email address|fb3950f5f6ad6e39', // SRCA org Gmail
+  'Phone number|e31e41c262e6024f', // SRCA org phone (+677)
+  'Phone number|c0f9e5da23e852f9', // SRCA org phone (+677)
+]);
+
+function contactKey(kind, value) {
+  const v = kind === 'Phone number' ? value.replace(/\D/g, '') : value.toLowerCase();
+  return `${kind}|${crypto.createHash('sha256').update(v).digest('hex').slice(0, 16)}`;
+}
+
+/** True when the path may hold org contacts and every match of `re` on the line is one. */
+function onlyOrgContacts(kind, re, line, rel) {
+  if (!ORG_CONTACT_PATHS.some((p) => rel.startsWith(p))) return false;
+  const all = [...line.matchAll(new RegExp(re.source, `${re.flags.replace('g', '')}g`))];
+  return all.length > 0 && all.every((m) => ORG_PUBLIC_CONTACTS.has(contactKey(kind, m[0])));
+}
+
 // package-lock: integrity hashes look like keys. This file: its own patterns would match.
 const SKIP_FILES = [/(^|\/)package-lock\.json$/, /^app\/scripts\/scrub-check\.js$/];
 
@@ -197,7 +231,7 @@ function scanText(text, rel) {
       const m = re.exec(line);
       if (!m) continue;
       if (group && isPlaceholder(m[group], rel)) continue;
-      if (ALLOWED_LINES.has(`${rel}|${kind}|${lineHash(line)}`)) {
+      if (ALLOWED_LINES.has(`${rel}|${kind}|${lineHash(line)}`) || (tier === 'pii' && onlyOrgContacts(kind, re, line, rel))) {
         allowed += 1;
         continue;
       }
@@ -267,7 +301,7 @@ function main({ argv = process.argv.slice(2), log = console.log } = {}) {
   const warns = hits.length - fails;
   log(
     `scrub-check: ${scanned} files + ${stagedScanned} staged-only copies scanned, ${skipped.length} skipped (binary/lockfile/large), ` +
-      `${allowed} allowed by ALLOWED_LINES, ${fails} FAIL, ${warns} WARN. Matched text is never printed.`,
+      `${allowed} allowed (ALLOWED_LINES / org contacts), ${fails} FAIL, ${warns} WARN. Matched text is never printed.`,
   );
   return { scanned, stagedScanned, skipped, hits, fails, warns, allowed };
 }

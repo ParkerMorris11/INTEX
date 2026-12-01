@@ -59,6 +59,7 @@ const consentService = require('../../services/consent');
 const triageRules = require('../../services/triageRules');
 const crmStaff = require('../../services/crmStaff');
 const emailOutbox = require('../../services/emailOutbox');
+const followUps = require('../../services/followUps');
 const { conditionalRuleError, CONSENT_METHODS } = require('../../services/inquiryValidation');
 const bedrock = require('../../services/ai/bedrock');
 // The USD giving-range categories live with the public form, so there is one list.
@@ -266,6 +267,7 @@ router.get('/', async (req, res, next) => {
     } catch (err) { /* table not ready yet; leave asOf empty */ }
 
     if (hasPermission(user, 'crm:view_general') || hasPermission(user, 'crm:view_financials')) {
+      cards.followUps = await followUps.counts(user);
       cards.openInquiries = await safeCount("SELECT COUNT(*) FROM inquiries WHERE status <> 'Closed'");
       // Overdue uses the same JS rule as the CRM list so the two always agree.
       try {
@@ -723,6 +725,7 @@ async function allPillars() {
 
 router.use(require('./crmContacts')({ canViewCrm, requireCrmEdit }));
 router.use(require('./crmEmail')({ canViewCrm, requireCrmEdit }));
+router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
 
 router.get('/crm', canViewCrm, async (req, res, next) => {
   try {

@@ -17,6 +17,7 @@
     { href: '/admin', label: 'Dashboard', show: true, exact: true },
     { href: '/admin/review', label: 'Review queue', show: can('field:review_all') },
     { href: '/admin/crm', label: 'Inquiries (CRM)', show: can('crm:view_general') || can('crm:view_financials') },
+    { href: '/admin/follow-ups', label: 'My follow-ups', show: can('crm:view_general') || can('crm:view_financials') },
     { href: '/admin/site', label: 'Site editor', show: can('cms:edit') || can('cms:publish') },
     { href: '/admin/consent', label: 'Consent', show: can('consent:manage') },
     { href: '/admin/users', label: 'Users', show: can('roles:manage') },

@@ -119,7 +119,7 @@ field-app/                the PWA served at /field
    ```
    (`srca-prod` already exists: only the `eb setenv` step is needed.) Without a bucket, set `PHOTO_STORAGE=db`, or photo uploads are refused in production.
 
-   `.ebextensions/01_node.config` sets the other non-secret values: `NODE_ENV=production`, `AWS_REGION`, `DB_HOST` (check it matches your RDS endpoint), `DB_NAME`, `DB_PORT`, `PGSSL`, `PGSSL_REJECT_UNAUTHORIZED`, `TRUST_PROXY=2`, `FORCE_HTTPS`, `MFA_ENFORCED`, `SESSION_TABLE`, `APP_BASE_URL`; plus the `/health` check, **one instance** (min 1, max 1), HTTP → HTTPS 301 and log streaming. To recreate HTTPS from the file, uncomment its `443` listener block and paste the certificate ARN.
+   `.ebextensions/01_node.config` sets the other non-secret values: `NODE_ENV=production`, `AWS_REGION`, `DB_HOST` (check it matches your RDS endpoint), `DB_NAME`, `DB_PORT`, `PGSSL`, `PGSSL_REJECT_UNAUTHORIZED`, `TRUST_PROXY=2`, `FORCE_HTTPS`, `MFA_ENFORCED`, `SESSION_TABLE`, `APP_BASE_URL`; plus the `/health` check, **min 1, max 2** (scales to 2; Immutable deploys add a temporary second instance), HTTP → HTTPS 301 and log streaming. To recreate HTTPS from the file, uncomment its `443` listener block and paste the certificate ARN.
 
    **IAM:** the EC2 instance role needs `secretsmanager:GetSecretValue` on the **app secret only**, and nothing broader. It must **not** be able to read the RDS master secret: nothing on the web instance uses it (the predeploy hook runs as `srca_app`, below). `DB_SECRET_ARN` in the env properties is no longer read by the instance and can be removed.
 

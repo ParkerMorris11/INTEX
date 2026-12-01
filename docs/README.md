@@ -10,6 +10,7 @@ Sorted Tue Dec 1. Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); tha
 | What to build next, in order | [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md) |
 | The plan for each slice | [`plans/README.md`](plans/README.md) (plans 01–12) |
 | Wednesday's four follow-on areas: donations, AI, low bandwidth, security | [`plans/DEC2_WORKSTREAMS.md`](plans/DEC2_WORKSTREAMS.md) |
+| What was done each day: every PR, deploy and open item | [`worklog/`](worklog/) (one file per day) |
 | Status of every graded requirement (check date at top; pair with `plans/DEC2_WORKSTREAMS.md` and `cd app && npm run rubric`) | [`REQUIREMENTS_PROGRESS.md`](REQUIREMENTS_PROGRESS.md) |
 | Requirement text and rubric IDs | [`rubric/`](rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md) |
 | Done, testing, AI evals | [`guidelines/`](guidelines/DEFINITION_OF_DONE.md) |

@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const sources = require('../lib/sources');
-const render = require('../lib/render');
+const { renderStaticPage } = require('../lib/render-static');
 const { findLeaks } = require('./scrub-check');
 
 async function main() {
@@ -12,7 +12,7 @@ async function main() {
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   const state = await sources.getState();
-  const html = render.renderPage(state);
+  const html = renderStaticPage(state);
   const json = JSON.stringify(state, null, 2);
   const leaks = [...findLeaks(html, 'index.html'), ...findLeaks(json, 'state.json')];
   if (leaks.length) {

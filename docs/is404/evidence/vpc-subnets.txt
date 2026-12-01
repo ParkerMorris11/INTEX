@@ -1,0 +1,30 @@
+VPC + subnets — checked 2026-12-01 11:42 MST (America/Denver)
+VPC vpc-077ce199d817f3709 "srca-vpc" (CloudFormation stack srca-network, CREATE_COMPLETE 2026-11-30 16:00 MST)
+CIDR 10.20.0.0/16 — NOT 10.10.0.0/16 (PASS). Not the default VPC (default VPC 172.31.0.0/16 exists, unused).
+Used by: EB env (aws:ec2:vpc VPCId), ALB, EC2 instance, RDS subnet group. Instance private IP seen in logs: 10.20.2.x.
+
+Subnet                     CIDR            AZ               Type     Uses
+subnet-0bc4dd43f9447baaa   10.20.1.0/24    ap-southeast-2a  public   ALB, EB ASG (srca-public-a)
+subnet-05768f4f818acdc36   10.20.2.0/24    ap-southeast-2b  public   ALB, EB ASG, running instance (srca-public-b)
+subnet-01fde570403d3238d   10.20.11.0/24   ap-southeast-2a  private  RDS subnet group (srca-db-a)
+subnet-06c7bce7599e88797   10.20.12.0/24   ap-southeast-2b  private  RDS subnet group, current DB AZ (srca-db-b)
+Public = MapPublicIpOnLaunch true + route table srca-public-rt with 0.0.0.0/0 -> igw-0e2922dd30d42ebd8.
+Private = srca-private-rt, local route only (no internet route, no NAT).
+Main route table: local only, no subnets associated.
+IGW: igw-0e2922dd30d42ebd8 "srca-igw". NAT gateways: none (by design). VPC endpoints: none.
+
+Custom domain: EB CNAME srca-prod.ap-southeast-2.elasticbeanstalk.com; ALB :443 cert covers srca.life + www.srca.life; :80 -> 301 HTTPS. Public HTTPS on https://srca.life passed earlier (prod-verify-report.md).
+
+CloudFormation template on origin/main (30efa09): app/infra/cloudformation/srca-vpc.yaml (unchanged since a353ce7, PR #1)
+High-level match with live: YES — 10.20.0.0/16, 2 AZs, public 10.20.1/2.0/24 + private 10.20.11/12.0/24, IGW, no NAT,
+  3-SG chain ALB->web->db, DB subnet group on private subnets.
+Differences (live stack was created from a different revision of the template, not this exact file):
+  - Logical IDs differ (live: Vpc, PublicA, DbA, AlbSg, AppSg, DbSg ...; file: VPC, PublicSubnetA, PrivateSubnetA, AlbSecurityGroup, WebSecurityGroup, DbSecurityGroup ...)
+  - File adds an S3 gateway VPC endpoint; live VPC has none
+  - File adds IPv6 (::/0) 80/443 ingress on the ALB SG; live ALB SG is IPv4 only
+  - Stack description text differs
+  => Do NOT run update-stack on srca-network with the main template: changed logical IDs would make CloudFormation replace the VPC/subnets/SGs in use.
+Drift detection was not run (it starts a job; kept strictly read-only).
+
+UPDATE 2026-12-01 ~12:10 MST: drift detection run (approved): IN_SYNC, 0 drifted (cfn-drift.txt). The repo file
+app/infra/cloudformation/srca-vpc.yaml is now the exact deployed template; the old variant above moved to srca-vpc-next.yaml (NOT deployed).

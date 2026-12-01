@@ -1,0 +1,8 @@
+RDS security group ingress — checked 2026-12-01 11:42 MST (America/Denver)
+sg-0aea5f6db16840eb8 srca-network-DbSg "Database - only accept PostgreSQL from the web servers"
+  IN  tcp 5432  from sg-0c927f707bf655a39 (srca-network AppSg, attached to the EB instance)
+  (no 0.0.0.0/0, no ::/0, no other rules)
+  OUT all to 0.0.0.0/0 (default egress)
+Account-wide: this is the ONLY security group with a 5432 rule.
+Chain verified: internet -> AlbSg (80/443) -> AppSg + EB SG (tcp 80 from AlbSg only) -> DbSg (5432 from AppSg only).
+Note: the EB-managed SG sg-08c2a84f86b53a4b6 is NOT allowed to 5432; DB reachability comes via AppSg (confirmed working: app log "connected to srca as srca_app").

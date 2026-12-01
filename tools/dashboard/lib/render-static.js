@@ -6,6 +6,8 @@ const esc = (v) => String(v == null ? '' : v)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+const { computeDue, timing } = require('./due-client');
+
 const CLASS_KEYS = ['IS401', 'IS402', 'IS403', 'IS404', 'Presentation'];
 const STATUS_LABEL = { done: 'Done', partial: 'Partial', missing: 'Missing', blocked: 'Blocked' };
 
@@ -53,31 +55,30 @@ function renderStaticPage(state, opts = {}) {
   const done = req.done || 0;
   const pct = total ? Math.round((done / total) * 100) : 0;
 
-  const todayKey = mtDateKey(now);
+  const withDue = allReqs.filter((r) => r.nextDueAt)
+    .map((r) => ({ ...r, t: Date.parse(r.nextDueAt) })).filter((r) => !Number.isNaN(r.t));
+  const lastDue = withDue.map((r) => r.t).sort((x, y) => y - x)[0];
   const in48 = now.getTime() + 48 * 3600 * 1000;
-  const withDue = allReqs.filter((r) => r.nextDueAt && r.status !== 'done')
-    .map((r) => ({ ...r, t: Date.parse(r.nextDueAt) })).filter((r) => !Number.isNaN(r.t))
-    .sort((a, b) => a.t - b.t);
-  const dueToday = withDue.filter((r) => mtDateKey(new Date(r.t)) === todayKey || r.t < now.getTime());
-  const due48 = withDue.filter((r) => !dueToday.includes(r) && r.t <= in48);
-
-  const lastDue = allReqs.map((r) => Date.parse(r.nextDueAt)).filter((t) => !Number.isNaN(t)).sort((a, b) => b - a)[0];
-  const daysLeft = lastDue ? Math.max(0, Math.ceil((lastDue - now.getTime()) / 86400000)) : '—';
+  const due = computeDue(withDue, now.getTime(), lastDue);
+  const dueToday = due.today;
+  const due48 = due.next48;
+  const daysLeft = due.daysLeft == null ? '—' : due.daysLeft;
+  // Compact, safe payload so the browser can recompute at page load (stays right between pushes).
+  const dueData = withDue.map((r) => ({ t: r.t, status: r.status, cls: r.cls, g: gid(r.cls, r.section),
+    step: r.nextStep || r.text, cn: r.className || r.cls, gl: groupLabel(r.section), o: r.owner || '', mt: (r.nextDueMT || '').replace(/^\w+, /, '') }));
+  const dueJson = JSON.stringify({ items: dueData, last: lastDue || null }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
   const prs = (p.prs && p.prs.rows) || [];
   const prsOpen = prs.filter((r) => !r.mergedAt && !/merged/i.test(String(r.mergeNote || '') + String(r.state || ''))).length;
 
   const dueRow = (r) => {
-    const late = r.t < now.getTime();
-    const soon = !late && r.t - now.getTime() < 3 * 3600 * 1000;
-    const tone = late ? 'missing' : soon ? 'partial' : 'done';
-    const toneLabel = late ? 'Overdue' : soon ? 'Due < 3h' : 'On track';
+    const [tone, toneLabel] = timing(r.t, now.getTime());
     return `<tr data-cls="${esc(r.cls)}"><td class="mono nowrap">${esc((r.nextDueMT || '').replace(/^\w+, /, ''))}</td>
       <td><span class="pill ${tone}"><span class="dot" aria-hidden="true"></span>${toneLabel}</span></td>
       <td><a class="jump" href="#${gid(r.cls, r.section)}">${esc(r.nextStep || r.text)}</a></td><td><span class="chip">${esc(r.className || r.cls)}</span> <span class="dim small">${esc(groupLabel(r.section))}</span></td>
-      <td>${owner(r.owner)}</td><td>${pill(r.status)}</td></tr>`;
+      <td>${owner(String(r.owner || '').replace(/\s*\(.*\)/, ''))}</td><td>${pill(r.status)}</td></tr>`;
   };
-  const dueTable = (rows, empty) => rows.length ? `<table><thead><tr><th scope="col">Due (MT)</th><th scope="col">Timing</th><th scope="col">Item</th><th scope="col">Class</th><th scope="col">Owner</th><th scope="col">Status</th></tr></thead><tbody>${rows.map(dueRow).join('')}</tbody></table>` : `<p class="empty">${empty}</p>`;
+  const dueTable = (rows, empty, id) => `<table class="due"><colgroup><col class="c-due"><col class="c-tim"><col><col class="c-cls"><col class="c-own"><col class="c-st"></colgroup><thead><tr><th scope="col">Due (MT)</th><th scope="col">Timing</th><th scope="col">Item</th><th scope="col">Class</th><th scope="col">Owner</th><th scope="col">Status</th></tr></thead><tbody id="${id}" data-empty="${esc(empty)}">${rows.length ? rows.map(dueRow).join('') : `<tr><td colspan="6" class="empty">${esc(empty)}</td></tr>`}</tbody></table>`;
 
   const classBars = classes.map((c) => {
     const t = c.total || 1;
@@ -139,14 +140,14 @@ function renderStaticPage(state, opts = {}) {
 <div class="health"><span class="pill ${depStatus}"><span class="dot" aria-hidden="true"></span>srca.life</span></div></header>
 <div class="chips" role="group" aria-label="Filter by class">${chips}</div>
 <section id="overview" class="stats" aria-label="Key numbers">
-  <div class="stat"><span class="k">Days left</span><span class="v">${esc(daysLeft)}</span><span class="s dim">to the last deadline</span></div>
+  <div class="stat"><span class="k">Days left</span><span class="v" id="stat-days">${esc(daysLeft)}</span><span class="s dim">to the last deadline</span></div>
   <div class="stat"><span class="k">Requirements done</span><span class="v">${pct}%</span><span class="s dim">${done} of ${total} · ${req.partial || 0} partial</span></div>
-  <div class="stat"><span class="k">Due today</span><span class="v">${dueToday.length}</span><span class="s dim">${dueToday.filter((r) => r.t < now.getTime()).length} overdue · ${due48.length} in next 48h</span></div>
+  <div class="stat"><span class="k">Due today</span><span class="v" id="stat-due">${dueToday.length}</span><span class="s dim" id="stat-due-sub">${due.overdue} overdue · ${due48.length} in next 48h</span></div>
   <div class="stat"><span class="k">PRs open</span><span class="v">${prsOpen}</span><span class="s dim">of ${prs.length} in the stack</span></div>
 </section>
 <div class="grid2">
-<section class="card" aria-labelledby="due-h"><div class="card-h"><h2 id="due-h">Due today</h2><span class="dim">${dueToday.length} items · America/Denver</span></div><div class="scroll">${dueTable(dueToday, 'Nothing due today.')}</div>
-<div class="card-h sub"><h3>Next 48 hours</h3><span class="dim">${due48.length} items</span></div><div class="scroll short">${dueTable(due48, 'Nothing in the next 48 hours.')}</div></section>
+<section class="card" aria-labelledby="due-h"><div class="card-h"><h2 id="due-h">Due today</h2><span class="dim"><span id="due-today-n">${dueToday.length}</span> items · America/Denver · <span id="due-asof">as of build</span></span></div><div class="scroll due-wrap">${dueTable(dueToday, 'Nothing due today.', 'due-today-body')}</div>
+<div class="card-h sub"><h3>Next 48 hours</h3><span class="dim"><span id="due-48-n">${due48.length}</span> items</span></div><div class="scroll short due-wrap">${dueTable(due48, 'Nothing in the next 48 hours.', 'due-48-body')}</div></section>
 <section class="card" aria-labelledby="cls-h"><div class="card-h"><h2 id="cls-h">Progress by class</h2><span class="legend"><i class="done"></i>Done <i class="partial"></i>Partial <i class="missing"></i>Missing</span></div>${classBars}
 <div class="card-h sub"><h3>Next up</h3></div><ol class="list">${nextUp}</ol></section>
 </div>
@@ -163,7 +164,9 @@ function renderStaticPage(state, opts = {}) {
 </div>
 <footer class="dim">Snapshot ${esc(state.generatedAtMT || '')} · no personal data or secrets (build-time check)</footer>
 </main>
-<script>${JS}</script></body></html>`;
+<script type="application/json" id="due-data">${dueJson}</script>
+<script>${JS}</script>
+<script>${DUE_JS}</script></body></html>`;
 }
 
 const CSS = `
@@ -208,6 +211,9 @@ td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}tbo
 .grp-name{flex:1;font-weight:500}.mini{width:80px;height:4px;border-radius:9px;background:#1f2126;overflow:hidden}.mini span{display:block;height:100%;background:var(--success)}
 .grp .scroll{margin:0 10px 10px}.grp:target{outline:1px solid #9ec5ff}.grp-tools{display:flex;gap:12px;margin-top:8px}.link{background:none;border:0;padding:0;font:inherit;font-size:11px;color:var(--text-secondary);cursor:pointer}.link:hover{color:var(--foreground)}
 .secondary-h{font-size:12px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.08em;margin:10px 0 -4px}
+table.due{table-layout:fixed;width:100%}.due-wrap{overflow-x:hidden}table.due td{overflow-wrap:anywhere;word-break:normal}
+table.due col.c-due{width:136px}table.due col.c-tim{width:96px}table.due col.c-cls{width:110px}table.due col.c-own{width:100px}table.due col.c-st{width:92px}
+table.due .owner{white-space:normal}table.due .chip{white-space:nowrap}
 @media (max-width:1000px){body{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}nav{flex-direction:row;flex-wrap:wrap}.side-foot{display:none}.stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
@@ -220,5 +226,25 @@ window.addEventListener('hashchange',openHash);openHash();
 document.querySelectorAll('[data-expand],[data-collapse]').forEach(function(b){b.addEventListener('click',function(){var k=b.getAttribute('data-expand')||b.getAttribute('data-collapse');var open=b.hasAttribute('data-expand');document.querySelectorAll('.cls[data-cls="'+k+'"] details').forEach(function(d){d.open=open})})});
 chips.forEach(function(c){c.addEventListener('click',function(){chips.forEach(function(x){x.classList.remove('on');x.setAttribute('aria-pressed','false')});c.classList.add('on');c.setAttribute('aria-pressed','true');apply(c.getAttribute('data-filter'))})});
 var links=document.querySelectorAll('nav a');links.forEach(function(a){a.addEventListener('click',function(){links.forEach(function(x){x.classList.remove('on')});a.classList.add('on')})});})();`;
+
+const DUE_JS = `(function(){'use strict';
+var computeDue=${computeDue.toString()};
+var timing=${timing.toString()};
+var el=document.getElementById('due-data');if(!el)return;var data;try{data=JSON.parse(el.textContent)}catch(e){return}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ini(n){n=String(n||'').replace(/\\(.*?\\)/g,'').trim();if(!n)return '—';return n.split(/[\\s,/]+/).filter(Boolean).slice(0,2).map(function(w){return w[0].toUpperCase()}).join('')}
+var SL={done:'Done',partial:'Partial',missing:'Missing',blocked:'Blocked'};
+function pill(s,l){return '<span class="pill '+s+'"><span class="dot" aria-hidden="true"></span>'+esc(l)+'</span>'}
+function row(r,now){var tm=timing(r.t,now);var o=String(r.o||'').replace(/\\s*\\(.*\\)/,'');var st=SL[r.status]?r.status:'blocked';
+return '<tr data-cls="'+esc(r.cls)+'"><td class="mono nowrap">'+esc(r.mt)+'</td><td>'+pill(tm[0],tm[1])+'</td><td><a class="jump" href="#'+esc(r.g)+'">'+esc(r.step)+'</a></td><td><span class="chip">'+esc(r.cn)+'</span> <span class="dim small">'+esc(r.gl)+'</span></td><td>'+(o?'<span class="owner"><span class="av" aria-hidden="true">'+esc(ini(o))+'</span>'+esc(o)+'</span>':'<span class="muted">—</span>')+'</td><td>'+pill(st,SL[st])+'</td></tr>'}
+function fill(id,rows,now){var b=document.getElementById(id);if(!b)return;b.innerHTML=rows.length?rows.map(function(r){return row(r,now)}).join(''):'<tr><td colspan="6" class="empty">'+esc(b.getAttribute('data-empty'))+'</td></tr>'}
+function set(id,v){var e=document.getElementById(id);if(e)e.textContent=v}
+function run(){var now=Date.now();var d=computeDue(data.items,now,data.last);
+fill('due-today-body',d.today,now);fill('due-48-body',d.next48,now);
+set('stat-due',d.today.length);set('stat-due-sub',d.overdue+' overdue · '+d.next48.length+' in next 48h');set('due-today-n',d.today.length);set('due-48-n',d.next48.length);
+if(d.daysLeft!=null)set('stat-days',d.daysLeft);
+set('due-asof','live '+new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit'}).format(new Date(now))+' MT');
+var f=document.querySelector('.fchip.on');if(f&&f.getAttribute('data-filter')!=='all'){f.click()}}
+run();setInterval(run,60000);})();`;
 
 module.exports = { renderStaticPage, initials, textStatus };

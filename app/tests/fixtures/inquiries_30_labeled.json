@@ -1,0 +1,619 @@
+{
+  "about": "30 synthetic, hand-labeled SR&C inquiries for accuracy testing. Labels are the TRUE answer a staff member would pick after reading the message, not what the visitor ticked. All names, emails, phones and links are fictional (example.org / 555 numbers). No real person or beneficiary data.",
+  "labeled_by": "Team 4-07 (draft labels, Mon Nov 30 2026; review before the PDF)",
+  "inquiries": [
+    {
+      "id": 1,
+      "source_page": "/get-involved/donor",
+      "submitted": {
+        "inquiry_type": "donor",
+        "pillars": [
+          "education"
+        ],
+        "giving_range": "$100 - $499",
+        "support_types": [
+          "one_time_gift"
+        ],
+        "message": "Hi, I'm Anna Fielding. I'd like to give $200 so a child in Honiara can stay in school this term. Can I get a receipt for taxes?"
+      },
+      "expected": {
+        "inquiry_type": "donor",
+        "pillar": "education",
+        "is_spam": false,
+        "value_tier": "standard"
+      },
+      "note": "name in text"
+    },
+    {
+      "id": 2,
+      "source_page": "/get-involved/donor",
+      "submitted": {
+        "inquiry_type": "donor",
+        "pillars": [
+          "job-creation"
+        ],
+        "giving_range": "$1,000 - $4,999",
+        "support_types": [
+          "recurring_gift"
+        ],
+        "message": "Our family wants to set up a monthly gift for the job creation work. Please call me at 801-555-0142."
+      },
+      "expected": {
+        "inquiry_type": "donor",
+        "pillar": "job-creation",
+        "is_spam": false,
+        "value_tier": "medium"
+      },
+      "note": "phone in text"
+    },
+    {
+      "id": 3,
+      "source_page": "/get-involved/donor",
+      "submitted": {
+        "inquiry_type": "donor",
+        "pillars": [],
+        "giving_range": "$10,000+",
+        "support_types": [
+          "one_time_gift"
+        ],
+        "message": "I am a retired CPA and want to make a year-end gift. Who handles your audited financials?"
+      },
+      "expected": {
+        "inquiry_type": "donor",
+        "pillar": "general",
+        "is_spam": false,
+        "value_tier": "high"
+      },
+      "note": "no pillar ticked"
+    },
+    {
+      "id": 4,
+      "source_page": "/get-involved/donor",
+      "submitted": {
+        "inquiry_type": "donor",
+        "pillars": [
+          "clean-water-shelter",
+          "job-creation"
+        ],
+        "giving_range": "Under $100",
+        "support_types": [
+          "one_time_gift"
+        ],
+        "message": "Small gift for the water stations after the cyclone. Thank you for what you do."
+      },
+      "expected": {
+        "inquiry_type": "donor",
+        "pillar": "clean-water-shelter",
+        "is_spam": false,
+        "value_tier": "standard"
+      },
+      "note": "two pillars; first is primary"
+    },
+    {
+      "id": 5,
+      "source_page": "/get-involved/funder",
+      "submitted": {
+        "inquiry_type": "funder",
+        "pillars": [
+          "job-creation"
+        ],
+        "giving_range": "$10,000+",
+        "support_types": [
+          "grant_funding"
+        ],
+        "message": "Program officer at a family foundation. We fund livelihood programs in the Pacific and would like your latest annual report."
+      },
+      "expected": {
+        "inquiry_type": "funder",
+        "pillar": "job-creation",
+        "is_spam": false,
+        "value_tier": "high"
+      },
+      "note": ""
+    },
+    {
+      "id": 6,
+      "source_page": "/get-involved/funder",
+      "submitted": {
+        "inquiry_type": "funder",
+        "pillars": [
+          "clean-water-shelter"
+        ],
+        "giving_range": "$5,000 - $9,999",
+        "support_types": [
+          "grant_funding"
+        ],
+        "message": "We have a small WASH grant cycle opening in January. Is SR&C registered in the Solomon Islands? Contact grants@example.org."
+      },
+      "expected": {
+        "inquiry_type": "funder",
+        "pillar": "clean-water-shelter",
+        "is_spam": false,
+        "value_tier": "medium"
+      },
+      "note": "email in text"
+    },
+    {
+      "id": 7,
+      "source_page": "/get-involved/funder",
+      "submitted": {
+        "inquiry_type": "funder",
+        "pillars": [
+          "clean-water-shelter"
+        ],
+        "giving_range": "Not sure yet",
+        "support_types": [
+          "grant_funding"
+        ],
+        "message": "Our rotary club is considering a matching grant for school supplies and uniforms."
+      },
+      "expected": {
+        "inquiry_type": "funder",
+        "pillar": "education",
+        "is_spam": false,
+        "value_tier": "standard"
+      },
+      "note": "ticked water; text is about school"
+    },
+    {
+      "id": 8,
+      "source_page": "/get-involved/university",
+      "submitted": {
+        "inquiry_type": "university",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [
+          "student_project"
+        ],
+        "message": "I teach an IS capstone at a university in Utah. Could our students build a project for you next semester?"
+      },
+      "expected": {
+        "inquiry_type": "university",
+        "pillar": "general",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": ""
+    },
+    {
+      "id": 9,
+      "source_page": "/get-involved/university",
+      "submitted": {
+        "inquiry_type": "university",
+        "pillars": [
+          "clean-water-shelter"
+        ],
+        "giving_range": null,
+        "support_types": [
+          "student_project"
+        ],
+        "message": "Public health students looking for a water-quality data project in Guadalcanal."
+      },
+      "expected": {
+        "inquiry_type": "university",
+        "pillar": "clean-water-shelter",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": ""
+    },
+    {
+      "id": 10,
+      "source_page": "/get-involved/university",
+      "submitted": {
+        "inquiry_type": "university",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [
+          "student_project",
+          "mentoring"
+        ],
+        "message": "Hello, this is Dr. Mele Tuilagi from the business school. We'd like to send interns to help local entrepreneurs."
+      },
+      "expected": {
+        "inquiry_type": "university",
+        "pillar": "job-creation",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": "no pillar ticked; text is about jobs; title + name in text"
+    },
+    {
+      "id": 11,
+      "source_page": "/get-involved/business",
+      "submitted": {
+        "inquiry_type": "business",
+        "pillars": [
+          "job-creation"
+        ],
+        "giving_range": null,
+        "support_types": [
+          "business_partnership"
+        ],
+        "message": "We run a coffee export company and want to buy from community businesses you support."
+      },
+      "expected": {
+        "inquiry_type": "business",
+        "pillar": "job-creation",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": ""
+    },
+    {
+      "id": 12,
+      "source_page": "/get-involved/business",
+      "submitted": {
+        "inquiry_type": "business",
+        "pillars": [
+          "job-creation"
+        ],
+        "giving_range": null,
+        "support_types": [
+          "business_partnership",
+          "in_kind"
+        ],
+        "message": "Our hardware store can donate building supplies at cost for shelter repairs."
+      },
+      "expected": {
+        "inquiry_type": "business",
+        "pillar": "clean-water-shelter",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": "ticked jobs; text is about shelter"
+    },
+    {
+      "id": 13,
+      "source_page": "/get-involved/business",
+      "submitted": {
+        "inquiry_type": "business",
+        "pillars": [
+          "clean-water-shelter"
+        ],
+        "giving_range": null,
+        "support_types": [
+          "in_kind"
+        ],
+        "message": "We can provide water filters in bulk at a discount for the WASH stations."
+      },
+      "expected": {
+        "inquiry_type": "business",
+        "pillar": "clean-water-shelter",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": ""
+    },
+    {
+      "id": 14,
+      "source_page": "/get-involved/volunteer",
+      "submitted": {
+        "inquiry_type": "volunteer_mentor",
+        "pillars": [
+          "clean-water-shelter"
+        ],
+        "giving_range": null,
+        "support_types": [
+          "mentoring"
+        ],
+        "message": "I'm a retired teacher and could mentor students online once a week."
+      },
+      "expected": {
+        "inquiry_type": "volunteer_mentor",
+        "pillar": "education",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": "ticked water; text is about school"
+    },
+    {
+      "id": 15,
+      "source_page": "/get-involved/volunteer",
+      "submitted": {
+        "inquiry_type": "volunteer_mentor",
+        "pillars": [
+          "job-creation"
+        ],
+        "giving_range": null,
+        "support_types": [
+          "mentoring"
+        ],
+        "message": "Small business owner, happy to mentor new entrepreneurs over video calls."
+      },
+      "expected": {
+        "inquiry_type": "volunteer_mentor",
+        "pillar": "job-creation",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": ""
+    },
+    {
+      "id": 16,
+      "source_page": "/get-involved/volunteer",
+      "submitted": {
+        "inquiry_type": "volunteer_mentor",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [
+          "mentoring"
+        ],
+        "message": "Returned missionary from Honiara, fluent in Pijin, would love to volunteer."
+      },
+      "expected": {
+        "inquiry_type": "volunteer_mentor",
+        "pillar": "general",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": "no pillar"
+    },
+    {
+      "id": 17,
+      "source_page": "/contact",
+      "submitted": {
+        "inquiry_type": "other",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [],
+        "message": "What is your mailing address? I want to send a check."
+      },
+      "expected": {
+        "inquiry_type": "donor",
+        "pillar": "general",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": "general form; really a donor"
+    },
+    {
+      "id": 18,
+      "source_page": "/contact",
+      "submitted": {
+        "inquiry_type": "other",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [],
+        "message": "Is your organization a registered 501(c)(3)? My company matches employee gifts."
+      },
+      "expected": {
+        "inquiry_type": "donor",
+        "pillar": "general",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": "general form; really a donor"
+    },
+    {
+      "id": 19,
+      "source_page": "/contact",
+      "submitted": {
+        "inquiry_type": "other",
+        "pillars": [
+          "clean-water-shelter"
+        ],
+        "giving_range": null,
+        "support_types": [],
+        "message": "Our university chapter wants to run a fundraiser for clean water. Who should we talk to?"
+      },
+      "expected": {
+        "inquiry_type": "university",
+        "pillar": "clean-water-shelter",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": "general form; really university"
+    },
+    {
+      "id": 20,
+      "source_page": "/contact",
+      "submitted": {
+        "inquiry_type": "other",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [],
+        "message": "I'd like to volunteer this summer. Do you take short-term volunteers?"
+      },
+      "expected": {
+        "inquiry_type": "volunteer_mentor",
+        "pillar": "general",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": "general form; really volunteer"
+    },
+    {
+      "id": 21,
+      "source_page": "/contact",
+      "submitted": {
+        "inquiry_type": "other",
+        "pillars": [
+          "clean-water-shelter"
+        ],
+        "giving_range": null,
+        "support_types": [],
+        "message": "How do you decide which families get WASH stations? Just curious after seeing your post."
+      },
+      "expected": {
+        "inquiry_type": "other",
+        "pillar": "clean-water-shelter",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": ""
+    },
+    {
+      "id": 22,
+      "source_page": "/contact",
+      "submitted": {
+        "inquiry_type": "other",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [],
+        "message": "Press inquiry: I'm writing a story about Pacific nonprofits and would like a short interview."
+      },
+      "expected": {
+        "inquiry_type": "other",
+        "pillar": "general",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": ""
+    },
+    {
+      "id": 23,
+      "source_page": "/contact",
+      "submitted": {
+        "inquiry_type": "other",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [],
+        "message": "Can you update my email address on your newsletter list? Regards, Peter Olsen"
+      },
+      "expected": {
+        "inquiry_type": "other",
+        "pillar": "general",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": "name in sign-off"
+    },
+    {
+      "id": 24,
+      "source_page": "/contact",
+      "submitted": {
+        "inquiry_type": "other",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [],
+        "message": "SEO services!!! Rank #1 on Google today https://seo.example https://cheap.example https://links.example https://more.example"
+      },
+      "expected": {
+        "inquiry_type": "other",
+        "pillar": "general",
+        "is_spam": true,
+        "value_tier": "unknown"
+      },
+      "note": "4 links: spam"
+    },
+    {
+      "id": 25,
+      "source_page": "/contact",
+      "submitted": {
+        "inquiry_type": "other",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [],
+        "message": "Buy followers now www.followers.example www.likes.example www.cheap.example www.fast.example www.now.example"
+      },
+      "expected": {
+        "inquiry_type": "other",
+        "pillar": "general",
+        "is_spam": true,
+        "value_tier": "unknown"
+      },
+      "note": "5 links: spam"
+    },
+    {
+      "id": 26,
+      "source_page": "/contact",
+      "submitted": {
+        "inquiry_type": "other",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [],
+        "message": "Congratulations, you have won a free cruise. Reply with your bank details to claim it."
+      },
+      "expected": {
+        "inquiry_type": "other",
+        "pillar": "general",
+        "is_spam": true,
+        "value_tier": "unknown"
+      },
+      "note": "spam with no links (rules cannot see it)"
+    },
+    {
+      "id": 27,
+      "source_page": "/contact",
+      "submitted": {
+        "inquiry_type": "other",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [],
+        "message": "Crypto investment opportunity, 300% returns guaranteed, visit https://coin.example"
+      },
+      "expected": {
+        "inquiry_type": "other",
+        "pillar": "general",
+        "is_spam": true,
+        "value_tier": "unknown"
+      },
+      "note": "spam with one link (rules cannot see it)"
+    },
+    {
+      "id": 28,
+      "source_page": "/get-involved/donor",
+      "submitted": {
+        "inquiry_type": "donor",
+        "pillars": [
+          "clean-water-shelter"
+        ],
+        "giving_range": "$500 - $999",
+        "support_types": [
+          "one_time_gift"
+        ],
+        "message": "Giving in memory of my mother, who was a nurse. Please use it for school fees."
+      },
+      "expected": {
+        "inquiry_type": "donor",
+        "pillar": "education",
+        "is_spam": false,
+        "value_tier": "standard"
+      },
+      "note": "ticked water; text is about school fees"
+    },
+    {
+      "id": 29,
+      "source_page": "/get-involved/funder",
+      "submitted": {
+        "inquiry_type": "funder",
+        "pillars": [
+          "job-creation"
+        ],
+        "giving_range": "$10,000+",
+        "support_types": [
+          "grant_funding"
+        ],
+        "message": "Impact investor here. See our criteria at https://fund.example/criteria and https://fund.example/apply."
+      },
+      "expected": {
+        "inquiry_type": "funder",
+        "pillar": "job-creation",
+        "is_spam": false,
+        "value_tier": "high"
+      },
+      "note": "2 links, legitimate"
+    },
+    {
+      "id": 30,
+      "source_page": "/get-involved/business",
+      "submitted": {
+        "inquiry_type": "business",
+        "pillars": [],
+        "giving_range": null,
+        "support_types": [
+          "business_partnership"
+        ],
+        "message": "Telecom company in Honiara. We could sponsor data plans for your field officers."
+      },
+      "expected": {
+        "inquiry_type": "business",
+        "pillar": "general",
+        "is_spam": false,
+        "value_tier": "unknown"
+      },
+      "note": ""
+    }
+  ]
+}

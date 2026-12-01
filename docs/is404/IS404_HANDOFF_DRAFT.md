@@ -2,7 +2,7 @@
 
 **Team 4-07** · Liam Tanaka, Spencer Warren, James Richardson, Parker Morris  
 **Live Custom DNS URL:** `https://srca.life` — ⏳ *not live yet: as of Tue Dec 1, 2026 the ACM certificate is issued and EB `srca-prod` is running the AWS sample app, but the SR&C app is NOT deployed*  
-**GitHub PR (`feature → main`):** `https://github.com/ParkerMorris11/INTEX/pull/1` — ⏳ *open, **not merged yet**; update to the merged PR URL once Parker merges*  
+**GitHub PR (`feature → main`):** `https://github.com/ParkerMorris11/INTEX/pull/1` — ✅ merged (Tue Dec 1, 2026)  
 **Status:** Draft — paste Spencer's live AWS outputs in the `[PASTE ...]` slots before exporting to PDF by **Thu Dec 3, 9:00 PM**.
 
 > **Truth-pass legend (remove before export once every item is ✅):** ✅ built and verified · 🔧 code done, not live on AWS yet · ⏳ planned / in progress. Every claim below must be ✅ with evidence pasted in §8 before this becomes the PDF; anything still ⏳ on Thursday moves to a "Known gaps" line instead of being stated as fact.
@@ -22,7 +22,7 @@
 > | TOTP MFA | 🔧 works locally; encryption at rest (AES-256-GCM) + replay guard done in overnight PR #4, not live |
 > | Automated backups + restore test | ⏳ RDS exists; backup retention to be evidenced; restore test not done (report measured restore time and data recency) |
 > | CloudWatch log streaming | 🔧 configured in `.ebextensions`, not live |
-> | GitHub PR merged to `main` | ⏳ PR #1 open |
+> | GitHub PR merged to `main` | ✅ PR #1 merged (Tue Dec 1, 2026) |
 
 ---
 
@@ -42,7 +42,7 @@
 ### Security
 - **HTTPS Everywhere** ⏳ *(planned)*: ACM TLS certificate on ALB port `443` (`ELBSecurityPolicy-TLS13-1-2-2021-06`) with HTTP (`80`) → HTTPS (`443`) redirect and HSTS; `TRUST_PROXY=2` ensures secure `HttpOnly`/`SameSite` cookies behind ALB + nginx.
 - **Network Isolation** ✅ VPC live / ⏳ RDS not created: Custom VPC (`10.20.0.0/16`, strictly non-overlapping with IS 404 lab CIDR `10.10.0.0/16`); RDS PostgreSQL sits in private subnets with Security Group ingress allowed **only** from the Beanstalk EC2 Security Group on port `5432`.
-- **Secrets Management & Least Privilege** ⏳ *(in progress)*: The app signs in as `srca_app` with a password and `SESSION_SECRET` from **AWS Secrets Manager** via a scoped EC2 IAM instance role; only the deploy-time bootstrap reads the RDS master secret; RDS TLS verified with the `ap-southeast-2` CA bundle (🔧 code done, PR #8; confirm live).
+- **Secrets Management & Least Privilege** ⏳ *(in progress)*: The app signs in as `srca_app` with a password and `SESSION_SECRET` from **AWS Secrets Manager** via a scoped EC2 IAM instance role that can read the app secret only (the RDS master secret is denied; bootstrap runs outside the web instance); RDS TLS verified with the `ap-southeast-2` CA bundle (🔧 code done, PR #8; confirm live).
 - **Application Security:** Staff RBAC (`admin`/`editor`/`viewer`/`field`), mandatory TOTP MFA with revocable 30-day trusted devices (✅ local; 🔧 encryption at rest + 30 s replay protection done in PR #4, not live), CSRF tokens, rate limiting, parameterized SQL (`$1, $2`), and append-only `audit_logs` protected by DB triggers.
 
 ### Reliability
@@ -83,7 +83,7 @@
 
 ## 6. Database Roles & Grants (Least Privilege)
 *(Full runnable SQL in `docs/is402/roles_grants.sql`)*
-- **RDS master (deploy-time bootstrap and migrations only):** owns the schema; its password is the RDS-managed secret. The running app's code never requests it, but the instance role can read it (see the known risk below).
+- **RDS master (bootstrap and migrations only, run outside the web instance):** owns the schema; its password is the RDS-managed secret. Neither the running app nor the web instance's IAM role can read it (see the closed risk below).
 - **`srca_app` (Runtime Application Role — used by Node/Express in production):**
   - `USAGE` on schema `public` (NO `CREATE` on schema)
   - `SELECT, INSERT, UPDATE, DELETE` on all tables in schema `public`
@@ -92,11 +92,12 @@
 - **`PUBLIC`:** `CREATE` revoked on schema `public`.
 - **`srca_ops` schema (bootstrap bookkeeping):** bcrypt fingerprints of the last applied `DB_APP_PASSWORD` / `SEED_PASSWORD`, so redeploys only change them when the secret changed. No grants: `srca_app` cannot see it.
 
-### Known risk — ACCEPTED-RISK (needs Parker sign-off): the instance role can read the master secret
-The predeploy hook runs `npm run db:bootstrap` on the web instance, so the EC2 instance role has `secretsmanager:GetSecretValue` on the RDS master secret as well as the app secret. The app's own startup never requests the master secret, but that is a code rule, not an IAM boundary: anyone who gets code execution on the instance could read it and gain full control of the database.
-- **Why accepted now:** one-week project on a single `t3.micro`; a separate deploy pipeline (CodeBuild/CodePipeline in the VPC) is out of scope.
-- **Mitigations in place:** at boot the app removes `DB_SECRET_ARN` from its own environment and never requests the master secret (tested); the app signs in as least-privilege `srca_app`; the master secret is RDS-managed (rotatable without code changes, bootstrap reads it fresh each run); no secret is in EB properties or the repo; RDS is not publicly accessible (only `web-sg` can reach 5432).
-- **Plan to close it:** run migrations/role provisioning from a separate job with its own IAM role (e.g. CodeBuild in the VPC), remove the master-secret ARN and its `GetSecretValue` permission from the instance profile, then confirm with `aws secretsmanager get-secret-value` from the instance that access is denied. Split `SEED_PASSWORD` out of the runtime app secret at the same time.
+### Closed risk (B2, Tue Dec 1, 2026): the instance role can no longer read the master secret
+Earlier builds ran `npm run db:bootstrap` in the predeploy hook on the web instance, so the EC2 instance role needed `secretsmanager:GetSecretValue` on the RDS master secret. That is now closed in IAM, not just in code:
+- **IAM:** the inline policy `srca-read-secrets` on `aws-elasticbeanstalk-ec2-role` allows `GetSecretValue` on `srca/app-*` only. A read-only `iam simulate-principal-policy` returns `implicitDeny` for the RDS master secret, and no secret resource policy grants it another way (`docs/is404/evidence/eb-instance-role.txt`).
+- **Code (PR #13):** the predeploy and config-deploy hooks (`01_db_preflight.sh`) need only `DB_HOST` and `APP_SECRET_ARN`, `unset DB_SECRET_ARN`, and run `npm run db:preflight` as `srca_app`, which fails the deploy if any bundled migration is not applied. At boot the app also removes `DB_SECRET_ARN` from its environment and never requests the master secret (tested).
+- **Bootstrap** runs as the master **outside** the web instance, from a short-lived runner with its own role (`docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`); CodeBuild in the VPC is the planned replacement.
+- **Still open:** splitting `SEED_PASSWORD` out of the runtime app secret, and detaching the two unneeded managed policies (`AWSElasticBeanstalkWorkerTier`, `AWSElasticBeanstalkMulticontainerDocker`) from the instance role.
 
 ---
 

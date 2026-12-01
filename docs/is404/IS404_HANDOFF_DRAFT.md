@@ -69,7 +69,7 @@
 ---
 
 ## 5. Application Health Checks & Troubleshooting Guide
-- **Quick Health Check:** Visit `https://srca.life/health` — healthy response returns HTTP `200` with JSON `{"status":"ok","db":{"status":"up","latencyMs":...}}`.
+- **Quick Health Check:** Visit `https://srca.life/health` — healthy response returns HTTP `200` with JSON `{"status":"ok","db":{"status":"up","latencyMs":...}}`; if the database ping fails it returns `503` with `{"status":"degraded","db":{"status":"down"}}`.
 - **Beanstalk Console:** Open *Elastic Beanstalk → Environments → srca-prod*; confirm **Health = Ok (Green)** and review *Events* for recent deploys or scaling actions.
 - **Logs:** Open *CloudWatch → Log groups* (or *Beanstalk → Logs → Request Last 100 Lines*) to inspect `web.stdout.log` (Node/Express errors) and `nginx/error.log`.
 - **Common Troubleshooting:**

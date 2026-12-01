@@ -174,15 +174,29 @@ test('Elastic Beanstalk can start the app: Procfile + npm start, Node 20+', () =
   assert.match(cfg, /Type: redirect[\s\S]*Protocol: HTTPS[\s\S]*StatusCode: HTTP_301/, 'port 80 listener redirects to HTTPS');
 });
 
-test('/health answers 200 with JSON for the load balancer health check', async () => {
+test('/health: 200 with db "up" when the ping works, 503 with db "down" when it fails', async () => {
   const h = require('./helpers');
   await h.start();
+  const db = h.db;
+  const realPing = db.ping;
+  const realError = console.error;
   try {
     const c = h.client();
-    const res = await c.get('/health', { headers: { 'x-forwarded-proto': 'http' } });
-    assert.equal(res.status, 200);
-    assert.equal(res.json().status, 'ok');
+    const ok = await c.get('/health', { headers: { 'x-forwarded-proto': 'http' } });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.json().status, 'ok');
+    assert.equal(ok.json().db.status, 'up');
+
+    console.error = () => {};
+    db.ping = async () => { throw new Error('connect ECONNREFUSED db.secret-host'); };
+    const down = await c.get('/health');
+    assert.equal(down.status, 503);
+    assert.equal(down.json().status, 'degraded');
+    assert.equal(down.json().db.status, 'down');
+    assert.doesNotMatch(down.text, /secret-host|ECONNREFUSED/, 'no error details leak');
   } finally {
+    db.ping = realPing;
+    console.error = realError;
     await h.stop();
   }
 });

@@ -106,8 +106,9 @@ app.use(compression());
 // ---------------------------------------------------------------------------
 // GET /health — used by the load balancer and by us when troubleshooting
 // ---------------------------------------------------------------------------
-// Always answers 200 so a brief database blip doesn't make AWS kill healthy web
-// servers; the body says whether the database is reachable.
+// 200 when the database answers; 503 (with db.status "down") when the ping fails
+// or takes over 2 seconds, so the load balancer, a deploy and `npm run smoke`
+// all see a broken database instead of a green check.
 app.get('/health', async (req, res) => {
   const body = { status: 'ok', app: 'srca', env: env.NODE_ENV, uptimeSec: Math.round(process.uptime()), time: new Date().toISOString() };
   try {
@@ -122,7 +123,7 @@ app.get('/health', async (req, res) => {
     body.status = 'degraded';
     body.db = { status: 'down' };
   }
-  res.set('Cache-Control', 'no-store').json(body);
+  res.status(body.db.status === 'up' ? 200 : 503).set('Cache-Control', 'no-store').json(body);
 });
 
 // ---------------------------------------------------------------------------

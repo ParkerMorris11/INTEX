@@ -315,6 +315,7 @@ async function reviewPhotos() {
             own.permitted_uses AS consent_uses, own.is_minor AS consent_minor,
             own.withdrawn_at AS consent_withdrawn_at,
             (fep.photo_kind <> 'receipt'
+             AND consent_website_ready(NULL,m.id)
              AND m.mime_type LIKE 'image/%'
              AND (m.requires_consent = FALSE OR EXISTS (
                    SELECT 1 FROM consent_records cr
@@ -651,6 +652,33 @@ router.post('/review/photos/:mediaId/unpublish', requirePermission('field:review
 // ---------------------------------------------------------------------------
 // CRM (crm:view_general or crm:view_financials)
 // ---------------------------------------------------------------------------
+// A consent correction may make an already-approved story ready again.
+// Visibility is a separate explicit publication action, never a side effect
+// of recording consent. Both review and publication permission are required.
+router.post('/review/:id/story-publication', requirePermission('field:review_all'), requirePermission('cms:publish'), async(req,res,next)=>{
+  const id=crmStaff.id(req.params.id),version=crmStaff.id(req.body.version_number);
+  if(!id||!version||!['publish','unpublish'].includes(req.body.action))return res.sendStatus(400);
+  try {
+    const outcome=await db.withTransaction(async client=>{
+      const r=await client.query("SELECT id,version_number,review_status FROM field_entries WHERE id=$1 AND entry_type='story' FOR UPDATE",[id]);
+      if(!r.rowCount)return 'missing';
+      if(r.rows[0].version_number!==version)return 'conflict';
+      const publish=req.body.action==='publish';
+      if(publish){
+        const eligible=await client.query(`SELECT consent_website_ready($1,NULL) AS consent,
+          EXISTS(SELECT 1 FROM field_entry_conflicts WHERE entry_id=$1 AND resolved_at IS NULL) AS conflict`,[id]);
+        if(r.rows[0].review_status!=='approved'||!eligible.rows[0].consent||eligible.rows[0].conflict)return 'not_ready';
+      }
+      await client.query('UPDATE field_entries SET is_public=$2 WHERE id=$1',[id,publish]);
+      await logAudit(req,publish?'STORY_VISIBILITY_PUBLISHED':'STORY_VISIBILITY_UNPUBLISHED','field_entries',id,{source_version:version},client);
+      return 'saved';
+    });
+    if(outcome==='missing')return notFound(res,'That story');
+    if(outcome!=='saved')return res.status(409).render('admin/message',{title:'Story not ready',heading:'Story not ready',message:'Reload and check source approval, conflicts and complete current consent before publication.'});
+    res.redirect(303,hasPermission(req.user,'consent:manage')?'/admin/consent/coverage/stories/'+id:'/admin/review');
+  }catch(err){next(err);}
+});
+
 const canViewCrm = requirePermission('crm:view_general', 'crm:view_financials');
 
 // Who may CHANGE CRM records (status, notes, owner, sorting)? The Viewer role
@@ -738,6 +766,7 @@ router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
 // Team, reference data, email templates, university board, governance and
 // sync-conflict screens. Each route carries its own permission guard.
 router.use(require('./crudTables')({ flash, notFound, canViewCrm, requireCrmEdit }));
+router.use(require('./consentCoverage'));
 
 router.get('/crm', canViewCrm, async (req, res, next) => {
   try {
@@ -1299,8 +1328,10 @@ router.post('/crm/:id/delete', requirePermission('crm:view_financials'), async (
 // ---------------------------------------------------------------------------
 router.get('/consent', requirePermission('consent:manage'), async (req, res, next) => {
   try {
-    const consents = await consentService.listConsents();
-    res.render('admin/consent', { title: 'Consent records', consents });
+    const page = Math.max(1,Math.min(100000,crmStaff.id(req.query.page)||1));
+    const consents = await consentService.listConsents({ page });
+    res.set('Cache-Control','no-store');
+    res.render('admin/consent', { title: 'Consent records', consents:consents.slice(0,50),page,more:consents.length>50 });
   } catch (err) {
     next(err);
   }

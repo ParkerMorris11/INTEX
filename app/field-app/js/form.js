@@ -75,6 +75,12 @@ export const TYPES = {
     notePlaceholder: 'What you saw, what the family needs',
     fields: [],
   },
+  story: {
+    label: 'Story (private draft)',
+    hint: 'Staff must record each person’s consent and review it before publication',
+    people: 'People served (optional)', peopleOptional:true,
+    notePlaceholder:'Write the story. It stays private until consent and publication review.', fields:[],
+  },
 };
 
 const MAX_PHOTOS = 4;
@@ -254,7 +260,7 @@ export function renderForm(root, opts) {
     photoList.replaceChildren();
     const all = [...existingPhotos.filter((p) => !state.removed.has(p.photo_uuid)), ...state.newPhotos];
     for (const p of all) {
-      const who = p.consent.no_people ? (p.consent.kind === 'receipt' ? 'Receipt' : 'Place / station (no people)')
+      const who = p.consent.pending_consent ? 'Needs consent confirmation — private' : p.consent.no_people ? (p.consent.kind === 'receipt' ? 'Receipt' : 'Place / station (no people)')
         : `${p.consent.person_name}${p.consent.is_minor ? ' (child — guardian agreed)' : ''} · ${useLabel(p.consent.permitted_uses)}`;
       const status = p.status === 'uploaded' ? 'Uploaded' : p.status === 'error' ? `Problem: ${p.last_error || 'upload failed'}` : 'Waiting to upload';
       const canRemove = !readOnly && p.status !== 'uploaded';
@@ -317,6 +323,7 @@ export function renderForm(root, opts) {
     const project = (ref?.projects || []).find((p) => String(p.id) === projectSel.value);
     if (!project) errors.push('Choose a project or business.');
     if (!dateIn.value) errors.push('Choose a date.');
+    if(state.type==='story'&&!notesIn.value.trim())errors.push('Write the story before saving.');
     const people = peopleIn.value === '' ? null : Number(peopleIn.value);
     if (t && !t.peopleOptional && people === null) errors.push(`Fill in "${t.people}".`);
     if (people !== null && !(Number.isInteger(people) && people >= 0)) errors.push('People must be a whole number.');
@@ -351,6 +358,7 @@ export function renderForm(root, opts) {
       notes: notesIn.value.trim(),
       details,
       recorded_at: d.recorded_at || new Date().toISOString(),
+      ...(state.type==='story'?{consent:{pending_consent:true}}:{}),
     };
     saveBtn.disabled = true;
     saveBtn.textContent = 'Saving…';
@@ -380,6 +388,9 @@ function buildConsentPanel(onPhoto) {
   const receiptRadio = h('input', { type: 'radio', name: 'has_people', value: 'receipt' });
   const siteRadio = h('input', { type: 'radio', name: 'has_people', value: 'site' });
   const consentBox = h('input', { type: 'checkbox' });
+  const pendingConsent = h('input', { type:'checkbox' });
+  const onlyPerson = h('input', { type:'checkbox' });
+  const consentTime = h('input',{type:'datetime-local'});
   const nameIn = h('input', { type: 'text', maxlength: '150', autocomplete: 'off' });
   const minorBox = h('input', { type: 'checkbox' });
   const guardianBox = h('input', { type: 'checkbox' });
@@ -396,8 +407,13 @@ function buildConsentPanel(onPhoto) {
     field('Guardian name', guardianName),
     field('Relationship to the child', guardianRel));
   const peopleBlock = h('div', {},
+    h('label', { class:'check' }, pendingConsent, h('span', {}, 'Consent is not ready — upload privately for staff follow-up')),
     h('label', { class: 'check' }, consentBox, h('span', {}, 'I asked, and they said yes to SR&C using this photo')),
+    h('label', { class:'check' }, onlyPerson, h('span', {}, 'The person named below is the only identifiable person in this photo')),
+    h('p', { class:'help' }, 'Group photos stay private until staff record every person and check full coverage.'),
     field('Name of person in photo', nameIn),
+    field('When consent was given (UTC)',consentTime,'Enter the actual event time. Leave blank if unknown; the photo stays private.'),
+    h('button',{type:'button',class:'btn secondary',onclick:()=>{consentTime.value=new Date().toISOString().slice(0,16);refresh();}},'Permission was given just now'),
     h('label', { class: 'check' }, minorBox, h('span', {}, 'Someone in the photo is under 18')),
     guardianBlock,
     usesBlock);
@@ -413,8 +429,14 @@ function buildConsentPanel(onPhoto) {
     if (receiptRadio.checked) return { no_people: true, kind: 'receipt' };
     if (siteRadio.checked) return { no_people: true, kind: 'site' };
     if (!peopleYes.checked) return null;
+    if (pendingConsent.checked) return minorBox.checked ? null : { pending_consent:true,no_people:false,kind:'person' };
+    const consentStamp=consentTime.value?Date.parse(consentTime.value+'Z'):null;
+    if(consentStamp!==null&&!Number.isFinite(consentStamp))return null;
     const c = {
       consent_given: consentBox.checked,
+      consent_given_at: consentStamp===null?null:new Date(consentStamp).toISOString(),
+      all_people_covered: onlyPerson.checked,
+      people_count: 1,
       person_name: nameIn.value.trim(),
       is_minor: minorBox.checked,
       guardian_agrees: minorBox.checked && guardianBox.checked,
@@ -455,7 +477,8 @@ function buildConsentPanel(onPhoto) {
   galleryIn.addEventListener('change', handleFile(galleryIn));
 
   panel.reset = () => {
-    for (const el of [peopleYes, receiptRadio, siteRadio, consentBox, minorBox, guardianBox]) el.checked = false;
+    for (const el of [peopleYes, receiptRadio, siteRadio, consentBox, minorBox, guardianBox, pendingConsent, onlyPerson]) el.checked = false;
+    consentTime.value = '';
     useRadios.forEach((r, i) => { r.checked = i === 0; }); // back to the narrowest use for every new photo
     nameIn.value = '';
     guardianName.value = '';

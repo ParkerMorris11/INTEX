@@ -169,6 +169,7 @@
               <td>
                 <img class="review-thumb" src="/admin/review/photos/<%= p.media_id %>/file" alt="<%= p.alt_text || ('Photo ' + p.media_id + ' from entry ' + p.entry_id) %>" loading="lazy" width="120">
                 <br><span class="muted">#<%= p.media_id %> · <%= p.photo_kind %></span>
+                 <% if(can('consent:manage')){ %><p><a href="/admin/consent/coverage/media/<%= p.media_id %>">Inspect or record consent coverage</a></p><% } %>
               </td>
               <td>#<%= p.entry_id %> <span class="muted"><%= String(p.entry_type || '').replace(/_/g, ' ') %></span><br><span class="muted"><%= fmtDate(p.entry_date) %></span></td>
               <td>

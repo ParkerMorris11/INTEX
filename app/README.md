@@ -129,8 +129,8 @@ field-app/                the PWA served at /field
    Bootstrap signs in as the RDS master and, every time (nothing is dropped):
    - applies pending migrations;
    - creates `srca_app` or resets its password to `DB_APP_PASSWORD`, and re-applies least-privilege grants (no schema changes; `audit_logs` can't be updated or deleted);
-   - **resets the five seed accounts** (`admin@`, `editor@`, `viewer@`, `field@`, `reviewer@srca.life`) to `SEED_PASSWORD` and clears their lockouts. A password changed in the app for one of these five lasts only until the next deploy. MFA is not touched;
-   - loads the reference and demo seed. Existing rows are not overwritten, but a seed row (or seed-account role) that someone deleted comes back.
+   - **only when `SEED_PASSWORD` changed since the last run** (compared with a bcrypt fingerprint in `srca_ops.bootstrap_state`, a schema `srca_app` cannot see): resets the five seed accounts (`admin@`, `editor@`, `viewer@`, `field@`, `reviewer@srca.life`) to it, clears their lockouts and restores their roles. An ordinary redeploy leaves them alone, so a password a staff member changed, a lockout and a revoked role all survive. MFA is never touched;
+   - loads the reference and demo seed. Existing rows are not overwritten, but a demo row that someone deleted comes back.
 
    To change `DB_APP_PASSWORD` or `SEED_PASSWORD`: edit the app secret, then redeploy. Restarting the app server alone does not run bootstrap, and the app would then use a password the database does not have yet.
 

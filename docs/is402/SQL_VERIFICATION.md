@@ -54,3 +54,6 @@ Re-checked on a throwaway local PostgreSQL 16.15:
 - `pg_dump -s` compared with a database built by `npm run migrate`: **0 differing lines**.
 - `schema_migrations` (file names + checksums): identical.
 - `SRCA_ERD.dbml` compared with `information_schema.columns`: all 33 tables, **0 column or type mismatches** (the `schema_migrations` ledger is not drawn).
+
+## 5. No demo password in the repo (Tue Dec 1, 2026, director re-review)
+`srca_init.sql` and `app/src/db/seeds/02_demo_data.sql` no longer contain a known demo password or a fallback bcrypt hash. Run by hand without `srca.demo_password_hash`, the five demo users are created with an unusable hash (`!no-password-set`, which bcrypt never matches) and no roles, so the baseline rows still have their authors. Set a password with `PGOPTIONS="-c srca.demo_password_hash=<bcrypt hash>"`. Migrations and the schema are unchanged (seed text only), so the `pg_dump -s` comparison above still applies.

@@ -115,12 +115,54 @@ test('the app role can read and write data but cannot change the schema or the a
   });
 });
 
-test('a new SEED_PASSWORD replaces the old one on the next run', async (t) => {
+test('a redeploy keeps a changed password, a lockout and a revoked role; a new SEED_PASSWORD resets them', async (t) => {
   if (!canCreateRoles) return t.skip('the test database login cannot create roles');
-  const result = await run(SEED_B);
-  assert.deepEqual([result.seedUpdated, result.seedUnchanged], [5, 0]);
-  assert.ok((await seedPasswordsMatch(SEED_A)).every((ok) => !ok), 'old password fails');
-  assert.ok((await seedPasswordsMatch(SEED_B)).every(Boolean), 'new password works');
+  const ADMIN = 'admin@srca.life';
+  const STAFF_OWN = secret();
+  // Staff change their own password, someone gets locked out, an admin revokes a role.
+  await h.db.query('UPDATE users SET password_hash = $2 WHERE email = $1', [ADMIN, await bcrypt.hash(STAFF_OWN, 4)]);
+  await h.db.query("UPDATE users SET failed_login_count = 5, locked_until = NOW() + INTERVAL '1 hour' WHERE email = 'viewer@srca.life'");
+  await h.db.query("DELETE FROM user_roles WHERE user_id = (SELECT id FROM users WHERE email = 'editor@srca.life')");
+  const editorRoles = async () => (await h.db.query(
+    "SELECT COUNT(*)::int AS n FROM user_roles WHERE user_id = (SELECT id FROM users WHERE email = 'editor@srca.life')"
+  )).rows[0].n;
+  const viewerLocked = async () => (await h.db.query(
+    "SELECT locked_until IS NOT NULL AS locked FROM users WHERE email = 'viewer@srca.life'"
+  )).rows[0].locked;
+  const adminHash = async () => (await h.db.query('SELECT password_hash FROM users WHERE email = $1', [ADMIN])).rows[0].password_hash;
+
+  // Ordinary redeploy, same SEED_PASSWORD: nothing about the seed logins changes.
+  const redeploy = await run(SEED_A);
+  assert.deepEqual([redeploy.seedUpdated, redeploy.seedUnchanged], [0, 5]);
+  assert.ok(await bcrypt.compare(STAFF_OWN, await adminHash()), 'the staff member\'s own password survives');
+  assert.equal(await viewerLocked(), true, 'the lockout survives');
+  assert.equal(await editorRoles(), 0, 'the revoked role stays revoked');
+
+  // Rotation: SEED_PASSWORD changes, so the five logins are reset.
+  const rotated = await run(SEED_B);
+  assert.deepEqual([rotated.seedUpdated, rotated.seedUnchanged], [5, 0]);
+  assert.ok((await seedPasswordsMatch(SEED_A)).every((ok) => !ok), 'old seed password fails');
+  assert.ok((await seedPasswordsMatch(SEED_B)).every(Boolean), 'new seed password works');
+  assert.ok(!(await bcrypt.compare(STAFF_OWN, await adminHash())), 'the staff password was reset');
+  assert.equal(await viewerLocked(), false, 'lockout cleared');
+  assert.equal(await editorRoles(), 1, 'role restored');
+
+  // The fingerprint table is out of the app role's reach.
+  await asAppRole(async (c) => {
+    await assert.rejects(c.query('SELECT * FROM srca_ops.bootstrap_state'), /permission denied/);
+  });
+});
+
+test('the seed SQL holds no usable password: without a hash the demo users cannot sign in and get no roles', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  for (const file of ['../src/db/seeds/02_demo_data.sql', '../../docs/is402/srca_init.sql']) {
+    const sql = fs.readFileSync(path.join(__dirname, file), 'utf8');
+    assert.ok(!/\$2[aby]\$\d\d\$/.test(sql), `${file} contains a bcrypt hash`);
+    assert.ok(!/ChangeMe/i.test(sql), `${file} names the old demo password`);
+  }
+  // The fallback hash really is unusable.
+  assert.equal(await bcrypt.compare('anything', '!no-password-set'), false);
 });
 
 test('refuses bad settings, and never prints a secret', async () => {

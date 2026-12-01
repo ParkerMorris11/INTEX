@@ -2,8 +2,9 @@
 -- seeds/02_demo_data.sql  —  Demo logins, the Nov 2026 baseline field data,
 -- triage rules, CMS text, and sample CRM records.
 --
--- Loaded ONCE, on purpose (B02) — never on deploy. Safe to re-run: every
--- insert skips rows that already exist.
+-- Safe to re-run: every insert skips rows that already exist. In AWS it runs
+-- on each deploy via npm run db:bootstrap; the seed logins' passwords and
+-- roles are only (re)applied when SEED_PASSWORD changes (see below).
 --
 -- BASELINE: SR&C's verified Nov 2026 numbers, and nothing else:
 --   105 WASH stations serving 450+ people   (stored as 450, the "at least" figure)
@@ -27,17 +28,22 @@
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- Demo users for graders. Password for all five: ChangeMe!2026
--- seed.js hashes it with bcrypt and passes the hash in the setting
--- srca.demo_password_hash; if this file is run by hand in psql, the
--- pre-computed bcrypt hash below (same password) is used instead.
+-- Demo users for graders. There is NO password in this file (the repo is
+-- public). seed.js / bootstrap.js hash SEED_PASSWORD with bcrypt and pass the
+-- hash in the transaction-local setting srca.demo_password_hash; bootstrap only
+-- does that when SEED_PASSWORD changed, so a redeploy never undoes a password
+-- change or a role revocation.
+-- Without the setting (e.g. this file run by hand in psql) the five users are
+-- still created, so the demo rows below have their authors, but with an
+-- unusable hash ('!' never matches bcrypt): nobody can sign in as them, and no
+-- roles are granted, until a password is set. To set one by hand:
+--   PGOPTIONS="-c srca.demo_password_hash=<bcrypt hash>" psql -f ...
 -- MFA is NOT enrolled yet (totp_secret NULL): each grader sets it up once on
 -- first sign-in.
 -- -----------------------------------------------------------------------------
 INSERT INTO users (email, full_name, password_hash, mfa_enabled)
 SELECT v.email, v.full_name,
-       COALESCE(NULLIF(current_setting('srca.demo_password_hash', TRUE), ''),
-                '$2b$12$CUSadM9yjQLQpp5IDX032Oa5mFTPzXDUR9MjAp1A6rORFFuNGdOFC'),
+       COALESCE(NULLIF(current_setting('srca.demo_password_hash', TRUE), ''), '!no-password-set'),
        FALSE
 FROM (VALUES
   ('admin@srca.life',    'Demo Admin'),
@@ -48,6 +54,8 @@ FROM (VALUES
 ) AS v(email, full_name)
 ON CONFLICT (email) DO NOTHING;
 
+-- Roles only come with a password (see above): an ordinary re-run must not
+-- give back a role an admin removed.
 INSERT INTO user_roles (user_id, role_id)
 SELECT u.id, r.id
 FROM (VALUES
@@ -59,6 +67,7 @@ FROM (VALUES
 ) AS v(email, role_name)
 JOIN users u ON u.email = v.email
 JOIN roles r ON r.role_name = v.role_name
+WHERE COALESCE(current_setting('srca.demo_password_hash', TRUE), '') <> ''
 ON CONFLICT DO NOTHING;
 
 -- -----------------------------------------------------------------------------

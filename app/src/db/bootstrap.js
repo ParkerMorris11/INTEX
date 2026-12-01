@@ -10,8 +10,14 @@
  *   1. applies pending migrations (migrate.js: schema_migrations + checksums)
  *   2. creates the app role (srca_app) or resets its password
  *   3. re-applies least-privilege grants (docs/is402/roles_grants.sql)
- *   4. sets the five seed staff accounts to SEED_PASSWORD
+ *   4. if SEED_PASSWORD CHANGED since the last run: sets the five seed staff
+ *      accounts to it, clears their lockouts and restores their roles
  *   5. loads reference + demo data (existing rows are left alone)
+ *
+ * "Changed" is decided by a bcrypt fingerprint of the last applied value in
+ * srca_ops.bootstrap_state (a schema the app role cannot even see). So an
+ * ordinary redeploy leaves a staff member's own new password, a lockout and a
+ * revoked role alone; rotating SEED_PASSWORD in the secret resets them.
  *
  * Settings: see src/config/loadSecrets.js. Secret values are never printed.
  */
@@ -27,6 +33,7 @@ const { seed } = require('./seeds/seed');
 // Any fixed number; must differ from migrate.js's lock, which we call while holding this one.
 const BOOTSTRAP_LOCK_KEY = 4030403;
 const BCRYPT_ROUNDS = 12;
+const SEED_STATE_KEY = 'seed_password';
 
 // The five accounts created by seeds/02_demo_data.sql. Only these are touched.
 const SEED_ACCOUNTS = [
@@ -36,6 +43,37 @@ const SEED_ACCOUNTS = [
   ['field@srca.life', 'Demo Field Officer'],
   ['reviewer@srca.life', 'Demo Field Reviewer'],
 ];
+
+/**
+ * Fingerprints of the secrets bootstrap last applied (bcrypt, never the value).
+ * Lives in its own schema, owned by the master user, with no grants: the app
+ * role has no USAGE on it, and the IS 402 schema (public) is unchanged.
+ */
+async function stateStore(client) {
+  await client.query('CREATE SCHEMA IF NOT EXISTS srca_ops');
+  await client.query('REVOKE ALL ON SCHEMA srca_ops FROM PUBLIC');
+  await client.query(
+    `CREATE TABLE IF NOT EXISTS srca_ops.bootstrap_state (
+       state_key   TEXT PRIMARY KEY,
+       fingerprint TEXT NOT NULL,
+       updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+     )`
+  );
+  return {
+    /** true when `value` is what was last recorded under `key`. */
+    async matches(key, value) {
+      const { rows } = await client.query('SELECT fingerprint FROM srca_ops.bootstrap_state WHERE state_key = $1', [key]);
+      return Boolean(rows[0]) && bcrypt.compare(value, rows[0].fingerprint);
+    },
+    async record(key, value) {
+      await client.query(
+        `INSERT INTO srca_ops.bootstrap_state (state_key, fingerprint) VALUES ($1, $2)
+         ON CONFLICT (state_key) DO UPDATE SET fingerprint = EXCLUDED.fingerprint, updated_at = NOW()`,
+        [key, await bcrypt.hash(value, BCRYPT_ROUNDS)]
+      );
+    },
+  };
+}
 
 async function inTransaction(client, fn) {
   await client.query('BEGIN');
@@ -95,28 +133,24 @@ async function applyGrants(client, role) {
   }
 }
 
-/** Each seed account's password becomes SEED_PASSWORD; lockout counters are cleared. */
+/**
+ * Rotation: each seed account's password becomes SEED_PASSWORD and its lockout
+ * is cleared (roles are restored by the seed SQL in the same run). Only called
+ * when SEED_PASSWORD differs from the last applied value.
+ */
 async function setSeedAccountPasswords(client, password) {
-  let updated = 0;
-  let unchanged = 0;
+  const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   await inTransaction(client, async () => {
     for (const [email, fullName] of SEED_ACCOUNTS) {
-      const { rows } = await client.query('SELECT password_hash FROM users WHERE email = $1', [email]);
-      if (rows[0] && (await bcrypt.compare(password, rows[0].password_hash))) {
-        await client.query('UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE email = $1', [email]);
-        unchanged += 1;
-        continue;
-      }
       await client.query(
         `INSERT INTO users (email, full_name, password_hash) VALUES ($1, $2, $3)
          ON CONFLICT (email) DO UPDATE
            SET password_hash = EXCLUDED.password_hash, failed_login_count = 0, locked_until = NULL`,
-        [email, fullName, await bcrypt.hash(password, BCRYPT_ROUNDS)]
+        [email, fullName, hash]
       );
-      updated += 1;
     }
   });
-  return { updated, unchanged };
+  return SEED_ACCOUNTS.length;
 }
 
 /**
@@ -152,15 +186,29 @@ async function bootstrap({ env = process.env, clientFactory, log = console.log }
       throw new Error(`The master connection is signed in as ${role}. Bootstrap must run as the database master user.`);
     }
 
+    const state = await stateStore(client);
     const applied = await migrate({ pool, log });
     const roleAction = await ensureAppRole(client, role, String(appPassword));
     await applyGrants(client, role);
 
-    let seedResult = { updated: 0, unchanged: 0 };
-    if (seedPassword) seedResult = await setSeedAccountPasswords(client, String(seedPassword));
-    else log('SEED_PASSWORD not set: seed account passwords left as they are.');
-    // Without SEED_PASSWORD (local only), any brand-new demo account gets a random password nobody sees.
-    await seed({ pool, log, password: seedPassword ? String(seedPassword) : crypto.randomBytes(24).toString('base64url') });
+    // Seed logins: only touched when SEED_PASSWORD changed (or on first run).
+    let seedUpdated = 0;
+    let applySeedAccounts = true; // local run without SEED_PASSWORD: brand-new accounts get a random password
+    if (seedPassword) {
+      applySeedAccounts = !(await state.matches(SEED_STATE_KEY, String(seedPassword)));
+      if (applySeedAccounts) seedUpdated = await setSeedAccountPasswords(client, String(seedPassword));
+    } else {
+      log('SEED_PASSWORD not set: existing seed account passwords left as they are.');
+    }
+    await seed({
+      pool,
+      log,
+      password: seedPassword ? String(seedPassword) : crypto.randomBytes(24).toString('base64url'),
+      applySeedAccounts,
+    });
+    // Recorded only after the seed committed, so a failed run is retried in full next time.
+    if (seedPassword && applySeedAccounts) await state.record(SEED_STATE_KEY, String(seedPassword));
+    const seedResult = { updated: seedUpdated, unchanged: SEED_ACCOUNTS.length - seedUpdated };
 
     const summary = {
       migrationsApplied: applied.length,
@@ -172,7 +220,7 @@ async function bootstrap({ env = process.env, clientFactory, log = console.log }
     log('--- bootstrap summary ---');
     log(`migrations applied: ${summary.migrationsApplied}`);
     log(`role ${summary.role}: ${summary.roleAction}`);
-    log(`seed accounts: updated ${summary.seedUpdated} / unchanged ${summary.seedUnchanged}`);
+    log(`seed accounts: ${summary.seedUpdated ? `reset ${summary.seedUpdated} (SEED_PASSWORD changed)` : 'unchanged (SEED_PASSWORD same as last run)'}`);
     return summary;
   } finally {
     if (client) {

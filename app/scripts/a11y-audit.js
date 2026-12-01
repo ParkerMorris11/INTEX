@@ -1,5 +1,5 @@
 /**
- * a11y-audit.js — axe-core WCAG 2.2 AA (+ best-practice) scan of the public pages. Env: BASE, PAGES (comma list), W (viewport width), OUT (json file).
+ * a11y-audit.js — axe-core WCAG 2.2 AA (+ best-practice) scan of the public pages. Env: BASE (default http://localhost:3099), PAGES (comma list, default: the 17 below), W (viewport width), OUT (json file).
  *
  * Not part of npm test (needs Chrome). One-time setup, without touching package.json:
  *   cd app && npm i --no-save puppeteer-core axe-core
@@ -11,7 +11,14 @@ const puppeteer = require('puppeteer-core');
 const fs = require('fs');
 const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const base = process.env.BASE || 'http://localhost:3099';
-const pages = (process.env.PAGES || '/,/about,/get-involved,/get-involved/donor,/get-involved/university,/contact,/privacy,/login,/accountability,/impact,/programs').split(',');
+// The default list IS the list in docs/design/ACCESSIBILITY_AUDIT.md: change both together.
+// 17 URLs (/our-work redirects to /our-work/education, so 16 distinct pages).
+const DEFAULT_PAGES = [
+  '/', '/about', '/our-work', '/our-work/education', '/map', '/businesses', '/accountability',
+  '/get-involved', '/get-involved/donor', '/get-involved/university', '/get-involved/business',
+  '/contact', '/contact?thanks=1', '/contact?error=missing', '/privacy', '/login', '/field/',
+];
+const pages = process.env.PAGES ? process.env.PAGES.split(',') : DEFAULT_PAGES;
 (async () => {
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new', args: ['--no-sandbox'] });
   const out = {};

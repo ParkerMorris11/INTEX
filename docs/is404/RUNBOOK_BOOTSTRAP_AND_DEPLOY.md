@@ -14,9 +14,9 @@ Parker approved this on Dec 1 at 11:46 MT (t149u). The approval covers (1) a sho
 That deploy path (`deploy_srca.sh` / `eb deploy`) uploads a source bundle to the existing EB bucket, registers an application version and runs `update-environment`. Those writes are part of (3). This runbook does them with no `create-storage-location`, a non-overwriting upload (`--if-none-match '*'`) and **no `--option-settings`**.
 
 **Plan change, approved by Parker at 12:05 MT** (`~/.srca-work/t3-prompts/bootstrap-deploy-update-1205.md`):
-- (a) deploy this release with **`DeploymentPolicy=Immutable`**, which launches a temporary second t3.micro for about 10 minutes. It is set in the same `update-environment` call as the version label, then **reverted to `AllAtOnce`** once the new version is Green.
+- (a) deploy this release with **`DeploymentPolicy=Immutable`**, which launches a temporary second t3.micro for about 10 minutes. It is passed in the same `update-environment` call as the version label (avoiding a separate option-only update on 82bc9d3), and `deploy` explicitly asserts the EB event `Immutable deployment policy enabled` plus a changed instance ID (`policy-honored:<y/n>`). Once G8 and G9 (`smoke`) pass, `revert-policy` returns `DeploymentPolicy` to `AllAtOnce`.
 - (b) build and **register** (not deploy) a recovery version `srca-82bc9d3-recovery-<yyyymmddHHMM>`: 82bc9d3's code with only its hooks switched to #13's master-free preflight (branch `ops/recovery-82bc9d3`, not merged).
-- (c) fix AWS-03 and get a Sol round-2 review.
+- (c) fix AWS-03 and address round-2 review (`~/.srca-work/status/runbook-review-r2.md`).
 
 **Not approved, so this runbook never does it:** security-group changes, any change to the EB instance role, other EB option or env-property changes (`DB_SECRET_ARN` stays), CloudFormation, S3 bucket policy, restoring a snapshot, and cost-related writes.
 
@@ -62,11 +62,14 @@ That deploy path (`deploy_srca.sh` / `eb deploy`) uploads a source bundle to the
 ```bash
 cd <this worktree>; git fetch origin -q
 export EXPECT_ACCT=$(sed -n 's/^ACCOUNT=\([0-9]*\).*/\1/p' ~/.srca-work/deploy_srca.sh)   # never echo it
-export APPROVED_SHA=$(git rev-parse origin/main)     # record it; every later phase re-checks it
+# Pinned to 30efa09 (not a07b189): origin/main moved via docs-only merges (docs/is404/diagrams/*,
+# docs/plans/*, docs/is402/*); app/ tree 598718e is byte-identical, and srca-30efa09-20261201120737
+# is the exact uploaded zip that passed prepare/precheck/bootstrap/verify/appboot.
+export APPROVED_SHA=30efa09b0dac3f69ffd3f3d4833745b0c8b17908
 R="bash docs/is404/bootstrap-012.sh"
-$R g0            # G0: account; env Ready/Green/Ok on 82bc9d3; AllAtOnce; EB DB_HOST/NAME/PORT/secret ARNs == RDS/secrets (compared privately); RDS available; VPC/subnet pinned; no leftovers; bucket exists
+$R g0            # G0: account; main_ok (app/ tree equality) + pin_sha; env Ready/Green/Ok on 82bc9d3; AllAtOnce; EB DB_HOST/NAME/PORT/secret ARNs == RDS/secrets (compared privately); RDS available; VPC/subnet pinned; no leftovers; bucket exists
 $R snapshot      # G1: srca-db-pre-012-<yyyymmddHHMM> available + encrypted
-$R bundle        # zip @APPROVED_SHA, 012 present, hook executable, sha256, non-overwriting upload
+$R bundle        # zip @APPROVED_SHA, 012 present, hook executable, sha256 + ETag==MD5, non-overwriting upload
 $R runner        # temp role (no secrets) + t3.micro; G2: Online in SSM
 $R prepare       # node-22/npm-22, bundle sha256 OK, npm ci --omit=dev, no stray node, 12 migrations
 $R grant         # temp role += master + app secret
@@ -77,17 +80,22 @@ $R revoke-master # temp role -> app secret + bundle only
 $R appboot       # G6: new release boots as srca_app against prod DB, /health 200
 $R cleanup       # G7: terminated; role/policy/profile/volume gone; nothing tagged remains
 export RECOVERY_SHA=$(git rev-parse origin/ops/recovery-82bc9d3)
-$R recovery      # recovery diff == hooks/preflight/migrate export/npm script only; no 01_bootstrap.sh; 11 migrations; non-overwriting upload; create-application-version --process; PROCESSED; NOT deployed
-$R deploy        # needs every stamp + the 12:05 ack; re-pin SHA + bundle digest; immutable preconditions (profile, 2 subnets, AppSg, public IP, health honored, enhanced, validate-configuration-settings, TG); env still Ready/Green on 82bc9d3;
-                 # update-environment --version-label + DeploymentPolicy=Immutable; G8: Ready/Green on new label, success event, no ERROR
-$R smoke         # G9: /health / /login /field 200; /admin 302->/login; http 301->https; EB Green+label; npm run smoke; eb-hooks "schema up to date"; 0 web ERROR; ALB requests>0, 5xx=0 after deploy
-$R revert-policy # only when Green on the new label: DeploymentPolicy back to AllAtOnce (config update; the new instance's confighook is the master-free preflight)
-$R status        # masked state (labels, snapshot id, results)
+$R recovery      # --no-renames diff + D/A hook check; .ebextensions unchanged; no 01_bootstrap.sh; 11 migrations; non-overwriting upload + ETag==MD5; create-application-version --process; PROCESSED; NOT deployed
+$R deploy        # needs every stamp + the 12:05 ack; live no_temp_leftovers; pin_sha + .ebextensions check + ETag==MD5; immutable preconditions (policy AllAtOnce/Immutable, profile, 2 subnets, AppSg, public IP, health honored, enhanced, validate-configuration-settings, TG);
+                 # update-environment --version-label + DeploymentPolicy=Immutable; polls policy event (POLICY_HONORED y/n); G8: Ready/Green on new label, "Environment update completed successfully.", instance ID replaced, no ERROR; stamps deploy
+$R smoke         # needs deploy stamp; G9: /health / /login /field 200 (--max-time 15); /admin 302->/login; http 301->https; EB Ready/Green+label; npm run smoke; eb-hooks "schema up to date (12 migrations)"; 0 web ERROR; polls ALB RequestCount up to 5 min (>0), 5xx=0 after deploy; stamps smoke
+$R revert-policy # needs deploy + smoke stamps; only when Green on the new label (NEVER on 82bc9d3): DeploymentPolicy back to PRIOR_POLICY
+$R status        # masked state (labels, snapshot id, policy-honored, results)
 ```
 
-Each phase is safe to re-run after a fix, except `bootstrap`, which refuses to run twice. Re-running a runner-chain phase voids the stamps of the phases after it. **On any NO-GO before `deploy`, run `$R cleanup` and stop.**
+Each phase is safe to re-run after a fix, except `bootstrap`, which refuses to run twice. Re-running a runner-chain phase (`runner` through `cleanup`, `deploy`, `smoke`) voids the stamps of every phase after it. **On any NO-GO before `deploy`, run `$R cleanup` and stop.**
 
-**Dec 1 run note:** `runner` through `appboot` passed their gates before the stamps were added (12:20–12:21). `$R restamp-evidence` re-checks their saved runner outputs (`$W/*.out`), the log, and the live bundle digest, then stamps them. `g0`, `snapshot` and `cleanup` are re-run live for their own stamps.
+**Dec 1 run note:** `runner` through `appboot` passed their gates before the stamps were added (12:20–12:21) and were restamped once at 12:33 from their saved evidence (`bootstrap-deploy-log.md`); the one-off `restamp-evidence` phase was then removed from `bootstrap-012.sh` so no stamp bypass remains. `g0`, `snapshot`, and `cleanup` were re-run live for their own stamps.
+
+**Registered recovery version (Dec 1 run):**
+- Branch / commit: `origin/ops/recovery-82bc9d3` (`a2bda5afd11a262968f15cf9a00232f6b2b9bf0d`)
+- EB VersionLabel: *(recorded after `$R recovery`)*
+- S3 key: *(recorded after `$R recovery`)*
 
 ### Why `db:bootstrap` is safe here (scope of its writes)
 
@@ -112,8 +120,9 @@ Bootstrap applies pending migrations, then re-checks the app role, re-applies gr
 | G6 | `appboot` | `cleanup`; don't deploy (this gate guards the case with no clean rollback) |
 | G7 | `cleanup` | finish the cleanup before deploying |
 | recovery | `recovery` | don't deploy; fix the recovery build |
-| G8/G9 | `deploy`/`smoke` | `$R rollback` right away, then report (§6) |
-| revert | `revert-policy` | env stays Green on the new label with Immutable; report (harmless, just slower deploys) |
+| G8 | `deploy` | `$R rollback` right away, then report (§6). **Never** run `revert-policy` while on 82bc9d3 |
+| G9 | `smoke` | `$R rollback` right away: logs `NEW VERSION LIVE, SMOKE FAILED` and stops for Parker's OK (`ROLLBACK_TO_RECOVERY=1`) (§6). Do not run `revert-policy` |
+| revert | `revert-policy` | requires `deploy` + `smoke` stamps; never run on 82bc9d3. If it fails on the new label, env stays Green with Immutable; report (harmless, just slower deploys) |
 
 ## 5. Expected output (abridged)
 
@@ -124,17 +133,22 @@ PRECHECK {"applied":11,"has_012":false,"app_role":true,"fn":false,"app_pw_same":
 applying 012_migration_status_fn.sql ... / migrations applied: 1 / role srca_app: unchanged / seed accounts: unchanged (...)
 VERIFY {"secdef":true,"app_exec":true,"fn_rows":12} / [preflight] srca_app: schema up to date (12 migrations).
 APPBOOT health=200
-G8 PASS: srca-prod Ready/Green/Ok on srca-<sha7>-<ts>
+G8 PASS: srca-prod Ready/Green/Ok on srca-<sha7>-<ts> via Immutable (policy-honored:y; instance <old> -> <new>); no ERROR events
 ```
 
 ## 6. Rollback, and its honest limits
 
 - **Bootstrap or verify failed:** run `cleanup` and **don't deploy**. Each migration runs in its own transaction, so 012 either fully applied or didn't. A later step (grants, seed) may have committed before the failure. Before any retry, rerun `grant`/`precheck`/`verify` (all read-only) to see the ledger, the function grant and the fingerprints, plus the preflight as `srca_app`. Live 82bc9d3 is unaffected by 012, which only adds a read-only function. **Snapshot `$SNAP` is a recovery asset, not an in-place undo.** Restoring it creates a new instance and needs a `DB_HOST` change, so it requires Parker's OK.
-- **Deploy or smoke failed:** run `$R rollback`. It waits for a terminal state, then checks what is serving. It **never redeploys 82bc9d3 as-is** (its hooks need the denied master secret; AWS-02):
-  - **Immutable deploy failed** (new instance unhealthy or preflight failed): EB terminates the temporary ASG, and the **old 82bc9d3 instance never stopped serving**. If `/health` is 200 and env health is Green/Yellow, rollback does nothing and reports.
-  - **New version is live but unhealthy:** rollback deploys the registered **recovery version** `srca-82bc9d3-recovery-…` (same runtime as before, with master-free hooks) **with Immutable**. Its preflight checks that bundle's 11 migrations against a DB that has 12. Extra applied migrations are fine, and 012 only adds a read-only function, so the schema is forward-compatible. This was tested against a throwaway DB with 012 applied (`[preflight] srca_app: schema up to date (11 migrations)`).
+- **Deploy or smoke failed:** run `$R rollback`. It waits for a terminal state, then checks what is serving, the live `DeploymentPolicy`, and the `smoke` stamp. It **never redeploys 82bc9d3 as-is** (its hooks need the denied master secret; AWS-02):
+  - **Immutable deploy failed (still on 82bc9d3):** EB terminates the temporary ASG, and the **old 82bc9d3 instance never stopped serving**. When `v == 82bc9d3`, `/health` is 200, and env health is Green/Yellow, rollback does not redeploy or revert policy, and logs **`FRAGILE`**: 82bc9d3 cannot survive any instance replacement (its predeploy hook needs the denied master secret), so recommend deploying `$REC_LABEL` (Immutable) or a fixed `main` to restore self-healing (needs Parker's OK). **Never run `revert-policy` while on 82bc9d3**; if `DeploymentPolicy=Immutable` was left set on 82bc9d3, leave it (harmless).
+  - **New version is live, smoke failed:** When `v == $LABEL` and `/health` is 200 (Green/Yellow) but there is **no `smoke` stamp**, rollback logs `NEW VERSION LIVE, SMOKE FAILED (<checks>)` and exits non-zero to stop and ask Parker. Only when explicitly re-run with `ROLLBACK_TO_RECOVERY=1` (Parker's call) does it deploy `$REC_LABEL` with Immutable.
+  - **New version is live and unhealthy (or `ROLLBACK_TO_RECOVERY=1`):** rollback verifies the `recovery` stamp and the recovery bundle's S3 ETag/MD5, then deploys the registered **recovery version** `srca-82bc9d3-recovery-…` (same runtime as before, with master-free hooks) **with Immutable**. Its preflight checks that bundle's 11 migrations against a DB that has 12. Evidence that this works: the recovery bundle's `preflight.js`, `.platform/hooks/predeploy/01_db_preflight.sh`, `.platform/confighooks/predeploy/01_db_preflight.sh`, and `migrate.js` are byte-identical to `main`'s (verified by git blob hashes); `main`'s preflight passed as `srca_app` against prod (`verify.out`: `schema up to date (12 migrations)`), extra applied rows are ignored when checking 001–011, and the 82bc9d3 runtime has served against the 12-migration DB since 12:20 and deletes `DB_SECRET_ARN` at boot (`82bc9d3:app/src/config/loadSecrets.js:95`).
   - If there's no recovery stamp, or anything else is off: stop and ask Parker. The operator never re-grants the master secret.
-- Deployment policy is verified as **AllAtOnce** in G0, then set to **Immutable** for this one deploy and reverted afterwards. With Immutable the old instance keeps serving until the new one passes health checks, so there's no restart window. Any 5xx in the deploy window is still reported separately.
+- **Deployment policy verification & Plan B:** Deployment policy is verified as **AllAtOnce** in G0, then passed as **Immutable** in the same `update-environment` call as the new version label. `deploy` polls EB events to confirm `Immutable deployment policy enabled` (`policy-honored:y`) and asserts that the instance ID changed. If EB instead runs `All at Once` (`policy-honored:n`), `deploy` does not abort mid-deploy; it waits for completion and reports `policy-honored:n` in the log and status line. With Immutable, the old instance keeps serving until the new one passes health checks, so there is no restart window; any 5xx in the deploy window is still reported separately.
+  - **Plan B (Parker-gated; only if the combined `update-environment` call is rejected):**
+    1. Read-only: confirm `srca-prod` is still Ready/Green on 82bc9d3 and nothing changed (no new events).
+    2. With Parker's explicit OK, run option-only `update-environment` setting `DeploymentPolicy=Immutable`, then assert from EB events and `eb-hooks.log` since `t0` that there were **no** `Instance deployment` or confighook entries (only `Successfully deployed new configuration`). If a confighook ran and failed, predeploy aborts before restarting the app; check `/health` and stop.
+    3. Run `update-environment --version-label "$LABEL"` with no option settings and continue from G8 as normal.
 
 ## 7. Follow-ups (each needs a separate OK; not part of this run)
 

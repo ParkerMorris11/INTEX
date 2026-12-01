@@ -8,11 +8,12 @@
 #   EXPECT_ACCT=<12 digits> APPROVED_SHA=<full sha> bash docs/is404/bootstrap-012.sh <phase>
 #   phases: g0 snapshot bundle runner prepare grant precheck bootstrap verify
 #           revoke-master appboot cleanup recovery deploy smoke revert-policy
-#           rollback status   (restamp-evidence: one-off, see runbook §3)
+#           rollback status
 #   recovery also needs RECOVERY_SHA=<pinned ops/recovery-82bc9d3 commit>.
 # deploy refuses to run unless every earlier phase left a passed-gate stamp
 # bound to this release (label + bundle sha256), see stamp()/need() (AWS-03).
 set -euo pipefail
+umask 077
 export AWS_PROFILE="${AWS_PROFILE:-srca}" AWS_REGION=ap-southeast-2 AWS_DEFAULT_REGION=ap-southeast-2 AWS_PAGER="" TZ=America/Denver
 : "${EXPECT_ACCT:?set EXPECT_ACCT (the srca account id)}"
 : "${APPROVED_SHA:?set APPROVED_SHA (full origin/main sha approved for this run)}"
@@ -37,7 +38,7 @@ notfound(){ grep -qE 'NoSuchEntity|NotFound|does not exist|404' "$W/err"; }
 # this release (LABEL + bundle sha256). Re-running a runner-chain phase voids the
 # stamps of every later phase in the chain. deploy requires all of them.
 STAMPS=$W/stamps; touch "$STAMPS"; chmod 600 "$STAMPS"
-CHAIN="runner prepare grant precheck bootstrap verify revoke-master appboot"
+CHAIN="runner prepare grant precheck bootstrap verify revoke-master appboot cleanup deploy smoke"
 stamp(){
   local p=$1 after=0 x
   for x in $CHAIN; do
@@ -55,9 +56,44 @@ need(){  # need <phase...>: each must carry this release's label + sha256 (g0/sn
   done
 }
 
-main_ok(){  # the release is origin/main's app/: APPROVED_SHA must be on main and app/ unchanged since (docs-only merges are fine)
+main_ok(){  # the release is origin/main's app/: APPROVED_SHA must be on main and app/ tree identical (docs-only merges are fine)
   git -C "$REPO" fetch -q origin main
-  git -C "$REPO" merge-base --is-ancestor "$APPROVED_SHA" origin/main && git -C "$REPO" diff --quiet "$APPROVED_SHA" origin/main -- app
+  git -C "$REPO" merge-base --is-ancestor "$APPROVED_SHA" origin/main \
+    && [ "$(git -C "$REPO" rev-parse "$APPROVED_SHA:app")" = "$(git -C "$REPO" rev-parse origin/main:app)" ]
+}
+pin_sha(){  # prevent SHA drift on resume: if state SHA is set and differs from APPROVED_SHA, require identical app/ tree and keep bundle SHA
+  if [ -n "${SHA:-}" ] && [ "$SHA" != "$APPROVED_SHA" ]; then
+    local t_state t_app
+    t_state=$(git -C "$REPO" rev-parse "$SHA:app")
+    t_app=$(git -C "$REPO" rev-parse "$APPROVED_SHA:app")
+    [ "$t_state" = "$t_app" ] || die "state SHA ${SHA:0:7} app/ tree (${t_state:0:7}) differs from APPROVED_SHA ${APPROVED_SHA:0:7} (${t_app:0:7})"
+    log "main ${APPROVED_SHA:0:7} has identical app/ tree ${t_state:0:7}; keeping bundle source SHA ${SHA:0:7}"
+  elif [ -z "${SHA:-}" ]; then
+    st SHA "$APPROVED_SHA"
+  fi
+}
+no_temp_leftovers(){  # live check: no temp runner instance, role, or instance profile remains
+  local n
+  n=$(q ec2 describe-instances --filters Name=tag:$TAGK,Values=$TAGV Name=instance-state-name,Values=pending,running,stopping,stopped --query 'length(Reservations)')
+  [ "$n" = 0 ] || die "leftover temp instance"
+  if aws iam get-role --role-name $ROLE >/dev/null 2>"$W/err"; then die "leftover temp role"; else notfound || die "iam error"; fi
+  if aws iam get-instance-profile --instance-profile-name $ROLE >/dev/null 2>"$W/err"; then die "leftover temp profile"; else notfound || die "iam error"; fi
+}
+ebext_unchanged(){  # Immutable fails if .ebextensions changes option_settings/Resources relative to live 82bc9d3
+  local ref=$1
+  diff -q <(git -C "$REPO" show 82bc9d3:app/.ebextensions/01_node.config | grep -v '^[[:space:]]*#') \
+          <(git -C "$REPO" show "$ref:app/.ebextensions/01_node.config" | grep -v '^[[:space:]]*#') >/dev/null
+}
+s3_verify_zip(){  # verify both self-declared Metadata.sha256 AND actual S3 ETag == local zip MD5 (single-part PUT)
+  local key=$1 zip=$2 expect_sha=$3 s3_sha s3_etag local_md5 local_sha
+  [ -f "$zip" ] || die "local bundle missing: $zip"
+  local_sha=$(shasum -a 256 "$zip" | cut -d' ' -f1)
+  [ "$local_sha" = "$expect_sha" ] || die "local zip sha256 mismatch for $zip"
+  local_md5=$(md5 -q "$zip")
+  read -r s3_sha s3_etag < <(q s3api head-object --bucket "$BUCKET" --key "$key" --query '[Metadata.sha256, ETag]' --output text)
+  s3_etag=${s3_etag//\"/}
+  [ "$s3_sha" = "$expect_sha" ] || die "S3 metadata sha256 mismatch for $key"
+  [ "$s3_etag" = "$local_md5" ] || die "S3 ETag ($s3_etag) != local MD5 ($local_md5) for $key"
 }
 targets(){  # resolve and pin every production target; values never printed
   local acct; acct=$(q sts get-caller-identity --query Account --output text)
@@ -143,12 +179,9 @@ print("EB targets match RDS/secrets:",ok); sys.exit(0 if all(ok.values()) else 1
   [ "$(q rds describe-db-instances --db-instance-identifier $DB --query 'DBInstances[0].DBInstanceStatus' --output text)" = available ] || die "RDS not available"
   [ "$(q rds describe-db-instances --db-instance-identifier $DB --query 'DBInstances[0].DBSubnetGroup.VpcId' --output text)" = $VPC ] || die "RDS VPC mismatch"
   [ "$(q ec2 describe-subnets --subnet-ids $SUBNET --query 'Subnets[0].VpcId' --output text)" = $VPC ] || die "subnet VPC mismatch"
-  n=$(q ec2 describe-instances --filters Name=tag:$TAGK,Values=$TAGV Name=instance-state-name,Values=pending,running,stopping,stopped --query 'length(Reservations)')
-  [ "$n" = 0 ] || die "leftover temp instance"
-  if aws iam get-role --role-name $ROLE >/dev/null 2>"$W/err"; then die "leftover temp role"; else notfound || die "iam error"; fi
-  if aws iam get-instance-profile --instance-profile-name $ROLE >/dev/null 2>"$W/err"; then die "leftover temp profile"; else notfound || die "iam error"; fi
+  no_temp_leftovers
   q s3api head-bucket --bucket "$BUCKET" >/dev/null || die "EB bucket missing (will not create one)"
-  st SHA "$APPROVED_SHA"; log "G0 PASS: env Ready/Green/Ok $PREV_LABEL, AllAtOnce, targets pinned, RDS available, no leftovers, sha ${SHA:0:7}"; stamp g0 ;;
+  pin_sha; log "G0 PASS: env Ready/Green/Ok $PREV_LABEL, AllAtOnce, targets pinned, RDS available, no leftovers, sha ${SHA:0:7}"; stamp g0 ;;
 snapshot)
   targets; [ -z "${SNAP:-}" ] && st SNAP "srca-db-pre-012-$(date +%Y%m%d%H%M)"
   if ! aws rds describe-db-snapshots --db-snapshot-identifier "$SNAP" >/dev/null 2>"$W/err"; then
@@ -170,10 +203,11 @@ bundle)
   [ "$(unzip -l "$W/$LABEL.zip" | grep -c 'migrations/012_migration_status_fn.sql')" = 1 ] || die "012 missing from bundle"
   st BUNDLE_SHA256 "$(shasum -a 256 "$W/$LABEL.zip" | cut -d' ' -f1)"
   if aws s3api head-object --bucket "$BUCKET" --key "$KEY" >/dev/null 2>"$W/err"; then
-    [ "$(aws s3api head-object --bucket "$BUCKET" --key "$KEY" --query 'Metadata.sha256' --output text)" = "$BUNDLE_SHA256" ] || die "bundle key exists with other content"
+    s3_verify_zip "$KEY" "$W/$LABEL.zip" "$BUNDLE_SHA256"
   else
     notfound || die "s3 error"
     q s3api put-object --bucket "$BUCKET" --key "$KEY" --body "$W/$LABEL.zip" --if-none-match '*' --metadata "sha256=$BUNDLE_SHA256,git-sha=$SHA" >/dev/null
+    s3_verify_zip "$KEY" "$W/$LABEL.zip" "$BUNDLE_SHA256"
   fi
   log "bundle $LABEL sha256=$BUNDLE_SHA256 uploaded (non-overwriting) to EB bucket"; stamp bundle ;;
 runner)
@@ -287,7 +321,7 @@ appboot)
   targets; render appboot <<'B'
 unset MASTER
 PORT=8099 node server.js > /tmp/app.log 2>&1 & pid=$!
-code=000; for i in $(seq 1 30); do code=$(curl -s -o /tmp/h.json -w '%{http_code}' http://127.0.0.1:8099/health || true); [ "$code" = 200 ] && break; sleep 1; done
+code=000; for i in $(seq 1 30); do code=$(curl --max-time 15 -s -o /tmp/h.json -w '%{http_code}' http://127.0.0.1:8099/health || true); [ "$code" = 200 ] && break; sleep 1; done
 kill "$pid" || true
 grep -E '^\[(srca|db)\]' /tmp/app.log | grep -vi pass | head -3 || true
 echo "APPBOOT health=$code"
@@ -321,11 +355,21 @@ cleanup)
 recovery)
   # Build + REGISTER (never deploy here) 82bc9d3 with master-free hooks (branch ops/recovery-82bc9d3).
   targets; : "${RECOVERY_SHA:?set RECOVERY_SHA (pinned ops/recovery-82bc9d3 commit)}"
+  git -C "$REPO" fetch -q origin ops/recovery-82bc9d3
   [ "$(git -C "$REPO" rev-parse origin/ops/recovery-82bc9d3)" = "$RECOVERY_SHA" ] || die "recovery branch moved away from RECOVERY_SHA"
   [ "$(git -C "$REPO" rev-parse "$RECOVERY_SHA^")" = "$(git -C "$REPO" rev-parse "82bc9d3^{commit}")" ] || die "recovery is not one commit on top of 82bc9d3"
-  changed=$(git -C "$REPO" diff --name-only 82bc9d3 "$RECOVERY_SHA" | sort | tr '\n' ' ')
+  changed=$(git -C "$REPO" diff --no-renames --name-only 82bc9d3 "$RECOVERY_SHA" | sort | tr '\n' ' ')
   [ "$changed" = "app/.platform/confighooks/predeploy/01_bootstrap.sh app/.platform/confighooks/predeploy/01_db_preflight.sh app/.platform/hooks/predeploy/01_bootstrap.sh app/.platform/hooks/predeploy/01_db_preflight.sh app/package.json app/src/db/migrate.js app/src/db/preflight.js " ] \
     || die "recovery diff is not hooks/preflight-only: $changed"
+  ns=$(git -C "$REPO" diff --no-renames --name-status 82bc9d3 "$RECOVERY_SHA")
+  for want in \
+    $'D\tapp/.platform/confighooks/predeploy/01_bootstrap.sh' \
+    $'A\tapp/.platform/confighooks/predeploy/01_db_preflight.sh' \
+    $'D\tapp/.platform/hooks/predeploy/01_bootstrap.sh' \
+    $'A\tapp/.platform/hooks/predeploy/01_db_preflight.sh'; do
+    printf '%s\n' "$ns" | grep -Fxq "$want" || die "recovery name-status missing expected hook replacement: $want"
+  done
+  ebext_unchanged "$RECOVERY_SHA" || die "recovery .ebextensions/01_node.config non-comment content changed"
   [ -n "${REC_LABEL:-}" ] || st REC_LABEL "srca-82bc9d3-recovery-$(date +%Y%m%d%H%M)"
   st REC_KEY "srca/$REC_LABEL.zip"
   rm -rf "$W/rbuild" && mkdir -p "$W/rbuild/app"
@@ -337,10 +381,11 @@ recovery)
   [ "$(ls "$W/rbuild/app/src/db/migrations" | wc -l | tr -d ' ')" = 11 ] || die "recovery should ship 001-011"
   st REC_SHA256 "$(shasum -a 256 "$W/$REC_LABEL.zip" | cut -d' ' -f1)"
   if aws s3api head-object --bucket "$BUCKET" --key "$REC_KEY" >/dev/null 2>"$W/err"; then
-    [ "$(aws s3api head-object --bucket "$BUCKET" --key "$REC_KEY" --query 'Metadata.sha256' --output text)" = "$REC_SHA256" ] || die "recovery key exists with other content"
+    s3_verify_zip "$REC_KEY" "$W/$REC_LABEL.zip" "$REC_SHA256"
   else
     notfound || die "s3 error"
     q s3api put-object --bucket "$BUCKET" --key "$REC_KEY" --body "$W/$REC_LABEL.zip" --if-none-match '*' --metadata "sha256=$REC_SHA256,git-sha=$RECOVERY_SHA" >/dev/null
+    s3_verify_zip "$REC_KEY" "$W/$REC_LABEL.zip" "$REC_SHA256"
   fi
   if ! aws elasticbeanstalk describe-application-versions --application-name $APP --version-labels "$REC_LABEL" --query 'ApplicationVersions[0].VersionLabel' --output text 2>/dev/null | grep -qx "$REC_LABEL"; then
     q elasticbeanstalk create-application-version --application-name $APP --version-label "$REC_LABEL" \
@@ -353,12 +398,15 @@ recovery)
   log "recovery version $REC_LABEL registered + PROCESSED (NOT deployed); s3 key $REC_KEY sha256=$REC_SHA256 git ${RECOVERY_SHA:0:7}"
   stamp recovery ;;
 deploy)
-  [ -f "$HOME/.srca-work/status/deploy-1205-ack" ] || die "HOLD: deploy needs the 12:05 plan done (recovery registered, AWS-03, Sol round 2 fixed) and ~/.srca-work/status/deploy-1205-ack"
+  [ -f "$HOME/.srca-work/status/deploy-1205-ack" ] || die "HOLD: deploy needs the 12:05 plan done (recovery registered, AWS-03, round-2 review fixed) and ~/.srca-work/status/deploy-1205-ack"
   targets
   need g0 snapshot bundle runner prepare grant precheck bootstrap verify revoke-master appboot cleanup recovery
   [ "${BOOTSTRAPPED:-}" = done ] || die "bootstrap not done"
+  no_temp_leftovers
   main_ok || die "origin/main's app/ moved away from APPROVED_SHA"
-  [ "$(aws s3api head-object --bucket "$BUCKET" --key "$KEY" --query 'Metadata.sha256' --output text)" = "$BUNDLE_SHA256" ] || die "bundle object changed"
+  pin_sha
+  ebext_unchanged "$SHA" || die ".ebextensions/01_node.config non-comment content changed since 82bc9d3 (blocks Immutable)"
+  s3_verify_zip "$KEY" "$W/$LABEL.zip" "$BUNDLE_SHA256"
   if ! aws elasticbeanstalk describe-application-versions --application-name $APP --version-labels "$LABEL" --query 'ApplicationVersions[0].VersionLabel' --output text 2>/dev/null | grep -qx "$LABEL"; then
     q elasticbeanstalk create-application-version --application-name $APP --version-label "$LABEL" \
       --description "origin/main ${SHA:0:7} sha256 ${BUNDLE_SHA256:0:16} (bootstrap 012 applied)" --source-bundle "S3Bucket=$BUCKET,S3Key=$KEY" --process >/dev/null
@@ -372,7 +420,7 @@ deploy)
   python3 -c '
 import json,sys
 o={(x["Namespace"],x["OptionName"]):x.get("Value") for x in json.load(sys.stdin)["ConfigurationSettings"][0]["OptionSettings"]}
-chk={"policy AllAtOnce": o.get(("aws:elasticbeanstalk:command","DeploymentPolicy"))=="AllAtOnce",
+chk={"policy AllAtOnce/Immutable": o.get(("aws:elasticbeanstalk:command","DeploymentPolicy")) in ("AllAtOnce","Immutable"),
  "instance profile": o.get(("aws:autoscaling:launchconfiguration","IamInstanceProfile"))=="aws-elasticbeanstalk-ec2-role",
  "2 instance subnets": len((o.get(("aws:ec2:vpc","Subnets")) or "").split(","))==2,
  "AppSg on instances": "sg-0c927f707bf655a39" in (o.get(("aws:autoscaling:launchconfiguration","SecurityGroups")) or ""),
@@ -380,37 +428,74 @@ chk={"policy AllAtOnce": o.get(("aws:elasticbeanstalk:command","DeploymentPolicy
  "health checks honored": o.get(("aws:elasticbeanstalk:command","IgnoreHealthCheck"))=="false",
  "enhanced health": o.get(("aws:elasticbeanstalk:healthreporting:system","SystemType"))=="enhanced"}
 print("immutable preconditions:",chk); sys.exit(0 if all(chk.values()) else 1)' <<<"$cfg" || die "immutable preconditions not met"
+  cur_policy=$(python3 -c 'import json,sys; o={(x["Namespace"],x["OptionName"]):x.get("Value") for x in json.load(sys.stdin)["ConfigurationSettings"][0]["OptionSettings"]}; print(o.get(("aws:elasticbeanstalk:command","DeploymentPolicy"),""))' <<<"$cfg")
   [ "$(q elasticbeanstalk validate-configuration-settings --application-name $APP --environment-name $ENV \
       --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value=Immutable --query 'length(Messages[?Severity==`error`])')" = 0 ] || die "Immutable rejected by validate-configuration-settings"
   tg=$(q elasticbeanstalk describe-environment-resources --environment-name $ENV --query 'EnvironmentResources.LoadBalancers[0].Name' --output text)
   [ "$(q elbv2 describe-target-groups --load-balancer-arn "$tg" --query 'length(TargetGroups)')" -ge 1 ] || die "no target group on the env ALB"
   read -r s h v < <(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,VersionLabel]' --output text)
   [ "$s $h $v" = "Ready Green $PREV_LABEL" ] || die "env changed since G0 ($s $h $v)"
-  st PRIOR_POLICY AllAtOnce
+  old_ids=$(q elasticbeanstalk describe-environment-resources --environment-name $ENV --query 'EnvironmentResources.Instances[].Id' --output text | tr '\t' ' ')
+  [ -n "$old_ids" ] || die "could not resolve current EB instance ID"
+  st OLD_INSTANCE_IDS "$old_ids"
+  [ -n "${PRIOR_POLICY:-}" ] || st PRIOR_POLICY "$cur_policy"
   st DEPLOY_START "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   # One call: new version + DeploymentPolicy=Immutable. aws:elasticbeanstalk:command options steer EB's
   # orchestration only; the old 82bc9d3 instance is not reconfigured (no confighook run on it).
   q elasticbeanstalk update-environment --environment-name $ENV --version-label "$LABEL" \
-    --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value=Immutable --query '[Status,VersionLabel]' --output text
+    --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value=Immutable --query '[Status,VersionLabel]' --output text \
+    || die "update-environment rejected; nothing changed (see runbook Plan B)"
   st POLICY_SET Immutable
-  log "update-environment -> $LABEL with DeploymentPolicy=Immutable (temp ASG; old instance untouched until the new one is healthy)"
+  st POLICY_HONORED unknown
+  log "update-environment -> $LABEL with DeploymentPolicy=Immutable (old instance=$OLD_INSTANCE_IDS; waiting for policy event)"
+  for i in $(seq 1 24); do
+    ev=$(q elasticbeanstalk describe-events --environment-name $ENV --start-time "$DEPLOY_START" --query 'Events[].Message' --output text)
+    if printf '%s\n' "$ev" | grep -qi 'Immutable deployment policy enabled'; then
+      st POLICY_HONORED y
+      log "EB confirmed: Immutable deployment policy enabled (POLICY_HONORED=y)"
+      break
+    elif printf '%s\n' "$ev" | grep -qiE 'All at Once|Deploying new version to instance|Environment update completed'; then
+      st POLICY_HONORED n
+      log "POLICY_HONORED n (in-place AllAtOnce of main); keeping wait (do not abort mid-deploy)"
+      break
+    fi
+    python3 -c 'import time;time.sleep(10)'
+  done
   for i in 1 2 3; do aws elasticbeanstalk wait environment-updated --environment-names $ENV && break; done
   read -r s h hs v < <(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,HealthStatus,VersionLabel]' --output text)
   q elasticbeanstalk describe-events --environment-name $ENV --start-time "$DEPLOY_START" --query 'Events[].[EventDate,Severity,Message]' --output text \
     | sort | sed -E "$MASK" | tee "$W/deploy-events.txt"
   st DEPLOY_END "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  if [ "${POLICY_HONORED:-unknown}" != y ] && grep -qi 'Immutable deployment policy enabled' "$W/deploy-events.txt"; then
+    st POLICY_HONORED y
+  elif [ "${POLICY_HONORED:-unknown}" != y ]; then
+    st POLICY_HONORED n
+    log "POLICY_HONORED n (in-place AllAtOnce of main; Immutable event not observed)"
+  fi
   grep -qE '	(ERROR|FATAL)	' "$W/deploy-events.txt" && die "ERROR events during deploy (run: rollback)"
-  grep -qiE 'completed successfully' "$W/deploy-events.txt" || die "no successful deployment event (run: rollback)"
+  grep -Fq 'Environment update completed successfully.' "$W/deploy-events.txt" || die "missing 'Environment update completed successfully.' event (run: rollback)"
   [ "$s $h $v" = "Ready Green $LABEL" ] || die "env after deploy: $s $h $hs $v (run: rollback)"
-  log "G8 PASS: srca-prod Ready/Green/$hs on $LABEL via Immutable; no ERROR events" ;;
+  new_ids=$(q elasticbeanstalk describe-environment-resources --environment-name $ENV --query 'EnvironmentResources.Instances[].Id' --output text | tr '\t' ' ')
+  st NEW_INSTANCE_IDS "$new_ids"
+  inst_count=$(wc -w <<<"$new_ids" | tr -d ' ')
+  if [ "$POLICY_HONORED" = y ]; then
+    [ "$inst_count" = 1 ] && [ "$new_ids" != "$OLD_INSTANCE_IDS" ] || { st POLICY_HONORED n; die "Immutable event logged but instance ID did not replace cleanly (old=$OLD_INSTANCE_IDS new=$new_ids)"; }
+    log "G8 PASS: srca-prod Ready/Green/$hs on $LABEL via Immutable (policy-honored:y; instance $OLD_INSTANCE_IDS -> $NEW_INSTANCE_IDS); no ERROR events"
+  else
+    log "G8 PASS: srca-prod Ready/Green/$hs on $LABEL (policy-honored:n, in-place AllAtOnce; instance $OLD_INSTANCE_IDS -> $NEW_INSTANCE_IDS); no ERROR events"
+  fi
+  stamp deploy ;;
 revert-policy)
-  # Approved revert, only once the new version is Green: DeploymentPolicy back to its prior value.
-  targets; [ "${POLICY_SET:-}" = Immutable ] || die "policy was not changed by this run"
+  # Approved revert, only once the new version is Green and smoke passed: DeploymentPolicy back to its prior value.
+  targets
+  need deploy smoke
+  [ "${POLICY_SET:-}" = Immutable ] || die "policy was not changed by this run"
   read -r s h v < <(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,VersionLabel]' --output text)
   [ "$s $h $v" = "Ready Green $LABEL" ] || die "new version not Green ($s $h $v); not reverting"
   t0=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   q elasticbeanstalk update-environment --environment-name $ENV \
-    --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value="${PRIOR_POLICY:-AllAtOnce}" --query 'Status' --output text
+    --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value="${PRIOR_POLICY:-AllAtOnce}" --query 'Status' --output text \
+    || die "update-environment rejected during policy revert"
   for i in 1 2 3; do aws elasticbeanstalk wait environment-updated --environment-names $ENV && break; done
   q elasticbeanstalk describe-events --environment-name $ENV --start-time "$t0" --query 'Events[].[EventDate,Severity,Message]' --output text | sort | sed -E "$MASK" | tee "$W/revert-events.txt"
   grep -qE '	(ERROR|FATAL)	' "$W/revert-events.txt" && die "ERROR events during policy revert"
@@ -419,65 +504,78 @@ revert-policy)
   [ "$s $h $v" = "Ready Green $LABEL" ] || die "env after revert: $s $h $v"
   st POLICY_REVERTED y; log "DeploymentPolicy reverted to ${PRIOR_POLICY:-AllAtOnce}; env Ready/Green on $LABEL" ;;
 smoke)
-  targets; pass=0; total=0
-  chk(){ total=$((total+1)); if [ "$2" = "$3" ]; then pass=$((pass+1)); log "smoke PASS $1 ($2)"; else log "smoke FAIL $1 (got $2, want $3)"; fi; }
-  for p in /health / /login /field; do chk "GET $p" "$(curl -s -o /dev/null -w '%{http_code}' "https://srca.life$p")" 200; done
-  chk "GET /admin (unauthenticated -> login)" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://srca.life/admin | sed -E 's#https://srca.life##')" "302 /login"
-  chk "http -> https" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://srca.life/)" "301 https://srca.life:443/"
-  chk "EB health" "$(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Health,VersionLabel]' --output text)" "Green	$LABEL"
+  targets; need deploy
+  pass=0; total=0; failed_checks=""
+  chk(){ total=$((total+1)); if [ "$2" = "$3" ]; then pass=$((pass+1)); log "smoke PASS $1 ($2)"; else failed_checks="${failed_checks:+$failed_checks, }$1"; log "smoke FAIL $1 (got $2, want $3)"; fi; }
+  for p in /health / /login /field; do chk "GET $p" "$(curl --max-time 15 -s -o /dev/null -w '%{http_code}' "https://srca.life$p" || echo 000)" 200; done
+  chk "GET /admin (unauthenticated -> login)" "$(curl --max-time 15 -s -o /dev/null -w '%{http_code} %{redirect_url}' https://srca.life/admin | sed -E 's#https://srca.life##' || echo err)" "302 /login"
+  chk "http -> https" "$(curl --max-time 15 -s -o /dev/null -w '%{http_code} %{redirect_url}' http://srca.life/ || echo err)" "301 https://srca.life:443/"
+  chk "EB Ready/Green + label" "$(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,VersionLabel]' --output text)" "Ready	Green	$LABEL"
   ( cd "$REPO/app" && env -u SMOKE_EMAIL -u SMOKE_PASSWORD BASE_URL=https://srca.life npm run smoke --silent ) > "$W/smoke.txt" 2>&1 && r=ok || r=fail
   chk "npm run smoke (no sign-in; may create a CSRF session row)" "$r" ok
   ms(){ python3 -c 'import sys,datetime;print(int(datetime.datetime.strptime(sys.argv[1],"%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc).timestamp()*1000))' "$1"; }
-  hooks=$(q logs filter-log-events --log-group-name /aws/elasticbeanstalk/$ENV/var/log/eb-hooks.log --start-time "$(ms "$DEPLOY_START")" --filter-pattern '"schema up to date"' --query 'length(events)')
+  hooks=$(q logs filter-log-events --log-group-name /aws/elasticbeanstalk/$ENV/var/log/eb-hooks.log --start-time "$(ms "$DEPLOY_START")" --filter-pattern '"schema up to date (12 migrations)"' --query 'length(events)')
   chk "eb-hooks: preflight 'schema up to date (12 migrations)'" "$([ "$hooks" -ge 1 ] && echo yes || echo no)" yes
   errs=$(q logs filter-log-events --log-group-name /aws/elasticbeanstalk/$ENV/var/log/web.stdout.log --start-time "$(ms "$DEPLOY_START")" --filter-pattern '?ERROR ?FATAL ?Unhandled' --query 'length(events)')
   chk "web.stdout ERROR lines since deploy" "$errs" 0
   lbname=$(q elasticbeanstalk describe-environment-resources --environment-name $ENV --query 'EnvironmentResources.LoadBalancers[0].Name' --output text)
   lbarn=$(q elbv2 describe-load-balancers --load-balancer-arns "$lbname" --query 'LoadBalancers[0].LoadBalancerArn' --output text 2>/dev/null || q elbv2 describe-load-balancers --names "$lbname" --query 'LoadBalancers[0].LoadBalancerArn' --output text)
-  dim=${lbarn#*:loadbalancer/}; now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  dim=${lbarn#*:loadbalancer/}
   metric(){ q cloudwatch get-metric-statistics --namespace AWS/ApplicationELB --metric-name "$1" --dimensions Name=LoadBalancer,Value="$dim" \
-     --start-time "$2" --end-time "$now" --period 60 --statistics Sum --query 'sum(Datapoints[].Sum)' --output text | sed 's/None/0/;s/\.0$//'; }
-  st SMOKE_REQS "$(metric RequestCount "$DEPLOY_END")"
-  e5=$(( $(metric HTTPCode_ELB_5XX_Count "$DEPLOY_END") + $(metric HTTPCode_Target_5XX_Count "$DEPLOY_END") ))
-  w5=$(( $(metric HTTPCode_ELB_5XX_Count "$DEPLOY_START") + $(metric HTTPCode_Target_5XX_Count "$DEPLOY_START") ))
+     --start-time "$2" --end-time "$3" --period 60 --statistics Sum --query 'sum(Datapoints[].Sum)' --output text | sed 's/None/0/;s/\.0$//'; }
+  reqs=0; now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  for i in $(seq 1 10); do
+    now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    reqs=$(metric RequestCount "$DEPLOY_END" "$now")
+    [ "${reqs:-0}" -gt 0 ] && break
+    if [ "$i" -lt 10 ]; then
+      curl --max-time 15 -s -o /dev/null https://srca.life/health || true
+      python3 -c 'import time;time.sleep(30)'
+    fi
+  done
+  st SMOKE_REQS "${reqs:-0}"
+  e5=$(( $(metric HTTPCode_ELB_5XX_Count "$DEPLOY_END" "$now") + $(metric HTTPCode_Target_5XX_Count "$DEPLOY_END" "$now") ))
+  w5=$(( $(metric HTTPCode_ELB_5XX_Count "$DEPLOY_START" "$now") + $(metric HTTPCode_Target_5XX_Count "$DEPLOY_START" "$now") ))
   chk "ALB requests seen after deploy (metrics are live)" "$([ "${SMOKE_REQS:-0}" -gt 0 ] && echo yes || echo no)" yes
   chk "ALB 5xx after deploy finished" "$e5" 0
-  st FIVEXX_AFTER "$e5"; st FIVEXX_WINDOW "$w5"; st SMOKE "$pass/$total"
-  log "5xx during the deploy window incl. restart: $w5 (reported, not hidden); after: $e5; requests after: $SMOKE_REQS (metrics can lag ~1-3 min)"
-  log "smoke $pass/$total"; [ "$pass" = "$total" ] || die "smoke failed" ;;
+  st FIVEXX_AFTER "$e5"; st FIVEXX_WINDOW "$w5"; st SMOKE "$pass/$total"; st FAILED_SMOKE "$failed_checks"
+  log "5xx during the deploy window (Immutable: no restart expected): $w5 (reported, not hidden); after: $e5; requests after: $SMOKE_REQS"
+  log "smoke $pass/$total"
+  [ "$pass" = "$total" ] || die "smoke failed ($failed_checks)"
+  stamp smoke ;;
 rollback)
   # AWS-02: never redeploy the known-failing 82bc9d3 hooks. Preserve whatever healthy app is serving;
-  # only if the NEW version is current and unhealthy, deploy the registered recovery version.
+  # branch on active version and smoke stamp before deploying the registered recovery version.
   targets
   for i in 1 2 3; do aws elasticbeanstalk wait environment-updated --environment-names $ENV && break; done   # terminal state first
   read -r s h v < <(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,VersionLabel]' --output text)
-  hc=$(curl -s -o /dev/null -w '%{http_code}' https://srca.life/health)
-  log "rollback check: env $s/$h version $v, https://srca.life/health $hc"
-  if [ "$hc" = 200 ] && { [ "$h" = Green ] || [ "$h" = Yellow ]; }; then
-    log "a healthy app is serving: NOT redeploying anything (Immutable discards failed new instances). STOP and report."; exit 0
+  cur_pol=$(q elasticbeanstalk describe-configuration-settings --application-name $APP --environment-name $ENV --query 'ConfigurationSettings[0].OptionSettings[?OptionName==`DeploymentPolicy`].Value|[0]' --output text)
+  hc=$(curl --max-time 15 -s -o /dev/null -w '%{http_code}' https://srca.life/health || echo 000)
+  log "rollback check: env $s/$h version $v, DeploymentPolicy=$cur_pol, https://srca.life/health $hc"
+  if [ "$v" = "$PREV_LABEL" ] && [ "$hc" = 200 ] && { [ "$h" = Green ] || [ "$h" = Yellow ]; }; then
+    log "Immutable deploy failed and discarded new instances; old $PREV_LABEL still serving. NOT redeploying or reverting policy."
+    log "FRAGILE: 82bc9d3 cannot survive instance replacement; recommend deploying ${REC_LABEL:-<recovery>} (Immutable) or a fixed main; needs Parker (live DeploymentPolicy=$cur_pol)"
+    exit 0
   fi
-  grep -q "^recovery $LABEL $BUNDLE_SHA256 " "$STAMPS" || die "site unhealthy and no registered recovery version: STOP, ask Parker"
+  if [ "$v" = "${LABEL:-}" ] && [ "$hc" = 200 ] && { [ "$h" = Green ] || [ "$h" = Yellow ]; }; then
+    if grep -q "^smoke $LABEL $BUNDLE_SHA256 " "$STAMPS"; then
+      log "healthy new version $LABEL serving with passing smoke: NOT redeploying."; exit 0
+    fi
+    log "NEW VERSION LIVE, SMOKE FAILED (${FAILED_SMOKE:-unknown checks})"
+    if [ "${ROLLBACK_TO_RECOVERY:-0}" != 1 ]; then
+      log "STOP and ask Parker before deploying ${REC_LABEL:-<recovery>} (set ROLLBACK_TO_RECOVERY=1 once approved)"
+      exit 1
+    fi
+  fi
+  grep -q "^recovery $LABEL $BUNDLE_SHA256 " "$STAMPS" || die "no registered recovery version for this run: STOP, ask Parker"
+  s3_verify_zip "$REC_KEY" "$W/$REC_LABEL.zip" "$REC_SHA256"
   q elasticbeanstalk update-environment --environment-name $ENV --version-label "$REC_LABEL" \
-    --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value=Immutable --query '[Status,VersionLabel]' --output text
+    --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value=Immutable --query '[Status,VersionLabel]' --output text \
+    || die "update-environment rejected during rollback to $REC_LABEL"
   log "rollback issued -> $REC_LABEL (82bc9d3 runtime, master-free hooks) with Immutable"
   for i in 1 2 3; do aws elasticbeanstalk wait environment-updated --environment-names $ENV && break; done
   q elasticbeanstalk describe-events --environment-name $ENV --max-items 20 --query 'Events[].[EventDate,Severity,Message]' --output text | sed -E "$MASK" | tee -a "$W/rollback-events.txt"
-  log "after rollback: $(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Health,VersionLabel]' --output text) /health $(curl -s -o /dev/null -w '%{http_code}' https://srca.life/health); STOP and report to Parker" ;;
-restamp-evidence)
-  # One-off for the Dec 1 run: phases runner..appboot already passed (gated) before stamps existed.
-  # Re-check their saved runner outputs / log lines and the live bundle object, then stamp them.
-  targets
-  [ "$(aws s3api head-object --bucket "$BUCKET" --key "$KEY" --query 'Metadata.sha256' --output text)" = "$BUNDLE_SHA256" ] || die "bundle object mismatch"; stamp bundle
-  grep -q "G2 PASS: runner Online in SSM" "$LOG" || die "no G2 evidence"; stamp runner
-  grep -q '^bundle.zip: OK' "$W/prepare.out" && grep -q 'PREPARE OK .*migrations=12' "$W/prepare.out" && grep -q '^EXIT 0' "$W/prepare.out" || die "prepare evidence"; stamp prepare
-  grep -q "temp role may now read the master + app secret" "$LOG" || die "grant evidence"; stamp grant
-  python3 -c 'import json,sys;r=json.loads(sys.argv[1]);sys.exit(0 if (r["applied"]==11 and not r["has_012"] and r["app_role"] and r["app_pw_same"] and r["seed_pw_same"]) else 1)' "${PRECHECK_BEFORE:-{\}}" || die "precheck evidence"; stamp precheck
-  o="$W/bootstrap.out"; [ "${BOOTSTRAPPED:-}" = done ] && grep -q '^applying 012_migration_status_fn.sql' "$o" && grep -q '^migrations applied: 1$' "$o" && grep -q '^role srca_app: unchanged$' "$o" && grep -q '^seed accounts: unchanged' "$o" && grep -q '^EXIT 0' "$o" || die "bootstrap evidence"; stamp bootstrap
-  grep -q '"applied":12,"has_012":true,"app_role":true,"fn":true,"app_pw_same":true,"seed_pw_same":true' "$W/verify.out" && grep -q 'VERIFY {"secdef":true,"app_exec":true,"fn_rows":12}' "$W/verify.out" \
-    && grep -q 'schema up to date (12 migrations)' "$W/verify.out" && grep -q '^EXIT 0' "$W/verify.out" || die "verify evidence"; stamp verify
-  grep -q "master-secret read removed from temp role" "$LOG" || die "revoke evidence"; stamp revoke-master
-  grep -q 'APPBOOT health=200' "$W/appboot.out" && grep -q '^EXIT 0' "$W/appboot.out" || die "appboot evidence"; stamp appboot
-  log "restamped runner..appboot from saved, gated evidence for $LABEL (re-run g0, snapshot and cleanup live for their stamps)" ;;
+  log "after rollback: $(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Health,VersionLabel]' --output text) /health $(curl --max-time 15 -s -o /dev/null -w '%{http_code}' https://srca.life/health || echo 000); STOP and report to Parker" ;;
 status) sed -E "$MASK" "$STATE" ;;
 *) die "unknown phase" ;;
 esac

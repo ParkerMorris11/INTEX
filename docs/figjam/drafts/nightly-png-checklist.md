@@ -1,6 +1,6 @@
 # Nightly FigJam PNG & Pre-Work Screenshot Checklist (`401-43`, `401-56`, `401-71`, `401-90`)
 
-**TL;DR:** Every night Mon–Thu by **11:59 PM MT**, Liam (PO) exports that day's FigJam section (`Export Selection > PNG > Export`) and uploads it to the INTEX portal. Every morning, Spencer (SM) holds work until Liam captures the irreversible before-work Trello screenshot(s) (Trap 1).
+**TL;DR:** Every night Mon–Thu by **11:59 PM MT**, Liam (PO) exports that day's FigJam section (`Export Selection > PNG`, scale **2x** > `Export`) and uploads it to the INTEX portal. Every morning, Spencer (SM) holds work until Liam captures the irreversible before-work Trello screenshot(s) (Trap 1).
 
 > **Privacy rule:** The Honest Self-Evaluation (`401-86`), retro stickies (`401-84`–`401-85`), and personal hours (`401-87`–`401-89`) are typed directly in FigJam — **never commit them to Git.**
 

@@ -177,3 +177,59 @@ Completed and verified (full log: `~/.srca-work/status/bootstrap-deploy-log.md`)
 - **Deploy (13:36–13:45 MST):** Deployed `srca-30efa09-20261201120737` to `srca-prod` via `DeploymentPolicy=Immutable` (`policy-honored:y`; instance replaced `i-08af7bab8cdcd645a` → `i-0ce0fab329107889e`; 0 ERROR events; 0 ALB 5xx during the deploy window and post-deploy).
 - **Smoke (13:48 MST):** 12/12 PASS (`/health`, `/`, `/login`, `/field/` 200; `/admin` 302→`/login`; HTTP→HTTPS 301; EB Ready/Green on new label; `npm run smoke` ok; `eb-hooks` `schema up to date (12 migrations)`; 0 `web.stdout` ERROR lines; ALB requests live; 0 ALB 5xx).
 - **Policy revert (13:50 MST):** `DeploymentPolicy` reverted to `AllAtOnce`; `srca-prod` Ready/Green/Ok on `srca-30efa09-20261201120737`.
+
+---
+
+## 10. CRM 013–015 (Dec 1, 2026, 2:13 PM MT)
+
+Approved by Parker (t170u, 2:13 PM MT): apply CRM migrations `013–015` to `srca-db` via the parametrized driver [`bootstrap-migrations.sh`](bootstrap-migrations.sh) (`RUN_ID=crm-013-015`, `EXPECT_MIGRATIONS=013,014,015`), then Immutable-deploy current `origin/main` (`1723c91ba4c3446c893600336c40290d16e3d3ce`) to `srca-prod`.
+
+### Diff of `origin/main` since `30efa09` (`app/`)
+
+- **PR #20 (`feat/admin-crm-contacts-notes`)**: Shared inquiry contacts (`inquiry_contacts`), note corrections/revisions (`inquiry_note_revisions`, `edited_at`/`version_number` on `inquiry_notes`), owner validation (`crmStaff.js`, `crmContacts.js`, views).
+- **PR #23 (`feat/admin-email-outbox`)**: Durable email outbox (`email_outbox`, `owner_assignment_version` on `inquiries`), `emailOutbox.js`, `crmEmail.js`, `scripts/dispatch-email*.js`, and postdeploy hook `app/.platform/hooks/postdeploy/02_email_dispatch.sh`.
+- **PR #25 (`feat/admin-crm-follow-ups`)**: Private CRM follow-ups (`crm_followups`), `followUps.js` route/service, `follow-ups.ejs`, dashboard counts.
+- **PR #29 (`feat/04.1-contact-toggle`)**: Conditional contact form field and `country_state` validation (`public/js/inquiry-form.js`, `routes/api/inquiries.js`, `_inquiry-form.ejs`).
+- **PR #34 (`feat/04.2-privacy-disclosures`)**: Retention & AI-boundary disclosures on `/privacy` (`app/src/views/public/privacy.ejs`).
+- **PR #19 (`feat/adaptive-a1-mode-middleware`)**: Adaptive site mode middleware (`siteMode.js`, `app.js`, `routes/public/index.js`, `public-top.ejs`).
+- **PR #21 (`infra/c1-cfn-vpc-canonical`)**: CloudFormation templates & `app/README.md` (non-runtime).
+- **`.ebextensions/`**: **No changes** since `30efa09` (Immutable deploy unblocked).
+- **New hook**: `app/.platform/hooks/postdeploy/02_email_dispatch.sh` (executable `100755`). Reads EB env via `get-config environment`; unless `EMAIL_DISPATCH_ENABLED === "true"`, it removes `/etc/cron.d/srca-email-dispatch` (if present) and exits `0` (verified safe no-op). Confirmed `EMAIL_DISPATCH_ENABLED` is **unset** in live `srca-prod` EB env properties.
+
+### Changes since the 012 run
+
+- `DB_SECRET_ARN` was removed from EB env properties (13:54 MT). `bootstrap-migrations.sh` fetches the master secret ARN read-only from `aws rds describe-db-instances --db-instance-identifier srca-db --query 'DBInstances[0].MasterUserSecret.SecretArn'` and G0 asserts `DB_SECRET_ARN` is **absent** from EB.
+- `HealthCheckPath` is `/health` (asserted in G0 and `deploy`).
+- `DbSg` (`sg-0aea5f6db16840eb8`) now accepts TCP 5432 from the EB instance SG (`sg-08c2a84f86b53a4b6`, `AWSEBSecurityGroup`) rather than `AppSg`, so the temp runner uses `RUNNER_SG=sg-08c2a84f86b53a4b6` (matching the live EB instance's DB egress SG without modifying any security group).
+- Current live version `srca-30efa09-20261201120737` (Ready/Green) already uses master-free `preflight.js` hooks and is registered (`PROCESSED`) in EB — it is the backup/rollback target (additive migrations 013–015 are backwards-compatible with it because `preflight.js` checks only the bundle's own 001–012 migrations).
+
+### Migrations 013–015 & `srca_app` grants audit
+
+| Migration | Objects created / altered | Transactional & non-destructive | Idempotency |
+|---|---|---|---|
+| `013_crm_contacts_notes.sql` | `inquiry_contacts` (+ index), `inquiry_notes.{edited_at,version_number}`, `inquiry_note_revisions` (+ index, identity seq) | Yes (`migrate.js` `BEGIN..COMMIT`; additive only) | SQL `IF NOT EXISTS` + `schema_migrations` ledger |
+| `014_email_outbox.sql` | `inquiries.owner_assignment_version` (`NOT NULL DEFAULT 0`, instant metadata-only in PG 16), `email_outbox` (+ 2 indexes, identity seq) | Yes (`migrate.js` `BEGIN..COMMIT`; additive only) | Guarded by `migrate.js` per-file tx + `schema_migrations` ledger (no SQL `IF NOT EXISTS`, so never re-run once recorded) |
+| `015_crm_followups.sql` | `crm_followups` (+ 2 indexes, identity seq), `trg_crm_followups_updated` using existing `set_updated_at()` | Yes (`migrate.js` `BEGIN..COMMIT`; additive only) | SQL `IF NOT EXISTS` + `DROP TRIGGER IF EXISTS` + ledger |
+
+- **`applyGrants` (`app/src/db/bootstrap.js`)**: Runs as RDS master. Grants `srca_app` ONLY `SELECT, INSERT, UPDATE, DELETE` on the 4 new tables (`inquiry_contacts`, `inquiry_note_revisions`, `email_outbox`, `crm_followups`) — NO ownership, NO DDL (`CREATE` on `public` revoked), NO `TRUNCATE` (explicitly revoked on all `public` tables), NO `REFERENCES`/`TRIGGER`. Grants `USAGE, SELECT` (no `UPDATE`) on the 3 new identity sequences (`inquiry_note_revisions_id_seq`, `email_outbox_id_seq`, `crm_followups_id_seq`). `verify` asserts every table and sequence grant explicitly.
+
+### Execution plan (gates & rollback)
+
+1. `g0` → `snapshot` (`srca-db-pre-013-<yyyymmddHHMM>`, wait available + encrypted) → `bundle` (current `origin/main`, non-overwriting S3 upload + ETag/MD5 check).
+2. `runner` (`t3.micro`, `srca-temp=crm-013-015`, temp role `srca-temp-crm-013-015` trusting `ec2.amazonaws.com` only, SSM core + bundle read only) → `prepare` (`npm ci`, NO secrets) → `grant` (+ master & `srca/app` secret read) → `precheck` (12 applied, 013–015 pending, passwords/seed unchanged) → `bootstrap` (requires `g0` + live `available`+encrypted `snapshot` + `bundle..precheck` stamps; runs once) → `verify` (15 applied incl. 013–015, exact table/sequence grants, `preflight` as `srca_app`, read-only idempotency) → `revoke-master` (revokes master secret and verifies `AccessDenied` on the runner via SSM before stamping).
+3. `appboot` (boots new bundle as `srca_app` against prod DB: `/health` 200, unauthenticated CRM routes 302→`/login`, authenticated CRM checks against `/admin/crm`, contact detail, contacts, email outbox, follow-ups, then logout) → `cleanup` (terminate runner, delete role/profile/policies/volume, verify 0 tagged resources remain).
+4. `deploy` (confirms backup `srca-30efa09-20261201120737` PROCESSED; rechecks EB env flags `DB_SECRET_ARN` absent & `EMAIL_DISPATCH_ENABLED` off immediately before deploy; registers new version; Immutable deploy in same `update-environment` call; records `POLICY_HONORED` — `n` is a reportable deviation to Parker; waits Green, 0 ERROR events).
+5. `smoke` (`/health`, `/`, `/login`, `/field/` 200; `/admin`, `/admin/crm`, `/admin/follow-ups` 302→`/login`; HTTP→HTTPS 301; EB Green on new label; `DB_SECRET_ARN` absent & `EMAIL_DISPATCH_ENABLED` off; `npm run smoke`; `eb-hooks` 15 migrations; 0 `web.stdout` errors; ALB/target 5xx = 0 after deploy).
+6. `revert-policy` (reverts `DeploymentPolicy` to `AllAtOnce` if stuck at env level; confirms Green).
+7. **Failure handling**: Immutable discards new instances on failure (site stays on `srca-30efa09-20261201120737`). Any rollback deploy requires `ROLLBACK_TO_PREV=1` (Parker's OK). Never restore the RDS snapshot without Parker's explicit OK.
+8. **Follow-ups (not blocking today)**: Add `02_email_dispatch.sh` under `.platform/confighooks/postdeploy/` and/or re-check `EMAIL_DISPATCH_ENABLED` inside `dispatch-email-eb.js` so config-only EB env changes also toggle the cron; purge/cancel stale pending outbox rows before ever enabling dispatch.
+
+### Result (Dec 1, 2026, 14:59–15:29 MST)
+
+Completed and verified (full log: `~/.srca-work/status/crm-deploy-log.md`; Claude Opus review: `~/.srca-work/status/crm-plan-review.md`, round-2 **VERDICT: GO**):
+
+- **Snapshot & bundle (14:59–15:04 MST):** G0 & G1 passed. Encrypted snapshot `srca-db-pre-013-202612011500` created (`available`). Bundle `srca-1723c91-20261201150445` (`1723c91`, sha256 `eb34b8626ea706b746341a69ef8089b36c91d9939a53086fc4581211a30a318e`) uploaded non-overwriting to the EB bucket.
+- **Bootstrap, grants & app-boot (15:11–15:16 MST):** Runner `i-0b1c7e427fef8d3c8` (`sg-08c2a84f86b53a4b6`, `srca-temp=crm-013-015`) applied `013_crm_contacts_notes.sql`, `014_email_outbox.sql`, and `015_crm_followups.sql` once (G3 PASS: ledger at 15, `srca_app` role & seed accounts unchanged). G4/G5 PASS: `srca_app` has exact `SELECT,INSERT,UPDATE,DELETE` (no ownership/DDL/TRUNCATE) on `inquiry_contacts`, `inquiry_note_revisions`, `email_outbox`, `crm_followups`, and `USAGE,SELECT` only on all 3 identity sequences; `db:preflight` passed as `srca_app`. Master secret revoked and verified `AccessDenied` on runner (`OK master-denied`). G6 PASS: `/health` 200, unauthenticated `/admin/crm` & `/admin/follow-ups` 302→`/login`, signed-in `/admin/crm`, contact detail+notes, contacts, email outbox, and follow-ups all 200, clean logout 303. G7 PASS: runner terminated and temp role, policy, profile, and volume deleted.
+- **Immutable deploy (15:18–15:27 MST):** Deployed `srca-1723c91-20261201150445` to `srca-prod` via `DeploymentPolicy=Immutable` (`POLICY_HONORED=y`; instance replaced `i-0ce0fab329107889e` → `i-06b05100b12369867`; 0 ERROR events). Backup version `srca-30efa09-20261201120737` remains registered (`PROCESSED`).
+- **Smoke (15:27–15:28 MST):** 15/15 PASS (`/health`, `/`, `/login`, `/field/` 200; `/admin`, `/admin/crm`, `/admin/follow-ups` 302→`/login`; HTTP→HTTPS 301; EB Ready/Green on new label; `DB_SECRET_ARN` absent & `EMAIL_DISPATCH_ENABLED` off; `npm run smoke` ok; `eb-hooks` `schema up to date (15 migrations)`; 0 `web.stdout` ERROR lines; ALB requests live; 0 ALB/target 5xx during deploy window and post-deploy).
+- **Policy revert (15:29 MST):** `DeploymentPolicy` reverted to `AllAtOnce`; `srca-prod` Ready/Green/Ok on `srca-1723c91-20261201150445`.

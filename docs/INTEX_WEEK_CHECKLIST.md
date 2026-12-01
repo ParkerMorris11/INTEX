@@ -20,7 +20,7 @@
 ### Today's Work
 - [ ] Everyone signs in to [intex.schuetzler.net/projects/intex-f26](https://intex.schuetzler.net/projects/intex-f26) and joins `#intex` in the IS 401 Slack
 - [ ] Confirm Team Number on FigJam board (**currently says `4-17` inside the board vs `4-07` in the file title & presentation schedule — fix to `4-07`!**)
-- [ ] Read the whole project brief and the whole FigJam board ([FIGJAM_BOARD_GUIDE.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/FIGJAM_BOARD_GUIDE.md))
+- [ ] Read the whole project brief and the whole FigJam board ([figjam/FIGJAM_BOARD_GUIDE.md](file:///Users/parkermorris/Documents/Personal/INTEX/docs/FIGJAM_BOARD_GUIDE.md))
 - [x] Choose Product Owner (**Liam Tanaka**) and Scrum Master (**Spencer Warren**) for the week
 - [x] Copy the 2026F FigJam template (`4-07`) — and copy the [2026F Trello template](https://trello.com/b/SNRJ3PzG/2026f-intex-template)
 - [ ] **Screenshot Trello Product & Sprint Backlog BEFORE starting Monday dev work** *(cannot be recreated later; Scrum Poker points on every card; 1 owner per sprint card)*

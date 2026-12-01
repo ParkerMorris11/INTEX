@@ -10,16 +10,16 @@
 - **Weight / Demo Value:** PR #5 and PR #9 (`010_consent_no_default.sql` + `inquiryValidation.js`) already shipped almost all of `CL-B12`, **but** overnight Thursday faculty probing will test `/contact` directly (switching `inquiry_type` to `university` or `business`) and inspect `/privacy` for retention and AI handling. Closing these small gaps prevents avoidable friction.
 - **Suggested Timing:** **Tue Night / Wed AM** (small, fast PR right after PRs #2–#9 merge).
 
-## Current State (Verified on `feat/eb-runtime-config`)
+## Current State (Verified on `feat/eb-runtime-config`, merged as PR #9; leftovers 1, 2 and 4 since delivered by PRs #29 and #34)
 - **Already shipped in PR #5 + PR #9:**
   - `app/src/services/inquiryValidation.js`: Enforces `organization` required for `funder`/`university`/`business`, `giving_range` only for `donor`/`funder`, `university_program` only for `university`.
   - `app/src/db/migrations/010_consent_no_default.sql`: Drops default on `consent_to_contact` and enforces `CHECK (consent_to_contact IS TRUE)`.
   - `app/src/views/public/privacy.ejs`: Already covers newsletter opt-in (honest about no auto-unsubscribe link), country/state/role/inquiry fields, deletion contact (`hello@srca.life` + `/contact`), beneficiary consent, map rounding (~11 km / ~1 km), and EXIF stripping.
 - **Verified leftovers:**
-  1. On `/contact` (`app/src/routes/public/index.js:391-400`, `_inquiry-form.ejs:57-127`), there is no progressive-enhancement toggle: `giving_range` is shown even when `inquiry_type` defaults to `other` (causing a 400/redirect if a visitor fills it), `university_program` is never rendered on `/contact` even if the visitor picks `university`, and `organization` is not marked required when switching to institutional types.
-  2. `country_state` is `required` in HTML (`_inquiry-form.ejs:70`) but not enforced server-side on `POST /api/inquiries` (`app/src/routes/api/inquiries.js:95,100`).
+  1. Delivered by merged PR #29: `/contact` now has `app/public/js/inquiry-form.js` (72 lines), which toggles `giving_range`, `university_program` and the `organization` required state by `inquiry_type`.
+  2. `country_state` is now enforced server-side on `POST /api/inquiries` (`app/src/routes/api/inquiries.js:94-111`, error `country_state_required`; PR #29).
   3. Staff manual intake (`POST /admin/crm` in `app/src/views/admin/crm.ejs:29-75`) enforces consent attestation + `conditionalRuleError`, but omits `organization_role`, `country_state`, `university_program`, `support_types`, and `newsletter_opt_in`.
-  4. `app/src/views/public/privacy.ejs` does **not** yet state **data retention** windows or **AI data boundaries** (Bedrock off by default, categories/counts only, no beneficiary PII or unconsented photos sent to AI).
+  4. `app/src/views/public/privacy.ejs` on `main` now has **How long we keep your information** (retention schedule stated as pending SR&C confirmation) and **Automated helpers (AI)** sections (`privacy.ejs:32-42`; PR #34).
 
 ## Files to Touch
 - `app/src/views/public/_inquiry-form.ejs` (render `university_program` wrapper on `/contact` with `hidden` toggle; attach minimal external JS or nonce-safe script to toggle `giving_range`, `university_program`, and `organization` `required` when `inquiry_type` changes)

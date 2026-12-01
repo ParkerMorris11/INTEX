@@ -58,6 +58,7 @@ test('30 varied inquiries: every one gets an owner by the rules, and contacts de
     const body = {
       full_name: `TEST Person ${i % people}`,
       email: emailFor(i % people, Math.floor(i / people)),
+      country_state: 'Utah, USA',
       message: spam
         ? 'Visit https://a.example https://b.example https://c.example https://d.example now'
         : `TEST inquiry ${i} (${type}${pillar ? `, ${pillar}` : ''}) from the automated test run ${h.RUN}.`,

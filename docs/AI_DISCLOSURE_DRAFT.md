@@ -15,7 +15,7 @@
 |---|---|---|---|
 | **Claude (Opus 5.5 / Sonnet 5.5 / Fable 5.2)** | App architecture, Express/PostgreSQL backend & tests, offline Field PWA, AWS config files, FigJam/Trello coordination, brand kit assembly | Express routes, migrations `001`–`009`, the `npm test` suite, offline IndexedDB outbox + service worker, deploy and database bootstrap scripts, CloudFormation template, brand kit HTML/CSS templates | **[done]** (code exists; not yet deployed) |
 | **Google Gemini (Gemini 4 Neon)** | Architecture and rubric reviews, UI/UX mockup exploration (`mockup-bf`), build planning, IS 402 normalization & ERD generation | Blue Forest visual mockup, accessibility standard, build specs, IS 402 Excel workbook & DBML ERD, Simpli Soap pitch synthesis | **[done]** |
-| **ChatGPT (GPT-6.2 Sol)** | Adversarial code, security, privacy and build-plan reviews; UX/brand critiques | Reports in `docs/grading/` and `docs/build-plan/`, MFA/AI guardrails review, copy and scope checks | **[done]** for the reviews on file; **[in progress]** for later changes |
+| **ChatGPT (GPT-6.2 Sol)** | Adversarial code, security, privacy and build-plan reviews; UX/brand critiques | Reports in `docs/archive/grading/` and `docs/build-plan/`, MFA/AI guardrails review, copy and scope checks | **[done]** for the reviews on file; **[in progress]** for later changes |
 | **Perplexity** | Solomon Islands research | Connectivity, mobile money, banking access, electricity, literacy, privacy law, AWS Sydney latency | **[done]** |
 | **AI image generation** | IS 401 FigJam Monday personas | Illustrative profile photos for our two personas | **[done]** |
 

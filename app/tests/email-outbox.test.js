@@ -78,7 +78,7 @@ test('email status and retries enforce case scope, viewer and CSRF, and cooldown
 test('public intake queues independent receipt and selected-owner jobs',async()=>{
   const email=h.trackContactEmail('public-outbox-'+h.RUN+'@example.org');
   const response=await h.client().postJson('/api/inquiries',{
-    full_name:'Synthetic public contact',email,inquiry_type:'other',message:'A synthetic question',consent_to_contact:true,
+    full_name:'Synthetic public contact',email,country_state:'Utah, USA',inquiry_type:'other',message:'A synthetic question',consent_to_contact:true,
   });
   assert.equal(response.status,201);
   const inquiry=(await h.db.query('SELECT i.id,i.owner_user_id FROM inquiries i JOIN contacts c ON c.id=i.contact_id WHERE c.email=$1',[email])).rows[0];

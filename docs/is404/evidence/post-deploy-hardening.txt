@@ -1,0 +1,8 @@
+# Post-deploy & hardening verification — srca-prod (2026-12-01, America/Denver)
+
+- 13:45 MST — Immutable deploy of `srca-30efa09-20261201120737` completed (`policy-honored:y`, instance `i-08af7bab8cdcd645a` -> `i-0ce0fab329107889e` in `ap-southeast-2b`, 0 ERROR events, 0 ALB 5xx, smoke 12/12 PASS; policy reverted to `AllAtOnce` at 13:50 MST).
+- 13:30 MST — Master-free recovery version `srca-82bc9d3-recovery-202612011330` registered and `PROCESSED` (not deployed).
+- 13:54–13:57 MST (S1) — `HealthCheckPath` updated to `/health` (200) and unused `DB_SECRET_ARN` removed from EB environment properties; confighook passed (`schema up to date (12 migrations)`), EB Ready/Green, smoke PASS.
+- 13:58 MST (S2) — Detached `AWSElasticBeanstalkWorkerTier` and `AWSElasticBeanstalkMulticontainerDocker` from `aws-elasticbeanstalk-ec2-role`; only `AWSElasticBeanstalkWebTier` + inline `srca-read-secrets` (`srca/app-*` only) remain; CloudWatch logs still ship from `i-0ce0fab329107889e`.
+- 14:03 MST — Verified live: EB Ready/Green on `srca-30efa09-20261201120737`, smoke `/health` `/` `/login` `/field/` 200, HTTP->HTTPS 301.
+- Pending (S3, queued for Thu Dec 3 AM): demo account password rotation / cleanup and admin MFA enforcement check.

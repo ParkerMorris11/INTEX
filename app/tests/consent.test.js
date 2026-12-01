@@ -161,3 +161,200 @@ test('a photo of a child is refused without a guardian\'s name and relationship'
   const { rows } = await h.db.query('SELECT COUNT(*)::int AS n FROM field_entry_photos WHERE entry_id = $1', [entryId]);
   assert.equal(rows[0].n, 0, 'nothing is stored without valid consent');
 });
+
+/** Minimal DOM stub for exercising field-app/js/form.js without a browser dependency. */
+function withFakeDom(fn) {
+  class FakeNode {
+    constructor(text = '') { this.nodeValue = text; this.parentNode = null; this.children = []; }
+    get textContent() { return this.nodeValue; }
+    set textContent(v) { this.nodeValue = String(v ?? ''); }
+  }
+  class FakeElement extends FakeNode {
+    constructor(tag) {
+      super('');
+      this.tagName = tag.toUpperCase();
+      this.attrs = {};
+      this.dataset = {};
+      this.listeners = {};
+      this.className = '';
+      this.hidden = false;
+      this.disabled = false;
+      this.checked = false;
+      this.value = '';
+    }
+    setAttribute(k, v) {
+      this.attrs[k] = String(v);
+      if (k === 'hidden') this.hidden = true;
+      else if (k === 'checked') this.checked = true;
+      else if (k === 'value') this.value = String(v);
+      else if (k === 'type') this.type = String(v);
+      else if (k === 'name') this.name = String(v);
+      else if (k.startsWith('data-')) this.dataset[k.slice(5)] = String(v);
+    }
+    addEventListener(type, cb) { (this.listeners[type] ||= []).push(cb); }
+    dispatch(type) {
+      for (let cur = this; cur; cur = cur.parentNode) {
+        for (const cb of cur.listeners?.[type] || []) cb({ target: this });
+      }
+    }
+    append(...nodes) {
+      for (const n of nodes) {
+        if (!n) continue;
+        n.parentNode = this;
+        this.children.push(n);
+      }
+    }
+    replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
+    get textContent() { return this.children.map((c) => c.textContent).join(''); }
+    set textContent(v) { this.children = [new FakeNode(String(v ?? ''))]; }
+    findAll(pred, out = []) {
+      for (const c of this.children) {
+        if (c instanceof FakeElement) {
+          if (pred(c)) out.push(c);
+          c.findAll(pred, out);
+        }
+      }
+      return out;
+    }
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+    querySelectorAll(sel) {
+      const parts = sel.split(',').map((s) => s.trim());
+      return this.findAll((el) => parts.some((p) => (
+        p === '[data-key]' ? 'key' in el.dataset : el.tagName === p.toUpperCase()
+      )));
+    }
+    scrollIntoView() {}
+  }
+
+  const saved = { document: globalThis.document, Node: globalThis.Node };
+  globalThis.Node = FakeNode;
+  globalThis.document = {
+    createElement: (tag) => new FakeElement(tag),
+    createTextNode: (text) => new FakeNode(String(text)),
+  };
+  return Promise.resolve()
+    .then(() => fn(new FakeElement('div')))
+    .finally(() => {
+      if (saved.document === undefined) delete globalThis.document; else globalThis.document = saved.document;
+      if (saved.Node === undefined) delete globalThis.Node; else globalThis.Node = saved.Node;
+    });
+}
+
+test('field PWA shows one-person-per-photo consent guidance without enabling new entry types', async () => {
+  const expectedGuidance = 'Record one person per photo, or take photos with no faces.';
+
+  // 1. Served asset on the test app carries the exact wording without inline scripts allowed.
+  const res = await anon.get('/field/js/form.js');
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type') || '', /javascript/);
+  const csp = res.headers.get('content-security-policy') || '';
+  assert.match(csp, /script-src\b/);
+  assert.doesNotMatch(csp, /'unsafe-inline'/);
+  assert.ok(res.text.includes(expectedGuidance), 'served form.js includes photo consent guidance');
+
+  // 2. Module exports and rendered DOM keep existing entry types and consent gating intact.
+  // Note: form.js is an ES module loaded via Node 22's automatic module-type detection.
+  const { TYPES, PHOTO_CONSENT_GUIDANCE, renderForm } = await import('../field-app/js/form.js');
+  assert.equal(PHOTO_CONSENT_GUIDANCE, expectedGuidance);
+  assert.deepEqual(
+    Object.keys(TYPES),
+    ['wash_station', 'school_fees', 'food_support', 'business_metrics', 'visit'],
+    'no new entry type (such as story) is enabled in /field UI'
+  );
+
+  await withFakeDom((root) => {
+    renderForm(root, {
+      ref: { projects: [], pillars: [] },
+      readOnly: false,
+      onSave: async () => {},
+      onCancel: () => {},
+    });
+
+    const photoSection = root.findAll((el) => el.tagName === 'FIELDSET')
+      .find((fs) => fs.findAll((el) => el.tagName === 'LEGEND').some((l) => l.textContent === 'Photos (optional)'));
+    assert.ok(photoSection, 'Photos (optional) fieldset is rendered');
+
+    const panel = photoSection.findAll((el) => el.className === 'consent-panel')[0];
+    assert.ok(panel, 'consent panel is rendered');
+
+    // Guidance appears once, inside the consent panel above the question (not splitting question from radios).
+    const allGuidance = photoSection.findAll((el) => el.tagName === 'P' && el.textContent === expectedGuidance);
+    assert.equal(allGuidance.length, 1, 'guidance is rendered once without duplicate announcement');
+    assert.equal(panel.children[0].className, 'help');
+    assert.equal(panel.children[0].textContent, expectedGuidance);
+    assert.equal(panel.children[0].hidden, false);
+    assert.equal(panel.children[1].className, 'consent-q');
+
+    const controlByLabel = (text) => {
+      const label = panel.findAll((el) => el.tagName === 'LABEL').find((l) => l.textContent.includes(text));
+      assert.ok(label, `label containing "${text}" exists`);
+      const nested = label.findAll((el) => el.tagName === 'INPUT' || el.tagName === 'SELECT')[0];
+      if (nested) return nested;
+      const targetId = label.attrs.for;
+      return panel.findAll((el) => el.id === targetId)[0];
+    };
+
+    // Existing consent gating behavior is unchanged: buttons stay disabled until consent is complete.
+    const buttons = panel.findAll((el) => el.tagName === 'BUTTON');
+    const takeBtn = buttons.find((b) => b.textContent === 'Take photo');
+    const pickBtn = buttons.find((b) => b.textContent === 'Choose saved photo');
+    assert.equal(takeBtn.disabled, true);
+    assert.equal(pickBtn.disabled, true);
+
+    const peopleYes = controlByLabel('People');
+    const receiptRadio = controlByLabel('A receipt (no people)');
+    const siteRadio = controlByLabel('A station, building or place (no people)');
+
+    // No-people options (receipt and site/place) enable camera/picker immediately.
+    receiptRadio.checked = true;
+    receiptRadio.dispatch('change');
+    assert.equal(takeBtn.disabled, false);
+    assert.equal(pickBtn.disabled, false);
+
+    receiptRadio.checked = false;
+    siteRadio.checked = true;
+    siteRadio.dispatch('change');
+    assert.equal(takeBtn.disabled, false);
+    assert.equal(pickBtn.disabled, false);
+
+    // Switching to People requires BOTH consent tick AND person name.
+    siteRadio.checked = false;
+    peopleYes.checked = true;
+    peopleYes.dispatch('change');
+    assert.equal(takeBtn.disabled, true);
+
+    const consentBox = controlByLabel('I asked, and they said yes');
+    const nameIn = controlByLabel('Name of person in photo');
+    const minorBox = controlByLabel('Someone in the photo is under 18');
+    const guardianBox = controlByLabel('Parent or guardian says yes');
+    const guardianName = controlByLabel('Guardian name');
+    const guardianRel = controlByLabel('Relationship to the child');
+
+    // Name alone without consent tick stays blocked.
+    nameIn.value = 'TEST Person';
+    nameIn.dispatch('input');
+    assert.equal(takeBtn.disabled, true, 'name without consent tick stays blocked');
+
+    consentBox.checked = true;
+    consentBox.dispatch('change');
+    assert.equal(takeBtn.disabled, false);
+
+    // Minor photo requires guardian tick, name, and valid relationship option.
+    minorBox.checked = true;
+    minorBox.dispatch('change');
+    assert.equal(takeBtn.disabled, true, 'minor photo stays blocked without guardian details');
+
+    const relOptions = guardianRel.findAll((el) => el.tagName === 'OPTION').map((o) => o.value);
+    assert.ok(relOptions.includes('Parent'), 'Parent is a valid guardian relationship option');
+    guardianBox.checked = true;
+    guardianName.value = 'TEST Guardian';
+    guardianRel.value = 'Parent';
+    guardianRel.dispatch('change');
+    assert.equal(takeBtn.disabled, false);
+
+    // Unticking minor restores adult consent gating cleanly.
+    minorBox.checked = false;
+    minorBox.dispatch('change');
+    assert.equal(takeBtn.disabled, false, 'unticking minor restores adult consent');
+  });
+});

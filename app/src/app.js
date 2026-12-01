@@ -27,6 +27,8 @@ const { loadUser, requirePasswordChange } = require('./middleware/auth');
 const csrf = require('./middleware/csrf');
 const fieldOnlyGuard = require('./middleware/fieldOnlyGuard');
 const readOnlyGuard = require('./middleware/readOnly');
+const siteMode = require('./middleware/siteMode');
+const { createCanonicalRedirect } = require('./middleware/canonicalRedirect');
 const { requireLogin, wantsJson } = require('./middleware/permissions');
 const { apiLimiter, publicFormLimiter } = require('./middleware/rateLimit');
 
@@ -46,17 +48,12 @@ app.set('views', path.join(__dirname, 'views'));
 if (env.TRUST_PROXY > 0) app.set('trust proxy', env.TRUST_PROXY);
 
 // ---------------------------------------------------------------------------
-// HTTP -> HTTPS (production, behind the ALB)
+// HTTP -> HTTPS and www -> apex canonical redirects (behind the ALB)
 // ---------------------------------------------------------------------------
 // The ALB terminates TLS and tells us the original scheme in X-Forwarded-Proto.
+// Uses env.APP_BASE_URL (when https://, without :443) and redirects www.<host> -> apex.
 // /health is skipped because the ALB's own health checks arrive over plain HTTP.
-app.use((req, res, next) => {
-  if (!env.FORCE_HTTPS || req.path === '/health') return next();
-  if (req.get('x-forwarded-proto') === 'http') {
-    return res.redirect(301, `https://${req.get('host')}${req.originalUrl}`);
-  }
-  return next();
-});
+app.use(createCanonicalRedirect({ forceHttps: env.FORCE_HTTPS, canonicalOrigin: env.APP_BASE_URL }));
 
 // ---------------------------------------------------------------------------
 // Security headers (helmet) with a Content-Security-Policy
@@ -74,11 +71,17 @@ app.use(
       useDefaults: true,
       directives: {
         defaultSrc: ["'self'"],
-        // cdnjs: the public map loads Leaflet 1.9.4 from cdnjs with an SRI hash (public lane).
-        // unpkg/jsdelivr: kept as fallbacks until the map decision (D3) is final.
-        scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`, 'https://cdnjs.cloudflare.com', 'https://unpkg.com', 'https://cdn.jsdelivr.net', ...env.CSP_EXTRA_SCRIPT_SRC],
-        // Google Fonts stylesheet (public/admin only). Inline styles allowed: EJS pages use style="" attributes.
-        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdnjs.cloudflare.com', 'https://unpkg.com', 'https://cdn.jsdelivr.net'],
+        // cdnjs only: the public map loads Leaflet 1.9.4 from cdnjs, pinned with an SRI hash
+        // (layouts/public-bottom.ejs). No template loads from unpkg or jsDelivr, so they
+        // are not trusted (AWS-12). tests/csp.test.js keeps it that way.
+        scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`, 'https://cdnjs.cloudflare.com', ...env.CSP_EXTRA_SCRIPT_SRC],
+        // Google Fonts + the Leaflet stylesheet (cdnjs, SRI). 'unsafe-inline' stays for now:
+        // removing it breaks these inline styles (inventory, AWS-12):
+        //   - style="" attributes: public/home.ejs (2), public/get-involved.ejs (2)
+        //   - <style> block: layouts/fieldLogin-top.ejs
+        //   - public/js/map.js builds the map legend with style="" via innerHTML
+        // Move those into /css files first, then drop 'unsafe-inline' in its own slice.
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdnjs.cloudflare.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
         // data:/blob: = QR code + phone photo previews; S3 = photos; tile servers = the public map.
         imgSrc: ["'self'", 'data:', 'blob:', 'https://*.amazonaws.com', 'https://*.tile.openstreetmap.org', 'https://*.basemaps.cartocdn.com', ...env.CSP_EXTRA_IMG_SRC],
@@ -180,6 +183,10 @@ app.use(
     },
   })
 );
+
+// Lite / full / auto site mode (docs/ADAPTIVE_SITE_PLAN.md). Headers and a cookie
+// only: placed before sessions so it never costs a database query.
+app.use(siteMode);
 
 // ---------------------------------------------------------------------------
 // Sessions (stored in Postgres so both web servers share them)

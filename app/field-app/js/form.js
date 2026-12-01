@@ -247,10 +247,7 @@ export function renderForm(root, opts) {
 
   // --- 7. Photos with consent first -----------------------------------------
   const photoList = h('ul', { class: 'photo-list' });
-  const photoSection = h('fieldset', {},
-    h('legend', {}, 'Photos (optional)'),
-    h('p', { class: 'help' }, PHOTO_CONSENT_GUIDANCE),
-    photoList);
+  const photoSection = h('fieldset', {}, h('legend', {}, 'Photos (optional)'), photoList);
   form.append(photoSection);
 
   function drawPhotos() {
@@ -430,8 +427,8 @@ function buildConsentPanel(onPhoto) {
     status.textContent = ok ? '' : 'Fill in consent first — then the camera opens.';
   }
   const panel = h('div', { class: 'consent-panel' },
-    h('p', { class: 'consent-q' }, 'What is in this photo?'),
     h('p', { class: 'help' }, PHOTO_CONSENT_GUIDANCE),
+    h('p', { class: 'consent-q' }, 'What is in this photo?'),
     h('label', { class: 'check' }, peopleYes, h('span', {}, 'People')),
     h('label', { class: 'check' }, receiptRadio, h('span', {}, 'A receipt (no people)')),
     h('label', { class: 'check' }, siteRadio, h('span', {}, 'A station, building or place (no people)')),

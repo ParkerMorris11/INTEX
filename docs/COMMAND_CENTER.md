@@ -188,6 +188,7 @@ Goal: labeled diagrams for Tue FigJam and the IS 404 PDF, and a handoff doc that
 - Log:
 
 ## Update log (director)
+- Tue 8:38 AM · Live team tracker on Vercel (not the SRCA site; that stays on AWS): planned project `intex-407-dashboard` (team parkermorris11s-projects), root `tools/dashboard`, tracking `feat/project-dashboard`. **Blocked:** Vercel's GitHub app isn't installed on the repo yet (Parker installs it in a browser). The dashboard thread will add the static build once the local version passes review. URL goes here and in the README when it's live.
 - Tue 8:31 AM · `docs/requirements.json` (all 289 requirements, structured) added; the dashboard now groups by class from it. README repo map, `docs/REPO_STRUCTURE.md` rewritten, PR + issue templates added. Codex model is now gpt-6.2-sol (medium). Parker's T3 threads recorded in the threads table.
 - Tue 8:30 AM · Codex reviews now run at medium effort (Parker). The live dashboard thread "INTEX dashboard" (`mcp:0c6df4f5…`) is building on `feat/project-dashboard`.
 - Tue 8:25 AM · Board reorganized around the PR stack + 10 domains. Wave 0 is running in T3. Waves 1–4 prompts are ready and wait for the merges.

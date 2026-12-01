@@ -10,7 +10,7 @@ This file is the source of truth. `CLAUDE.md` only points here. If a plan, promp
 2. **Stay in scope, in small slices**: branch off `main`, one concern per PR into `main`, aim for under ~300 changed lines (bigger is OK if it's still one concern; say why), title tagged `[IS 403]` etc. Not in the plan? Stop and ask.
 3. **Tag every change** with a rubric ID and a grade bucket (IS 401 / 402 / 403 / 404 / Presentation).
 4. **Run `npm run check` in `app/`** before you open a PR. It must say `check: PASS`.
-5. **Never print or commit secrets.** Never merge to `main` and never deploy without Parker's explicit OK.
+5. **Never print or commit secrets.** Ready PRs merge to `main` in **feature batches** (pre-approved, see §3). **Never deploy without Parker's explicit OK.**
 
 ---
 
@@ -86,7 +86,13 @@ New route? Put it in the matching `src/routes/<surface>/`, its view in `src/view
   - **Delete the branch after merge** (GitHub "Delete branch", or `git push origin --delete <branch>`), and remove its worktree.
 - **PR description:** fill in [`.github/pull_request_template.md`](.github/pull_request_template.md). Every box.
 - **Review:** exactly **one** Codex Sol review per PR: model `codex/gpt-6.2-sol`, `reasoningEffort=medium`. **High and medium findings must be fixed before merge.** Low findings can be left if the PR says why. After fixes, re-run `npm run check`; do not start a second review round unless Parker asks.
-- **Merging:** a PR is ready after review + `check: PASS`. **Nothing merges to `main` and nothing deploys without Parker's explicit OK** (written in the PR or chat). No force-push to shared branches. No `--no-verify`.
+- **Merging (feature batches, Parker, Dec 1):**
+  - A PR is **ready** when it is one small slice (above), had its one Codex Sol review with high/medium findings fixed, and `npm run check` says `check: PASS`. The flaky `db-bounds` timing test is excepted if it is the only failure (it fails on `main` too).
+  - Ready PRs merge to `main` in **feature batches**, grouped by plan number in `docs/plans/BUILD_ORDER.md`: all `01.x` together, all `02.x` together, all `10.x` together, etc.
+  - When every PR in a group that is due now is ready, merge the group into `main` through **one T3 thread**, one PR after another, then run `npm run check` on `main`. If only one slice of a group is ready now, it may merge as its own batch.
+  - **Feature-batch merges of ready PRs are pre-approved.** Don't wait for a fresh OK per batch.
+  - **Deploys to srca.life / `srca-prod` still need Parker's explicit OK** (written in the PR or chat). Never deploy without it.
+  - Normal merge only. No force-push. No `--no-verify`.
 
 ## 4. Secrets and privacy
 

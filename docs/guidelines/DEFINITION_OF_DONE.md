@@ -1,6 +1,6 @@
 # Definition of Done (every PR)
 
-**TL;DR:** a PR is done when `npm run check` says **`check: PASS`**, nothing secret is in it, new routes are locked down, it's tagged to a rubric ID + grade bucket, Codex Sol (medium) found no open high/medium issues, and, for `main` or a deploy, Parker said OK.
+**TL;DR:** a PR is done when `npm run check` says **`check: PASS`**, nothing secret is in it, new routes are locked down, it's tagged to a rubric ID + grade bucket, Codex Sol (medium) found no open high/medium issues, and it merges to `main` with its feature batch (pre-approved). Any deploy still needs Parker's OK.
 
 Copy the boxes you need into the PR (the [PR template](../../.github/pull_request_template.md) already has them). A box you can't tick needs one line saying why.
 
@@ -69,6 +69,7 @@ Copy the boxes you need into the PR (the [PR template](../../.github/pull_reques
 ## 8. Merge and deploy
 
 - [ ] Branch was created off `main` (or off the previous stacked slice) and the PR targets `main` (or that slice). `feature/app-scaffold` is retired.
-- [ ] **Any deploy (to any environment) and any merge to `main` need Parker's explicit OK, written in the PR or chat.** No OK, no merge, no deploy. Merging a stacked slice into the slice below it is the only merge that doesn't.
+- [ ] **Merge to `main` in a feature batch** (plan group in `docs/plans/BUILD_ORDER.md`; see [AGENTS.md §3](../../AGENTS.md)). Feature-batch merges of ready PRs are pre-approved (Parker, Dec 1). Ready = review done, high/medium fixed, `check: PASS` (only the `db-bounds` flake may fail).
+- [ ] **Any deploy (to any environment) needs Parker's explicit OK, written in the PR or chat.** No OK, no deploy.
 - [ ] After a deploy (Parker's call): `BASE_URL=https://srca.life npm run smoke` passes.
 - [ ] After merge: the branch is deleted (remote and local) and its worktree removed.

@@ -55,5 +55,6 @@
 ## Merge / deploy
 
 - Base branch: `main` (branch created off `main`), or the previous stacked slice
-- [ ] **Parker's explicit OK** for merge to `main` or any deploy (link or quote it). Without it: do not merge to `main`, do not deploy.
+- [ ] Merge: PR is ready (review done, high/medium fixed, `check: PASS`; only the `db-bounds` flake may fail) and merges with its feature batch (plan group in `docs/plans/BUILD_ORDER.md`). Feature-batch merges are pre-approved (Parker, Dec 1).
+- [ ] Deploy: **Parker's explicit OK** for any deploy to srca.life / `srca-prod` (link or quote it). Without it: do not deploy.
 - [ ] After merge: delete this branch (and its worktree)

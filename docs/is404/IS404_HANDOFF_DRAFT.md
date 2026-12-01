@@ -1,0 +1,109 @@
+# IS 404 Infrastructure Handoff Documentation — Solomon Rise & Care Association (SR&C)
+
+**Team 4-07** · Liam Tanaka, Spencer Warren, James Richardson, Parker Morris  
+**Live Custom DNS URL:** `https://srca.life`  
+**GitHub Merged PR (`feature → main`):** `https://github.com/ParkerMorris11/INTEX/pull/1` *(update with final merged PR URL if additional PRs merge)*  
+**Status:** Ready-to-assemble draft — paste Spencer's live AWS outputs in the `[PASTE ...]` slots before exporting to PDF by **Thu Dec 3, 9:00 PM**.
+
+---
+
+## 1. Why SR&C Can Trust This Solution
+Our infrastructure is built on AWS industry-standard isolation and least-privilege controls: the Node.js application runs across two Availability Zones in AWS Sydney (`ap-southeast-2`) behind an HTTPS-enforcing Application Load Balancer, while PostgreSQL lives in private database subnets unreachable from the public internet. All database credentials are stored in AWS Secrets Manager (never in code or plaintext config files), and the running application connects using a restricted `srca_app` role that cannot modify tables or alter the append-only audit log. Automated daily RDS backups and a documented restore test ensure SR&C never loses field records or donor history.
+
+---
+
+## 2. Hosting Region & Availability Zone Justification
+- **Chosen Region:** **`ap-southeast-2` (Sydney, Australia)** — the geographically and network-closest AWS region to the Solomon Islands (subsea/satellite traffic from Honiara routes through Australia), minimizing round-trip latency for SR&C's field officers on slow/intermittent 3G/4G connections while serving US donors quickly via lightweight (<300 KB Lite) pages and static asset caching.
+- **Availability Zones:** **2 AZs (`ap-southeast-2a` and `ap-southeast-2b`)** — Elastic Beanstalk is configured with `MinSize: 1` / `MaxSize: 2` across both public subnets behind an Application Load Balancer, giving SR&C zero-downtime scaling and automatic failover if an AZ degrades while keeping baseline monthly cost low.
+
+---
+
+## 3. Security, Reliability & Scalability Features
+
+### Security
+- **HTTPS Everywhere:** ACM TLS certificate on ALB port `443` (`ELBSecurityPolicy-TLS13-1-2-2021-06`) with HTTP (`80`) → HTTPS (`443`) redirect and HSTS; `TRUST_PROXY=2` ensures secure `HttpOnly`/`SameSite` cookies behind ALB + nginx.
+- **Network Isolation:** Custom VPC (`10.20.0.0/16`, strictly non-overlapping with IS 404 lab CIDR `10.10.0.0/16`); RDS PostgreSQL sits in private subnets with Security Group ingress allowed **only** from the Beanstalk EC2 Security Group on port `5432`.
+- **Secrets Management & Least Privilege:** DB credentials (`srca_app`, `srca_migrator`) and `SESSION_SECRET` fetched from **AWS Secrets Manager** via scoped EC2 IAM instance role; RDS TLS verified with the `ap-southeast-2` CA bundle.
+- **Application Security:** Staff RBAC (`admin`/`editor`/`viewer`/`field`), mandatory TOTP MFA (encrypted at rest + 30s replay protection) with revocable 30-day trusted devices, CSRF tokens, rate limiting, parameterized SQL (`$1, $2`), and append-only `audit_logs` protected by DB triggers.
+
+### Reliability
+- **Multi-AZ Load Balancing:** ALB spans `ap-southeast-2a` and `ap-southeast-2b` with `/health` DB liveness checks every interval and 20-second connection draining (`DeregistrationDelay: 20`) for zero-drop deploys.
+- **Automated Daily Backups:** RDS automated daily snapshots (7-day retention) with a verified restore test completed prior to launch.
+- **Offline-First Field Resilience:** Field PWA stores entries and compressed photos in IndexedDB with idempotent UUIDs and durable conflict resolution (`field_entry_conflicts`) so intermittent connectivity never drops data.
+- **Centralized Logging:** Elastic Beanstalk streams application and nginx logs to Amazon CloudWatch (7-day retention).
+
+### Scalability
+- **Auto Scaling Group:** Configured across 2 AZs (`MinSize: 1`, `MaxSize: 2`), scaling automatically during donor campaigns or field sync spikes.
+- **Stateless Web Tier:** Express sessions persist in PostgreSQL (`session` table via `connect-pg-simple`), allowing seamless horizontal scaling across multiple EC2 instances without sticky-session fragility.
+- **Cost-Aware Media & AI:** Compressed WebP/JPEG uploads (S3 presigned or DB fallback) and optional AWS Bedrock AI (shipped OFF at `$0/mo`, capped at 500 calls/mo).
+
+---
+
+## 4. Architecture Diagram & End-to-End Traffic Flow
+`[INSERT LABELED ARCHITECTURE DIAGRAM: Internet -> Route 53 (srca.life) -> ALB (443 HTTPS / 80->443 redirect, AZ-a & AZ-b) -> Public Subnets (Beanstalk EC2 + nginx:80 -> Node:8080) -> Private Subnets (RDS PostgreSQL 16:5432) + AWS Secrets Manager + CloudWatch + S3]`
+
+**Traffic Flow (Public Internet → Backend Database):**
+1. A donor or field officer requests `https://srca.life`; **Route 53** resolves the Alias record to the **Application Load Balancer (ALB)** in `ap-southeast-2`.
+2. Any plain `http://` request on port `80` is redirected (`301`) to `https://` on port `443`, where the ALB terminates TLS using the issued **ACM certificate**.
+3. The ALB forwards decrypted HTTP traffic over the VPC to healthy **Elastic Beanstalk EC2** instances across `ap-southeast-2a` / `ap-southeast-2b` on port `80` (**nginx** reverse proxy), which proxies to **Node.js/Express** on port `8080` (`TRUST_PROXY=2`).
+4. On startup, the Node app retrieves `srca_app` credentials from **AWS Secrets Manager** using its scoped IAM instance role (never plaintext env vars).
+5. Express executes parameterized SQL queries over **TLS-verified PostgreSQL (`5432`)** to the **RDS PostgreSQL 16** instance in the private subnet (Security Group restricts `5432` strictly to the EC2 SG) and returns the rendered HTML/JSON response back through nginx and the ALB.
+
+---
+
+## 5. Application Health Checks & Troubleshooting Guide
+- **Quick Health Check:** Visit `https://srca.life/health` — healthy response returns HTTP `200` with JSON `{"status":"ok","db":{"status":"up","latencyMs":...}}`.
+- **Beanstalk Console:** Open *Elastic Beanstalk → Environments → srca-prod*; confirm **Health = Ok (Green)** and review *Events* for recent deploys or scaling actions.
+- **Logs:** Open *CloudWatch → Log groups* (or *Beanstalk → Logs → Request Last 100 Lines*) to inspect `web.stdout.log` (Node/Express errors) and `nginx/error.log`.
+- **Common Troubleshooting:**
+  - *HTTP 502/503:* Check `web.stdout.log` for startup errors (usually missing Secrets Manager permission or DB Security Group rule).
+  - *`/health` shows `db.status: down`:* Verify RDS instance status is `Available`, confirm EC2 SG is allowed on RDS SG port `5432`, and check `rds-ap-southeast-2-bundle.pem` path.
+  - *Staff locked out of MFA:* Any Master Admin can reset a staff user's MFA or revoke a lost phone's trusted device under `/admin/users`.
+
+---
+
+## 6. Database Roles & Grants (Least Privilege)
+*(Full runnable SQL in `docs/is402/roles_grants.sql`)*
+- **`srca_migrator` (Schema / Migration Role — used ONLY during migrations):**
+  - `USAGE, CREATE` on schema `public`
+  - `ALL PRIVILEGES` on all tables and sequences in schema `public`
+- **`srca_app` (Runtime Application Role — used by Node/Express in production):**
+  - `USAGE` on schema `public` (NO `CREATE` on schema)
+  - `SELECT, INSERT, UPDATE, DELETE` on all tables in schema `public`
+  - `USAGE, SELECT` on all sequences in schema `public`
+  - **Explicitly REVOKED:** `UPDATE, DELETE, TRUNCATE` on `audit_logs` (append-only security)
+- **`PUBLIC`:** `CREATE` revoked on schema `public`.
+
+---
+
+## 7. Monthly AWS Cost Estimate (Range & Assumptions)
+- **Estimated Monthly Range:** **`$55 – $100 / month`** *(update with exact AWS Pricing Calculator export for `ap-southeast-2` on Wednesday)*
+- **Assumptions:**
+  - Elastic Beanstalk EC2: 1–2 × `t3.small` (or `t4g.small`) in `ap-southeast-2` (`Min 1 / Max 2`): ~$17–$34/mo
+  - Application Load Balancer (1 ALB, low LCU traffic): ~$18–$22/mo
+  - RDS PostgreSQL 16 (`db.t4g.micro`, 20 GB gp3 storage, 7-day automated backups, Single-AZ): ~$15–$22/mo
+  - VPC: **No NAT Gateway** (saves ~$35/mo; EC2 instances sit in public subnets with SG locked to ALB-only ingress)
+  - Route 53 hosted zone (`srca.life`): ~$0.50/mo + ~$12/yr domain registration
+  - AWS Secrets Manager (2–3 secrets): ~$1.20/mo
+  - S3 + CloudWatch Logs (7-day retention) + SES transactional email: ~$1–$5/mo
+  - AWS Bedrock AI Helper: **`$0/mo` (shipped OFF)**; `<$1/mo` if enabled at <500 calls/mo.
+
+---
+
+## 8. Live AWS Evidence Slots (Paste Before Exporting PDF)
+
+### A. Elastic Beanstalk Saved Configuration (Full Text)
+```yaml
+[PASTE FULL SAVED CONFIGURATION TEXT — VERIFY ZERO PLAINTEXT PASSWORDS]
+```
+
+### B. AWS CloudShell `describe-subnets` & `describe-vpcs` Output
+```text
+[PASTE EXACT CLOUDSHELL OUTPUT FOR srca-network VPC]
+```
+
+### C. AWS Aurora & RDS Database Table Screenshot
+`[INSERT SCREENSHOT SHOWING: DB identifier | Status | Role | Engine | Region & AZ]`
+
+### D. Optional Extra Credit (+1 pt): CloudFormation VPC Template
+- File: `app/infra/cloudformation/srca-vpc.yaml` *(reconcile with live `srca-network` stack and paste `aws cloudformation validate-template` output here)*

@@ -13,8 +13,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const { Client: PgClient } = require('pg');
 const { bootstrap, SEED_ACCOUNTS } = require('../src/db/bootstrap');
-const { pendingMigrations } = require('../src/db/preflight');
-const { listMigrationFiles } = require('../src/db/migrate');
+const { migrationDrift, bundleMigrations } = require('../src/db/preflight');
 const { buildSslConfig } = require('../src/config/ssl');
 
 const ROLE = `srca_app_t_${crypto.randomBytes(4).toString('hex')}`;
@@ -129,12 +128,17 @@ test('the app role can read and write data but cannot change the schema or the a
   });
 });
 
-test('the predeploy preflight (app role) lists applied migrations without ledger access', async (t) => {
+test('the predeploy preflight (app role) sees pending and edited migrations without ledger access', async (t) => {
   if (!canCreateRoles) return t.skip('the test database login cannot create roles');
   await asAppRole(async (c) => {
     const q = (sql) => c.query(sql);
-    assert.deepEqual(await pendingMigrations(q), [], 'bootstrap applied every migration');
-    assert.deepEqual(await pendingMigrations(q, [...listMigrationFiles(), '999_future.sql']), ['999_future.sql']);
+    const bundle = bundleMigrations();
+    assert.deepEqual(await migrationDrift(q), { pending: [], changed: [] }, 'bootstrap applied every migration');
+    const edited = bundle.map((m, i) => (i === 0 ? { ...m, sum: '0'.repeat(64) } : m));
+    assert.deepEqual(
+      await migrationDrift(q, [...edited, { file: '999_future.sql', sum: '1'.repeat(64) }]),
+      { pending: ['999_future.sql'], changed: [bundle[0].file] }
+    );
     await assert.rejects(c.query('SELECT * FROM schema_migrations'), /permission denied/);
   });
 });
@@ -142,7 +146,7 @@ test('the predeploy preflight (app role) lists applied migrations without ledger
 test('preflight explains a database bootstrap has not prepared yet', async () => {
   for (const code of ['42883', '42501']) {
     const q = async () => { throw Object.assign(new Error('x'), { code }); };
-    await assert.rejects(pendingMigrations(q), new RegExp(`cannot read migration status yet \\(${code}\\).*db:bootstrap`));
+    await assert.rejects(migrationDrift(q), new RegExp(`cannot read migration status yet \\(${code}\\).*db:bootstrap`));
   }
 });
 

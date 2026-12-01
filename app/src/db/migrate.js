@@ -137,4 +137,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { migrate, listMigrationFiles };
+module.exports = { migrate, listMigrationFiles, checksum, MIGRATIONS_DIR };

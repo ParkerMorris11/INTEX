@@ -23,7 +23,7 @@ All fix commits live on `feat/eb-runtime-config` (the top of the stack). Merge o
 ### Next up (in order)
 1. [ ] Finish the Node 22 tests on the Neon test database (running now in the T3 thread **"INTEX build 1: Node 22 engines + tests on Neon"**)
 2. [ ] Opus re-review of every fix (#1, #2, #3, #6, #9 first, then the nits on #4, #5, #7, #8)
-3. [ ] Codex (ChatGPT Sol, high effort) independent review of the whole stack
+3. [ ] Codex (ChatGPT Sol, medium effort) independent review of the whole stack
 4. [ ] Merge #2 → #9 into `feature/app-scaffold`, in order, no squash
 5. [ ] Deploy to srca.life (EB `srca-prod`)
 6. [ ] Live smoke test: HTTPS, HTTP→HTTPS 301, `/health` shows the DB up, MFA login, rotated seed passwords (`BASE_URL=https://srca.life npm run smoke`)
@@ -38,7 +38,7 @@ T3 Code runs as a background service on Parker's Mac (`t3@0.1.12`, T3 Connect on
 |---|---|---|---|
 | Director (plans, splits work, checks results) | `claudeAgent` | `claude-opus-5-5` (Claude Opus) | `--option effort=high` |
 | Builder (writes code and tests) | `antigravity` | `gemini-4-neon` (Neon) | set by the director with `delegate_task` (option ids come from `orchestrator_capabilities`) |
-| Reviewer (independent second opinion) | `codex` | `gpt-6.1-sol` (ChatGPT Sol) | `--option reasoningEffort=high` |
+| Reviewer (independent second opinion) | `codex` | `gpt-6.1-sol` (ChatGPT Sol) | `--option reasoningEffort=medium` |
 
 The Neon *model* builds. Tests run against the Neon *test database* through `TEST_DATABASE_URL` (see `app/tests/README.md`). Production is RDS, and no thread touches it.
 
@@ -59,7 +59,7 @@ Use `--worktree feat/eb-runtime-config` only if the stack isn't merged yet. The 
 ```sh
 t3 thread start . "Review branch d1/is402-evidence against feature/app-scaffold. Report P0/P1/P2 findings with file:line. Don't edit anything." \
   --title "Codex review · D1" \
-  --provider codex --model gpt-6.1-sol --option reasoningEffort=high \
+  --provider codex --model gpt-6.1-sol --option reasoningEffort=medium \
   --worktree d1/is402-evidence
 ```
 
@@ -78,13 +78,13 @@ Waves run in order. A wave starts when the one before it has landed, or sooner i
 | # | Domain | Rubric | Wave | T3 thread (Opus directs) | Builder / reviewer | Human owner | Status | Branch / PR | Last update |
 |---|---|---|---|---|---|---|---|---|---|
 | D0 | PR stack, deploy, merge to main | 403-all, 404-3/4/5/6/7, 402-5/8 | **0** | "INTEX build 1: Node 22 engines + tests on Neon" (`mcp:6cec7126…`) | Neon (high) / Opus + Codex | Parker | 🟡 running | `feat/eb-runtime-config` · PRs #1–#9 | Tue 8:15 AM |
-| D1 | IS 402 database evidence | 402-2/3/4/5/6/8, 401-5 | 1 | — | Neon (high) / Codex Sol (high) | Spencer | ⏸️ prompt ready | `d1/is402-evidence` | Tue 8:25 AM |
-| D2 | Architecture, data flow + IS 404 PDF | 404-1…9, 404-EC, 401-5, P-4 | 1 | — | Neon (high) / Codex Sol (high) | Parker (diagrams), James (data flow), Spencer (costs) | ⏸️ prompt ready | `d2/is404-architecture` | Tue 8:25 AM |
-| D3 | Admin CRM + university project board | 403-5, 403-6, 403-C, 402-1 | 2 | — | Neon (high) / Codex Sol (high) | James (board), Parker | ⏸️ prompt ready | `d3/admin-crm` | Tue 8:25 AM |
-| D4 | Public site, brand, accessibility, privacy | 403-2, 403-3, 403-9, 403-10 (privacy), 401-6 | 2 | — | Neon (high) / Codex Sol (high) | Liam | ⏸️ prompt ready | `d4/public-brand-a11y` | Tue 8:25 AM |
-| D5 | Field PWA: offline + performance proof | 403-7, 403-6, P-3 | 3 | — | Neon (high) / Codex Sol (high) | James (real Android test) | ⏸️ prompt ready | `d5/field-offline-perf` | Tue 8:25 AM |
-| D6 | AI features + AI documentation | 403-8, P-8 | 3 | — | Neon (high) / Codex Sol (high) | James | ⏸️ prompt ready | `d6/ai-features` | Tue 8:25 AM |
-| D7 | Security, email + ops handoff | 403-10, 404-6, Collab-03 | 3 | — | Neon (high) / Codex Sol (high) | Parker, Spencer (backup restore) | ⏸️ prompt ready | `d7/security-ops` | Tue 8:25 AM |
+| D1 | IS 402 database evidence | 402-2/3/4/5/6/8, 401-5 | 1 | — | Neon (high) / Codex Sol (medium) | Spencer | ⏸️ prompt ready | `d1/is402-evidence` | Tue 8:25 AM |
+| D2 | Architecture, data flow + IS 404 PDF | 404-1…9, 404-EC, 401-5, P-4 | 1 | — | Neon (high) / Codex Sol (medium) | Parker (diagrams), James (data flow), Spencer (costs) | ⏸️ prompt ready | `d2/is404-architecture` | Tue 8:25 AM |
+| D3 | Admin CRM + university project board | 403-5, 403-6, 403-C, 402-1 | 2 | — | Neon (high) / Codex Sol (medium) | James (board), Parker | ⏸️ prompt ready | `d3/admin-crm` | Tue 8:25 AM |
+| D4 | Public site, brand, accessibility, privacy | 403-2, 403-3, 403-9, 403-10 (privacy), 401-6 | 2 | — | Neon (high) / Codex Sol (medium) | Liam | ⏸️ prompt ready | `d4/public-brand-a11y` | Tue 8:25 AM |
+| D5 | Field PWA: offline + performance proof | 403-7, 403-6, P-3 | 3 | — | Neon (high) / Codex Sol (medium) | James (real Android test) | ⏸️ prompt ready | `d5/field-offline-perf` | Tue 8:25 AM |
+| D6 | AI features + AI documentation | 403-8, P-8 | 3 | — | Neon (high) / Codex Sol (medium) | James | ⏸️ prompt ready | `d6/ai-features` | Tue 8:25 AM |
+| D7 | Security, email + ops handoff | 403-10, 404-6, Collab-03 | 3 | — | Neon (high) / Codex Sol (medium) | Parker, Spencer (backup restore) | ⏸️ prompt ready | `d7/security-ops` | Tue 8:25 AM |
 | D8 | IS 401 FigJam + Trello evidence | 401-1…9 | rolling (drafts only) | — | Opus drafts / Codex checks | Liam, Spencer, James, Parker | ⏸️ prompt ready | `d8/is401-drafts` | Tue 8:25 AM |
 | D9 | Presentation, Q&A + submission | P-1…8, 403-1 | 4 | — | Opus drafts / Codex checks | Liam, James, Parker, all four | ⏸️ prompt ready | `d9/presentation` | Tue 8:25 AM |
 
@@ -172,6 +172,8 @@ Goal: labeled diagrams for Tue FigJam and the IS 404 PDF, and a handoff doc that
 - Log:
 
 ## Update log (director)
+- Tue 8:30 AM · Codex reviews switched to medium effort (Parker). Live dashboard thread "INTEX dashboard" started on `feat/project-dashboard`.
+- Tue 8:30 AM · Codex reviews now run at medium effort (Parker). The live dashboard thread "INTEX dashboard" (`mcp:0c6df4f5…`) is building on `feat/project-dashboard`.
 - Tue 8:25 AM · Board reorganized around the PR stack + 10 domains. Wave 0 is running in T3. Waves 1–4 prompts are ready and wait for the merges.
 
 ## How agents update this file

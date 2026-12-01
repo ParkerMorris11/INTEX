@@ -18,7 +18,7 @@ Cover the ops and security rubric lines with real code, tests and docs. The AWS 
 
 ## How you work (Opus directs)
 - You are the **director** for this domain. Plan the work, then hand each build step to a **Neon builder** with T3's `delegate_task` (provider `antigravity`, model `gemini-4-neon`; check `orchestrator_capabilities` and pick its highest thinking level). Run only **one builder at a time** for this domain. Check the builder's work yourself before you accept it.
-- Before you open a PR, start an **independent Codex review** (provider `codex`, model `gpt-6.1-sol`, `reasoningEffort=high`) of your branch against its base. Fix every P0/P1 it finds, or explain in the PR why you didn't.
+- Before you open a PR, start an **independent Codex review** (provider `codex`, model `gpt-6.1-sol`, `reasoningEffort=medium`) of your branch against its base. Fix every P0/P1 it finds, or explain in the PR why you didn't.
 - Run the tests against the **Neon test database** with `TEST_DATABASE_URL`, as `app/tests/README.md` describes. Never point anything at RDS or production.
 
 ## Hard rules

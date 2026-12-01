@@ -58,6 +58,7 @@ const businessDays = require('../../services/businessDays');
 const consentService = require('../../services/consent');
 const triageRules = require('../../services/triageRules');
 const crmStaff = require('../../services/crmStaff');
+const emailOutbox = require('../../services/emailOutbox');
 const { conditionalRuleError, CONSENT_METHODS } = require('../../services/inquiryValidation');
 const bedrock = require('../../services/ai/bedrock');
 // The USD giving-range categories live with the public form, so there is one list.
@@ -721,6 +722,7 @@ async function allPillars() {
 }
 
 router.use(require('./crmContacts')({ canViewCrm, requireCrmEdit }));
+router.use(require('./crmEmail')({ canViewCrm, requireCrmEdit }));
 
 router.get('/crm', canViewCrm, async (req, res, next) => {
   try {
@@ -812,6 +814,8 @@ router.get('/crm/:id', canViewCrm, async (req, res, next) => {
   try {
     const { rows } = await db.query(
       `SELECT i.*, pl.slug AS pillar_slug, pl.name AS pillar_name,
+              EXISTS (SELECT 1 FROM email_outbox eo WHERE eo.inquiry_id=i.id
+                AND eo.message_kind='receipt' AND eo.state='accepted') AS receipt_provider_accepted,
               c.full_name AS contact_name, c.email AS contact_email, c.phone AS contact_phone,
               c.organization_name, c.organization_role, c.country_state, c.newsletter_opt_in, c.updated_at::text AS contact_version,
               ARRAY(SELECT st.label FROM inquiry_support_types ist
@@ -949,13 +953,15 @@ router.post('/crm/:id/owner', canViewCrm, requireCrmEdit, async (req, res, next)
       if (newOwner && !await crmStaff.eligible(client, newOwner)) return 'invalid';
       if (old.owner_user_id === newOwner) return 'unchanged';
       await client.query(
-        "UPDATE inquiries SET owner_user_id = $2, triage_source = 'manual', updated_at = NOW() WHERE id = $1",
+        "UPDATE inquiries SET owner_user_id = $2, triage_source = 'manual', owner_assignment_version = owner_assignment_version + 1, updated_at = NOW() WHERE id = $1",
         [id, newOwner]
       );
       await logAudit(req, 'TRIAGE_OVERRIDE', 'inquiries', id, {
         field_changed: 'owner_user_id', old_value: old.owner_user_id,
         new_value: newOwner, suggested_by: old.triage_source,
       }, client);
+      await emailOutbox.cancelOldOwners(client, id);
+      await emailOutbox.enqueue(client, id, { receipt: false });
       return 'changed';
     });
     if (result === 'missing') return notFound(res, 'That inquiry');
@@ -1087,6 +1093,7 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
       await logAudit(req, 'CRM_INQUIRY_CREATED', 'inquiries', id, {
         inquiry_type: rules.inquiry_type, source, consent_attested: true, consent_method: consentMethod,
       }, client);
+      await emailOutbox.enqueue(client, id, { receipt: false });
       return id;
     });
     flash(req, 'success', `Inquiry #${newId} logged. The reply clock starts now.`);

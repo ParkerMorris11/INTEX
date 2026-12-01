@@ -20,6 +20,7 @@
   <p><a href="/admin/crm">&larr; All inquiries</a></p>
   <h1>Inquiry #<%= i.id %> · <%= i.contact_name %></h1>
   <p><a href="/admin/crm/<%= i.id %>/contacts">Primary and additional contacts</a></p>
+  <p><a href="/admin/crm/<%= i.id %>/email">Email status and retry</a></p>
   <p>
     <span class="badge badge-blue"><%= i.status %></span>
     <% if (i.overdue) { %><span class="badge badge-red">Overdue</span><% } %>
@@ -48,7 +49,7 @@
         <% if (i.partnership_fit) { %><dt>Fit</dt><dd><%= String(i.partnership_fit).replace(/_/g, ' ') %></dd><% } %>
         <% if (i.is_spam_suspected) { %><dt>Spam check</dt><dd><span class="badge badge-grey">Possible spam</span> <%= i.spam_reason || '' %></dd><% } %>
         <dt>Giving range (USD)</dt><dd><%= i.giving_masked ? 'Hidden (needs financial access)' : (i.giving_range || '–') %></dd>
-        <dt>Auto-reply</dt><dd><%= i.auto_reply_sent_at ? 'Sent ' + fmt(i.auto_reply_sent_at) : 'Not sent' %> <span class="muted">(doesn't count as a reply)</span></dd>
+        <dt>Auto-reply</dt><dd><%= i.receipt_provider_accepted ? 'Accepted by SES ' + fmt(i.auto_reply_sent_at) : i.auto_reply_sent_at ? 'Historical receipt timestamp (unverified): ' + fmt(i.auto_reply_sent_at) : 'Not accepted by SES' %> <span class="muted">(doesn't count as a reply)</span></dd>
         <dt>Last staff reply</dt><dd><%= fmt(i.last_human_response_at) %></dd>
       </dl>
     </section>

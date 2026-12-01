@@ -1,5 +1,7 @@
 'use strict';
-// Static, hosted view of the dashboard (Vercel). Dark, glassy, dense; plain JS, no deps.
+// Static, hosted view of the dashboard (Vercel). Dark, slim card grid; plain JS, no deps.
+// Main view: overall bar, one-line Due today strip, one card per checklist section
+// (click opens a modal <dialog> with that section's checkboxes). Everything else sits behind More.
 // Input: the same state object lib/sources.getState() returns.
 
 const esc = (v) => String(v == null ? '' : v)
@@ -8,7 +10,6 @@ const esc = (v) => String(v == null ? '' : v)
 
 const { computeDue, timing } = require('./due-client');
 
-const CLASS_KEYS = ['IS401', 'IS402', 'IS403', 'IS404', 'Presentation'];
 const STATUS_LABEL = { done: 'Done', partial: 'Partial', missing: 'Missing', blocked: 'Blocked' };
 
 function initials(name) {
@@ -46,21 +47,30 @@ function renderSimpleChecklist(data) {
   const simple = data && typeof data === 'object' ? data : {};
   const sections = Array.isArray(simple.sections) ? simple.sections : [];
   const total = simple.total || sections.reduce((n, s) => n + ((s.items || []).length), 0);
-  const sectionNav = sections.map((s) => `<a href="#${esc(s.id)}"><span>${esc(s.title)}</span><span class="mono dim" data-nav-pct="${esc(s.id)}">0%</span></a>`).join('');
-  const sectionHtml = sections.map((s) => {
+  // One compact card per section; its list lives in a <dialog> opened by the card's button.
+  const cardsHtml = sections.map((s) => {
+    const id = esc(s.id);
+    const n = (s.items || []).length;
+    return `<article class="sec-card" id="${id}" data-sec="${id}">
+      <h2><button type="button" class="sec-open" data-open="${id}" aria-haspopup="dialog" aria-controls="dlg-${id}">${esc(s.title)}</button></h2>
+      <div class="sec-pct" data-pct="${id}">0%</div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="${esc(s.title)} progress"><span class="seg done" data-bar="${id}" style="width:0%"></span></div>
+      <div class="sec-count mono dim" data-count="${id}">0 / ${n}</div>
+    </article>`;
+  }).join('');
+  const dialogsHtml = sections.map((s) => {
+    const id = esc(s.id);
+    const n = (s.items || []).length;
     const items = (s.items || []).map((it) => `<li><label><input type="checkbox" data-id="${esc(it.id)}"><span>${esc(it.text)}</span></label></li>`).join('');
-    return `<section class="card check-sec" id="${esc(s.id)}" data-sec="${esc(s.id)}">
-      <div class="check-h">
-        <h2>${esc(s.title)}</h2>
-        <div class="bar check-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="${esc(s.title)} progress"><span class="seg done" data-bar="${esc(s.id)}" style="width:0%"></span></div>
-        <span class="mono" data-pct="${esc(s.id)}">0%</span>
-      </div>
+    return `<dialog class="sec-dlg" id="dlg-${id}" data-sec="${id}" aria-labelledby="dlg-h-${id}">
+      <div class="dlg-h"><h2 id="dlg-h-${id}">${esc(s.title)}</h2><span class="mono dim" data-dlg-count="${id}">0 / ${n}</span><button type="button" class="dlg-close" data-close aria-label="Close">&times;</button></div>
+      <div class="bar" aria-hidden="true"><span class="seg done" data-dlg-bar="${id}" style="width:0%"></span></div>
       <ul class="check-list">${items}</ul>
-    </section>`;
+    </dialog>`;
   }).join('');
   return {
-    sectionNav,
-    sectionHtml,
+    cardsHtml,
+    dialogsHtml,
     total,
     title: simple.title || 'Simple checklist',
     intro: simple.intro || '',
@@ -157,47 +167,42 @@ function renderStaticPage(state, opts = {}) {
   const logRows = ((p.log && p.log.entries) || []).map((e) => `<li><span class="mono dim">${esc(e.when)}</span> ${esc(e.text)}</li>`).join('');
   const commits = ((p.commits && p.commits.rows) || []).slice(0, 8).map((c) => `<li><span class="mono dim">${esc(c.sha || c.hash || '')}</span> ${esc(c.subject || c.message || '')}</li>`).join('');
 
-  const chips = ['All classes', ...CLASS_KEYS.filter((k) => classes.some((c) => c.key === k))].map((k, i) => `<button type="button" class="fchip${i === 0 ? ' on' : ''}" data-filter="${i === 0 ? 'all' : k}" aria-pressed="${i === 0}">${k === 'Presentation' || i === 0 ? k : k.replace('IS', 'IS ')}</button>`).join('');
+  const nextDue = dueToday[0];
+  const dueStrip = `<p class="due-strip" id="due-strip"><span class="due-dot" aria-hidden="true"></span><b id="due-today-n">${dueToday.length}</b>&nbsp;due today<span id="due-next">${nextDue ? ` · next: ${esc(nextDue.nextStep || nextDue.text)}` : ''}</span><span class="dim"> · America/Denver</span></p>`;
 
   return `<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>SR&amp;C INTEX 4-07 · Tracker</title><style>${CSS}</style></head><body>
 <a class="skip" href="#main">Skip to content</a>
 <aside class="side" aria-label="Sections"><div class="brand"><span class="logo" aria-hidden="true">S</span><div><b>SR&amp;C</b><small>INTEX 4-07</small></div></div>
-<nav><a href="#checklist" class="on">Checklist</a>${check.sectionNav}<span class="nav-h">Due</span><a href="#overview">Due today</a><span class="nav-h">More</span>${classes.map((c) => `<a href="#c-${slug(c.key)}"><span>${esc(c.name)}</span><span class="mono dim">${Math.round((c.done || 0) / (c.total || 1) * 100)}%</span></a>`).join('')}<a href="#domains">Domains</a><a href="#prs">PRs</a><a href="#deploy">Deploy</a><a href="#log">Log</a></nav>
-<div class="side-foot"><span class="dim">Built</span><span class="mono">${esc(state.generatedAtMT || '')}</span><span class="dim">Requirements</span><span class="mono">${esc(req.updatedMT || '')}</span></div></aside>
-<main id="main"><header class="top"><div><h1>Checklist</h1><p class="dim">${esc(check.intro || 'Tick items as you finish them. Progress is saved in this browser.')}</p></div>
-<div class="health"><span class="pill ${depStatus}"><span class="dot" aria-hidden="true"></span>srca.life</span></div></header>
-<section class="check-overall" id="checklist" aria-label="Overall checklist progress">
-  <div class="check-overall-h"><span class="k dim">Overall</span><span class="mono" id="check-overall-pct">0%</span></div>
-  <div class="bar big check-bar" id="check-overall-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Overall checklist progress"><span class="seg done" id="check-overall-bar" style="width:0%"></span></div>
-  <p class="dim small" id="check-overall-sub">0 of ${check.total} checked</p>
+<nav><a href="#checklist" class="on">Checklist</a><a href="#more" data-more-link>More</a></nav>
+<div class="side-foot"><span class="dim">Built</span><span class="mono">${esc(state.generatedAtMT || '')}</span></div></aside>
+<main id="main">
+<section class="overall" id="checklist" aria-label="Overall checklist progress">
+  <div class="overall-h"><h1>Checklist</h1><span class="dim small">${esc(check.intro || '')}</span></div>
+  <div class="overall-num"><span id="check-overall-pct">0%</span><span class="mono dim" id="check-overall-sub">0 / ${check.total}</span></div>
+  <div class="bar slim" id="check-overall-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Overall checklist progress"><span class="seg done" id="check-overall-bar" style="width:0%"></span></div>
 </section>
-<section id="overview" class="stats" aria-label="Key numbers">
-  <div class="stat"><span class="k">Days left</span><span class="v" id="stat-days">${esc(daysLeft)}</span><span class="s dim">to the last deadline</span></div>
-  <div class="stat"><span class="k">Requirements done</span><span class="v">${pct}%</span><span class="s dim">${done} of ${total} · ${req.partial || 0} partial</span></div>
-  <div class="stat"><span class="k">Due today</span><span class="v" id="stat-due">${dueToday.length}</span><span class="s dim" id="stat-due-sub">${due.overdue} overdue · ${due48.length} in next 48h</span></div>
-  <div class="stat"><span class="k">PRs open</span><span class="v">${prsOpen}</span><span class="s dim">of ${prs.length} in the stack</span></div>
-</section>
-<section class="card due-strip" aria-labelledby="due-h"><div class="card-h"><h2 id="due-h">Due today</h2><span class="dim"><span id="due-today-n">${dueToday.length}</span> items · America/Denver · <span id="due-asof">as of build</span></span></div><div class="scroll short due-wrap">${dueTable(dueToday, 'Nothing due today.', 'due-today-body')}</div>
+${dueStrip}
+<div class="cards" id="cards">${check.cardsHtml}</div>
+${check.dialogsHtml}
+<details class="more" id="more"><summary>More</summary><div class="more-body">
+<section class="card due-full" aria-labelledby="due-h"><div class="card-h"><h2 id="due-h">Due today</h2><span class="dim"><span id="due-today-n2">${dueToday.length}</span> items · ${due.overdue} overdue · <span id="due-asof">as of build</span> · <span id="stat-days">${esc(daysLeft)}</span> days left</span></div><div class="scroll short due-wrap">${dueTable(dueToday, 'Nothing due today.', 'due-today-body')}</div>
 <div class="card-h sub"><h3>Next 48 hours</h3><span class="dim"><span id="due-48-n">${due48.length}</span> items</span></div><div class="scroll short due-wrap">${dueTable(due48, 'Nothing in the next 48 hours.', 'due-48-body')}</div></section>
-<div class="check-sections">${check.sectionHtml}</div>
 <h2 class="secondary-h" id="by-class">By class</h2>
-<div class="chips" role="group" aria-label="Filter by class">${chips}</div>
-<div class="grid2">
-<section class="card" aria-labelledby="cls-h"><div class="card-h"><h2 id="cls-h">Progress by class</h2><span class="legend"><i class="done"></i>Done <i class="partial"></i>Partial <i class="missing"></i>Missing</span></div>${classBars}
+<section class="card" aria-labelledby="cls-h"><div class="card-h"><h2 id="cls-h">Progress by class</h2><span class="dim">${done}/${total} · ${pct}%</span></div>${classBars}
 <div class="card-h sub"><h3>Next up</h3></div><ol class="list">${nextUp}</ol></section>
-</div>
 <div id="requirements" class="classes">${classSections}</div>
 <h2 class="secondary-h">Project status</h2>
-<section id="domains" class="card" aria-labelledby="dom-h"><div class="card-h"><h2 id="dom-h">Domains</h2><span class="dim">D0–D9 · owner, status, T3 agent</span></div>
+<section id="domains" class="card" aria-labelledby="dom-h"><div class="card-h"><h2 id="dom-h">Domains</h2><span class="dim">D0–D9</span></div>
 <div class="scroll"><table><thead><tr><th scope="col">ID</th><th scope="col">Domain</th><th scope="col">Owner</th><th scope="col">Status</th><th scope="col">T3 agent</th><th scope="col">Branch</th><th scope="col">Updated</th></tr></thead><tbody>${domainRows}</tbody></table></div></section>
-<section id="prs" class="card" aria-labelledby="pr-h"><div class="card-h"><h2 id="pr-h">PR stack</h2><span class="dim">${prsOpen} open</span></div>
+<section id="prs" class="card" aria-labelledby="pr-h"><div class="card-h"><h2 id="pr-h">PR stack</h2><span class="dim">${prsOpen} open of ${prs.length}</span></div>
 <div class="scroll"><table><thead><tr><th scope="col">PR</th><th scope="col">Title</th><th scope="col">Branch</th><th scope="col">Review</th><th scope="col">Fixes</th><th scope="col">Merge</th></tr></thead><tbody>${prRows}</tbody></table></div></section>
 <div class="grid2">
 <section id="deploy" class="card" aria-labelledby="dep-h"><div class="card-h"><h2 id="dep-h">Deploy</h2>${pill(depStatus)}</div>
 <dl class="kv"><dt>URL</dt><dd class="mono">${esc(dep.url || '')}</dd><dt>Result</dt><dd>${esc(dep.message || dep.reason || '')}</dd><dt>HTTP</dt><dd class="mono">${esc(dep.httpStatus || '—')} · ${esc(dep.responseMs || '—')} ms</dd><dt>Checked</dt><dd class="mono">${esc(dep.checkedAtMT || '')}</dd><dt>Last deploy</dt><dd>${esc(dep.lastDeploy || '')}</dd></dl></section>
 <section id="log" class="card" aria-labelledby="log-h"><div class="card-h"><h2 id="log-h">Log</h2></div><ul class="list">${logRows}</ul><div class="card-h sub"><h3>Recent commits</h3></div><ul class="list">${commits}</ul></section>
 </div>
+</div></details>
 <footer class="dim">Snapshot ${esc(state.generatedAtMT || '')}${state.build && state.build.commit ? ` · built from <span class="mono">${esc(state.build.commit)}</span>` : ''} · no personal data or secrets (build-time check)</footer>
 </main>
 <script type="application/json" id="due-data">${dueJson}</script>
@@ -220,8 +225,6 @@ nav{display:flex;flex-direction:column;gap:2px}nav a{padding:6px 10px;border-rad
 .side-foot{margin-top:auto;display:grid;gap:2px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:11px}
 main{padding:18px 22px 40px;min-width:0;display:flex;flex-direction:column;gap:14px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}h1{margin:0;font-size:18px;letter-spacing:-.01em}h2{margin:0;font-size:13px;font-weight:600}h3{margin:0;font-size:12px;font-weight:600}.top p{margin:2px 0 0;font-size:12px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.fchip{font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-secondary);cursor:pointer;transition:background .15s ease-out,color .15s ease-out}.fchip:hover{color:var(--foreground)}.fchip.on{background:var(--foreground);color:#0a0a0a;border-color:transparent}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat{padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);backdrop-filter:blur(12px);display:flex;flex-direction:column;gap:2px}.stat .k{font-size:11px;color:var(--text-secondary)}.stat .v{font-size:22px;font-weight:600;letter-spacing:-.02em}.stat .s{font-size:11px}
 .grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
 .card{border:1px solid var(--border);border-radius:12px;background:var(--surface);backdrop-filter:blur(12px);padding:12px 14px;min-width:0}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:12px}.card-h.sub{margin-top:14px}
@@ -251,33 +254,49 @@ td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}tbo
 table.due{table-layout:fixed;width:100%}.due-wrap{overflow-x:hidden}table.due td{overflow-wrap:anywhere;word-break:normal}
 table.due col.c-due{width:136px}table.due col.c-tim{width:96px}table.due col.c-cls{width:110px}table.due col.c-own{width:100px}table.due col.c-st{width:92px}
 table.due .owner{white-space:normal}table.due .chip{white-space:nowrap}
-@media (max-width:1000px){body{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}nav{flex-direction:row;flex-wrap:wrap}.side-foot{display:none}.stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+@media (max-width:1000px){body{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}nav{flex-direction:row;flex-wrap:wrap}.side-foot{display:none}.grid2{grid-template-columns:1fr}}
 
-.check-overall{padding:2px 0 4px}.check-overall-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.check-overall .bar.big{height:12px;margin:8px 0 4px}
-.check-sections{display:flex;flex-direction:column;gap:12px}
-.check-sec{scroll-margin-top:12px}
-.check-h{display:grid;grid-template-columns:minmax(140px,240px) 1fr 48px;gap:12px;align-items:center;margin-bottom:8px}
-.check-h h2{font-size:14px;letter-spacing:-.01em}
-.check-list{list-style:none;margin:0;padding:0;display:grid;gap:1px}
-.check-list label{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;line-height:1.45}
-.check-list label:hover{background:rgba(255,255,255,.03)}
+.overall{display:flex;flex-direction:column;gap:6px;padding:4px 0}
+.overall-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.overall-num{display:flex;align-items:baseline;gap:10px}#check-overall-pct{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.bar.slim{height:6px}
+.due-strip{margin:0;display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:12px;min-width:0;white-space:nowrap;overflow:hidden}
+.due-strip #due-next{overflow:hidden;text-overflow:ellipsis;color:var(--text-secondary)}.due-dot{width:6px;height:6px;border-radius:50%;background:var(--warning);flex:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.sec-card{position:relative;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);backdrop-filter:blur(12px);transition:border-color .15s ease-out,background .15s ease-out;scroll-margin-top:12px}
+.sec-card:hover{border-color:rgba(255,255,255,.18);background:var(--raised)}
+.sec-card:has(.sec-open:focus-visible){outline:2px solid #9ec5ff;outline-offset:2px}
+.sec-card h2{flex:1;font-size:13px;font-weight:600;letter-spacing:-.01em;line-height:1.35}
+.sec-open{all:unset;cursor:pointer;display:block}.sec-open::after{content:"";position:absolute;inset:0;border-radius:12px}.sec-open:focus-visible{outline:none}
+.sec-pct{font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.1}.sec-card .bar{height:5px}.sec-count{font-size:11px}
+.sec-card.is-done .sec-pct{color:var(--success)}
+.sec-dlg{width:min(560px,calc(100vw - 32px));max-height:min(80vh,720px);padding:0;border:1px solid var(--border);border-radius:14px;background:#111215;color:var(--foreground);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.sec-dlg::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(2px)}
+.sec-dlg[open]{display:flex;flex-direction:column}
+.dlg-h{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}.dlg-h h2{flex:1;font-size:14px}
+.dlg-close{font:inherit;font-size:18px;line-height:1;width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:var(--raised);cursor:pointer}.dlg-close:hover{background:#2a2d33}
+.sec-dlg>.bar{height:4px;margin:0 16px 8px}
+.check-list{list-style:none;margin:0;padding:0 8px 12px;display:grid;gap:1px;overflow:auto}
+.check-list label{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:8px;cursor:pointer;line-height:1.45}
+.check-list label:hover{background:rgba(255,255,255,.04)}
 .check-list input{margin:3px 0 0;accent-color:var(--success);width:15px;height:15px;flex:none}
 .check-list label:has(input:checked){color:var(--text-secondary)}
 .check-list label:has(input:checked) span{text-decoration:line-through}
-.due-strip{padding:10px 14px}
+.more{border-top:1px solid var(--border);padding-top:10px}.more>summary{cursor:pointer;width:max-content;font-size:12px;color:var(--text-secondary);padding:4px 8px;border-radius:7px;list-style:none}.more>summary::-webkit-details-marker{display:none}.more>summary:hover{color:var(--foreground);background:var(--raised)}
+.more>summary::after{content:" ›"}.more[open]>summary::after{content:" ⌄"}
+.more-body{display:flex;flex-direction:column;gap:14px;margin-top:12px}
 .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em}
-@media (max-width:700px){.check-h{grid-template-columns:1fr auto;}.check-h .bar{grid-column:1/-1;order:3}}
+@media (max-width:700px){main{padding:14px 16px 32px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}#check-overall-pct{font-size:28px}}
+@media (max-width:380px){.cards{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
-const JS = `(function(){var chips=document.querySelectorAll('.fchip');
-function apply(f){document.querySelectorAll('[data-cls]').forEach(function(el){el.classList.toggle('hide',f!=='all'&&el.getAttribute('data-cls')!==f)});
-}
-function openHash(){var id=location.hash.slice(1);if(!id)return;var el=document.getElementById(id);if(el&&el.tagName==='DETAILS'){el.open=true;var sec=el.closest('.cls');if(sec&&sec.classList.contains('hide')){apply('all');chips.forEach(function(x){var on=x.getAttribute('data-filter')==='all';x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))})}el.scrollIntoView()}}
+const JS = `(function(){var more=document.getElementById('more');
+function openHash(){var id=location.hash.slice(1);if(!id)return;var el=document.getElementById(id);if(!el)return;
+if(more&&more.contains(el)&&!more.open)more.open=true;if(el.tagName==='DETAILS')el.open=true;if(el!==more)el.scrollIntoView()}
 window.addEventListener('hashchange',openHash);openHash();
+document.querySelectorAll('[data-more-link]').forEach(function(a){a.addEventListener('click',function(){if(more)more.open=true})});
 document.querySelectorAll('[data-expand],[data-collapse]').forEach(function(b){b.addEventListener('click',function(){var k=b.getAttribute('data-expand')||b.getAttribute('data-collapse');var open=b.hasAttribute('data-expand');document.querySelectorAll('.cls[data-cls="'+k+'"] details').forEach(function(d){d.open=open})})});
-chips.forEach(function(c){c.addEventListener('click',function(){chips.forEach(function(x){x.classList.remove('on');x.setAttribute('aria-pressed','false')});c.classList.add('on');c.setAttribute('aria-pressed','true');apply(c.getAttribute('data-filter'))})});
 var links=document.querySelectorAll('nav a');links.forEach(function(a){a.addEventListener('click',function(){links.forEach(function(x){x.classList.remove('on')});a.classList.add('on')})});})();`;
 
 const DUE_JS = `(function(){'use strict';
@@ -294,59 +313,70 @@ function fill(id,rows,now){var b=document.getElementById(id);if(!b)return;b.inne
 function set(id,v){var e=document.getElementById(id);if(e)e.textContent=v}
 function run(){var now=Date.now();var d=computeDue(data.items,now,data.last);
 fill('due-today-body',d.today,now);fill('due-48-body',d.next48,now);
-set('stat-due',d.today.length);set('stat-due-sub',d.overdue+' overdue · '+d.next48.length+' in next 48h');set('due-today-n',d.today.length);set('due-48-n',d.next48.length);
+set('due-today-n',d.today.length);set('due-today-n2',d.today.length);set('due-48-n',d.next48.length);
+var nx=document.getElementById('due-next');if(nx)nx.textContent=d.today.length?' · next: '+(d.today[0].step||''):'';
 if(d.daysLeft!=null)set('stat-days',d.daysLeft);
-set('due-asof','live '+new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit'}).format(new Date(now))+' MT');
-var f=document.querySelector('.fchip.on');if(f&&f.getAttribute('data-filter')!=='all'){f.click()}}
+set('due-asof','live '+new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver',hour:'numeric',minute:'2-digit'}).format(new Date(now))+' MT');}
 run();setInterval(run,60000);})();`;
 
 
 const CHECK_JS = `(function(){'use strict';
 var KEY='intex-407-simple-reqs-v1';
-var root=document.getElementById('checklist');
-var sections=document.querySelectorAll('.check-sec');
-if(!sections.length)return;
-var boxes=document.querySelectorAll('.check-sec input[type="checkbox"][data-id]');
+var cards=document.querySelectorAll('.sec-card[data-sec]');
+var dlgs=document.querySelectorAll('dialog.sec-dlg[data-sec]');
+if(!dlgs.length)return;
+var boxes=document.querySelectorAll('dialog.sec-dlg input[type="checkbox"][data-id]');
 var saved={};
 try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){saved={}}
 function pct(n,d){return d?Math.round(n/d*100):0}
+function q(sel){return document.querySelector(sel)}
 function paint(){
   var total=0,on=0;
-  sections.forEach(function(sec){
-    var id=sec.getAttribute('data-sec');
-    var list=sec.querySelectorAll('input[type="checkbox"][data-id]');
-    var c=0;
-    list.forEach(function(b){if(b.checked)c++});
-    var p=pct(c,list.length);
-    var bar=sec.querySelector('[data-bar]');
-    var lab=sec.querySelector('[data-pct]');
-    var wrap=sec.querySelector('[role="progressbar"]');
-    if(bar)bar.style.width=p+'%';
-    if(lab)lab.textContent=p+'%';
+  dlgs.forEach(function(dlg){
+    var id=dlg.getAttribute('data-sec');
+    var list=dlg.querySelectorAll('input[type="checkbox"][data-id]');
+    var c=0;list.forEach(function(b){if(b.checked)c++});
+    var p=pct(c,list.length),txt=c+' / '+list.length;
+    var card=document.getElementById(id);
+    var bar=q('[data-bar="'+id+'"]'),lab=q('[data-pct="'+id+'"]'),cnt=q('[data-count="'+id+'"]');
+    var dc=q('[data-dlg-count="'+id+'"]'),db=q('[data-dlg-bar="'+id+'"]');
+    var wrap=card&&card.querySelector('[role="progressbar"]');
+    if(bar)bar.style.width=p+'%';if(db)db.style.width=p+'%';
+    if(lab)lab.textContent=p+'%';if(cnt)cnt.textContent=txt;if(dc)dc.textContent=txt;
     if(wrap)wrap.setAttribute('aria-valuenow',String(p));
-    var nav=document.querySelector('[data-nav-pct="'+id+'"]');
-    if(nav)nav.textContent=p+'%';
+    if(card)card.classList.toggle('is-done',list.length>0&&c===list.length);
     total+=list.length;on+=c;
   });
   var op=pct(on,total);
-  var ob=document.getElementById('check-overall-bar');
-  var ol=document.getElementById('check-overall-pct');
-  var ow=document.getElementById('check-overall-wrap');
-  var sub=document.getElementById('check-overall-sub');
-  if(ob)ob.style.width=op+'%';
-  if(ol)ol.textContent=op+'%';
-  if(ow)ow.setAttribute('aria-valuenow',String(op));
-  if(sub)sub.textContent=on+' of '+total+' checked';
+  var ob=document.getElementById('check-overall-bar'),ol=document.getElementById('check-overall-pct');
+  var ow=document.getElementById('check-overall-wrap'),sub=document.getElementById('check-overall-sub');
+  if(ob)ob.style.width=op+'%';if(ol)ol.textContent=op+'%';
+  if(ow)ow.setAttribute('aria-valuenow',String(op));if(sub)sub.textContent=on+' / '+total;
 }
 boxes.forEach(function(b){
-  var id=b.getAttribute('data-id');
-  if(saved[id])b.checked=true;
+  if(saved[b.getAttribute('data-id')])b.checked=true;
   b.addEventListener('change',function(){
     var map={};
-    boxes.forEach(function(x){if(x.checked)map[x.getAttribute('data-id')]=true});
+    // Keep ticks for ids not on this page (e.g. an older list) so nothing is lost.
+    for(var k in saved){if(Object.prototype.hasOwnProperty.call(saved,k)&&saved[k])map[k]=true}
+    boxes.forEach(function(x){var i=x.getAttribute('data-id');if(x.checked)map[i]=true;else delete map[i]});
+    saved=map;
     try{localStorage.setItem(KEY,JSON.stringify(map))}catch(e){}
     paint();
   });
+});
+var opener=null;
+function openDlg(id,btn){var d=document.getElementById('dlg-'+id);if(!d)return;opener=btn||null;
+  if(typeof d.showModal==='function'){d.showModal()}else{d.setAttribute('open','')}
+  var first=d.querySelector('input[type="checkbox"]');if(first)first.focus()}
+function closeDlg(d){if(typeof d.close==='function'&&d.open){d.close()}else{d.removeAttribute('open');if(opener)opener.focus()}}
+document.querySelectorAll('[data-open]').forEach(function(btn){btn.addEventListener('click',function(){openDlg(btn.getAttribute('data-open'),btn)})});
+dlgs.forEach(function(d){
+  d.querySelectorAll('[data-close]').forEach(function(x){x.addEventListener('click',function(){closeDlg(d)})});
+  // Escape closes natively under showModal(); keydown fallback for browsers without <dialog>.
+  d.addEventListener('keydown',function(e){if(e.key==='Escape'&&typeof d.showModal!=='function'){closeDlg(d)}});
+  d.addEventListener('click',function(e){if(e.target===d)closeDlg(d)});
+  d.addEventListener('close',function(){if(opener){opener.focus();opener=null}});
 });
 paint();
 })();`;

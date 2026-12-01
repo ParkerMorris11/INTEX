@@ -113,6 +113,10 @@ describe('scripts/build-static', () => {
       assert.ok(html.includes('data-theme="dark"'), 'hosted layout is render-static');
       assert.ok(html.includes('id="checklist"'), 'simple checklist is the main view');
       assert.ok(html.includes('id="check-overall-bar"'), 'overall percentage bar is present');
+      assert.ok(html.includes('id="due-strip"'), 'due today strip is present');
+      assert.ok(html.includes('id="cards"'), 'card grid is present');
+      assert.equal((html.match(/class="sec-card"/g) || []).length, 14, 'one card per checklist section');
+      assert.ok(html.includes('<details class="more" id="more">'), 'secondary content is collapsed under More');
       assert.ok(html.includes('intex-407-simple-reqs-v1'), 'checkbox state uses localStorage');
       assert.equal(state.simpleChecklist.total, 115);
       assert.equal(state.simpleChecklist.sections.length, 14);

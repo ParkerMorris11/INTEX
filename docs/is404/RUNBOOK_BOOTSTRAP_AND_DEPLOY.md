@@ -83,7 +83,7 @@ export RECOVERY_SHA=$(git rev-parse origin/ops/recovery-82bc9d3)
 $R recovery      # --no-renames diff + D/A hook check; .ebextensions unchanged; no 01_bootstrap.sh; 11 migrations; non-overwriting upload + ETag==MD5; create-application-version --process; PROCESSED; NOT deployed
 $R deploy        # needs every stamp + the 12:05 ack; live no_temp_leftovers; pin_sha + .ebextensions check + ETag==MD5; immutable preconditions (policy AllAtOnce/Immutable, profile, 2 subnets, AppSg, public IP, health honored, enhanced, validate-configuration-settings, TG);
                  # update-environment --version-label + DeploymentPolicy=Immutable; polls policy event (POLICY_HONORED y/n); G8: Ready/Green on new label, "Environment update completed successfully.", instance ID replaced, no ERROR; stamps deploy
-$R smoke         # needs deploy stamp; G9: /health / /login /field 200 (--max-time 15); /admin 302->/login; http 301->https; EB Ready/Green+label; npm run smoke; eb-hooks "schema up to date (12 migrations)"; 0 web ERROR; polls ALB RequestCount up to 5 min (>0), 5xx=0 after deploy; stamps smoke
+$R smoke         # needs deploy stamp; G9: /health / /login /field/ 200 (--max-time 15); /admin 302->/login; http 301->https; EB Ready/Green+label; npm run smoke; eb-hooks "schema up to date (12 migrations)"; 0 web ERROR; polls ALB RequestCount up to 5 min (>0), 5xx=0 after deploy; stamps smoke
 $R revert-policy # needs deploy + smoke stamps; only when Green on the new label (NEVER on 82bc9d3): DeploymentPolicy back to PRIOR_POLICY
 $R status        # masked state (labels, snapshot id, policy-honored, results)
 ```

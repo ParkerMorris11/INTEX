@@ -506,7 +506,7 @@ smoke)
   targets; need deploy
   pass=0; total=0; failed_checks=""
   chk(){ total=$((total+1)); if [ "$2" = "$3" ]; then pass=$((pass+1)); log "smoke PASS $1 ($2)"; else failed_checks="${failed_checks:+$failed_checks, }$1"; log "smoke FAIL $1 (got $2, want $3)"; fi; }
-  for p in /health / /login /field; do chk "GET $p" "$(curl --max-time 15 -s -o /dev/null -w '%{http_code}' "https://srca.life$p" || echo 000)" 200; done
+  for p in /health / /login /field/; do chk "GET $p" "$(curl --max-time 15 -s -o /dev/null -w '%{http_code}' "https://srca.life$p" || echo 000)" 200; done
   chk "GET /admin (unauthenticated -> login)" "$(curl --max-time 15 -s -o /dev/null -w '%{http_code} %{redirect_url}' https://srca.life/admin | sed -E 's#https://srca.life##' || echo err)" "302 /login"
   chk "http -> https" "$(curl --max-time 15 -s -o /dev/null -w '%{http_code} %{redirect_url}' http://srca.life/ || echo err)" "301 https://srca.life:443/"
   chk "EB Ready/Green + label" "$(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,VersionLabel]' --output text)" "Ready	Green	$LABEL"

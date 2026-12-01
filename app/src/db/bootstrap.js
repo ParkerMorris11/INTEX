@@ -149,7 +149,10 @@ async function checkAppLogin(master, role, password) {
   }
 }
 
-/** Least privilege (docs/is402/roles_grants.sql): data only, no schema changes, audit log append-only. */
+/**
+ * Least privilege (docs/is402/roles_grants.sql): data only, no schema changes,
+ * audit log append-only, no TRUNCATE, no migration ledger, no srca_ops.
+ */
 async function applyGrants(client, role) {
   const who = client.escapeIdentifier(role);
   const { rows } = await client.query('SELECT current_database() AS db');
@@ -162,6 +165,13 @@ async function applyGrants(client, role) {
       `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${who}`,
       `GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${who}`,
       `REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_logs FROM ${who}`,
+      // No TRUNCATE anywhere (it skips row-level rules and empties a table at once).
+      `REVOKE TRUNCATE ON ALL TABLES IN SCHEMA public FROM ${who}`,
+      // The migration ledger belongs to the deploy step only.
+      `REVOKE ALL ON TABLE schema_migrations FROM ${who}`,
+      // Bootstrap bookkeeping (secret fingerprints) is out of reach entirely.
+      `REVOKE ALL ON SCHEMA srca_ops FROM ${who}`,
+      `REVOKE ALL ON ALL TABLES IN SCHEMA srca_ops FROM ${who}`,
       // Tables and sequences that later migrations create (as this same master user).
       `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${who}`,
       `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO ${who}`,
@@ -174,14 +184,20 @@ async function applyGrants(client, role) {
   const check = await client.query(
     `SELECT has_schema_privilege($1, 'public', 'USAGE')       AS usage,
             has_schema_privilege($1, 'public', 'CREATE')      AS can_create,
+            has_schema_privilege($1, 'srca_ops', 'USAGE')    AS ops_usage,
             has_table_privilege($1, 'users', 'SELECT')        AS read_users,
             has_table_privilege($1, 'session', 'INSERT')      AS write_session,
             has_table_privilege($1, 'audit_logs', 'UPDATE')   AS update_audit,
-            has_table_privilege($1, 'audit_logs', 'DELETE')   AS delete_audit`,
+            has_table_privilege($1, 'audit_logs', 'DELETE')   AS delete_audit,
+            has_table_privilege($1, 'schema_migrations', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') AS ledger_access,
+            (SELECT COUNT(*)::int FROM pg_tables t
+              WHERE t.schemaname = 'public'
+                AND has_table_privilege($1, format('%I.%I', t.schemaname, t.tablename), 'TRUNCATE')) AS truncatable`,
     [role]
   );
   const p = check.rows[0];
-  if (!p.usage || !p.read_users || !p.write_session || p.can_create || p.update_audit || p.delete_audit) {
+  if (!p.usage || !p.read_users || !p.write_session || p.can_create || p.ops_usage
+      || p.update_audit || p.delete_audit || p.ledger_access || p.truncatable !== 0) {
     throw new Error(`Grants for ${role} are not as expected: ${JSON.stringify(p)}`);
   }
 }

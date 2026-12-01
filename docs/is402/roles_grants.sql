@@ -30,6 +30,11 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO srca_app;
 
 -- Enforce append-only security on audit_logs (in addition to DB triggers)
 REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_logs FROM srca_app;
+-- No TRUNCATE on any table, and no access to the migration ledger (deploy-time only).
+REVOKE TRUNCATE ON ALL TABLES IN SCHEMA public FROM srca_app;
+REVOKE ALL ON TABLE schema_migrations FROM srca_app;
+-- (On AWS, npm run db:bootstrap applies the same rules and also keeps srca_app
+--  out of its srca_ops bookkeeping schema; it then checks the effective privileges.)
 
 -- 5. Default privileges for future tables created by srca_migrator
 ALTER DEFAULT PRIVILEGES FOR ROLE srca_migrator IN SCHEMA public
@@ -61,3 +66,5 @@ END $$;
 -- Sequences owned by identity/serial columns move with their table automatically.
 -- Re-apply the audit_logs restriction after the ownership change (owner grants are unaffected for srca_app).
 REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_logs FROM srca_app;
+REVOKE TRUNCATE ON ALL TABLES IN SCHEMA public FROM srca_app;
+REVOKE ALL ON TABLE schema_migrations FROM srca_app;

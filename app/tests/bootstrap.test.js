@@ -110,9 +110,20 @@ test('the app role can read and write data but cannot change the schema or the a
       'DELETE FROM audit_logs',
       'TRUNCATE audit_logs',
       'ALTER TABLE users ADD COLUMN nope int',
+      'TRUNCATE session',
+      'TRUNCATE inquiries',
+      'SELECT * FROM schema_migrations',
+      "INSERT INTO schema_migrations (filename, checksum) VALUES ('999_x.sql', repeat('0', 64))",
+      'SELECT * FROM srca_ops.bootstrap_state',
     ]) {
       await assert.rejects(c.query(sql), /permission denied|must be owner/, sql);
     }
+    // No table in public can be truncated by the app role.
+    const { rows } = await c.query(
+      `SELECT COUNT(*)::int AS n FROM pg_tables WHERE schemaname = 'public'
+          AND has_table_privilege(current_user, format('%I.%I', schemaname, tablename), 'TRUNCATE')`
+    );
+    assert.equal(rows[0].n, 0);
   });
 });
 

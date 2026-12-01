@@ -606,3 +606,44 @@ describe('lib/evidence', () => {
     assert.equal(rules['s-technical-security-handoff-11'], undefined, 'Staff member alone test must stay manual');
   });
 });
+
+describe('pr-merged: PRs older than the bulk list page', () => {
+  const rules = {
+    'i-pr': { id: 'i-pr', text: 'PR rule', label: 'PR', all: [{ type: 'pr-merged', numbers: [1], base: 'main' }] },
+  };
+  const checklist = () => makeChecklist([{ id: 'i-pr', text: 'PR rule' }]);
+  const newer = [{ number: 60, state: 'MERGED', mergedAt: '2026-12-01T20:00:00Z', baseRefName: 'main' }];
+  const single = (body, status = 200) => async (url) => {
+    assert.match(String(url), /\/pulls\/1$/);
+    return { ok: status >= 200 && status < 300, status, json: async () => body };
+  };
+
+  it('looks the PR up by number and passes when it merged into main', async () => {
+    const { checklist: out } = await evaluateEvidence({
+      checklist: checklist(), rules, prs: newer, now: FIXED_NOW,
+      fetchImpl: single({ number: 1, state: 'closed', merged_at: '2026-12-01T16:49:37Z', base: { ref: 'main' }, html_url: 'https://github.com/ParkerMorris11/INTEX/pull/1' }),
+    });
+    const it0 = out.sections[0].items[0];
+    assert.equal(it0.status, 'pass');
+    assert.equal(it0.autoChecked, true);
+  });
+
+  it('fails closed to unknown (never checked) when the lookup errors', async () => {
+    const { checklist: out, warnings } = await evaluateEvidence({
+      checklist: checklist(), rules, prs: newer, now: FIXED_NOW,
+      fetchImpl: async () => { throw new Error('network down'); },
+    });
+    const it0 = out.sections[0].items[0];
+    assert.equal(it0.status, 'unknown');
+    assert.equal(it0.autoChecked, false);
+    assert.ok(warnings.some((w) => w.includes('PR #1 unavailable')));
+  });
+
+  it('fails when the looked-up PR is not merged', async () => {
+    const { checklist: out } = await evaluateEvidence({
+      checklist: checklist(), rules, prs: newer, now: FIXED_NOW,
+      fetchImpl: single({ number: 1, state: 'open', merged_at: null, base: { ref: 'main' } }),
+    });
+    assert.equal(out.sections[0].items[0].status, 'fail');
+  });
+});

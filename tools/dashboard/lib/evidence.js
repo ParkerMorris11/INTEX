@@ -218,6 +218,34 @@ async function evaluateEvidence(opts = {}) {
     return res;
   }
 
+  const prCache = new Map();
+  function getPr(num) {
+    if (!prCache.has(num)) {
+      prCache.set(num, (async () => {
+        try {
+          const res = await doFetch(`${apiBase}/pulls/${Number(num)}`, apiHeaders);
+          if (res.status === 404) return { pr: null, error: null };
+          if (!res.ok) throw new Error(`HTTP ${res.status || 'error'}`);
+          const d = typeof res.json === 'function' ? await res.json() : JSON.parse(await res.text());
+          if (!d || Number(d.number) !== Number(num)) throw new Error('malformed PR response');
+          return {
+            pr: {
+              number: d.number,
+              state: d.merged_at ? 'MERGED' : String(d.state || '').toUpperCase(),
+              mergedAt: d.merged_at || null,
+              baseRefName: d.base && d.base.ref ? d.base.ref : '',
+              url: d.html_url || null,
+            },
+            error: null,
+          };
+        } catch (err) {
+          return { pr: null, error: `PR #${Number(num)} unavailable (${safeErrorLabel(err, token)})` };
+        }
+      })());
+    }
+    return prCache.get(num);
+  }
+
   function getMainSha() {
     if (!mainShaPromise) {
       mainShaPromise = (async () => {
@@ -478,14 +506,19 @@ async function evaluateEvidence(opts = {}) {
       if (!nums.length) return { status: 'fail', url: null };
       const matched = [];
       for (const num of nums) {
-        const found = prs.find((p) => {
-          if (!p || Number(p.number) !== num) return false;
-          if (!(p.state === 'MERGED' || Boolean(p.mergedAt))) return false;
-          if (clause.base && String(p.baseRefName || '') !== String(clause.base)) return false;
-          return true;
-        });
-        if (!found) return { status: 'fail', url: null };
-        matched.push(found);
+        // The bulk PR list only holds the newest page; look older PRs up one by one.
+        let pr = prs.find((p) => p && Number(p.number) === num) || null;
+        if (!pr) {
+          const single = await getPr(num);
+          if (single.error) return { status: 'unknown', url: null, error: single.error };
+          pr = single.pr;
+        }
+        const ok =
+          pr &&
+          (pr.state === 'MERGED' || Boolean(pr.mergedAt)) &&
+          (!clause.base || String(pr.baseRefName || '') === String(clause.base));
+        if (!ok) return { status: 'fail', url: null };
+        matched.push(pr);
       }
       const first = matched[0];
       return {

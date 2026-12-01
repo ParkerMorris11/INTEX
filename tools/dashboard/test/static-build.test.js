@@ -111,6 +111,11 @@ describe('scripts/build-static', () => {
 
       const html = fs.readFileSync(indexPath, 'utf8');
       assert.ok(html.includes('data-theme="dark"'), 'hosted layout is render-static');
+      assert.ok(html.includes('id="checklist"'), 'simple checklist is the main view');
+      assert.ok(html.includes('id="check-overall-bar"'), 'overall percentage bar is present');
+      assert.ok(html.includes('intex-407-simple-reqs-v1'), 'checkbox state uses localStorage');
+      assert.equal(state.simpleChecklist.total, 115);
+      assert.equal(state.simpleChecklist.sections.length, 14);
       assert.ok(html.includes('57efe19'), 'build commit is stamped on the page');
       assert.equal(html.includes('location.reload'), false);
 

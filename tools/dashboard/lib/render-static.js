@@ -41,6 +41,33 @@ const slug = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').re
 const groupLabel = (sec) => String(sec || 'General').replace(/^(IS 40\d|Presentation)\s*[—-]\s*/i, '');
 const gid = (cls, sec) => `g-${slug(cls)}-${slug(groupLabel(sec))}`;
 
+
+function renderSimpleChecklist(data) {
+  const simple = data && typeof data === 'object' ? data : {};
+  const sections = Array.isArray(simple.sections) ? simple.sections : [];
+  const total = simple.total || sections.reduce((n, s) => n + ((s.items || []).length), 0);
+  const sectionNav = sections.map((s) => `<a href="#${esc(s.id)}"><span>${esc(s.title)}</span><span class="mono dim" data-nav-pct="${esc(s.id)}">0%</span></a>`).join('');
+  const sectionHtml = sections.map((s) => {
+    const items = (s.items || []).map((it) => `<li><label><input type="checkbox" data-id="${esc(it.id)}"><span>${esc(it.text)}</span></label></li>`).join('');
+    return `<section class="card check-sec" id="${esc(s.id)}" data-sec="${esc(s.id)}">
+      <div class="check-h">
+        <h2>${esc(s.title)}</h2>
+        <div class="bar check-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="${esc(s.title)} progress"><span class="seg done" data-bar="${esc(s.id)}" style="width:0%"></span></div>
+        <span class="mono" data-pct="${esc(s.id)}">0%</span>
+      </div>
+      <ul class="check-list">${items}</ul>
+    </section>`;
+  }).join('');
+  return {
+    sectionNav,
+    sectionHtml,
+    total,
+    title: simple.title || 'Simple checklist',
+    intro: simple.intro || '',
+  };
+}
+
+
 function mtDateKey(d) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 }
@@ -67,6 +94,8 @@ function renderStaticPage(state, opts = {}) {
   const dueData = withDue.map((r) => ({ t: r.t, status: r.status, cls: r.cls, g: gid(r.cls, r.section),
     step: r.nextStep || r.text, cn: r.className || r.cls, gl: groupLabel(r.section), o: r.owner || '', mt: (r.nextDueMT || '').replace(/^\w+, /, '') }));
   const dueJson = JSON.stringify({ items: dueData, last: lastDue || null }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
+  const check = renderSimpleChecklist(state && state.simpleChecklist);
 
   const prs = (p.prs && p.prs.rows) || [];
   const prsOpen = prs.filter((r) => !r.mergedAt && !/merged/i.test(String(r.mergeNote || '') + String(r.state || ''))).length;
@@ -134,20 +163,27 @@ function renderStaticPage(state, opts = {}) {
 <meta name="robots" content="noindex,nofollow"><title>SR&amp;C INTEX 4-07 · Tracker</title><style>${CSS}</style></head><body>
 <a class="skip" href="#main">Skip to content</a>
 <aside class="side" aria-label="Sections"><div class="brand"><span class="logo" aria-hidden="true">S</span><div><b>SR&amp;C</b><small>INTEX 4-07</small></div></div>
-<nav><a href="#overview" class="on">Overview · Due today</a><span class="nav-h">Classes</span>${classes.map((c) => `<a href="#c-${slug(c.key)}"><span>${esc(c.name)}</span><span class="mono dim">${Math.round((c.done || 0) / (c.total || 1) * 100)}%</span></a>`).join('')}<span class="nav-h">Project</span><a href="#domains">Domains</a><a href="#prs">PRs</a><a href="#deploy">Deploy</a><a href="#log">Log</a></nav>
+<nav><a href="#checklist" class="on">Checklist</a>${check.sectionNav}<span class="nav-h">Due</span><a href="#overview">Due today</a><span class="nav-h">More</span>${classes.map((c) => `<a href="#c-${slug(c.key)}"><span>${esc(c.name)}</span><span class="mono dim">${Math.round((c.done || 0) / (c.total || 1) * 100)}%</span></a>`).join('')}<a href="#domains">Domains</a><a href="#prs">PRs</a><a href="#deploy">Deploy</a><a href="#log">Log</a></nav>
 <div class="side-foot"><span class="dim">Built</span><span class="mono">${esc(state.generatedAtMT || '')}</span><span class="dim">Requirements</span><span class="mono">${esc(req.updatedMT || '')}</span></div></aside>
-<main id="main"><header class="top"><div><h1>Overview</h1><p class="dim">Team tracker · read-only snapshot, rebuilt on every push to the dashboard branch</p></div>
+<main id="main"><header class="top"><div><h1>Checklist</h1><p class="dim">${esc(check.intro || 'Tick items as you finish them. Progress is saved in this browser.')}</p></div>
 <div class="health"><span class="pill ${depStatus}"><span class="dot" aria-hidden="true"></span>srca.life</span></div></header>
-<div class="chips" role="group" aria-label="Filter by class">${chips}</div>
+<section class="check-overall" id="checklist" aria-label="Overall checklist progress">
+  <div class="check-overall-h"><span class="k dim">Overall</span><span class="mono" id="check-overall-pct">0%</span></div>
+  <div class="bar big check-bar" id="check-overall-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Overall checklist progress"><span class="seg done" id="check-overall-bar" style="width:0%"></span></div>
+  <p class="dim small" id="check-overall-sub">0 of ${check.total} checked</p>
+</section>
 <section id="overview" class="stats" aria-label="Key numbers">
   <div class="stat"><span class="k">Days left</span><span class="v" id="stat-days">${esc(daysLeft)}</span><span class="s dim">to the last deadline</span></div>
   <div class="stat"><span class="k">Requirements done</span><span class="v">${pct}%</span><span class="s dim">${done} of ${total} · ${req.partial || 0} partial</span></div>
   <div class="stat"><span class="k">Due today</span><span class="v" id="stat-due">${dueToday.length}</span><span class="s dim" id="stat-due-sub">${due.overdue} overdue · ${due48.length} in next 48h</span></div>
   <div class="stat"><span class="k">PRs open</span><span class="v">${prsOpen}</span><span class="s dim">of ${prs.length} in the stack</span></div>
 </section>
-<div class="grid2">
-<section class="card" aria-labelledby="due-h"><div class="card-h"><h2 id="due-h">Due today</h2><span class="dim"><span id="due-today-n">${dueToday.length}</span> items · America/Denver · <span id="due-asof">as of build</span></span></div><div class="scroll due-wrap">${dueTable(dueToday, 'Nothing due today.', 'due-today-body')}</div>
+<section class="card due-strip" aria-labelledby="due-h"><div class="card-h"><h2 id="due-h">Due today</h2><span class="dim"><span id="due-today-n">${dueToday.length}</span> items · America/Denver · <span id="due-asof">as of build</span></span></div><div class="scroll short due-wrap">${dueTable(dueToday, 'Nothing due today.', 'due-today-body')}</div>
 <div class="card-h sub"><h3>Next 48 hours</h3><span class="dim"><span id="due-48-n">${due48.length}</span> items</span></div><div class="scroll short due-wrap">${dueTable(due48, 'Nothing in the next 48 hours.', 'due-48-body')}</div></section>
+<div class="check-sections">${check.sectionHtml}</div>
+<h2 class="secondary-h" id="by-class">By class</h2>
+<div class="chips" role="group" aria-label="Filter by class">${chips}</div>
+<div class="grid2">
 <section class="card" aria-labelledby="cls-h"><div class="card-h"><h2 id="cls-h">Progress by class</h2><span class="legend"><i class="done"></i>Done <i class="partial"></i>Partial <i class="missing"></i>Missing</span></div>${classBars}
 <div class="card-h sub"><h3>Next up</h3></div><ol class="list">${nextUp}</ol></section>
 </div>
@@ -166,7 +202,8 @@ function renderStaticPage(state, opts = {}) {
 </main>
 <script type="application/json" id="due-data">${dueJson}</script>
 <script>${JS}</script>
-<script>${DUE_JS}</script></body></html>`;
+<script>${DUE_JS}</script>
+<script>${CHECK_JS}</script></body></html>`;
 }
 
 const CSS = `
@@ -215,6 +252,22 @@ table.due{table-layout:fixed;width:100%}.due-wrap{overflow-x:hidden}table.due td
 table.due col.c-due{width:136px}table.due col.c-tim{width:96px}table.due col.c-cls{width:110px}table.due col.c-own{width:100px}table.due col.c-st{width:92px}
 table.due .owner{white-space:normal}table.due .chip{white-space:nowrap}
 @media (max-width:1000px){body{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}nav{flex-direction:row;flex-wrap:wrap}.side-foot{display:none}.stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+
+.check-overall{padding:2px 0 4px}.check-overall-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.check-overall .bar.big{height:12px;margin:8px 0 4px}
+.check-sections{display:flex;flex-direction:column;gap:12px}
+.check-sec{scroll-margin-top:12px}
+.check-h{display:grid;grid-template-columns:minmax(140px,240px) 1fr 48px;gap:12px;align-items:center;margin-bottom:8px}
+.check-h h2{font-size:14px;letter-spacing:-.01em}
+.check-list{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.check-list label{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;line-height:1.45}
+.check-list label:hover{background:rgba(255,255,255,.03)}
+.check-list input{margin:3px 0 0;accent-color:var(--success);width:15px;height:15px;flex:none}
+.check-list label:has(input:checked){color:var(--text-secondary)}
+.check-list label:has(input:checked) span{text-decoration:line-through}
+.due-strip{padding:10px 14px}
+.k{font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+@media (max-width:700px){.check-h{grid-template-columns:1fr auto;}.check-h .bar{grid-column:1/-1;order:3}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
@@ -247,4 +300,55 @@ set('due-asof','live '+new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver
 var f=document.querySelector('.fchip.on');if(f&&f.getAttribute('data-filter')!=='all'){f.click()}}
 run();setInterval(run,60000);})();`;
 
-module.exports = { renderStaticPage, initials, textStatus };
+
+const CHECK_JS = `(function(){'use strict';
+var KEY='intex-407-simple-reqs-v1';
+var root=document.getElementById('checklist');
+var sections=document.querySelectorAll('.check-sec');
+if(!sections.length)return;
+var boxes=document.querySelectorAll('.check-sec input[type="checkbox"][data-id]');
+var saved={};
+try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){saved={}}
+function pct(n,d){return d?Math.round(n/d*100):0}
+function paint(){
+  var total=0,on=0;
+  sections.forEach(function(sec){
+    var id=sec.getAttribute('data-sec');
+    var list=sec.querySelectorAll('input[type="checkbox"][data-id]');
+    var c=0;
+    list.forEach(function(b){if(b.checked)c++});
+    var p=pct(c,list.length);
+    var bar=sec.querySelector('[data-bar]');
+    var lab=sec.querySelector('[data-pct]');
+    var wrap=sec.querySelector('[role="progressbar"]');
+    if(bar)bar.style.width=p+'%';
+    if(lab)lab.textContent=p+'%';
+    if(wrap)wrap.setAttribute('aria-valuenow',String(p));
+    var nav=document.querySelector('[data-nav-pct="'+id+'"]');
+    if(nav)nav.textContent=p+'%';
+    total+=list.length;on+=c;
+  });
+  var op=pct(on,total);
+  var ob=document.getElementById('check-overall-bar');
+  var ol=document.getElementById('check-overall-pct');
+  var ow=document.getElementById('check-overall-wrap');
+  var sub=document.getElementById('check-overall-sub');
+  if(ob)ob.style.width=op+'%';
+  if(ol)ol.textContent=op+'%';
+  if(ow)ow.setAttribute('aria-valuenow',String(op));
+  if(sub)sub.textContent=on+' of '+total+' checked';
+}
+boxes.forEach(function(b){
+  var id=b.getAttribute('data-id');
+  if(saved[id])b.checked=true;
+  b.addEventListener('change',function(){
+    var map={};
+    boxes.forEach(function(x){if(x.checked)map[x.getAttribute('data-id')]=true});
+    try{localStorage.setItem(KEY,JSON.stringify(map))}catch(e){}
+    paint();
+  });
+});
+paint();
+})();`;
+
+module.exports = { renderStaticPage, renderSimpleChecklist, initials, textStatus };

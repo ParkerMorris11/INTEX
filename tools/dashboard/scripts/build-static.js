@@ -7,6 +7,7 @@ const { execFileSync } = require('node:child_process');
 const { scrub, scrubPublic, formatMT } = require('../lib/util');
 const { assembleState, fetchHealth } = require('../lib/sources');
 const { renderStaticPage } = require('../lib/render-static');
+const { parseSimpleRequirements } = require('../lib/simple-requirements');
 const { scanDist } = require('./scan-dist');
 const { findLeaks } = require('./scrub-check');
 
@@ -234,6 +235,8 @@ async function build(opts = {}) {
 
   const ccText = readOptionalText(path.join(repoRoot, 'docs', 'COMMAND_CENTER.md'));
   const reqText = readOptionalText(path.join(repoRoot, 'docs', 'requirements.json'));
+  const simpleMd = readOptionalText(path.join(DASHBOARD_DIR, 'data', 'simple-requirements.md')) || '';
+
 
   const branch = resolveBranch(env, repoRoot, gitRevParse);
   const commit = resolveCommit(env, repoRoot, gitRevParse);
@@ -265,6 +268,7 @@ async function build(opts = {}) {
     },
   });
 
+  rawState.simpleChecklist = parseSimpleRequirements(simpleMd);
   const scrubbedState = deepScrubPublic(rawState);
   const stateJson = `${JSON.stringify(scrubbedState, null, 2)}\n`;
   const indexHtml = renderStaticPage(scrubbedState, { now: generatedDate });
@@ -324,7 +328,7 @@ async function build(opts = {}) {
   if (!options.quiet) {
     const filesSummary = fileStats.map((f) => `${f.name} (${f.bytes} B)`).join(', ');
     console.log(
-      `build-static: requirements=${reqCount}, prSource=${prSource}, commits=${commitCount}, scanDist=0`
+      `build-static: requirements=${reqCount}, simpleChecklist=${(scrubbedState.simpleChecklist && scrubbedState.simpleChecklist.total) || 0}, prSource=${prSource}, commits=${commitCount}, scanDist=0`
     );
     console.log(`build-static: wrote ${filesSummary}`);
   }

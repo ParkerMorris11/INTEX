@@ -127,3 +127,14 @@ test('staff see the new details on the CRM inquiry page', async () => {
   assert.match(page.text, /In-kind donation/);
   assert.match(page.text, /Not opted in/);
 });
+
+test('the form and privacy page describe the newsletter truthfully and list the new fields', async () => {
+  const c = h.client();
+  const form = await c.get('/contact');
+  assert.match(form.text, /email hello@srca\.life any time to stop/);
+  assert.doesNotMatch(form.text, /unsubscribe any time/);
+  const privacy = await c.get('/privacy');
+  for (const words of [/country and state or province/, /your role there/, /how you would like to help/, /newsletter box is optional/]) {
+    assert.match(privacy.text, words);
+  }
+});

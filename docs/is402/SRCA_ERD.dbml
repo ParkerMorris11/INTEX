@@ -1,6 +1,6 @@
 // Solomon Rise & Care Association (SR&C) — Complete 33-Table PostgreSQL 16 ERD
 // Paste directly into https://dbdiagram.io to export high-res Crow's Foot PNG & PDF
-// Generated directly from verified PostgreSQL 16 information_schema (migrations 001-010)
+// Generated directly from verified PostgreSQL 16 information_schema (migrations 001-011)
 
 Project SRCA_INTEX_F26 {
   database_type: "PostgreSQL"
@@ -77,8 +77,8 @@ Table cms_revisions {
 
 Table cms_sections {
   id integer [pk]
-  page_slug varchar(60) [unique, not null]
-  section_key varchar(80) [unique, not null]
+  page_slug varchar(60) [not null]
+  section_key varchar(80) [not null]
   display_order integer [not null]
   is_visible boolean [not null]
   draft_title varchar(200) [not null]
@@ -97,6 +97,10 @@ Table cms_sections {
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
   has_unpublished_changes boolean
+
+  indexes {
+    (page_slug, section_key) [unique, name: 'cms_sections_page_key']
+  }
 }
 
 Table consent_records {
@@ -297,7 +301,7 @@ Table pillars {
 
 Table projects_businesses {
   id integer [pk]
-  pillar_id integer [unique, not null]
+  pillar_id integer [not null]
   record_kind varchar(20) [not null]
   slug varchar(80) [unique, not null]
   name varchar(150) [not null]
@@ -313,6 +317,10 @@ Table projects_businesses {
   display_order integer [not null]
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
+
+  indexes {
+    (id, pillar_id) [unique, name: 'projects_businesses_id_pillar']
+  }
 }
 
 Table role_permissions {
@@ -360,8 +368,8 @@ Table team_and_partners {
 
 Table triage_rules {
   id integer [pk]
-  inquiry_type varchar(40) [unique]
-  pillar_id integer [unique]
+  inquiry_type varchar(40)
+  pillar_id integer
   owner_user_id integer [not null]
   partnership_fit varchar(25)
   priority integer [not null]
@@ -370,6 +378,10 @@ Table triage_rules {
   updated_by integer
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
+
+  indexes {
+    (inquiry_type, pillar_id) [unique, name: 'triage_rules_one_per_pair', note: 'NULLS NOT DISTINCT']
+  }
 }
 
 Table trusted_devices {
@@ -386,8 +398,8 @@ Table trusted_devices {
 
 Table university_applications {
   id integer [pk]
-  challenge_id integer [unique, not null]
-  contact_id integer [unique, not null]
+  challenge_id integer [not null]
+  contact_id integer [not null]
   inquiry_id integer
   university_name varchar(150) [not null]
   team_summary text [not null]
@@ -396,6 +408,10 @@ Table university_applications {
   reviewer_notes text
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
+
+  indexes {
+    (challenge_id, contact_id) [unique, name: 'university_applications_one_per_team']
+  }
 }
 
 Table university_challenges {
@@ -523,10 +539,7 @@ Ref: email_templates.updated_by > users.id // optional (0..1)
 Ref: field_entries.approved_by > users.id // optional (0..1)
 Ref: field_entries.currency_code > currency_rates.currency_code // mandatory (1..1)
 Ref: field_entries.pillar_id > pillars.id // mandatory (1..1)
-Ref: field_entries.pillar_id > projects_businesses.pillar_id // mandatory (1..1)
-Ref: field_entries.pillar_id > projects_businesses.id // mandatory (1..1)
-Ref: field_entries.project_id > projects_businesses.pillar_id // optional (0..1)
-Ref: field_entries.project_id > projects_businesses.id // optional (0..1)
+Ref: field_entries.(project_id, pillar_id) > projects_businesses.(id, pillar_id) // optional (0..1) — composite FK; project_id is nullable
 Ref: field_entries.recorded_by > users.id // mandatory (1..1)
 Ref: field_entries.returned_by > users.id // optional (0..1)
 Ref: field_entry_conflicts.entry_id > field_entries.id // mandatory (1..1)

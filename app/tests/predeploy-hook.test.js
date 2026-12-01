@@ -1,15 +1,16 @@
 'use strict';
 
 /**
- * The EB predeploy hook (.platform/hooks/predeploy/01_bootstrap.sh) and the
+ * The EB predeploy hook (.platform/hooks/predeploy/01_db_preflight.sh) and the
  * config-deploy hook that calls it. Run for real with bash, but with a fake
  * get-config and a fake npm on PATH, so no AWS or database is involved.
  *
  *   - get-config failing, or printing something that is not a JSON object,
  *     fails the hook BEFORE npm runs (a deploy must not continue half-configured).
- *   - a missing DB_HOST / DB_SECRET_ARN / APP_SECRET_ARN fails it too.
- *   - with good settings, npm run db:bootstrap runs with them exported, even
- *     values containing quotes and spaces.
+ *   - a missing DB_HOST / APP_SECRET_ARN fails it too.
+ *   - with good settings, npm run db:preflight (app role) runs with them
+ *     exported, even values containing quotes and spaces, and WITHOUT the RDS
+ *     master secret's ARN: the hook never needs it, set or not.
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -19,15 +20,15 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const APP = path.join(__dirname, '..');
-const HOOK = path.join(APP, '.platform/hooks/predeploy/01_bootstrap.sh');
-const CONFIG_HOOK = path.join(APP, '.platform/confighooks/predeploy/01_bootstrap.sh');
+const HOOK = path.join(APP, '.platform/hooks/predeploy/01_db_preflight.sh');
+const CONFIG_HOOK = path.join(APP, '.platform/confighooks/predeploy/01_db_preflight.sh');
 
 function sandbox() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'srca-hook-'));
   const out = path.join(dir, 'npm-ran.txt');
   // Fake npm: records that it ran and what it saw, then succeeds.
   fs.writeFileSync(path.join(dir, 'npm'),
-    `#!/bin/bash\nprintf '%s\\n' "args=$*" "DB_HOST=$DB_HOST" "TRICKY=$TRICKY" > "${out}"\n`, { mode: 0o755 });
+    `#!/bin/bash\nprintf '%s\\n' "args=$*" "DB_HOST=$DB_HOST" "TRICKY=$TRICKY" "DB_SECRET_ARN=\${DB_SECRET_ARN-unset}" > "${out}"\n`, { mode: 0o755 });
   return { dir, out };
 }
 
@@ -46,7 +47,6 @@ function runHook(hook, dir, getConfig) {
 
 const GOOD = {
   DB_HOST: 'db.example.internal',
-  DB_SECRET_ARN: 'arn:aws:secretsmanager:ap-southeast-2:000000000000:secret:master',
   APP_SECRET_ARN: 'arn:aws:secretsmanager:ap-southeast-2:000000000000:secret:app',
   TRICKY: "it's got \"quotes\" and $(no) `expansion`",
 };
@@ -76,7 +76,7 @@ test('empty or non-object output stops the hook before npm runs', () => {
 });
 
 test('each required setting missing stops the hook', () => {
-  for (const name of ['DB_HOST', 'DB_SECRET_ARN', 'APP_SECRET_ARN']) {
+  for (const name of ['DB_HOST', 'APP_SECRET_ARN']) {
     const { dir, out } = sandbox();
     const vars = { ...GOOD, [name]: '' };
     const json = path.join(dir, 'env.json');
@@ -88,15 +88,18 @@ test('each required setting missing stops the hook', () => {
   }
 });
 
-test('good settings: npm run db:bootstrap runs with them, quotes intact (deploy and config-deploy hooks)', () => {
-  for (const hook of [HOOK, CONFIG_HOOK]) {
+const MASTER_ARN = 'arn:aws:secretsmanager:ap-southeast-2:000000000000:secret:master';
+
+test('good settings: npm run db:preflight runs with them, quotes intact, no master ARN (deploy and config-deploy hooks)', () => {
+  for (const [hook, vars] of [[HOOK, GOOD], [CONFIG_HOOK, GOOD], [HOOK, { ...GOOD, DB_SECRET_ARN: MASTER_ARN }]]) {
     const { dir, out } = sandbox();
     const json = path.join(dir, 'env.json');
-    fs.writeFileSync(json, JSON.stringify(GOOD));
+    fs.writeFileSync(json, JSON.stringify(vars));
     const r = runHook(hook, dir, fakeGetConfig(dir, `cat '${json}'`));
     assert.equal(r.status, 0, r.stderr);
     const seen = fs.readFileSync(out, 'utf8');
-    assert.match(seen, /args=run db:bootstrap --silent/);
+    assert.match(seen, /args=run db:preflight --silent/);
+    assert.match(seen, /DB_SECRET_ARN=unset/, 'the master ARN never reaches the check');
     assert.match(seen, /DB_HOST=db\.example\.internal/);
     assert.ok(seen.includes(`TRICKY=${GOOD.TRICKY}`), seen);
   }

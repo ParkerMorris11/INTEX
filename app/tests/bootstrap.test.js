@@ -13,6 +13,8 @@ const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const { Client: PgClient } = require('pg');
 const { bootstrap, SEED_ACCOUNTS } = require('../src/db/bootstrap');
+const { pendingMigrations } = require('../src/db/preflight');
+const { listMigrationFiles } = require('../src/db/migrate');
 const { buildSslConfig } = require('../src/config/ssl');
 
 const ROLE = `srca_app_t_${crypto.randomBytes(4).toString('hex')}`;
@@ -125,6 +127,23 @@ test('the app role can read and write data but cannot change the schema or the a
     );
     assert.equal(rows[0].n, 0);
   });
+});
+
+test('the predeploy preflight (app role) lists applied migrations without ledger access', async (t) => {
+  if (!canCreateRoles) return t.skip('the test database login cannot create roles');
+  await asAppRole(async (c) => {
+    const q = (sql) => c.query(sql);
+    assert.deepEqual(await pendingMigrations(q), [], 'bootstrap applied every migration');
+    assert.deepEqual(await pendingMigrations(q, [...listMigrationFiles(), '999_future.sql']), ['999_future.sql']);
+    await assert.rejects(c.query('SELECT * FROM schema_migrations'), /permission denied/);
+  });
+});
+
+test('preflight explains a database bootstrap has not prepared yet', async () => {
+  for (const code of ['42883', '42501']) {
+    const q = async () => { throw Object.assign(new Error('x'), { code }); };
+    await assert.rejects(pendingMigrations(q), new RegExp(`cannot read migration status yet \\(${code}\\).*db:bootstrap`));
+  }
 });
 
 test('a redeploy keeps a changed password, a lockout and a revoked role; a new SEED_PASSWORD resets them', async (t) => {

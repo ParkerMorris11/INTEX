@@ -3,9 +3,11 @@
 /**
  * bootstrap.js — makes a database ready for the app (npm run db:bootstrap).
  *
- * Runs on Elastic Beanstalk before each deploy and configuration change
- * (.platform/hooks/predeploy and .platform/confighooks/predeploy), as the RDS
- * MASTER user. Safe to run again and again; it never drops data.
+ * Runs as the RDS MASTER user, OUTSIDE the web instance (README, "Deploy to
+ * AWS"): the instance role may not read the master secret, and the EB predeploy
+ * hook only runs the app-role check in preflight.js. Run it before deploying a
+ * version with new migrations or after rotating DB_APP_PASSWORD / SEED_PASSWORD.
+ * Safe to run again and again; it never drops data.
  *
  *   1. applies pending migrations (migrate.js: schema_migrations + checksums)
  *   2. creates the app role (srca_app), or sets its password when
@@ -170,6 +172,8 @@ async function applyGrants(client, role) {
       `REVOKE TRUNCATE ON ALL TABLES IN SCHEMA public FROM ${who}`,
       // The migration ledger belongs to the deploy step only.
       `REVOKE ALL ON TABLE schema_migrations FROM ${who}`,
+      // ...but it may list the applied filenames (012), for the predeploy preflight.
+      `GRANT EXECUTE ON FUNCTION public.applied_migrations() TO ${who}`,
       // Bootstrap bookkeeping (secret fingerprints) is out of reach entirely.
       `REVOKE ALL ON SCHEMA srca_ops FROM ${who}`,
       `REVOKE ALL ON ALL TABLES IN SCHEMA srca_ops FROM ${who}`,
@@ -191,6 +195,7 @@ async function applyGrants(client, role) {
             has_table_privilege($1, 'audit_logs', 'UPDATE')   AS update_audit,
             has_table_privilege($1, 'audit_logs', 'DELETE')   AS delete_audit,
             has_table_privilege($1, 'schema_migrations', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') AS ledger_access,
+            has_function_privilege($1, 'public.applied_migrations()', 'EXECUTE') AS ledger_names,
             (SELECT COUNT(*)::int FROM pg_tables t
               WHERE t.schemaname = 'public'
                 AND has_table_privilege($1, format('%I.%I', t.schemaname, t.tablename), 'TRUNCATE')) AS truncatable`,
@@ -198,7 +203,7 @@ async function applyGrants(client, role) {
   );
   const p = check.rows[0];
   if (!p.usage || !p.read_users || !p.write_session || p.can_create || p.ops_usage
-      || p.update_audit || p.delete_audit || p.ledger_access || p.truncatable !== 0) {
+      || p.update_audit || p.delete_audit || p.ledger_access || !p.ledger_names || p.truncatable !== 0) {
     throw new Error(`Grants for ${role} are not as expected: ${JSON.stringify(p)}`);
   }
 }

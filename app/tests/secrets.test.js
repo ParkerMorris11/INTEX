@@ -180,8 +180,12 @@ test('Elastic Beanstalk can start the app: Procfile + npm start, Node 22+', () =
   assert.match(cfg, /MinSize: 1\s+MaxSize: 1\b/, 'one instance');
 
   for (const hook of ['hooks/predeploy', 'confighooks/predeploy']) {
-    const file = path.join(root, '.platform', hook, '01_bootstrap.sh');
+    const file = path.join(root, '.platform', hook, '01_db_preflight.sh');
     assert.ok(fs.statSync(file).mode & 0o111, `${hook} hook is executable`);
+    // EB runs every file in the folder: the old master-secret bootstrap hook must be gone.
+    assert.deepEqual(fs.readdirSync(path.join(root, '.platform', hook)), ['01_db_preflight.sh'], `${hook} has only the preflight`);
+    const code = fs.readFileSync(file, 'utf8').split('\n').filter((l) => !/^\s*#/.test(l) && l.trim() !== 'unset DB_SECRET_ARN');
+    assert.ok(!code.some((l) => /db:bootstrap|DB_SECRET_ARN/.test(l)), `${hook} never runs bootstrap or uses the master ARN`);
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /\r/, `${hook} hook has LF line endings`);
   }
   assert.equal(fs.existsSync(path.join(root, '.platform', 'hooks', 'postdeploy', '01_migrate.sh')), false);

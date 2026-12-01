@@ -8,7 +8,9 @@ Written ~12:10 PM MT. This doc changes nothing in AWS.
 **Sources:**
 - Live read-only evidence from 11:42 AM, in `~/.srca-work/is404-evidence/` (cited as `ev:<file>`).
 - `~/.srca-work/status/prod-verify-aws-report.md` and `prod-verify-report.md`.
-- The ops runbook `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` (branch `ops/bootstrap-012-deploy-main`).
+- The ops runbook `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` + its driver `docs/is404/bootstrap-012.sh` (**PR #18**, branch `ops/bootstrap-012-deploy-main`).
+
+**AWS profile `srca` is signed in, but READ-ONLY until Parker approves a write.** Every write in §3(b) needs his explicit OK.
 - `~/.srca-work/status/aws-review-report.md` did **not** exist when this was written. Fold its `AWS-xx` IDs into §2/§5 when it lands.
 
 ## 1. TL;DR
@@ -32,7 +34,7 @@ Written ~12:10 PM MT. This doc changes nothing in AWS.
 | 6 | HTTPS + HTTP→HTTPS (`404-10`, `404-11`) | done | `ev:lb-listeners.txt`: 443 TLS13-1-2-2021-06 + ACM; 80 → HTTPS 301 | Location shows `:443` (R8, cosmetic) | — |
 | 7 | Merged PR feature→main (`404-15`, `404-21`) | done | PR #1, merge `67c656c` | Handoff draft still says "open" (D1) | — |
 | 8 | PostgreSQL on RDS (`404-12`) | done | `ev:rds-srca-db.txt`: PG 16.13 db.t4g.micro, private, encrypted, 7-day backups, deletion protection; app log "connected to srca as srca_app" | Single-AZ (Multi-AZ capable) | — |
-| 9 | DB creds as EB env properties, values from Secrets Manager (`404-13`, `404-14`) | done | `ev:eb-env-var-names.txt`: `APP_SECRET_ARN` → `srca/app`; no password-like property names; app boots "configured from secrets" | See note: optional native env secret in A2 | Parker (optional) |
+| 9 | DB creds as EB env properties, values from Secrets Manager (`404-13`, `404-14`) | done | `ev:eb-env-var-names.txt`: `APP_SECRET_ARN` → `srca/app`, `DB_SECRET_ARN` → RDS-managed master (rotation on); no password-like property names; app boots "configured from secrets" | See note: optional native env secret in A2 | Parker (optional) |
 | 10 | Extra credit: CloudFormation VPC (`404-31`) | build | `app/infra/cloudformation/srca-vpc.yaml`; `ev:vpc-subnets.txt` comparison | The live stack came from an earlier revision: different logical IDs, no S3 endpoint, no IPv6. **Never `update-stack` with the repo file** (it would replace the VPC in use) (R6) | Agent C1 |
 | 11 | PDF: URL + saved config + CloudShell subnets/VPC + RDS screenshot + PR URL (`404-16`–`404-21`) | PDF-evidence | Facts are in `ev:*`. The rubric wants the **exact CloudShell commands' output** | Run in CloudShell (A4), save the config, take the RDS screenshot | Parker (A4) |
 | 12 | PDF: trust summary + security/reliability/scalability bullets (`404-22`–`404-25`) | build | Draft §1, §3; now provable from `ev:*` (IMDSv2, no SSH, SG chain, encrypted, deletion protection, 7-day PITR) | Truth pass | Agent P1 |
@@ -59,11 +61,12 @@ If you want the literal "EB injects the value" version, it is config only, with 
 | Step | When | What / exact command | Changes | Rollback |
 |---|---|---|---|---|
 | **A0** read-only verify | ✅ done 11:42 | Evidence in `~/.srca-work/is404-evidence/` | nothing | — |
-| **A1** bootstrap 012 + deploy `main` | **now → ~1:30 PM** | Follow `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` (ops thread). Parker approved its writes at 11:46: temp runner + role, one RDS snapshot, `update-environment --version-label`. Sequence: snapshot → temporary EC2 runner (public subnet + AppSg, temporary role that can read both secrets) → `npm run db:bootstrap` → verify as `srca_app` → terminate the runner → deploy the **same bundle** → smoke. **Gate:** the runbook's Sol round-1 NO-GO (4 HIGH, 4 MEDIUM) must be fixed first (R9). | RDS schema (012 + re-applied grants), app version | The RDS snapshot. **There is no code rollback to `82bc9d3`** (its hook can't pass, R7). A failed predeploy leaves the old version serving; register a recovery version before deploying |
+| **A1 = approval #1** bootstrap 012 → deploy `main` → smoke → (A2) remove `DB_SECRET_ARN` | **now → ~1:30 PM** | Follow **PR #18** (`RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` + driver `bootstrap-012.sh`, every gate enforced). Parker approved its writes at 11:46: temp runner + role, one RDS snapshot, deploy `main`. Sequence: snapshot → temporary EC2 runner (public subnet + AppSg; phased role, no secret access during `dnf`/`npm ci`) → read-only precheck → `db:bootstrap` once → verify as `srca_app` → terminate the runner → deploy the **same bundle** → smoke.<br>**Runner choice:**<br>• Not Parker's Mac: RDS has `PubliclyAccessible=false` and `DbSg` admits 5432 only from AppSg (`ev:rds-sg-ingress.txt`).<br>• Not CloudShell VPC: no public IP and no endpoints, so it can't reach Secrets Manager or npm.<br>• Not the web instance: its role is correctly denied the master secret.<br>**Gate:** #18's Sol round 1 was NO-GO; the operator's round-1 fixes are in `add96d7`. Merge only after its high/medium findings are closed (R9). | RDS schema (012 + re-applied grants; the precheck asserts no password/seed change), app version | DB: the RDS snapshot. Code: a failed predeploy leaves `82bc9d3` serving. **A broken-but-booted `main` cannot be rolled back to `82bc9d3`** without temporarily re-granting the master secret (a separate IAM write; #18 says don't). So the honest options are fix forward or snapshot restore (R7) |
 | **A2** one env update | right after A1 smoke | `aws elasticbeanstalk update-environment --environment-name srca-prod --options-to-remove Namespace=aws:elasticbeanstalk:application:environment,OptionName=DB_SECRET_ARN --option-settings Namespace=aws:elasticbeanstalk:environment:process:default,OptionName=HealthCheckPath,Value=/health` and optionally `Namespace=aws:elasticbeanstalk:application:environmentsecrets,OptionName=DB_APP_PASSWORD,Value=<srca/app ARN>:DB_APP_PASSWORD`. **Only after A1:** a config change on `82bc9d3` fails its confighook. | One config restart; the new confighook runs the preflight as `srca_app` | The same command with the reverse options |
 | **A3** IAM cleanup | after A2 | `aws iam detach-role-policy --role-name aws-elasticbeanstalk-ec2-role --policy-arn arn:aws:iam::aws:policy/AWSElasticBeanstalkWorkerTier` and the same for `.../AWSElasticBeanstalkMulticontainerDocker`. Keep `AWSElasticBeanstalkWebTier` (logs, the EB bucket). Then `aws iam simulate-principal-policy …`: `srca/app` allowed, master implicitDeny. Then `eb health` stays Ok. | Role permissions shrink | `attach-role-policy` with the same ARNs |
 | **A4** PDF evidence | ~2:00–2:30 PM | Lane (c) below: CloudShell commands, then `eb config save srca-prod --cfg srca-prod-final` (low-risk write) **after A2**, screenshots | A saved-config object | Delete the saved config |
 | **A5** S3 media | only when a real clip exists | Dedicated bucket. Public read on `media/*` only; Block Public ACLs on, BlockPublicPolicy off; SSE-S3; no app writes. OAC needs CloudFront, which we skip. Never beneficiary photos. Commands: `create-bucket`, `put-public-access-block`, `put-bucket-policy` (`s3:GetObject` on `arn:aws:s3:::<bucket>/media/*`), `s3 cp --cache-control "public, max-age=31536000, immutable"`. Add a CSP `media-src` entry (R11). Fallback with no AWS change: `app/public/media/`. | New bucket | Delete the policy/bucket |
+| **A5b** seed accounts | after A1 | The 5 seed logins (`admin@ editor@ viewer@ field@ reviewer@srca.life`) exist in prod (`ev:cloudwatch-errors-last-2h.txt`: bootstrap reset them). `MFA_ENFORCED=true`, so whoever signs in first with the seed password enrolls MFA. Parker, via `/admin/users`: enroll MFA now on the accounts the demo needs and deactivate the rest. Confirm `SEED_PASSWORD` is long and random (changing it = edit the secret, then bootstrap out of band per README). | App data only | Re-enable the account in `/admin/users` |
 | **A6** evening deploy | ~8:00 PM | `cd app && eb deploy srca-prod --label srca-$(git rev-parse --short HEAD)-$(date +%Y%m%d%H%M%S)` (`.ebignore` zips the folder), then `BASE_URL=https://srca.life npm run smoke` (it sends no login unless `SMOKE_EMAIL` is set) | App version | Redeploy the A1 label |
 | — CloudFront | not today | §4 | — | — |
 
@@ -77,6 +80,7 @@ After A6: `aws logout --profile srca` (the evidence pass left it signed in).
 |---|---|---|---|
 | **D1** | `docs/predeploy-bootstrap-wording` | Fix stale lines: `app/README.md:6` ("every deploy runs bootstrap"); `docs/AWS_STATUS_AND_NEXT_STEPS.md` row 7 + "min 2 instances"; handoff draft "not deployed" / "PR #1 open" / Max 1 | 20 m |
 | **P2** | `docs/is404-roles-grants` | `app/scripts/dump-grants.js`. On the **test DB** after `db:bootstrap`, read `pg_roles`, `role_table_grants`, `role_usage_grants` and function grants → `docs/is404/ROLES_AND_GRANTS.md` (master + `rds_*` memberships, `srca_app`, `PUBLIC`, `srca_ops`). It never points at RDS | 45 m |
+| **N1** | `fix/eb-node-22-pin` | Set `"engines": {"node": "22.x"}` in `app/package.json` so EB stops using its default Node (`ev:eb-events.txt` WARN). It ships in the A6 deploy (needs approval) | 10 m |
 | **C1** | `docs/cfn-template-live-revision` | Either commit the live template body (Parker exports it with `aws cloudformation get-template --stack-name srca-network`, read-only) as `srca-vpc.live.yaml`, or add a header note to `srca-vpc.yaml` saying the live stack is an earlier revision (logical IDs, no S3 endpoint, no IPv6) and must **never** be used for `update-stack`. Check with `validate-template` (read-only) | 30 m |
 | **P1** | `docs/is404-pdf-source` | `docs/is404/IS404_PDF.md` in rubric order (`404-16`–`404-30`) with slots, filled from `ev:*`: trust summary, S/R/S bullets, region/AZ, traffic flow, runbook (with `/health` vs `/` and the rollback rule), cost (§6). Plus `docs/is404/build-pdf.sh` (`npx --no-save marked` → headless Chrome `--print-to-pdf`). Slots are filled after A4 | 1.5 h |
 
@@ -141,18 +145,19 @@ Labels: **(new)** = found while writing this plan; **(ev)** = from the live evid
 | R3 | L (ev) | `AWSElasticBeanstalkWorkerTier` + `MulticontainerDocker` are attached but not needed | A3 detach | Parker |
 | R4 | **M (ev, new)** | The live target group health-checks `/`, not `/health` (`ev:eb-environment.txt`), even though `.ebextensions` sets `/health`. ASG health-check type is `EC2`, so an app that hangs is never replaced | A2 sets `HealthCheckPath=/health`. Optional follow-up: ASG `HealthCheckType: ELB` via `.ebextensions` Resources | Parker / small slice |
 | R5 | L | CSP allows all of unpkg + jsDelivr; `style-src 'unsafe-inline'` | S1 | Agent |
-| R6 | M (ev) | CloudFormation drift: live `srca-network` ≠ repo template (logical IDs, S3 endpoint, IPv6). `update-stack` would replace the VPC in use | C1 (document or commit the live template); never `update-stack` | Agent C1 |
+| R6 | M (ev) | CloudFormation drift: live `srca-network` ≠ repo template (logical IDs, S3 endpoint, IPv6 ingress). **Do NOT `update-stack` `srca-network` with main's template**: it would replace the VPC, subnets and SGs in use | C1: keep the repo file as reference/IaC evidence, with a drift note (or add the exported live template) | Agent C1 |
 | R7 | **M (new)** | There is no code rollback to `82bc9d3` (or any pre-#13 version): its hook needs the master secret | The rollback target is the A1 label; register a recovery version first (the runbook Sol HIGH says the same); P1 runbook says so | Ops / P1 |
 | R8 | L | HTTP redirect `Location: https://srca.life:443/` | It comes from the **ALB redirect action** (port 80 never reaches Node). Accept it as cosmetic; keep it, since it is the graded `404-11` evidence | — |
-| R9 | **H (ev)** | The ops runbook's Sol round 1 = NO-GO. Findings: (1) writes outside the approved set; (2) no rollback version; (3) bootstrap isn't migration-only (reapplies grants; may reset the app password or seed logins if their fingerprints changed; reinserts demo rows); (4) secret read while npm/dnf run on an internet host; plus 4 MEDIUM | Fix all HIGH/MEDIUM in the runbook PR before A1 | Ops thread |
+| R9 | **H (ev)** | The ops runbook's Sol round 1 = NO-GO. Findings: (1) writes outside the approved set; (2) no rollback version; (3) bootstrap isn't migration-only (reapplies grants; may reset the app password or seed logins if their fingerprints changed; reinserts demo rows); (4) secret read while npm/dnf run on an internet host; plus 4 MEDIUM | The operator's round-1 fixes are in `add96d7` (phased secrets, read-only precheck, pinning, bounded gates). One residual: no pre-registered recovery version, which ties to R7 and was escalated to Parker. Run A1 only after PR #18 records high/medium closed | Ops thread (PR #18) |
 | R10 | L (new) | `CloudFront-Viewer-Country` can be spoofed (no CloudFront; the ALB is public) | Use it only for the lite default | A1 |
 | R11 | L (new) | CSP has no `media-src`, so an S3 video is blocked | Add the bucket host with A5 | S1/A2 |
 | R12 | L (new) | The app's HTTPS redirect echoes the client `Host` (`app.js:56`). Not reachable today because the ALB redirects port 80 first | S2 builds redirects from the `APP_BASE_URL` host | S2 |
 | R13 | L (new) | Docs and diagrams say Min 1 / Max 1; live is Max 2 (console wins over `.ebextensions`) | D1 + diagram labels state the live values | D1 / Liam |
 | R14 | L (new) | The saved config contains account-ID ARNs and the DB host. AGENTS bans account IDs in PR/chat; the rubric wants the full text | Parker decides: mask only the account ID, labeled `[redacted]`. Never a secret value | Parker |
 | R15 | M | Single instance + AllAtOnce: every deploy or config change is a short outage | Do A1/A2/A6 today; none after 6 PM Thu; smoke after each | Parker |
-| R16 | L (ev) | Demo seed data and 5 seed logins are in prod | Strong `SEED_PASSWORD`; confirm they're meant for the demo | Parker |
-| R17 | L (ev) | EB used the platform default Node, not the `package.json` engines value | Harmless (both Node 22) | — |
+| R16 | **M (ev)** | Demo seed data and 5 seed logins are in prod; with `MFA_ENFORCED`, the first sign-in enrolls MFA | A5b (approval): enroll MFA on the needed accounts, deactivate the rest, strong `SEED_PASSWORD` | Parker |
+| R17 | L (ev) | EB used the platform default Node, not the `package.json` engines value | N1 pins `22.x`; ships in A6 (approval) | Agent N1 |
+| R20 | M (ev) | Single-AZ RDS + one instance: an AZ or instance failure means downtime until replacement or restore | Documented tradeoff in the PDF (cost in §6); the subnet group and ASG are already 2-AZ capable | P1 |
 | R18 | L | www and apex both serve 200 with no canonical; stale predeploy docs | S2, D1 | Agents |
 | R19 | M (carried) | `parker-intex-user` has AdministratorAccess, its password was shared in chat Nov 30, MFA unknown | Rotate the password + turn on MFA | Parker |
 
@@ -174,6 +179,14 @@ Labels: **(new)** = found while writing this plan; **(ev)** = from the live evid
 | Data transfer out | $0 | ~$5 | First 100 GB/mo free |
 | S3 media / CloudFront | ~$0 | ~$3 | Only if A5 or CloudFront ever happens |
 | **Total** | **~$63** | **~$97** | Bedrock off; SES cents |
+
+**Reliability upgrades (put these in the PDF tradeoffs):**
+
+| Upgrade | Adds per month | What it buys |
+|---|---:|---|
+| ASG Min 2 (2 × t3.micro, one per AZ) | ~+$14 (EC2 ~$10 + 1 public IPv4 ~$4) | Survives an instance or AZ loss; deploys could go rolling instead of AllAtOnce |
+| RDS Multi-AZ (standby in the other AZ) | ~+$20 (2× instance + 2× storage) | Automatic DB failover (~1–2 min) instead of a snapshot restore |
+| Both | ~+$34 → total ~$97–$131 | No single point of failure in the AWS tiers |
 
 Assumptions:
 - Prices are approximate Sydney list prices. Free-tier credits are ignored.

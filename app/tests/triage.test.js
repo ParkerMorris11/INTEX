@@ -67,6 +67,7 @@ test('30 varied inquiries: every one gets an owner by the rules, and contacts de
     };
     if (pillar) body.pillars = [pillar];
     if (money) body.giving_range = GIVING_RANGES[i % GIVING_RANGES.length];
+    if (['funder', 'university', 'business'].includes(type)) body.organization = 'TEST Organization';
 
     const res = await anon.postJson('/api/inquiries', body, { ip: `10.200.${i}.1` });
     assert.equal(res.status, 201, `inquiry ${i}: ${res.text}`);

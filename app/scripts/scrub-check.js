@@ -4,38 +4,47 @@
 /**
  * scrub-check.js — fail if a secret or personal data is about to be committed.
  *
- *   node scripts/scrub-check.js          scan the repo (part of npm run check)
- *   node scripts/scrub-check.js --list   also list the skipped paths and why
+ *   node scripts/scrub-check.js                   scan the repo (part of npm run check)
+ *   node scripts/scrub-check.js --list            also list skipped paths and why
+ *   node scripts/scrub-check.js --key FILE:LINE   print the ALLOWED_LINES key for one hit
+ *                                                 (a hash, never the text) after you have
+ *                                                 checked by eye that it is a false positive
  *
- * Prints only the FILE, LINE and KIND of each hit, never the matched text, so
- * the output is safe to paste into a PR, a chat or a CI log. To see a hit, open
- * the file at that line yourself. (Same rule as the dashboard scrubber in
- * tools/dashboard/scripts/scrub-check.js on feat/project-dashboard.)
+ * Prints only FILE:LINE, KIND and WHERE (worktree or staged) for each hit, never
+ * the matched text, so the output is safe in a PR, chat or CI log. Open the file
+ * to see a hit. (Same rule as tools/dashboard/scripts/scrub-check.js on
+ * feat/project-dashboard.)
  *
- * What it reads: every file git tracks plus new files git would add
- * (`git ls-files --cached --others --exclude-standard` from the repo root), so
- * .gitignored files like .env and node_modules are never opened. Without git
- * (an unzipped hand-in) it walks the folder and skips node_modules, .git,
+ * What it reads (repo root, via git):
+ *   [worktree]  every tracked file plus new files git would add
+ *               (`git ls-files --cached --others --exclude-standard`), so .gitignored
+ *               files like .env and node_modules are never opened;
+ *   [staged]    the index copy of any tracked file whose staged content differs from
+ *               the working copy (or whose working copy is gone), so a secret that was
+ *               `git add`-ed and then cleaned from the working copy is still caught.
+ * Without git (an unzipped hand-in) it walks the folder, skipping node_modules, .git,
  * .localpg, uploads and .env files.
  *
  * How hits count:
- *   FAIL  any secret kind, anywhere in the repo.
+ *   FAIL  any secret kind, anywhere.
  *   FAIL  personal data (email, phone) under app/: that code ships and is zipped for IS 403.
- *   WARN  personal data under docs/ or anywhere else: printed so a human decides,
- *         but does not fail the run (client docs quote SR&C's own contact details).
+ *   WARN  personal data elsewhere (docs/): printed for a human to decide; doesn't fail.
  *
- * Deliberate exceptions (each one is counted in the summary line):
+ * Deliberate, narrow exceptions (all counted in the summary line):
  *   - binary files (NUL byte in the first 8 KB), files over 2 MB, package-lock.json,
- *     and this script itself (its regexes would match themselves)
- *   - app/tests/**: synthetic people on purpose, so personal-data kinds are not
- *     checked there, and neither is the env-var "Secret assignment" heuristic
- *     (tests set fake SEED_PASSWORD etc.). Real key formats (AWS, GitHub, private
- *     key, DB URL with password...) are still checked in tests.
- *   - ALLOWED_LINES: exact known false positives, matched by a hash of the whole
- *     line. Edit that line and the allowance stops applying.
- *   - placeholder values (empty, <...>, ${VAR}, process.env.X, "changeme", "xxxx").
+ *     and this script itself (its regexes would match themselves).
+ *   - SYNTHETIC_PII_FILES: the two files whose job is fake personal data (the labeled
+ *     AI fixture and the scrubber's unit test). Personal-data kinds only; secret
+ *     kinds are still checked there.
+ *   - ALLOWED_LINES: exact known false positives or synthetic test values, matched by
+ *     a hash of the whole line. Change the line and the exception stops applying.
+ *   - Whole-value placeholders only: empty, <...>, ${VAR}/$VAR, changeme, change-me,
+ *     replace-me, placeholder, redacted, xxx..., ***..., "...". In .js/.ejs files an
+ *     unquoted identifier or member expression (seedPassword, process.env.X) is code,
+ *     not a value. Nothing is exempt because it merely CONTAINS one of these words.
  *
- * A false positive is fixed here, in a reviewed PR. Never by deleting the check.
+ * A false positive is fixed here (usually an ALLOWED_LINES entry with a reason) in a
+ * reviewed PR. Never by deleting the check.
  */
 
 const crypto = require('crypto');
@@ -45,16 +54,21 @@ const { execFileSync } = require('child_process');
 
 const MAX_BYTES = 2 * 1024 * 1024;
 
-/** Values that are obviously not real secrets. */
-function isPlaceholder(v) {
-  const s = String(v || '').trim().replace(/^["'`]+|["'`,;)]+$/g, '');
-  if (s.length < 8) return true;
-  if (/[<>{}]|\$\(|\$\{|^\$[A-Z_]+$|process\.env|^env\.|^opts?\.|^config\./.test(s)) return true;
-  if (/^(x+|\*+|\.+|-+|_+|0+)$/i.test(s)) return true;
-  return /(changeme|change[-_]me|replace[-_]?me|placeholder|your[-_]|redacted|example|dummy|not[-_]a[-_]real)/i.test(s);
+const WHOLE_PLACEHOLDER = /^(|<[^<>]*>|\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|changeme|change[-_]me|replace[-_]?me|placeholder|redacted|x{3,}|\*{3,}|\.{3,})$/i;
+const CODE_REFERENCE = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/;
+
+/** True only for a WHOLE explicit placeholder, or (in JS/EJS) an unquoted code reference. */
+function isPlaceholder(raw, rel = '') {
+  const v = String(raw || '').trim().replace(/[,;)]+$/, '');
+  const quoted = /^(["'`]).*\1$/.test(v) || /^["'`]/.test(v);
+  const s = v.replace(/^["'`]+|["'`]+$/g, '');
+  if (WHOLE_PLACEHOLDER.test(s)) return true;
+  if (!quoted && /^process\.env\.[A-Za-z_][A-Za-z0-9_]*$/.test(s)) return true; // a reference, in any file
+  if (!quoted && /\.(c|m)?js$|\.ejs$/.test(rel) && CODE_REFERENCE.test(s)) return true;
+  return false;
 }
 
-/** [kind, regex, tier, valueGroup]. valueGroup > 0: that capture group must not be a placeholder. */
+/** [kind, regex, tier, valueGroup]. valueGroup > 0: that capture must not be a placeholder. */
 const PATTERNS = [
   ['AWS access key id', /\b(AKIA|ASIA)[0-9A-Z]{16}\b/, 'secret', 0],
   ['AWS secret access key', /aws_?secret_?access_?key\s*[=:]\s*["']?([A-Za-z0-9/+]{40})\b/i, 'secret', 1],
@@ -66,7 +80,7 @@ const PATTERNS = [
   ['Database URL with password', /postgres(?:ql)?:\/\/[^\s:@/'"`]+:([^\s@/'"`]+)@/i, 'secret', 1],
   [
     'Secret assignment',
-    /\b(?:SESSION_SECRET|TOTP_ENCRYPTION_KEY|DB_APP_PASSWORD|SEED_PASSWORD|SEED_DEMO_PASSWORD|PGPASSWORD|SMOKE_PASSWORD|AWS_SECRET_ACCESS_KEY)\s*[=:]\s*(["']?[^\s"'<]{8,})/,
+    /\b(?:SESSION_SECRET|TOTP_ENCRYPTION_KEY|DB_APP_PASSWORD|SEED_PASSWORD|SEED_DEMO_PASSWORD|PGPASSWORD|SMOKE_PASSWORD|AWS_SECRET_ACCESS_KEY)\s*[=:]\s*(["'`]?[^\s"'`<]+["'`]?)/,
     'secret',
     1,
   ],
@@ -74,7 +88,17 @@ const PATTERNS = [
   ['Phone number', /(?<![\w.$-])\+?(?:\d{1,3}[\s.-])?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?![\w.])/, 'pii', 0],
 ];
 
-/** Known false positives: `${file}|${kind}|${sha256(trimmed line).slice(0,16)}`. Say why. */
+/** Files whose whole purpose is fictional personal data. PII kinds only. */
+const SYNTHETIC_PII_FILES = new Set([
+  'app/tests/fixtures/inquiries_30_labeled.json', // 30 labeled fake inquiries for the AI eval
+  'app/tests/pii-scrubber.test.js', // feeds fake emails/phones to the scrubber on purpose
+]);
+
+/**
+ * Known false positives / synthetic test values:
+ * `${file}|${kind}|${sha256(trimmed line).slice(0,16)}`. Each one says why.
+ * Get a key with: node scripts/scrub-check.js --key FILE:LINE
+ */
 const ALLOWED_LINES = new Set([
   // Local-dev-only SESSION_SECRET fallback; production refuses to start without a real one.
   'app/src/config/env.js|Secret assignment|784a8bfa62bc66c7',
@@ -82,27 +106,46 @@ const ALLOWED_LINES = new Set([
   'app/src/db/bootstrap.js|Secret assignment|7949052a2422128d',
   // Made-up address in a sentence about case-insensitive email matching.
   'app/src/db/README.md|Email address|7dbc10ae685e18a1',
+  // .env.example: a "change me to a long random string" phrase, not a value.
+  'app/.env.example|Secret assignment|39781aaa9815acf5',
+  // Local dev recipe (localhost:3099) with a throwaway 3-letter SESSION_SECRET.
+  'app/BUILD_STATUS.md|Secret assignment|64d01fda543dc275',
+  // Synthetic credentials the tests feed to bootstrap/secret loading on purpose
+  // (wrong, short, non-ASCII and "good" fake passwords). Never real values.
+  'app/tests/bootstrap.test.js|Secret assignment|60c1922703309820',
+  'app/tests/bootstrap.test.js|Secret assignment|a8907d5cd5229126',
+  'app/tests/helpers/env.js|Secret assignment|de230df6527bb6d0',
+  'app/tests/secrets.test.js|Secret assignment|972e15ac6098d8a8',
+  'app/tests/secrets.test.js|Secret assignment|4ceffecc722ca1bd',
+  'app/tests/secrets.test.js|Secret assignment|4986b4ed08d1dddc',
+  'app/tests/secrets.test.js|Secret assignment|f95097e6670f1625',
+  'app/tests/secrets.test.js|Secret assignment|ac557a71c040dad3',
+  'app/tests/secrets.test.js|Secret assignment|ee47fcd4b2773492',
+  'app/tests/secrets.test.js|Secret assignment|920ceb591b767b34',
+  'app/tests/secrets.test.js|Secret assignment|080e6e2d4b8aa4e8',
+  'app/tests/secrets.test.js|Secret assignment|f9552deca6e5fb7b',
+  'app/tests/secrets.test.js|Secret assignment|bc65b3adbab81b0a',
+  'app/tests/secrets.test.js|Secret assignment|fbb4ffe8a5b44037',
+  'app/tests/secrets.test.js|Secret assignment|6a994c33e1335853',
 ]);
 
 // package-lock: integrity hashes look like keys. This file: its own patterns would match.
 const SKIP_FILES = [/(^|\/)package-lock\.json$/, /^app\/scripts\/scrub-check\.js$/];
-const TESTS_DIR = /^app\/tests\//;
 
 function lineHash(line) {
   return crypto.createHash('sha256').update(line.trim()).digest('hex').slice(0, 16);
 }
 
+function git(args, root, opts = {}) {
+  return execFileSync('git', args, { cwd: root, maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'], ...opts });
+}
+
 function repoRoot() {
   try {
-    return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return git(['rev-parse', '--show-toplevel'], __dirname, { encoding: 'utf8' }).trim();
   } catch {
     return null;
   }
-}
-
-function listWithGit(root) {
-  const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root, maxBuffer: 64 * 1024 * 1024 });
-  return out.toString('utf8').split('\0').filter(Boolean);
 }
 
 function listWithWalk(root) {
@@ -121,63 +164,112 @@ function listWithWalk(root) {
   return files;
 }
 
+/** Index entries: Map path -> blob id, for regular files only (no symlinks/submodules). */
+function indexEntries(root) {
+  const out = git(['ls-files', '-s', '-z'], root).toString('utf8');
+  const map = new Map();
+  for (const rec of out.split('\0').filter(Boolean)) {
+    const m = /^(\d{6}) ([0-9a-f]+) \d\t(.+)$/s.exec(rec);
+    if (m && (m[1] === '100644' || m[1] === '100755')) map.set(m[3], m[2]);
+  }
+  return map;
+}
+
+/** git's blob id for these bytes (sha1, or sha256 in a sha256 repo). */
+function blobId(buf, algo) {
+  return crypto.createHash(algo).update(`blob ${buf.length}\0`).update(buf).digest('hex');
+}
+
 /**
- * Scan one file's text. `rel` is the repo-relative path (decides the tier).
+ * Scan one file's text. `rel` is the repo-relative path (decides tier and exceptions).
  * Returns { hits: [{ line, kind, level }], allowed } and never the matched text.
  */
 function scanText(text, rel) {
   const hits = [];
   let allowed = 0;
-  const inTests = TESTS_DIR.test(rel);
+  const syntheticPii = SYNTHETIC_PII_FILES.has(rel);
   const inApp = rel.startsWith('app/');
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     for (const [kind, re, tier, group] of PATTERNS) {
-      if (inTests && (tier === 'pii' || kind === 'Secret assignment')) continue;
+      if (tier === 'pii' && syntheticPii) continue;
       const m = re.exec(line);
       if (!m) continue;
-      if (group && isPlaceholder(m[group])) continue;
-      if (ALLOWED_LINES.has(`${rel}|${kind}|${lineHash(line)}`)) { allowed += 1; continue; }
-      const level = tier === 'secret' || inApp ? 'FAIL' : 'WARN';
-      hits.push({ line: i + 1, kind, level });
+      if (group && isPlaceholder(m[group], rel)) continue;
+      if (ALLOWED_LINES.has(`${rel}|${kind}|${lineHash(line)}`)) {
+        allowed += 1;
+        continue;
+      }
+      hits.push({ line: i + 1, kind, level: tier === 'secret' || inApp ? 'FAIL' : 'WARN' });
     }
   }
   return { hits, allowed };
 }
 
+function skipReason(rel, buf) {
+  if (SKIP_FILES.some((re) => re.test(rel))) return 'lockfile or this script';
+  if (buf.length > MAX_BYTES) return 'over 2 MB';
+  if (buf.subarray(0, 8192).includes(0)) return 'binary';
+  return null;
+}
+
 function main({ argv = process.argv.slice(2), log = console.log } = {}) {
   const gitRoot = repoRoot();
   const root = gitRoot || path.resolve(__dirname, '..', '..');
-  const files = gitRoot ? listWithGit(root) : listWithWalk(root);
+
+  const keyArg = argv[argv.indexOf('--key') + 1];
+  if (argv.includes('--key') && keyArg) {
+    const [file, n] = keyArg.split(/:(?=\d+$)/);
+    const line = fs.readFileSync(path.join(root, file), 'utf8').split(/\r?\n/)[Number(n) - 1] || '';
+    for (const [kind, re] of PATTERNS) if (re.test(line)) log(`'${file}|${kind}|${lineHash(line)}',`);
+    return { fails: 0 };
+  }
+
+  const files = gitRoot ? git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'], root).toString('utf8').split('\0').filter(Boolean) : listWithWalk(root);
+  const index = gitRoot ? indexEntries(root) : new Map();
+  const algo = gitRoot && git(['rev-parse', '--show-object-format'], root, { encoding: 'utf8' }).trim() === 'sha256' ? 'sha256' : 'sha1';
+
   const skipped = [];
   const hits = [];
   let scanned = 0;
+  let stagedScanned = 0;
   let allowed = 0;
-  for (const rel of files) {
-    if (SKIP_FILES.some((re) => re.test(rel))) { skipped.push([rel, 'lockfile or this script']); continue; }
-    const abs = path.join(root, rel);
-    let st;
-    try { st = fs.statSync(abs); } catch { continue; } // deleted but still in the index
-    if (!st.isFile()) continue;
-    if (st.size > MAX_BYTES) { skipped.push([rel, 'over 2 MB']); continue; }
-    const buf = fs.readFileSync(abs);
-    if (buf.subarray(0, 8192).includes(0)) { skipped.push([rel, 'binary']); continue; }
-    scanned += 1;
+  const scan = (rel, buf, where) => {
+    const why = skipReason(rel, buf);
+    if (why) {
+      if (where === 'worktree') skipped.push([rel, why]);
+      return;
+    }
+    if (where === 'worktree') scanned += 1;
+    else stagedScanned += 1;
     const r = scanText(buf.toString('utf8'), rel);
     allowed += r.allowed;
-    for (const h of r.hits) hits.push({ file: rel, ...h });
+    for (const h of r.hits) hits.push({ file: rel, where, ...h });
+  };
+
+  for (const rel of [...new Set(files)]) {
+    const abs = path.join(root, rel);
+    let buf = null;
+    try {
+      if (fs.lstatSync(abs).isFile()) buf = fs.readFileSync(abs);
+    } catch {
+      buf = null; // deleted from the working copy; its staged copy is checked below
+    }
+    if (buf) scan(rel, buf, 'worktree');
+    const staged = index.get(rel);
+    if (staged && (!buf || blobId(buf, algo) !== staged)) scan(rel, git(['cat-file', 'blob', staged], root), 'staged');
   }
 
   if (argv.includes('--list')) for (const [f, why] of skipped) log(`skip  ${f}  (${why})`);
-  for (const h of hits) log(`${h.level}  ${h.file}:${h.line}  ${h.kind}`);
+  for (const h of hits) log(`${h.level}  ${h.file}:${h.line}  ${h.kind}  [${h.where}]`);
   const fails = hits.filter((h) => h.level === 'FAIL').length;
   const warns = hits.length - fails;
   log(
-    `scrub-check: ${scanned} files scanned, ${skipped.length} skipped (binary/lockfile/large), ` +
-      `${allowed} known false positive(s) allowed, ${fails} FAIL, ${warns} WARN. Matched text is never printed.`,
+    `scrub-check: ${scanned} files + ${stagedScanned} staged-only copies scanned, ${skipped.length} skipped (binary/lockfile/large), ` +
+      `${allowed} allowed by ALLOWED_LINES, ${fails} FAIL, ${warns} WARN. Matched text is never printed.`,
   );
-  return { scanned, skipped, hits, fails, warns, allowed };
+  return { scanned, stagedScanned, skipped, hits, fails, warns, allowed };
 }
 
 if (require.main === module) {

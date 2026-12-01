@@ -55,9 +55,9 @@ const env = {
   // Database (db.js decides between DATABASE_URL and the PG* variables)
   DATABASE_URL: process.env.DATABASE_URL || '',
   PGSSL: bool(process.env.PGSSL, false),
-  // RDS uses an Amazon CA that Node does not trust by default. We encrypt the
-  // connection either way; turn verification on once the CA bundle is installed.
-  PGSSL_REJECT_UNAUTHORIZED: bool(process.env.PGSSL_REJECT_UNAUTHORIZED, false),
+  // RDS uses an Amazon CA that Node does not trust by default, so we ship the
+  // CA bundle (certs/) and verify in production. ssl.js applies this rule.
+  PGSSL_REJECT_UNAUTHORIZED: bool(process.env.PGSSL_REJECT_UNAUTHORIZED, isProduction),
   PG_POOL_MAX: int(process.env.PG_POOL_MAX, 10),
 
   // Security switches

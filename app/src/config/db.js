@@ -15,10 +15,10 @@ const env = require('./env');
 // Prefer one DATABASE_URL; otherwise pg reads PGHOST/PGUSER/PGPASSWORD/PGDATABASE/PGPORT itself.
 const config = env.DATABASE_URL ? { connectionString: env.DATABASE_URL } : {};
 
-// RDS requires TLS. We encrypt always when PGSSL=true; certificate verification is a separate switch.
-if (env.PGSSL) {
-  config.ssl = { rejectUnauthorized: env.PGSSL_REJECT_UNAUTHORIZED };
-}
+// RDS requires TLS. PGSSL=true encrypts; in production the certificate is
+// also verified against the bundled AWS RDS CA (see ssl.js).
+const ssl = require('./ssl').buildSslConfig();
+if (ssl) config.ssl = ssl;
 
 config.max = env.PG_POOL_MAX; // small pool: a t3/t4g.micro RDS allows few connections
 config.idleTimeoutMillis = 30000;

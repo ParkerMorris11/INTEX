@@ -1,0 +1,301 @@
+{
+  "base": "http://localhost:3099",
+  "ranAt": "2026-12-01T15:42:10.589Z",
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "results": {
+    "/": {
+      "320": {
+        "status": 200,
+        "kb": 58.4,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 58.4,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/our-work/education": {
+      "320": {
+        "status": 200,
+        "kb": 57.9,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 57.9,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/our-work/water-shelter": {
+      "320": {
+        "status": 200,
+        "kb": 58,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 58,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/our-work/jobs": {
+      "320": {
+        "status": 200,
+        "kb": 58,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 58,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/map": {
+      "320": {
+        "status": 200,
+        "kb": 133.5,
+        "requests": 16,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 165.8,
+        "requests": 25,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/businesses": {
+      "320": {
+        "status": 200,
+        "kb": 57.6,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 57.6,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/about": {
+      "320": {
+        "status": 200,
+        "kb": 57.8,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 57.8,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/accountability": {
+      "320": {
+        "status": 200,
+        "kb": 57.7,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 57.7,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/get-involved": {
+      "320": {
+        "status": 200,
+        "kb": 57.7,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 57.7,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/get-involved/donor": {
+      "320": {
+        "status": 200,
+        "kb": 58.6,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 58.6,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/get-involved/university": {
+      "320": {
+        "status": 200,
+        "kb": 58.4,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 58.4,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/get-involved/business": {
+      "320": {
+        "status": 200,
+        "kb": 58.4,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 58.4,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/contact": {
+      "320": {
+        "status": 200,
+        "kb": 58.6,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 58.6,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/privacy": {
+      "320": {
+        "status": 200,
+        "kb": 58,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": []
+      },
+      "1280": {
+        "status": 200,
+        "kb": 58,
+        "requests": 6,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/login": {
+      "320": {
+        "status": 200,
+        "kb": 2.8,
+        "requests": 1,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      },
+      "1280": {
+        "status": 200,
+        "kb": 2.8,
+        "requests": 1,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    },
+    "/field/": {
+      "320": {
+        "status": 200,
+        "kb": 36.1,
+        "requests": 10,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      },
+      "1280": {
+        "status": 200,
+        "kb": 36.1,
+        "requests": 10,
+        "overflow": 0,
+        "violations": [],
+        "menu": null
+      }
+    }
+  }
+}

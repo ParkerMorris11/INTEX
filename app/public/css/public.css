@@ -24,12 +24,12 @@ h1, h2, h3 {
   font-weight: 700;
   color: var(--navy);
   line-height: 1.15;
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-16);
 }
 h1 { font-size: 2rem; }
 h2 { font-size: 1.5rem; }
 h3, .h3 { font-size: 1.2rem; }
-p { margin: 0 0 var(--space-3); }
+p { margin: 0 0 var(--space-16); }
 
 a { color: var(--blue); text-underline-offset: 3px; }
 a:hover { color: var(--navy); }
@@ -38,9 +38,8 @@ img { max-width: 100%; height: auto; }
 
 /* Visible keyboard focus on everything (WCAG 2.4.7). Mouse clicks don't show it. */
 :focus-visible {
-  outline: var(--focus);
+  outline: var(--focus-ring);
   outline-offset: 2px;
-  box-shadow: var(--focus-halo);
   border-radius: 4px;
 }
 
@@ -56,21 +55,21 @@ img { max-width: 100%; height: auto; }
 /* Skip link: first thing a keyboard user reaches */
 .skip-link {
   position: absolute;
-  left: var(--space-3);
+  left: var(--space-16);
   top: -100px;
   background: var(--navy);
   color: var(--white);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-8) var(--space-16);
   border-radius: var(--radius);
   z-index: 1000;
 }
-.skip-link:focus { top: var(--space-3); color: var(--white); }
+.skip-link:focus { top: var(--space-16); color: var(--white); }
 
 .container {
   width: 100%;
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-16);
 }
 
 /* ---------- Header + nav ---------- */
@@ -86,7 +85,7 @@ img { max-width: 100%; height: auto; }
   align-items: center;
   justify-content: space-between;
   min-height: 64px;
-  gap: var(--space-3);
+  gap: var(--space-16);
 }
 .logo {
   font-family: var(--font-head);
@@ -107,7 +106,7 @@ img { max-width: 100%; height: auto; }
   color: var(--white);
   border: 0;
   border-radius: var(--radius);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-8) var(--space-16);
   min-height: 44px; /* big enough to tap */
   cursor: pointer;
 }
@@ -115,13 +114,13 @@ img { max-width: 100%; height: auto; }
 /* The menu checkbox is hidden visually but still focusable by keyboard.
    Space toggles it; the focus ring shows on its label. */
 .nav-check { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.nav-check:focus-visible + .nav-toggle { outline: var(--focus); outline-offset: 2px; box-shadow: var(--focus-halo); }
+.nav-check:focus-visible + .nav-toggle { outline: var(--focus-ring); outline-offset: 2px; }
 .site-nav { display: none; width: 100%; }
 .nav-check:checked ~ .site-nav { display: block; }
-.site-nav ul { list-style: none; margin: 0; padding: 0 0 var(--space-3); }
+.site-nav ul { list-style: none; margin: 0; padding: 0 0 var(--space-16); }
 .site-nav a {
   display: block;
-  padding: var(--space-2) 0;
+  padding: var(--space-8) 0;
   min-height: 44px;
   color: var(--ink);
   font-weight: 600;
@@ -147,10 +146,10 @@ img { max-width: 100%; height: auto; }
 .btn-primary:hover { background: var(--navy); color: var(--white); }
 .btn-secondary { background: var(--white); color: var(--navy); border-color: var(--navy); }
 .btn-secondary:hover { background: var(--mist); color: var(--navy); }
-.btn-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.btn-row { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 
 /* ---------- Sections ---------- */
-.section { padding: var(--space-5) 0; }
+.section { padding: var(--space-40) 0; }
 .section-mist { background: var(--mist); }
 .lead { font-size: 1.1rem; color: var(--slate); }
 .eyebrow {
@@ -160,14 +159,14 @@ img { max-width: 100%; height: auto; }
   text-transform: uppercase;
   letter-spacing: 1px;
   color: var(--green);
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-8);
 }
 
 /* Hero: navy panel with white text (high contrast) */
 .hero {
   background: var(--navy);
   color: var(--white);
-  padding: var(--space-6) 0 var(--space-5);
+  padding: var(--space-64) 0 var(--space-40);
   position: relative;
 }
 .hero::after {
@@ -182,13 +181,13 @@ img { max-width: 100%; height: auto; }
 .hero .btn-secondary { background: transparent; color: var(--white); border-color: var(--white); }
 .hero .btn-secondary:hover { background: var(--white); color: var(--navy); }
 
-.page-head { background: var(--mist); padding: var(--space-5) 0 var(--space-4); border-bottom: 1px solid var(--line); }
+.page-head { background: var(--mist); padding: var(--space-40) 0 var(--space-24); border-bottom: 1px solid var(--line); }
 
 /* ---------- Stat tiles ---------- */
 .stats-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
+  gap: var(--space-16);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -198,7 +197,7 @@ img { max-width: 100%; height: auto; }
   border: 1px solid var(--line);
   border-top: 5px solid var(--green);
   border-radius: var(--radius);
-  padding: var(--space-3);
+  padding: var(--space-16);
   box-shadow: var(--shadow);
 }
 .stat:nth-child(2) { border-top-color: var(--blue); }
@@ -213,20 +212,20 @@ img { max-width: 100%; height: auto; }
   line-height: 1.1;
 }
 .stat-label { display: block; font-size: 0.95rem; color: var(--ink); }
-.as-of { font-size: 0.9rem; color: var(--slate); margin-top: var(--space-3); }
+.as-of { font-size: 0.9rem; color: var(--slate); margin-top: var(--space-16); }
 
 /* ---------- Cards ---------- */
-.card-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-3); }
+.card-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-16); }
 .card {
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  padding: var(--space-4);
+  padding: var(--space-24);
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
 }
-.card h3, .card .h3 { margin-bottom: var(--space-2); }
+.card h3, .card .h3 { margin-bottom: var(--space-8); }
 .card p { color: var(--ink); }
 .card .card-link { margin-top: auto; font-weight: 600; }
 .pill {
@@ -244,9 +243,9 @@ img { max-width: 100%; height: auto; }
 .notice {
   border-left: 5px solid var(--sun);
   background: #FFFBEA;
-  padding: var(--space-3);
+  padding: var(--space-16);
   border-radius: var(--radius);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-24);
 }
 
 /* ---------- Map ---------- */
@@ -257,20 +256,20 @@ img { max-width: 100%; height: auto; }
   border: 1px solid var(--line);
   background: var(--mist);
 }
-.map-list { list-style: none; padding: 0; margin: var(--space-3) 0 0; }
-.map-list li { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
-.map-popup img { display: block; max-width: 220px; margin-top: var(--space-2); border-radius: 6px; }
+.map-list { list-style: none; padding: 0; margin: var(--space-16) 0 0; }
+.map-list li { padding: var(--space-8) 0; border-bottom: 1px solid var(--line); }
+.map-popup img { display: block; max-width: 220px; margin-top: var(--space-8); border-radius: 6px; }
 .map-popup .photo-btn {
   font: inherit; font-size: 0.85rem; font-weight: 600;
-  margin-top: var(--space-2);
+  margin-top: var(--space-8);
   background: var(--navy); color: var(--white);
   border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer;
 }
 
 /* ---------- Forms ---------- */
-.form { display: grid; gap: var(--space-3); max-width: 40rem; }
-.field label, .field legend { display: block; font-weight: 600; margin-bottom: var(--space-1); }
-.field .hint { display: block; font-size: 0.9rem; color: var(--slate); margin-bottom: var(--space-1); }
+.form { display: grid; gap: var(--space-16); max-width: 40rem; }
+.field label, .field legend { display: block; font-weight: 600; margin-bottom: var(--space-4); }
+.field .hint { display: block; font-size: 0.9rem; color: var(--slate); margin-bottom: var(--space-4); }
 .field input[type="text"],
 .field input[type="email"],
 .field input[type="tel"],
@@ -286,8 +285,8 @@ img { max-width: 100%; height: auto; }
   color: var(--ink);
 }
 .field textarea { min-height: 140px; resize: vertical; }
-fieldset.field { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-3); margin: 0; }
-.check { display: flex; gap: var(--space-2); align-items: flex-start; margin: var(--space-1) 0; font-weight: 400; }
+fieldset.field { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-16); margin: 0; }
+.check { display: flex; gap: var(--space-8); align-items: flex-start; margin: var(--space-4) 0; font-weight: 400; }
 .check input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
 /* Honeypot: hidden from people, but bots fill it in. Not display:none, which some bots skip. */
 .hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
@@ -302,11 +301,11 @@ fieldset.field { border: 1px solid var(--line); border-radius: var(--radius); pa
 .site-footer {
   background: var(--ink);
   color: var(--white);
-  padding: var(--space-5) 0;
-  margin-top: var(--space-5);
+  padding: var(--space-40) 0;
+  margin-top: var(--space-40);
 }
 .site-footer a { color: var(--white); }
-.site-footer ul { list-style: none; padding: 0; margin: 0 0 var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.site-footer ul { list-style: none; padding: 0; margin: 0 0 var(--space-16); display: flex; flex-wrap: wrap; gap: var(--space-8) var(--space-24); }
 .site-footer p { margin: 0; color: #DDE2E8; }
 
 /* ---------- Bigger screens ---------- */
@@ -320,7 +319,7 @@ fieldset.field { border: 1px solid var(--line); border-radius: var(--radius); pa
 @media (min-width: 900px) {
   .nav-toggle, .nav-check { display: none; }
   .site-nav { display: block; width: auto; }
-  .site-nav ul { display: flex; gap: var(--space-4); padding: 0; }
+  .site-nav ul { display: flex; gap: var(--space-24); padding: 0; }
   .header-inner { flex-wrap: nowrap; }
   .stats-grid { grid-template-columns: repeat(4, 1fr); }
   .card-grid.three { grid-template-columns: repeat(3, 1fr); }

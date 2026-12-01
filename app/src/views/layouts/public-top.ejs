@@ -8,12 +8,16 @@
     description - short summary for search engines
     active      - which nav link to underline ('home', 'work', 'map', ...)
     loadMap     - true on pages that show the Leaflet map (adds its CSS)
+    quoteFont   - true on pages with a pull quote (adds Fraunces italic 600)
   We read them through `locals` so a missing value never crashes the page.
 %>
 <%
   const pageTitle = locals.title ? locals.title + ' · SR&C' : 'SR&C · Solomon Rise & Care';
   const pageDesc = locals.description || 'Solomon Rise & Care (SR&C) helps families in the Solomon Islands with school, clean water, safe homes and local jobs.';
   const active = locals.active || '';
+  // Fonts follow brand kit v2 "decision C". Fraunces italic is only for pull quotes,
+  // so pages without one skip it (about 23 KB less). A page sets quoteFont: true to load it.
+  const fontFamilies = 'family=League+Spartan:wght@700&family=Montserrat:wght@400..700' + (locals.quoteFont ? '&family=Fraunces:ital,opsz,wght@1,36,600' : '');
   // One list drives the whole nav so desktop and mobile always match.
   const navLinks = [
     { key: 'home', href: '/', label: 'Home' },
@@ -34,10 +38,15 @@
   <title><%= pageTitle %></title>
   <meta name="description" content="<%= pageDesc %>">
   <meta name="theme-color" content="#0B3A7E">
-  <!-- Brand fonts: League Spartan (headings) + Montserrat (body). display=swap shows text right away. -->
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- Brand fonts (brand kit v2 decision C): only the --font-display / --font-body tokens pick fonts,
+       so switching pairing is a token change in tokens.css (see docs/branding/README.md). -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700&family=Montserrat:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?<%- fontFamilies %>&display=swap">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/public.css">
   <% if (locals.loadMap) { %>

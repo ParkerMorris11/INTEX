@@ -1,0 +1,14 @@
+{
+  "name": "srca-a11y",
+  "private": true,
+  "description": "Accessibility + page-weight audit for the SR&C public site (Playwright + axe-core). Separate from app/ so the app's package.json stays untouched.",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "audit": "node audit.js"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.10.2",
+    "playwright": "1.49.1"
+  }
+}

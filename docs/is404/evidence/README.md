@@ -15,6 +15,6 @@ No secret values, environment property values, connection strings, account IDs, 
 | `vpc-subnets.txt` | VPC 10.20.0.0/16, 2 public + 2 private subnets in 2 AZs, IGW, no NAT |
 | `cloudwatch-errors-last-2h.txt` | 7 EB log groups (7-day retention), 0 errors/5xx |
 | `cfn-stack.txt` | CloudFormation `srca-network`: `CREATE_COMPLETE` 2026-11-30, outputs |
-| `cfn-drift.txt` | Drift detection 2026-12-01: `IN_SYNC`, 13/13 supported resources in sync |
+| `cfn-drift.txt` | Drift detection 2026-12-01 12:08: `IN_SYNC`, 13/13 supported resources in sync (**stale since the 14:40 MST DbSg change**, see `prod-verify-2026-12-01-1635.md`) |
 | `post-deploy-hardening.txt` | Post-deploy verification (13:45 Immutable deploy, S1 `/health` + `DB_SECRET_ARN` removed, S2 IAM detach) |
-| `prod-verify-2026-12-01-1635.md` | 16:35 MST re-check of live `srca-1723c91`: public site, TLS, headers, EB, RDS, SG chain (DbSg drift), and the `architecture-overview.png` labels vs live |
+| `prod-verify-2026-12-01-1635.md` | 16:35 MST re-check of then-live `srca-1723c91` (before the 16:47 `6fc6643` deploy): public site, TLS, headers, EB, RDS, SG chain (DbSg drift), and the `architecture-overview.png` labels vs live |

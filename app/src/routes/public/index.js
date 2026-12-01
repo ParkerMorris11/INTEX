@@ -447,12 +447,26 @@ router.get('/contact', wrap(async (req, res) => {
 // About + Privacy (static text; About is a marked placeholder)
 // ---------------------------------------------------------------------------
 router.get('/about', wrap(async (req, res) => {
-  const cms = await cmsSections('about');
+  const [cms, team] = await Promise.all([
+    cmsSections('about'),
+    safely(async () => {
+      const { rows } = await db.query(
+        `SELECT tp.entity_type, tp.name, tp.role_or_category, tp.bio_or_description,
+                tp.website_url, pm.id AS media_id, pm.alt_text AS media_alt
+           FROM team_and_partners tp
+           LEFT JOIN publishable_media pm ON pm.id = tp.media_id
+          WHERE tp.is_public = TRUE
+          ORDER BY tp.entity_type, tp.display_order, tp.id`
+      );
+      return rows;
+    }, []),
+  ]);
   res.render('public/about', {
     title: 'About',
     description: 'About Solomon Rise & Care (SR&C).',
     active: 'about',
     cms,
+    team,
   });
 }));
 

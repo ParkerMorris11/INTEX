@@ -37,6 +37,21 @@
       <% if (cmsData.approach.cta_url) { %><p><a href="<%= cmsData.approach.cta_url %>"><%= cmsData.approach.cta_label %></a></p><% } %>
     <% } %>
 
+    <% if (typeof team !== 'undefined' && team && team.length) { %>
+      <h2>Leadership, board &amp; partners</h2>
+      <div class="card-grid">
+        <% team.forEach(function (m) { %>
+          <article class="card">
+            <h3><%= m.name %></h3>
+            <p class="muted"><%= m.entity_type %><%= m.role_or_category ? ' · ' + m.role_or_category : '' %></p>
+            <% if (m.media_id) { %><p><img src="/api/public/media/<%= m.media_id %>" alt="<%= m.media_alt || '' %>" style="max-width:100%;height:auto;border-radius:6px;"></p><% } %>
+            <% if (m.bio_or_description) { %><p><%= m.bio_or_description %></p><% } %>
+            <% if (m.website_url) { %><p><a href="<%= m.website_url %>">Website</a></p><% } %>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+
     <h2>Our three areas of work</h2>
     <ul class="plain-list">
       <li><a href="/our-work/education">Education</a>: helping kids stay in school.</li>

@@ -10,8 +10,13 @@
   Admin accounts. The server enforces the same rules and logs any attempt.
 %>
 <% function fmt(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'never'; } %>
-<header class="page-head">
+<header class="page-head page-head-row">
   <h1>Users</h1>
+  <div class="btn-row">
+    <a class="btn btn-secondary" href="/admin/reference-data">Reference data</a>
+    <a class="btn btn-secondary" href="/admin/email-templates">Email templates</a>
+    <a class="btn btn-secondary" href="/admin/governance">Governance &amp; logs</a>
+  </div>
 </header>
 
 <section class="panel" aria-labelledby="new-user-h">

@@ -1,0 +1,75 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <h1>Reference data</h1>
+  <a class="btn btn-secondary" href="/admin/users">Back to users &amp; roles</a>
+</header>
+
+<h2>Pillars (slugs protected)</h2>
+<% pillars.forEach(function (p) { %>
+<section class="panel">
+  <form method="post" action="/admin/reference-data/pillars/<%= p.id %>" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <p class="muted">Slug: <code><%= p.slug %></code></p>
+    <label for="pn-<%= p.id %>">Name</label>
+    <input id="pn-<%= p.id %>" name="name" maxlength="100" required value="<%= p.name %>">
+    <label for="pd-<%= p.id %>">Short description</label>
+    <textarea id="pd-<%= p.id %>" name="short_description" rows="2" required><%= p.short_description %></textarea>
+    <label for="po-<%= p.id %>">Display order</label>
+    <input id="po-<%= p.id %>" name="display_order" type="number" min="1" max="999" value="<%= p.display_order %>">
+    <button type="submit" class="btn btn-secondary">Save pillar</button>
+  </form>
+</section>
+<% }) %>
+
+<h2>Support types</h2>
+<section class="panel">
+  <form method="post" action="/admin/reference-data/support-types" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="st-k">Support key (lowercase letters/underscores)</label>
+    <input id="st-k" name="support_key" maxlength="40" required>
+    <label for="st-l">Label</label>
+    <input id="st-l" name="label" maxlength="100" required>
+    <label for="st-o">Display order</label>
+    <input id="st-o" name="display_order" type="number" min="1" max="999" value="1">
+    <button type="submit" class="btn btn-secondary">Add support type</button>
+  </form>
+</section>
+<% supportTypes.forEach(function (st) { %>
+<section class="panel">
+  <form method="post" action="/admin/reference-data/support-types/<%= st.id %>" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <p class="muted">Key: <code><%= st.support_key %></code></p>
+    <label for="stl-<%= st.id %>">Label</label>
+    <input id="stl-<%= st.id %>" name="label" maxlength="100" required value="<%= st.label %>">
+    <label for="sto-<%= st.id %>">Display order</label>
+    <input id="sto-<%= st.id %>" name="display_order" type="number" min="1" max="999" value="<%= st.display_order %>">
+    <button type="submit" class="btn btn-secondary">Save</button>
+  </form>
+  <form method="post" action="/admin/reference-data/support-types/<%= st.id %>/delete">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button type="submit" class="btn btn-small btn-ghost" data-confirm="Delete this support type?">Delete</button>
+  </form>
+</section>
+<% }) %>
+
+<h2>Currency rates (USD conversion)</h2>
+<section class="panel">
+  <form method="post" action="/admin/reference-data/currency-rates" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="cr-code">Currency code (3 uppercase letters)</label>
+    <input id="cr-code" name="currency_code" maxlength="3" required placeholder="SBD">
+    <label for="cr-rate">USD per 1 unit</label>
+    <input id="cr-rate" name="usd_per_unit" type="number" step="0.000001" min="0.000001" required>
+    <label for="cr-date">As-of date</label>
+    <input id="cr-date" name="as_of_date" type="date" required>
+    <label for="cr-note">Source note</label>
+    <input id="cr-note" name="source_note" maxlength="500" required>
+    <button type="submit" class="btn btn-secondary">Save rate</button>
+  </form>
+  <ul class="note-list">
+    <% rates.forEach(function (r) { %>
+      <li><strong><%= r.currency_code %></strong>: <%= r.usd_per_unit %> USD (as of <%= new Date(r.as_of_date).toISOString().slice(0, 10) %>) — <%= r.source_note %></li>
+    <% }) %>
+  </ul>
+</section>
+<%- include('../layouts/admin-bottom') %>

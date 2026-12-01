@@ -104,7 +104,7 @@ Waves run in order. A wave starts when the one before it has landed, or sooner i
 | "INTEX dashboard" (`mcp:0c6df4f5…`) | Opus (high) → **1** Neon | `tools/dashboard/`, `docs/screenshots/`, root `package.json` script | `~/.t3/worktrees/INTEX/feat-project-dashboard-…` | `feat/project-dashboard` | 🟡 builder lane 2. 8:39 AM: told to go from 3 Neon builders (B, C, D) to 1. The other two commit, push and stop. |
 | **"D4 · Public & Brand (Opus → 1 Neon)"** (`mcp:94300124…`), new | Opus (high) → 1 Neon · Liam | D4 (only brand owner): `app/public/css/`, `app/public/img/brand/`, favicons, `layouts/public-top.ejs`, `views/public/*.ejs` (not `_inquiry-form.ejs`), `docs/a11y/`. Brand = **kit v2 only**. Header = option A. | `~/.t3/worktrees/INTEX/d4-public-brand-…` | `d4/public-brand` (based on `d4/brand-kit`) | 🟡 builder lane 3, started 8:38 AM. Prompt: `~/.srca-work/prompts/d4-public-brand.md` |
 | "INTEX strategy (Fable high)" (`mcp:76f854b3…`) | Claude Fable (high) + read-only summarizer subagents | Reads every MD file and writes the strategy doc only | `~/.t3/worktrees/INTEX/docs-strategy-…` | `docs/strategy` | 🟡 running. Not a builder (docs only). |
-| ↳ "Neon Deploy & Security Build Planner" | Neon · Parker (via "Viewing Wispr Flow Files", completed) | Later D7: security headers, rate limits, hostile tests on `d7/security`, based on `feature/app-scaffold`. Not `.ebextensions` or migrations (Wave 0). | none yet: start in a **new worktree** | `d7/security` (later) | ⏸️ parked. Idle since Mon 11:36 PM. Planning only, nothing uncommitted. Starts after #2–#9 merge, as a fresh worktree thread. |
+| ↳ "Neon Deploy & Security Build Planner" | Neon · Parker (via "Viewing Wispr Flow Files", completed) | Later D7, full security scope (see the D7 checklist): secret scanning, gitleaks, audit, helmet CSP/HSTS, rate limits, CSRF, cookies, MFA, least-privilege role, validation, hostile tests, `docs/SECURITY.md`. Not `.ebextensions` or migrations. | none yet: start in a **new worktree** | `d7/security-ops` (later) | ⏸️ parked. Idle since Mon 11:36 PM. Planning only, nothing uncommitted. Starts after #2–#9 merge, as a fresh worktree thread. |
 | ↳ "Neon Admin & Field Build Planner" | Neon · Parker | Later D3 admin CRM (`app/src/views/admin/**`, admin routes) on `d3/admin-crm`. D5 Field PWA comes after D3, not at the same time. | none yet: new worktree | `d3/admin-crm` (later) | ⏸️ parked. Idle since Mon 11:36 PM. Spec in `docs/build-plan/lanes/LANES_4_5_ADMIN_FIELD_SPEC.md`. Starts after the merge. |
 | ↳ "Neon Public & Brand Build Planner" | Neon · Parker | Replaced by the D4 thread above. Its spec `docs/build-plan/lanes/LANES_1_2_3_PUBLIC_SPEC.md` is D4 input. | — | — | ⏹ done (planning). Handed off to D4. |
 | ↳ "GPT-6.2 Sol — Review & Co-Plan BUILD_PLAN_R2" | Codex gpt-6.2-sol | **Reviewer only, no edits.** Each PR or branch gets a fresh Codex review at medium effort when its owner asks. | — | — | ✅ completed Mon 11:28 PM |
@@ -112,7 +112,7 @@ Waves run in order. A wave starts when the one before it has landed, or sooner i
 | ↳ "Workflow · srca-header-options" | Claude | Stopped. Its result (header **option A**, `docs/design/research/headers/HEADER_PICK.md`) is now D4 task 2. | — | — | ⏹ idle since Mon 10:37 PM. Output already committed. |
 
 **Brand:** the single source of truth is `docs/branding/brand-kit-v2/` (SR&C Brand Kit v2, finished Nov 30, 11:09 PM MT, identical to `SRandC_Brand_Kit_v2.zip`). See `docs/branding/README.md` on `d4/brand-kit` (`627d5f4`). `brand-guide-v1/`, `concepts/` and `mockups/` are superseded and move to `docs/branding/_superseded/` after #2–#9 merge.
-**Open question for Parker:** kit v2 ships font pairing **C** (League Spartan headings). The D4 prompt, the header pick and the font-align workflow assumed pairing **B** (Fraunces headings). D4 builds with C through tokens, so a switch is one line. Pick B or C.
+**Fonts:** Parker delegated the B-vs-C call (8:42 AM). D4 renders both, scores readability, nonprofit brand fit, a11y and kit consistency, then records the pick here and in `docs/branding/README.md`.
 
 ## Domain checklists
 Each thread ticks its own boxes and adds a line to its own log. Done means the box is true on a branch that Codex has reviewed. Live-site items also need to be true on srca.life.
@@ -171,11 +171,24 @@ Goal: labeled diagrams for Tue FigJam and the IS 404 PDF, and a handoff doc that
 - Log:
 
 ### D7 · Security, email + ops handoff (Wave 3) · Parker / Spencer · prompt: [`t3-prompts/d7-security-ops.md`](t3-prompts/d7-security-ops.md)
+Starts after #2–#9 merge, in a fresh worktree on `d7/security-ops`. Scope widened Tue 8:45 AM ("make our app security top notch").
+- [ ] GitHub secret scanning + push protection: state checked, enable steps for Parker (agent changes no settings). Close the fake-fixture alert as "used in tests"
+- [ ] gitleaks pre-commit hook (`.gitleaks.toml`, `.githooks/pre-commit`, `npm run hooks:install`) + full-history scan recorded
+- [ ] `npm audit` clean (0 high or critical)
+- [ ] helmet: strict CSP (no inline scripts), HSTS ≥ 1 year (production), frame-ancestors none, referrer and nosniff
+- [ ] Rate limits on login, MFA verify, password reset and the inquiry form (429 + accessible message)
+- [ ] CSRF on every state-changing form and fetch (including field sync)
+- [ ] Session cookie flags: httpOnly, secure (production, trust proxy), sameSite, maxAge/idle timeout, regenerate on login and MFA
+- [ ] MFA checks: no admin route before MFA, no direct-URL bypass, TOTP brute force limited, reset doesn't skip MFA
+- [ ] Least-privilege `srca_app` proven by test (no DDL, DROP or TRUNCATE)
+- [ ] Input validation + EJS output-encoding review + upload limits
+- [ ] Hostile tests: bad input, oversized payloads, duplicate email, consent withdrawal, viewer edit, role escalation, IDOR, SQLi, XSS, missing CSRF, rate-limit trips, session fixation
+- [ ] `docs/SECURITY.md`: control → file:line → test → rubric line (IS403-02, IS403-04, Admin-01/02/03, Sec-05/06/07/08/12/13, 403-10)
 - [ ] Threat model, build-vs-buy (CRM / CMS / email), admin guide, runbook, running-cost list
 - [ ] SES plan for srca.life (SPF, DKIM, DMARC, auto-reply + owner notification): code plus a step list for Parker. No agent touches AWS
 - [ ] Backup-restore test steps for Spencer + a place for the screenshot evidence
-- [ ] Hostile-pass test script (bad input, duplicate email, consent withdrawal, viewer edit attempts, SQL injection)
 - Log:
+- Tue 8:45 AM · Prompt rewritten with the full security scope (director)
 
 ### D8 · IS 401 FigJam + Trello evidence (rolling, drafts only) · Liam / Spencer / James / Parker · prompt: [`t3-prompts/d8-is401-drafts.md`](t3-prompts/d8-is401-drafts.md)
 - [ ] Problem/solution matrix cols 3–5, wireframe-vs-final table, scope cuts/adds, future plans + handoff note (drafts the team edits)
@@ -191,6 +204,8 @@ Goal: labeled diagrams for Tue FigJam and the IS 404 PDF, and a handoff doc that
 - Log:
 
 ## Update log (director)
+- Tue 8:45 AM · GitHub secret-scanning alert (`tools/dashboard/test/util.test.js#L36`, `3d2c46e`) is a fake `ASIA…` fixture. The dashboard thread was told to build all fake token fixtures at runtime (normal commit, no history rewrite). Parker closes the alert as "used in tests". D7 prompt widened to the full security scope.
+- Tue 8:44 AM · Parker delegated the heading-font call (pairing B Fraunces vs C League Spartan). D4 renders both, scores them and picks one (`docs/screenshots/font-B.png` / `font-C.png`).
 - Tue 8:40 AM · Overlaps fixed: one owner and one folder per thread. Brand kit v2 named the single source of truth (`d4/brand-kit` `627d5f4`). New D4 thread on its own worktree `d4/public-brand`. Dashboard cut to 1 Neon builder. Parker's planner/workflow threads were already idle with nothing uncommitted, so they're parked or stopped (not woken). Builder lanes: 3 (Wave 0, Dashboard, D4).
 - Tue 8:38 AM · Live team tracker on Vercel (not the SRCA site; that stays on AWS): planned project `intex-407-dashboard` (team parkermorris11s-projects), root `tools/dashboard`, tracking `feat/project-dashboard`. **Blocked:** Vercel's GitHub app isn't installed on the repo yet (Parker installs it in a browser). The dashboard thread will add the static build once the local version passes review. URL goes here and in the README when it's live.
 - Tue 8:31 AM · `docs/requirements.json` (all 289 requirements, structured) added; the dashboard now groups by class from it. README repo map, `docs/REPO_STRUCTURE.md` rewritten, PR + issue templates added. Codex model is now gpt-6.2-sol (medium). Parker's T3 threads recorded in the threads table.

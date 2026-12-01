@@ -21,6 +21,7 @@
   <h1>Inquiry #<%= i.id %> · <%= i.contact_name %></h1>
   <p><a href="/admin/crm/<%= i.id %>/contacts">Primary and additional contacts</a></p>
   <p><a href="/admin/crm/<%= i.id %>/email">Email status and retry</a></p>
+  <p><a href="/admin/crm/<%= i.id %>/tasks">Follow-up tasks</a></p>
   <p>
     <span class="badge badge-blue"><%= i.status %></span>
     <% if (i.overdue) { %><span class="badge badge-red">Overdue</span><% } %>

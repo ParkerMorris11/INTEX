@@ -20,7 +20,7 @@ const ELIGIBLE = `SELECT u.id, u.full_name FROM users u
 async function owners(runner) {
   return (await runner.query(ELIGIBLE + ' ORDER BY u.full_name')).rows;
 }
-async function eligible(runner, id) {
+async function eligible(runner, id, { financial = false } = {}) {
   // Keep deactivation or role/permission changes from racing the assignment.
   const user = await runner.query('SELECT id FROM users WHERE id = $1 AND is_active FOR SHARE', [id]);
   if (!user.rowCount) return false;
@@ -31,7 +31,7 @@ async function eligible(runner, id) {
     FOR SHARE OF ur, rp`, [id]);
   const keys = new Set(membership.rows.map((r) => r.permission_key));
   if (keys.has('crm:view_financials')) return true;
-  if (!keys.has('crm:view_general')) return false;
+  if (financial || !keys.has('crm:view_general')) return false;
   for (const k of keys) {
     if (k !== 'crm:view_general' && k !== 'field:submit_own') return true;
   }

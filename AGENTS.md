@@ -1,0 +1,151 @@
+# AGENTS.md: rules for every human and AI agent in this repo
+
+Team 4-07 · SR&C (srca.life) · INTEX Fall 2026. **Everything due Thu Dec 3, 11:59 PM MT.** Present Fri Dec 4, 3:00–3:45 PM.
+
+This file is the source of truth. `CLAUDE.md` only points here. If a plan, prompt or memory note disagrees with this file, this file wins, unless Parker says otherwise in writing.
+
+## TL;DR (read this if nothing else)
+
+1. **Stay on the stack**: Express 4, plain JavaScript, EJS, PostgreSQL, Node 22. No new frameworks, TypeScript, ORMs or client frameworks.
+2. **Stay in scope, in small slices**: one concern per PR, under ~300 changed lines, title tagged `[IS 403]` etc. Bigger work = stacked PRs. Not in the plan? Stop and ask.
+3. **Tag every change** with a rubric ID and a grade bucket (IS 401 / 402 / 403 / 404 / Presentation).
+4. **Run `npm run check` in `app/`** before you open a PR. It must say `check: PASS`.
+5. **Never print or commit secrets.** Never merge to `main` and never deploy without Parker's explicit OK.
+
+---
+
+## 1. Stack lock
+
+| Layer | Locked to |
+|---|---|
+| Server | Node 22 (`app/.nvmrc`, `engines` in `app/package.json`), Express 4, **plain JavaScript (CommonJS), no TypeScript** |
+| Views | EJS, server-rendered. Small vanilla JS in `app/public/js/` |
+| Field app | Vanilla JS PWA in `app/field-app/` (service worker + IndexedDB), served at `/field` |
+| Database | PostgreSQL via `pg`, **hand-written parameterized SQL** (`$1, $2`), migrations in `app/src/db/migrations/` |
+| Sessions/auth | `express-session` + `connect-pg-simple`, `bcrypt`, `otplib` (TOTP MFA), our own `middleware/csrf.js` |
+| Hardening | `helmet`, `express-rate-limit`, `compression`, `multer` (uploads) |
+| Other deps | `dotenv`, `qrcode`, and the AWS SDK clients already listed (`client-s3`, `s3-request-presigner`, `client-ses`, `client-secrets-manager`, `client-bedrock-runtime`) |
+| Tests | Node's built-in `node --test` and `fetch`. Nothing to install |
+| Production | AWS Elastic Beanstalk env **`srca-prod`** + RDS **`srca-db`**, region **`ap-southeast-2`** (Sydney) |
+| Secrets | AWS Secrets Manager via `APP_SECRET_ARN` (and `DB_SECRET_ARN` for migrations). Never in git |
+| Dev/test DB | Local throwaway Postgres or **Neon (dev/test only, never production)** |
+
+One app, three surfaces: public site `/`, admin `/admin` (login `/login`), offline Field PWA `/field`.
+
+**Banned unless it is already in this repo:** new frameworks; TypeScript; ORMs or query builders (Prisma, Sequelize, Knex, TypeORM, Drizzle...); React, Vue, Svelte, Angular, htmx or any client framework; CSS frameworks (Tailwind, Bootstrap...); new test runners (Jest, Mocha, Vitest, Playwright...); new cloud providers or hosts (Vercel, Netlify, Supabase, Firebase...); heavy linters or formatters that would force a repo-wide cleanup.
+
+**Adding any runtime dependency** needs Parker's OK in the PR first. Prefer zero new deps; a small Node script is fine. One-off dev tools that are never saved (`npm i --no-save puppeteer-core axe-core` for the a11y scripts) are OK.
+
+## 2. Where things go
+
+Real tree (keep it this way; reconcile `docs/REPO_STRUCTURE.md` against this, not the other way round):
+
+```
+AGENTS.md  CLAUDE.md  README.md
+.github/pull_request_template.md
+app/                          the one Express app (Beanstalk deploys this folder)
+  server.js  Procfile  package.json  .nvmrc  .env.example
+  src/app.js                  express setup, helmet, sessions, route mounting
+  src/config/                 env.js, db.js (pg Pool), loadSecrets.js, ssl.js, aws.js
+  src/middleware/             auth, permissions, csrf, rateLimit, audit, readOnly, fieldOnlyGuard
+  src/routes/public/          /, /about, /our-work/:pillar, /map, /businesses, /accountability, /get-involved, /contact, /privacy
+  src/routes/admin/           /admin dashboard, review queue, CRM, site editor, consent, users/roles, AI settings
+  src/routes/auth/            /login, /field/login, /logout, MFA, password, preview-as-role
+  src/routes/api/             field.js (sync), public.js (stats, map), inquiries.js
+  src/services/               business logic (stats, triageRules, consent, email, photos, ai/)
+  src/views/{public,admin,auth,layouts}/   EJS templates
+  src/db/migrations/  src/db/seeds/  migrate.js  bootstrap.js
+  public/                     static css/js/img for public + admin
+  field-app/                  the offline PWA (index.html, sw.js, js/, manifest)
+  tests/                      *.test.js + helpers/ + fixtures/   (see tests/README.md)
+  scripts/                    smoke, check, scrub-check, eval_rubric, evaluate_ai_triage, a11y-*
+  infra/cloudformation/       VPC template (IS 404 extra credit)
+  .ebextensions/  .platform/  Beanstalk config + deploy hooks
+docs/
+  rubric/                     requirements + self-grading rubric (R1–R5)
+  guidelines/                 DEFINITION_OF_DONE, TESTING, EVALS, rubric_scorecard.json
+  ai/                         AI accuracy report (generated)
+  plans/                      one file per plan (written on docs/* branches)
+```
+
+New route? Put it in the matching `src/routes/<surface>/`, its view in `src/views/<surface>/`, its logic in `src/services/`, its test in `app/tests/`.
+
+## 3. Branches, PRs and review
+
+- **Branch names:** `feat/<thing>`, `fix/<thing>`, `docs/<thing>`, `chore/<thing>`. Lowercase, hyphens.
+- **Base:** during stacked work, branch from **`feature/app-scaffold`** and open the PR **into `feature/app-scaffold`**. The final `feature/app-scaffold` → `main` PR is the one IS 404 grades (`404-15`, `404-21`).
+- **Never commit directly** on `main` or on `feature/app-scaffold`. Always a branch + PR.
+- **Small PR slices (Parker, Dec 1).** Keep it clean:
+  - **One PR = one plan slice = one concern.** A bug fix, a route, a doc: not all three.
+  - **Under ~300 changed lines**, not counting lockfiles and generated files (e.g. `docs/ai/AI_ACCURACY_REPORT.md`). Check with `git diff --stat feature/app-scaffold...HEAD -- . ':!**/package-lock.json'`.
+  - **Bigger than that? Stack it.** Slice 1 branches from `feature/app-scaffold`; slice 2 branches from slice 1 and its PR targets slice 1's branch; and so on. Each slice passes `npm run check` on its own. Merge bottom-up.
+  - **No drive-by refactors or unrelated formatting.** Not even "while I was there".
+  - **PR title starts with the bucket tag:** `[IS 401]`, `[IS 402]`, `[IS 403]`, `[IS 404]` or `[Presentation]` (two tags if it truly serves two). E.g. `[IS 403] Rate-limit the public inquiry form (CL-C10)`.
+  - **Small, focused commits:** one idea per commit, message says what and why.
+  - **Delete the branch after merge** (GitHub "Delete branch", or `git push origin --delete <branch>`), and remove its worktree.
+- **PR description:** fill in [`.github/pull_request_template.md`](.github/pull_request_template.md). Every box.
+- **Review:** exactly **one** Codex Sol review per PR: model `codex/gpt-6.2-sol`, `reasoningEffort=medium`. **High and medium findings must be fixed before merge.** Low findings can be left if the PR says why. After fixes, re-run `npm run check`; do not start a second review round unless Parker asks.
+- **Merging:** PRs into `feature/app-scaffold` merge after review + green check. **Nothing merges to `main` and nothing deploys without Parker's explicit OK** (written in the PR or chat). No force-push to shared branches. No `--no-verify`.
+
+## 4. Secrets and privacy
+
+- No secrets in code, commits, logs, test output, screenshots, PR text or chat: passwords, `.env` values, DB connection strings, ARNs with account IDs, API keys, TOTP seeds, session secrets.
+- **Never print `.env`** or `env`/`printenv` output. To check a value is set, test for it (`[ -n "$DATABASE_URL" ] && echo set`).
+- Real values live in AWS Secrets Manager (`APP_SECRET_ARN`) or Beanstalk environment properties. `app/.env.example` has names only.
+- `npm run scrub` (part of `npm run check`) scans the repo and prints only `file:line kind`, never the match. A FAIL blocks the PR.
+- Beneficiary data (names, faces, children) never goes to an AI service or a public page without recorded consent. See `docs/guidelines/EVALS.md`.
+- Never point tests at RDS or the demo database. Tests refuse an RDS host unless `ALLOW_REMOTE_TEST_DB=1`; don't set it.
+
+## 5. Tag every change to the grade
+
+The grade is five buckets, **20% each**: **IS 401**, **IS 402**, **IS 403**, **IS 404**, **Presentation**. Every PR names:
+
+1. the **bucket(s)**, and
+2. the **requirement ID(s)** from `docs/rubric/`:
+
+| Bucket | IDs | File |
+|---|---|---|
+| IS 401 Project mgmt & design | `401-01` … `401-90` | `docs/rubric/R1_is401.md` |
+| IS 402 Database | `402-01` … `402-22` | `docs/rubric/R2_is402.md` |
+| IS 403 Programming + client list | `403-01` … `403-14`, `CL-A01` … `CL-F12` | `docs/rubric/R3_is403.md` |
+| IS 404 Infrastructure | `404-01` … `404-31` | `docs/rubric/R4_is404.md` |
+| Presentation + cross-cutting | `PRES-01` … `PRES-19`, `AI-01` … `AI-07`, `SVC-*`, `XCT-01` … `XCT-09` | `docs/rubric/R5_presentation_crosscutting.md` |
+
+Example: "IS 403 · `CL-C10` rate limiting on the inquiry form". If you can't name an ID, the work probably isn't worth points this week. Ask first.
+
+Score progress with `cd app && npm run rubric` (fills from `docs/guidelines/rubric_scorecard.json`).
+
+## 6. Scope
+
+- Do **only** what the plan says. A plan lives in `docs/plans/` or in the task prompt.
+- Found something outside the plan (a bug, a nicer design, a refactor)? **Stop and ask**, or write it under "Out of scope / follow-ups" in the PR. Do not fix it in the same PR.
+- No drive-by refactors, renames or reformatting.
+- **UI polish is deferred** unless the plan explicitly says UI. Parker's direction: bare, working website first; polish later. Accessibility basics (labels, contrast, keyboard) are not polish; they are required.
+- Don't change application behavior in a docs, test or chore PR.
+
+## 7. Running checks (from `app/`)
+
+```bash
+cd app
+npm ci                                               # once per checkout
+export LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8           # this Mac's Postgres needs it
+TEST_DATABASE_URL=postgres://postgres@127.0.0.1:54329/srca_test npm run check
+```
+
+- `npm run check` = syntax + EJS compile + secret scrub + AI eval gate + rubric JSON + `npm test`. It must end with **`check: PASS`**. `PARTIAL` means tests were skipped (no test DB): not enough to merge.
+- `npm run check -- --no-tests` for a quick pass without a DB.
+- Details, single-file runs, smoke and the PWA airplane test: [`docs/guidelines/TESTING.md`](docs/guidelines/TESTING.md).
+- What "done" means: [`docs/guidelines/DEFINITION_OF_DONE.md`](docs/guidelines/DEFINITION_OF_DONE.md). AI evals: [`docs/guidelines/EVALS.md`](docs/guidelines/EVALS.md).
+
+## 8. Working alongside other agents
+
+- Agents run in **T3 Code** on Parker's Mac so he can watch. Work in your own worktree on your own branch.
+- **Never** checkout, reset, rebase, stash-pop or push someone else's branch. Read other branches with `git show <branch>:<path>`.
+- Don't start or stop another checkout's Postgres or server. Use your own throwaway DB/port.
+- The shared git stash belongs to everyone: no bare `git stash` / `git stash pop`.
+- Don't message teammates or professors on anyone's behalf.
+- If two plans touch the same file, the later one rebases onto the merged one *in its own branch*, after the first PR merges.
+
+## 9. Writing style for docs and UI copy
+
+Plain English, short sentences, ~7th-grade reading level for staff/field screens (`CL-B01`). TL;DR first in docs. No invented numbers: every public figure comes from approved field entries (`CL-B02`). "SR&C" is the brand; `srca` is only the domain and code.

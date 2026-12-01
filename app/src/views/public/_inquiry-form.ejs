@@ -89,7 +89,7 @@
 
   <% if (inquiryType === 'university' || showTypeSelect) { %>
   <div class="field" data-conditional="university_program">
-    <label for="university_program">Program or class <span class="hint">(optional)</span></label>
+    <label for="university_program">Program or class <span class="hint">(<%= showTypeSelect ? 'optional, university inquiries only' : 'optional' %>)</span></label>
     <input type="text" id="university_program" name="university_program" maxlength="150">
   </div>
   <% } %>

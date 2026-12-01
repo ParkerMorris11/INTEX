@@ -530,8 +530,11 @@ cleanup)
   [ "$(q ec2 describe-volumes --filters Name=tag:$TAGK,Values=$TAGV --query 'length(Volumes)')" = 0 ] || die "temp volume left"
   [ "$(q ec2 describe-instances --filters Name=tag:$TAGK,Values=$TAGV Name=instance-state-name,Values=pending,running,stopping,stopped --query 'length(Reservations)')" = 0 ] || die "temp instance alive"
   left=$(q resourcegroupstaggingapi get-resources --tag-filters Key=$TAGK,Values=$TAGV --query 'ResourceTagMappingList[].ResourceARN' --output text | tr '\t' '\n' | grep -v ":instance/${IID:-none}$" || true)
-  for arn in $left; do   # the tag index lags ~1 h: a listed volume that EC2 says is gone is fine
-    case "$arn" in *:volume/*) aws ec2 describe-volumes --volume-ids "${arn##*/}" >/dev/null 2>"$W/err" || { grep -q InvalidVolume.NotFound "$W/err" && continue; } ;; esac
+  for arn in $left; do   # the tag index lags ~1 h: a listed volume/instance that EC2 says is gone/terminated is fine
+    case "$arn" in
+      *:volume/*) aws ec2 describe-volumes --volume-ids "${arn##*/}" >/dev/null 2>"$W/err" || { grep -q InvalidVolume.NotFound "$W/err" && continue; } ;;
+      *:instance/*) [ "$(aws ec2 describe-instances --instance-ids "${arn##*/}" --query 'Reservations[0].Instances[0].State.Name' --output text 2>/dev/null || true)" = terminated ] && continue ;;
+    esac
     die "tagged resource remains: $(echo "$arn" | sed -E "$MASK")"
   done
   log "G7 PASS: runner $IID terminated; temp role, policy, profile, volume gone; nothing tagged $TAGK=$TAGV remains (terminated instance may linger in the tag index)"; stamp cleanup ;;

@@ -33,7 +33,7 @@
 
 ## 2. Hosting Region & Availability Zone Justification
 - **Chosen Region:** **`ap-southeast-2` (Sydney, Australia)** — the geographically and network-closest AWS region to the Solomon Islands (subsea/satellite traffic from Honiara routes through Australia), minimizing round-trip latency for SR&C's field officers on slow/intermittent 3G/4G connections while serving US donors quickly via lightweight (<300 KB Lite) pages and static asset caching.
-- **Availability Zones:** **2 AZs (`ap-southeast-2a` and `ap-southeast-2b`)** — the Application Load Balancer and subnets span both. To keep cost down Elastic Beanstalk runs **one instance** (`MinSize: 1` / `MaxSize: 1`): if it or its AZ fails, Auto Scaling replaces it and the site is briefly unavailable. Raising `MaxSize`/`MinSize` later adds failover.
+- **Availability Zones:** **2 AZs (`ap-southeast-2a` and `ap-southeast-2b`)** — the Application Load Balancer and subnets span both. To keep cost down Elastic Beanstalk runs **min 1, max 2** (`MinSize: 1` / `MaxSize: 2`; scales to 2 and Immutable deploys add a temporary second instance). If the single steady-state instance or its AZ fails, Auto Scaling replaces it; raising `MinSize` to 2 adds continuous multi-AZ failover.
 
 ---
 
@@ -52,7 +52,7 @@
 - **Centralized Logging** 🔧 *(configured, not live)*: Elastic Beanstalk streams application and nginx logs to Amazon CloudWatch (7-day retention).
 
 ### Scalability
-- **Auto Scaling Group** ⏳ *(planned)*: one instance (`MinSize: 1`, `MaxSize: 1`), replaced automatically if it fails. Scaling out means raising `MaxSize`.
+- **Auto Scaling Group** ⏳ *(planned)*: min 1, max 2 (`MinSize: 1`, `MaxSize: 2`), replaced automatically if it fails and scales to 2 (Immutable deploys also add a temporary second instance).
 - **Stateless Web Tier** ✅ *(code)*: Express sessions persist in PostgreSQL (`session` table via `connect-pg-simple`), allowing seamless horizontal scaling across multiple EC2 instances without sticky-session fragility.
 - **Cost-Aware Media & AI:** Compressed WebP/JPEG uploads (S3 presigned or DB fallback) and optional AWS Bedrock AI (shipped OFF at `$0/mo`, capped at 500 calls/mo).
 

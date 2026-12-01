@@ -32,7 +32,7 @@
 3. Optional polish: the bracketed template instructions under "Screenshot:" and "Burndown chart:" can stay (they're the template's), but a short caption like "Mon 4:10 PM, before work" on each image helps graders.
 
 ## Tuesday section: what's coming
-- **System Architecture + Data Flow diagrams** (Parker's card): ChatGPT Sol is drafting Mermaid versions in `docs/sol-plan/APP_STRUCTURE.md` tonight → redraw on the board Tuesday.
+- **System Architecture + Data Flow diagrams** (Parker's card): ChatGPT Sol is drafting Mermaid versions in `docs/archive/sol-plan/APP_STRUCTURE.md` tonight → redraw on the board Tuesday.
 - **ERD** (Spencer): the merged schema is now in `app/src/db/migrations/` + `app/src/db/README.md`; generate from it.
 - **3 AI UI options + evaluation** (Liam): Neon's mockups in `docs/neon-ui/mockups/` can be Design 1; on hold until the logo pick.
 - Thursday matrix col 4 heads-up: the University Project Board is a client feature but "Won't Have (full)" in MoSCoW. Col 4 will be "No," so col 5 needs a clear reason.

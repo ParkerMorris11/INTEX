@@ -1,5 +1,7 @@
 # Build Command Center: Team 4-07
 
+> **Status here is old (Mon Nov 30).** This board was written before the app was built. For what to build next use [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md). The decision log (D1–D8) is still useful.
+
 Last updated: **Mon Nov 30, evening.** Nothing is built yet, so every bar starts at 0.
 - Team tracker (screenshots, PNGs, daily checklist): [`COMMAND_CENTER.md`](COMMAND_CENTER.md)
 - Big picture: [`WHOLE_PROJECT_ON_A_PAGE.md`](WHOLE_PROJECT_ON_A_PAGE.md)
@@ -178,7 +180,7 @@ Settle D1–D4 and D6 at **Tue 9:00** before the schema session. They change the
 - **Watch out:** if the repo is public, grader logins and MFA setup go in the portal notes, never in the README.
 - **Decision:** ______ · **by:** ______
 
-**D8. AI: build all three features, ship them off, nothing to maintain** *(Parker, Mon Nov 30; shaped by [Sol](grading/SOL_AI_GUIDANCE.md) + [Neon](grading/NEON_AI_GUIDANCE.md))*
+**D8. AI: build all three features, ship them off, nothing to maintain** *(Parker, Mon Nov 30; shaped by [Sol](archive/grading/SOL_AI_GUIDANCE.md) + [Neon](archive/grading/NEON_AI_GUIDANCE.md))*
 - **The rule:** SRCA never *needs* AI. Everything works at $0 with no AI account. AI is a helper an admin can switch on, and nothing breaks if it stops working.
 - **Always on ($0, nothing to maintain):**
   - **Rules sort every inquiry:** type from which Get Involved path they used, pillar from ticked boxes, value from the giving range, spam from the hidden trap + rate limit + link count, and owner from a routing table an admin edits in the admin site.

@@ -36,11 +36,11 @@ You own the *story* the board tells across Mon → Thu. Workers draft sections; 
 Worker prompts live in `docs/figjam/prompts/`.
 
 ### Director review checklist (run on every worker file)
-1. Does it match the FigJam template fields exactly (see `docs/FIGJAM_BOARD_GUIDE.md`)?
+1. Does it match the FigJam template fields exactly (see `docs/figjam/FIGJAM_BOARD_GUIDE.md`)?
 2. Is every sticky short enough to fit a FigJam sticky (≤ ~25 words)?
 3. Any fact not in the allowed list or in `docs/`? → cut it or mark `[VERIFY]`.
 4. Does it reinforce the thesis (WASH + Education accountability first; partner credibility second)?
 5. Does it contradict another worker's file (e.g., MoSCoW Must Have vs. Matrix vs. journey pain points)?
 
 ### Final integration output
-`docs/figjam/FIGJAM_GAME_PLAN.md` — the paste-ready board plan: what goes where, who places it, in what order, and the export checklist for tonight.
+`docs/archive/figjam/FIGJAM_GAME_PLAN.md` — the paste-ready board plan: what goes where, who places it, in what order, and the export checklist for tonight.

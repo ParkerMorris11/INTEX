@@ -1,6 +1,6 @@
 # UI/UX Inspiration & Pattern Library: Team 4-07 (SRCA)
 
-Reviewed by ChatGPT Sol (docs/grading/SOL_UIUX_REVIEW.md); all 8 findings applied.
+Reviewed by ChatGPT Sol (docs/archive/grading/SOL_UIUX_REVIEW.md); all 8 findings applied.
 
 Written Mon 30 Nov 2026 for Team 4-07. It draws on 7 research passes covering about 90 real nonprofit, field-app and admin-tool pages. Samuel Ini (field worker) and Sela Monlux (prospective donor) are **fictional personas**, not real people. Logo work is happening separately (`docs/branding/`). Nothing in this file picks a logo.
 

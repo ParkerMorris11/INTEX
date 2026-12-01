@@ -38,7 +38,7 @@
 2. **Language and framework:** **JavaScript, Node.js and Express.** IS 403 requires it (`docs/rubric/R3_is403.md` 403-01), so the Beanstalk platform is **Node.js**. The PWA can use Dexie plus vanilla JS or a light framework, but it has to stay under 300 KB.
 3. **Region:** **Sydney (`ap-southeast-2`)** is already the team plan (`docs/BIG_PICTURE_DIRECTION.md`). It's the closest region to Honiara. Justify it in the IS 404 PDF and confirm the account allows it.
 4. **PO and SM:** already decided. **Liam is PO, Spencer is SM.** Each teammate still needs an IAM user.
-5. **srca.life for IS 404:** **allowed.** At kickoff the IS 404 professor said "Buying your own domain is also fine. Do NOT use the default AWS domain" (`docs/KICKOFF_NOTES_AND_TRANSCRIPT.md`). The extra step: SRCA has to own the domain at handoff.
+5. **srca.life for IS 404:** **allowed.** At kickoff the IS 404 professor said "Buying your own domain is also fine. Do NOT use the default AWS domain" (`docs/context/KICKOFF_NOTES_AND_TRANSCRIPT.md`). The extra step: SRCA has to own the domain at handoff.
 
 ## How this fits our plan (director notes)
 - ✅ Matches the build board: Sydney region, no NAT (the plan already recommended this), CloudFormation VPC (+1 extra credit), Secrets Manager, merged PR, Bedrock-off AI (decision D8), SES.

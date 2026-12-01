@@ -15,7 +15,7 @@
 
 ## Fix round 1: finding → status → evidence
 
-Sources: `docs/grading/BUILD_REVIEW_1.md` (Review P0–P2) and `docs/neon-baseline/WHERE_I_DIFFER.md` (Neon #1–#5).
+Sources: `docs/archive/grading/BUILD_REVIEW_1.md` (Review P0–P2) and `docs/neon-baseline/WHERE_I_DIFFER.md` (Neon #1–#5).
 
 | Finding | Status | Evidence |
 |---|---|---|

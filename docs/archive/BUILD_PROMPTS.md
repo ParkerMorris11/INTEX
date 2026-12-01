@@ -1,6 +1,6 @@
 # Build-Phase Orchestration Prompts — Neon (Plan) → Opus (Build) → Sol (Review)
 
-**Canonical Source of Truth:** [MASTER_ACTION_PLAN.md](MASTER_ACTION_PLAN.md) (*no new planning docs — from here on, we only ship deliverables!*).  
+**Canonical Source of Truth:** [MASTER_ACTION_PLAN.md](../MASTER_ACTION_PLAN.md) (*no new planning docs — from here on, we only ship deliverables!*).  
 **Thesis:** **"Every number has a receipt."**  
 **Current Baseline (Mon Nov 30, 11:15 PM):** `app/` boots locally, **23/23 `npm test`**, **43/43 smoke**, field PWA is **110 KB raw (~55 KB gzipped)**, `docs/design/mockup-bf/` (9 pages, Blue Forest style) + `docs/branding/brand-kit-v2/` are built, `srca.life` Route 53 + VPC `srca-network` are live.  
 **Rate-Limit Note:** Claude Opus resets at **1:40 AM MST** — run **Neon (Stage 1)** now, then launch **Opus (Stage 2)** in focused waves after 1:40 AM, with **ChatGPT Sol (Stage 3)** reviewing every wave before merge.

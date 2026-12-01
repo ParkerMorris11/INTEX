@@ -16,7 +16,7 @@
 
 ## 2. The 5 Real Problems SR&C Has (In Their Own Words)
 
-Every feature, scope cut, and slide must trace back to these five problems from the kickoff recordings (`docs/KICKOFF_NOTES_AND_TRANSCRIPT.md`) and client deck (`docs/PRESENTATION_DECKS_DIGEST.md`):
+Every feature, scope cut, and slide must trace back to these five problems from the kickoff recordings (`docs/context/KICKOFF_NOTES_AND_TRANSCRIPT.md`) and client deck (`docs/context/PRESENTATION_DECKS_DIGEST.md`):
 
 1. **Field accountability for the 90% core (WASH + school fees) is painful today.**  
    Orchard Charities contributes **$1M–$2M/year**, and **90% goes to WASH stations (105 stations, 450+ people) and school fees (977 children and youth)**—yet field officers have no reliable offline way to capture school registrations, paper receipts, and WASH photos to prove impact to the Church and partners.

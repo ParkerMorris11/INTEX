@@ -1,6 +1,6 @@
 # Build Review 2: SR&C app after fix round 1 (independent, read-only)
 
-Reviewed 2026-11-30 against `docs/grading/BUILD_REVIEW_1.md`, `docs/neon-baseline/WHERE_I_DIFFER.md`, the IS 403 rubric and the client wishlist. I didn't edit any app code. Paths are relative to `app/` unless they start with `docs/`.
+Reviewed 2026-11-30 against `docs/archive/grading/BUILD_REVIEW_1.md`, `docs/neon-baseline/WHERE_I_DIFFER.md`, the IS 403 rubric and the client wishlist. I didn't edit any app code. Paths are relative to `app/` unless they start with `docs/`.
 
 **How I verified:** I read every route, middleware, migration and service that fix round 1 changed. I ran `npm test` on a new throwaway database (`srca_review2`) and got **22/22 passing**. I also ran one temporary probe test (described under N1) against the same database. Afterwards I deleted the probe file, dropped the database and stopped Postgres.
 

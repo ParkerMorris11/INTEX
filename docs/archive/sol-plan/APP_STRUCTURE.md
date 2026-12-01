@@ -6,7 +6,7 @@
 
 ## 1. Architecture and ownership
 
-Snapshot: Monday, November 30, 2026, `feature/app-scaffold` working tree during the fix round. `app/BUILD_STATUS.md` documents the earlier smoke run; `docs/grading/BUILD_REVIEW_1.md` is a review of older code, not a current defect list. The merged migrations win over schema examples in the specs. The tracker is a 25% evidence count across 266 graded items, not a score or a reliable inventory of shipped routes (`docs/REQUIREMENTS_PROGRESS.md:5`). Gemini Neon UI is an incoming design input, not another app or database.
+Snapshot: Monday, November 30, 2026, `feature/app-scaffold` working tree during the fix round. `app/BUILD_STATUS.md` documents the earlier smoke run; `docs/archive/grading/BUILD_REVIEW_1.md` is a review of older code, not a current defect list. The merged migrations win over schema examples in the specs. The tracker is a 25% evidence count across 266 graded items, not a score or a reliable inventory of shipped routes (`docs/REQUIREMENTS_PROGRESS.md:5`). Gemini Neon UI is an incoming design input, not another app or database.
 
 ```mermaid
 flowchart LR

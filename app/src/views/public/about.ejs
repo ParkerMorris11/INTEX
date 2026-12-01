@@ -23,6 +23,7 @@
     <% if (cmsData.story) { %>
       <h2><%= cmsData.story.title %></h2>
       <p><%= cmsData.story.body_text %></p>
+      <% if (cmsData.story.media_id) { %><p><img src="/api/public/media/<%= cmsData.story.media_id %>" alt="<%= cmsData.story.media_alt || '' %>" style="max-width:420px;height:auto;border-radius:8px;"></p><% } %>
       <% if (cmsData.story.cta_url) { %><p><a href="<%= cmsData.story.cta_url %>"><%= cmsData.story.cta_label %></a></p><% } %>
     <% } else { %>
       <h2>What we believe</h2>
@@ -32,6 +33,7 @@
     <% if (cmsData.approach) { %>
       <h2><%= cmsData.approach.title %></h2>
       <p><%= cmsData.approach.body_text %></p>
+      <% if (cmsData.approach.media_id) { %><p><img src="/api/public/media/<%= cmsData.approach.media_id %>" alt="<%= cmsData.approach.media_alt || '' %>" style="max-width:420px;height:auto;border-radius:8px;"></p><% } %>
       <% if (cmsData.approach.cta_url) { %><p><a href="<%= cmsData.approach.cta_url %>"><%= cmsData.approach.cta_label %></a></p><% } %>
     <% } %>
 

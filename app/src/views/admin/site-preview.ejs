@@ -1,0 +1,24 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <h1>Draft preview: <%= section.page_slug %> / <%= section.section_key %></h1>
+  <a class="btn btn-secondary" href="/admin/site">Back to site editor</a>
+</header>
+
+<div class="notice">
+  <strong>Private Staff Preview (Draft — Not Live).</strong>
+  Version v<%= section.version_number %> ·
+  Draft visibility: <%= section.draft_is_visible ? 'Visible when published' : 'Hidden when published' %> ·
+  Draft order: <%= section.draft_display_order %>
+</div>
+
+<section class="panel">
+  <h2><%= preview.title %></h2>
+  <p class="message-body"><%= preview.body_text %></p>
+  <% if (preview.media_id) { %>
+    <p><img src="/api/public/media/<%= preview.media_id %>" alt="<%= preview.media_alt %>" style="max-width:420px;height:auto;"></p>
+  <% } %>
+  <% if (preview.cta_url) { %>
+    <p><a class="btn btn-primary" href="<%= preview.cta_url %>"><%= preview.cta_label %></a></p>
+  <% } %>
+</section>
+<%- include('../layouts/admin-bottom') %>

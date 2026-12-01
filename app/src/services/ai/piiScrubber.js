@@ -9,9 +9,10 @@
 //      only safe, categorical fields. Anything not on the list (name, email,
 //      phone, organization, notes, GPS, photos, links) is simply never copied.
 //
-// Team decision D8 goes one step further than the spec: by default the AI gets
-// NO raw message text at all, only categories and counts. The scrubbed message
-// is only included when includeMessage is explicitly true.
+// Team decision D8 goes one step further than the spec: the AI gets NO message
+// text at all, only categories and counts, each checked against a fixed list.
+// scrubText() is still used by the evaluation script to measure what WOULD
+// leak if text were ever sent.
 
 // Patterns from the AI guardrails spec, plus a couple of extra safety nets.
 const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
@@ -156,21 +157,33 @@ function containsPII(text) {
   return new RegExp(EMAIL_RE.source).test(s) || new RegExp(PHONE_RE.source).test(s);
 }
 
-// Build the only object that may ever be sent to the AI for triage.
-function sanitizeInquiryForAI(inquiry, { includeMessage = false } = {}) {
-  const safe = {
-    inquiry_type: inquiry.inquiry_type || 'other',
-    pillar: inquiry.pillar || null,
-    support_types: Array.isArray(inquiry.support_types) ? inquiry.support_types.slice(0, 10) : [],
-    giving_range: inquiry.giving_range || null, // a category like "$1,000-$5,000" (USD), never an exact amount
-    message_length: inquiry.message ? String(inquiry.message).length : 0,
-    link_count: (String(inquiry.message || '').match(/(https?:\/\/|www\.)/gi) || []).length,
+// The only values that may reach the model. Everything is checked HERE, at
+// the sink, against fixed lists: whatever a caller passes, an unknown value is
+// dropped (or becomes 'other' / null), never forwarded.
+const AI_INQUIRY_TYPES = ['donor', 'funder', 'university', 'business', 'volunteer_mentor', 'other'];
+const AI_PILLAR_SLUGS = ['education', 'clean-water-shelter', 'job-creation'];
+const AI_SUPPORT_KEYS = ['one_time_gift', 'recurring_gift', 'grant_funding', 'business_partnership',
+  'student_project', 'mentoring', 'in_kind'];
+const AI_GIVING_RANGES = ['Under $100', '$100 - $499', '$500 - $999', '$1,000 - $4,999',
+  '$5,000 - $9,999', '$10,000+', 'Not sure yet'];
+
+// Build the only object that may ever be sent to the AI for triage:
+// categories and counts. Message text is NEVER included (there is no option
+// for it): the scrubber can miss names, see docs/ai/AI_ACCURACY_REPORT.md.
+function sanitizeInquiryForAI(inquiry) {
+  const message = String(inquiry.message || '');
+  const supportTypes = Array.isArray(inquiry.support_types) ? inquiry.support_types : [];
+  return {
+    inquiry_type: AI_INQUIRY_TYPES.includes(inquiry.inquiry_type) ? inquiry.inquiry_type : 'other',
+    pillar: AI_PILLAR_SLUGS.includes(inquiry.pillar) ? inquiry.pillar : null,
+    support_types: [...new Set(supportTypes.filter((k) => AI_SUPPORT_KEYS.includes(k)))],
+    // a USD category like "$1,000 - $4,999", never an exact amount
+    giving_range: AI_GIVING_RANGES.includes(inquiry.giving_range) ? inquiry.giving_range : null,
+    message_length: message.length,
+    link_count: (message.match(/(https?:\/\/|www\.)/gi) || []).length,
   };
-  if (includeMessage) {
-    // Truncate as well as scrub, to keep prompts small and cheap.
-    safe.message = scrubText(inquiry.message).slice(0, 1500);
-  }
-  return safe;
 }
 
-module.exports = { scrubText, containsPII, sanitizeInquiryForAI };
+module.exports = {
+  scrubText, containsPII, sanitizeInquiryForAI, AI_INQUIRY_TYPES, AI_PILLAR_SLUGS, AI_SUPPORT_KEYS, AI_GIVING_RANGES,
+};

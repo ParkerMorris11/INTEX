@@ -83,8 +83,25 @@ test('known misses (documented in docs/ai/AI_ACCURACY_REPORT.md)', () => {
   }
 });
 
-test('message text is not part of the AI payload unless asked for', () => {
+test('message text is never part of the AI payload, even if asked for', () => {
   const inquiry = { inquiry_type: 'donor', message: 'My name is Grace.' };
   assert.equal('message' in sanitizeInquiryForAI(inquiry), false);
-  assert.doesNotMatch(sanitizeInquiryForAI(inquiry, { includeMessage: true }).message, /Grace/);
+  assert.equal('message' in sanitizeInquiryForAI(inquiry, { includeMessage: true }), false);
+  assert.doesNotMatch(scrubText(inquiry.message), /Grace/);
+});
+
+test('the AI payload keeps only known values: anything else is dropped at the sink', () => {
+  const payload = sanitizeInquiryForAI({
+    inquiry_type: 'anna@example.org',
+    pillar: 'Call Anna Fielding 555 123 4567',
+    support_types: ['mentoring', 'anna_fielding', 'mentoring', 42],
+    giving_range: '$12,345 exactly',
+    message: 'see https://example.org and www.example.org',
+    full_name: 'Anna Fielding',
+    email: 'anna@example.org',
+  });
+  assert.deepEqual(payload, {
+    inquiry_type: 'other', pillar: null, support_types: ['mentoring'], giving_range: null,
+    message_length: 43, link_count: 2,
+  });
 });

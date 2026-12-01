@@ -111,14 +111,15 @@ router.post('/', async (req, res, next) => {
   try {
     // Look up the ticked pillar slugs. The first one drives routing.
     let pillarIds = [];
+    let resolvedSlugs = [];
     if (pillarSlugs.length) {
       const found = await db.query(
         'SELECT id, slug FROM pillars WHERE slug = ANY($1::text[])', [pillarSlugs]
       );
       // Keep the visitor's order so "first ticked" is predictable.
-      pillarIds = pillarSlugs
-        .map((slug) => (found.rows.find((r) => r.slug === slug) || {}).id)
-        .filter(Boolean);
+      const known = pillarSlugs.map((slug) => found.rows.find((r) => r.slug === slug)).filter(Boolean);
+      pillarIds = known.map((r) => r.id);
+      resolvedSlugs = known.map((r) => r.slug);
     }
 
     // 4. Rules triage (read-only, so a failure here can't half-save anything).
@@ -191,8 +192,13 @@ router.post('/', async (req, res, next) => {
 
     // 6. Optional AI suggestion. When the switch is off (the default) this
     // returns { status: 'off' } without calling any model.
+    // Only values we resolved or validated: the first pillar that exists in the
+    // database (by slug), the support keys, the validated giving range. The
+    // message goes in only so the sink can count its length and links; its
+    // text is never part of the payload (piiScrubber.sanitizeInquiryForAI).
     const ai = await bedrock.suggestTriage(
-      { inquiry_type: rules.inquiry_type, pillar: pillarSlugs[0] || null, giving_range: givingRange, message },
+      { inquiry_type: rules.inquiry_type, pillar: resolvedSlugs[0] || null, support_types: supportKeys,
+        giving_range: givingRange, message },
       { inquiryId, isSpam: rules.is_spam }
     );
     // $2 is cast to text once: Postgres refuses to guess one type for a parameter

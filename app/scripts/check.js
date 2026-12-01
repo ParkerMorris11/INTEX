@@ -208,6 +208,12 @@ function tests(argv) {
 
   const env = { ...process.env };
   delete env.DATABASE_URL; // the helper uses TEST_DATABASE_URL; never let a stray DATABASE_URL in
+  // parseTestOutput reads the spec reporter. Node 22 writes TAP when stdout is a
+  // pipe, so ask for spec unless NODE_OPTIONS already names a reporter (CI does;
+  // naming it twice makes node --test exit with ERR_INVALID_ARG_VALUE).
+  if (!/--test-reporter(=|\s|$)/.test(env.NODE_OPTIONS || '')) {
+    env.NODE_OPTIONS = `${env.NODE_OPTIONS || ''} --test-reporter=spec`.trim();
+  }
   const r = spawnSync('npm', ['test'], { cwd: APP, env, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
   const out = `${r.stdout || ''}${r.stderr || ''}`;
   process.stdout.write(out);

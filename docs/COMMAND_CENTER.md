@@ -6,125 +6,42 @@ Last updated: **Tue Dec 1, 8:25 AM MT**. This is the single live board. Every T3
 The domain threads (Wave 1 onward) **wait until #2–#9 are merged into `feature/app-scaffold`**. Their prompts are ready in [`docs/t3-prompts/`](t3-prompts/).
 
 ### PR status (#1–#9)
-| PR | Branch → base | Title | First review | Fixes | Opus re-review | Codex (ChatGPT Sol) review | Merge state |
+| PR | Branch → base | Title | First review | Fixes | Gate review (Codex Sol, medium) | HIGH/MED fixed | Merge state |
 |---|---|---|---|---|---|---|---|
-| #1 | `feature/app-scaffold` → `main` | App baseline: Express/PostgreSQL, offline Field PWA, tests, docs | 🟥 changes requested | ✅ pushed on `feat/eb-runtime-config` | ⏳ pending | ⏳ pending | open. Merges **last**, only after the live smoke test passes |
-| #2 | `chore/is402-docs` → `feature/app-scaffold` | IS 402 deliverables + verified init/roles SQL | 🟥 changes requested | ✅ pushed | ⏳ pending | ⏳ pending | open |
-| #3 | `docs/truth-pass` → `feature/app-scaffold` | Truth pass: handoff draft + Secrets Manager deploy docs | 🟥 changes requested | ✅ pushed | ⏳ pending | ⏳ pending | open |
-| #4 | `feat/wave1-secrets-mfa` → `feature/app-scaffold` | Secrets Manager creds, startup DB check, encrypted MFA + replay guard | 🟩 approve with nits | ✅ pushed | ⏳ pending | ⏳ pending | open |
-| #5 | `feat/inquiry-form-fields` → `feature/app-scaffold` | Inquiry form: country, role, support types, newsletter opt-in | 🟩 approve with nits | ✅ pushed | ⏳ pending | ⏳ pending | open |
-| #6 | `feat/ai-accuracy-harness` → `feature/app-scaffold` | AI accuracy harness: 30 labeled inquiries + report | 🟥 changes requested | ✅ pushed | ⏳ pending | ⏳ pending | open |
-| #7 | `feat/a11y-public-pages` → `feature/app-scaffold` | Accessibility pass: axe clean on public pages + audit doc | 🟩 approve with nits | ✅ pushed | ⏳ pending | ⏳ pending | open |
-| #8 | `feat/rds-tls-verify` → `feature/app-scaffold` | Verify RDS TLS with bundled CA in production | 🟩 approve with nits | ✅ pushed | ⏳ pending | ⏳ pending | open |
-| #9 | `feat/eb-runtime-config` → `feature/app-scaffold` | EB runtime config: managed RDS secret, HTTPS redirect, Procfile | 🟥 changes requested | ✅ pushed | ⏳ pending | ⏳ pending | open |
+| #1 | `feature/app-scaffold` → `main` | App baseline: Express/PostgreSQL, offline Field PWA, tests, docs | 🟥 changes requested | ✅ pushed on `feat/eb-runtime-config` | 🟥 BLOCK (whole stack, Tue 8:47 AM) | 🟡 fixing | open. Merges **last**, only after the live smoke test passes |
+| #2 | `chore/is402-docs` → `feature/app-scaffold` | IS 402 deliverables + verified init/roles SQL | 🟥 changes requested | ✅ pushed | 🟥 BLOCK (whole stack, Tue 8:47 AM) | 🟡 fixing | open |
+| #3 | `docs/truth-pass` → `feature/app-scaffold` | Truth pass: handoff draft + Secrets Manager deploy docs | 🟥 changes requested | ✅ pushed | 🟥 BLOCK (whole stack, Tue 8:47 AM) | 🟡 fixing | open |
+| #4 | `feat/wave1-secrets-mfa` → `feature/app-scaffold` | Secrets Manager creds, startup DB check, encrypted MFA + replay guard | 🟩 approve with nits | ✅ pushed | 🟥 BLOCK (whole stack, Tue 8:47 AM) | 🟡 fixing | open |
+| #5 | `feat/inquiry-form-fields` → `feature/app-scaffold` | Inquiry form: country, role, support types, newsletter opt-in | 🟩 approve with nits | ✅ pushed | 🟥 BLOCK (whole stack, Tue 8:47 AM) | 🟡 fixing | open |
+| #6 | `feat/ai-accuracy-harness` → `feature/app-scaffold` | AI accuracy harness: 30 labeled inquiries + report | 🟥 changes requested | ✅ pushed | 🟥 BLOCK (whole stack, Tue 8:47 AM) | 🟡 fixing | open |
+| #7 | `feat/a11y-public-pages` → `feature/app-scaffold` | Accessibility pass: axe clean on public pages + audit doc | 🟩 approve with nits | ✅ pushed | 🟥 BLOCK (whole stack, Tue 8:47 AM) | 🟡 fixing | open |
+| #8 | `feat/rds-tls-verify` → `feature/app-scaffold` | Verify RDS TLS with bundled CA in production | 🟩 approve with nits | ✅ pushed | 🟥 BLOCK (whole stack, Tue 8:47 AM) | 🟡 fixing | open |
+| #9 | `feat/eb-runtime-config` → `feature/app-scaffold` | EB runtime config: managed RDS secret, HTTPS redirect, Procfile | 🟥 changes requested | ✅ pushed | 🟥 BLOCK (whole stack, Tue 8:47 AM) | 🟡 fixing | open |
 
 All fix commits live on `feat/eb-runtime-config` (the top of the stack). Merge order is #2 → #9, no squash.
 
 ### Next up (in order)
-1. [ ] Finish the Node 22 tests on the Neon test database (running now in the T3 thread **"INTEX build 1: Node 22 engines + tests on Neon"**)
-2. [ ] Opus re-review of every fix (#1, #2, #3, #6, #9 first, then the nits on #4, #5, #7, #8)
-3. [ ] Codex (ChatGPT Sol, medium effort) independent review of the whole stack
-4. [ ] Merge #2 → #9 into `feature/app-scaffold`, in order, no squash
-5. [ ] Deploy to srca.life (EB `srca-prod`)
+Review gate (Parker, Tue 8:55 AM): **one review per PR**, Codex GPT-6.2 Sol at medium (fallback gpt-6.1-sol). **HIGH and MEDIUM findings must be fixed before merge**; LOW is logged as a follow-up.
+1. [x] Node 22 engines + full suite on Neon: 60/60, then 68/68 with migration 010 + conditional-rule tests (`1549f0f`, `014ea16`, `ab112d3`, `b90166c`)
+2. [x] Codex Sol (medium) review of the whole stack: **BLOCK** — 4 HIGH, 8 MEDIUM, 2 LOW (`~/.srca-work/codex_review.md`)
+3. [ ] Fix every HIGH + MEDIUM (thread **"INTEX director: Opus re-review + fixes (PR stack)"**, Opus directing, Neon builders), then Codex re-checks the fixes
+4. [ ] Merge #2 → #9 into `feature/app-scaffold`, in order, merge commits, no squash
+5. [ ] Build the EB bundle `srca-<sha>.zip` + `step5_deploy.sh` / `step5_logs.sh`; deploy to srca.life (EB `srca-prod`) — **target live by 6 PM**
 6. [ ] Live smoke test: HTTPS, HTTP→HTTPS 301, `/health` shows the DB up, MFA login, rotated seed passwords (`BASE_URL=https://srca.life npm run smoke`)
 7. [ ] Merge #1 into `main`, then save the PR URL for the IS 404 PDF
-8. [ ] Start the Wave 1 domain threads (D1 and D2 below)
-
-## How we drive T3
-T3 Code runs as a background service on Parker's Mac (`t3@0.1.12`, T3 Connect on). Every thread started this way shows up in the T3 app under the **INTEX** project.
-
-**Models we use**
-| Role | Provider id | Model | Effort option |
-|---|---|---|---|
-| Director (plans, splits work, checks results) | `claudeAgent` | `claude-opus-5-5` (Claude Opus) | `--option effort=high` |
-| Builder (writes code and tests) | `antigravity` | `gemini-4-neon` (Neon) | set by the director with `delegate_task` (option ids come from `orchestrator_capabilities`) |
-| Reviewer (independent second opinion) | `codex` | `gpt-6.2-sol` (ChatGPT Sol) | `--option reasoningEffort=medium` |
-
-The Neon *model* builds. Tests run against the Neon *test database* through `TEST_DATABASE_URL` (see `app/tests/README.md`). Production is RDS, and no thread touches it.
-
-**Start a domain thread** (Opus directs, in its own worktree and branch). Run from the repo root on the Mac:
-```sh
-cd ~/Documents/Personal/INTEX
-t3 thread start . - \
-  --title "INTEX D1 · IS 402 database evidence" \
-  --provider claudeAgent --model claude-opus-5-5 --option effort=high \
-  --worktree feature/app-scaffold --branch d1/is402-evidence \
-  < docs/t3-prompts/d1-is402-database.md
-```
-Use `--worktree feat/eb-runtime-config` only if the stack isn't merged yet. The command prints the thread id; paste it into the status table.
-
-**Inside a thread**, the Opus director uses T3's own tools: `delegate_task` / `create_threads` to hand building to Neon (one builder at a time per domain), and `t3_thread_wait` / `t3_thread_read` to follow it. Subagent threads appear under their parent in the T3 app.
-
-**Codex review** of a domain branch, before any PR:
-```sh
-t3 thread start . "Review branch d1/is402-evidence against feature/app-scaffold. Report P0/P1/P2 findings with file:line. Don't edit anything." \
-  --title "Codex review · D1" \
-  --provider codex --model gpt-6.2-sol --option reasoningEffort=medium \
-  --worktree d1/is402-evidence
-```
-
-**Follow along**
-```sh
-t3 thread list --json        # every INTEX thread, newest first, with status and branch
-t3 thread show <id> --messages 5
-t3 thread send <id> "message"   # queued as the next turn; nothing is interrupted
-```
-
-**Limits.** At most **3 builder threads run at once** on the Mac (Wave 0 counts as one). T3 Workflows are switched off on this server (Settings → Labs), and we don't need them.
-
-## Domains & agents (live board)
-Waves run in order. A wave starts when the one before it has landed, or sooner if its domains don't touch the same files.
-
-| # | Domain | Rubric | Wave | T3 thread (Opus directs) | Builder / reviewer | Human owner | Status | Branch / PR | Last update |
-|---|---|---|---|---|---|---|---|---|---|
-| D0 | PR stack, deploy, merge to main | 403-all, 404-3/4/5/6/7, 402-5/8 | **0** | "INTEX build 1: Node 22 engines + tests on Neon" (`mcp:6cec7126…`) | Neon (high) / Opus + Codex | Parker | 🟡 running | `feat/eb-runtime-config` · PRs #1–#9 | Tue 8:15 AM |
-| D1 | IS 402 database evidence | 402-2/3/4/5/6/8, 401-5 | 1 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | Spencer | ⏸️ prompt ready | `d1/is402-evidence` | Tue 8:25 AM |
-| D2 | Architecture, data flow + IS 404 PDF | 404-1…9, 404-EC, 401-5, P-4 | 1 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | Parker (diagrams), James (data flow), Spencer (costs) | ⏸️ prompt ready | `d2/is404-architecture` | Tue 8:25 AM |
-| D3 | Admin CRM + university project board | 403-5, 403-6, 403-C, 402-1 | 2 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | James (board), Parker | ⏸️ prompt ready | `d3/admin-crm` | Tue 8:25 AM |
-| D4 | Public site, brand, accessibility, privacy | 403-2, 403-3, 403-9, 403-10 (privacy), 401-6 | 2 (started early, own worktree) | "D4 · Public & Brand" (`mcp:94300124…`) | 1 Neon / Codex GPT-6.2 Sol (medium) | Liam | 🟡 running | `d4/public-brand` (based on `d4/brand-kit`) | Tue 8:38 AM |
-| D5 | Field PWA: offline + performance proof | 403-7, 403-6, P-3 | 3 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | James (real Android test) | ⏸️ prompt ready | `d5/field-offline-perf` | Tue 8:25 AM |
-| D6 | AI features + AI documentation | 403-8, P-8 | 3 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | James | ⏸️ prompt ready | `d6/ai-features` | Tue 8:25 AM |
-| D7 | Security, email + ops handoff | 403-10, 404-6, Collab-03 | 3 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | Parker, Spencer (backup restore) | ⏸️ prompt ready | `d7/security-ops` | Tue 8:25 AM |
-| D8 | IS 401 FigJam + Trello evidence | 401-1…9 | rolling (drafts only) | — | Opus drafts / Codex checks | Liam, Spencer, James, Parker | ⏸️ prompt ready | `d8/is401-drafts` | Tue 8:25 AM |
-| D9 | Presentation, Q&A + submission | P-1…8, 403-1 | 4 | — | Opus drafts / Codex checks | Liam, James, Parker, all four | ⏸️ prompt ready | `d9/presentation` | Tue 8:25 AM |
-
-**Order and dependencies**
-- **Wave 0 (now):** D0. Everything else depends on the stack being merged; D5, D6 and D7 also need srca.life live.
-- **Wave 1 (right after #2–#9 merge, before tonight's 6–8 PM FigJam deadlines):** D1 (ERD due 6 PM) and D2 (architecture diagram due 8 PM). Both are mostly docs, so they don't collide with D0's code.
-- **Wave 2 (after the deploy is live, target Wed noon):** D3 (additional contacts due Tue 10 PM) and D4 (brand tokens due Wed noon). Both change app code. D3 owns the migrations, so D4 doesn't touch `app/src/db/`.
-- **Wave 3 (Wed, live site needed):** D5, D6, D7. Run at most 2 at once, plus any Wave 2 thread still open.
-- **Wave 4 (Thu, after the noon feature freeze):** D9. D8 runs alongside every wave as drafts the team pastes into FigJam.
-
-### T3 threads right now (Tue 8:40 AM MT)
-**Rule: one owner per folder, one builder lane per thread, max 3 builder lanes at once** (Wave 0, Dashboard, D4). `t3 thread list` shows top-level threads only. The subagent rows below come from T3's thread state.
-
-| Thread | Owner / model | Scope (owns) | Folder (worktree) | Branch | Status |
-|---|---|---|---|---|---|
-| "INTEX build 1: Node 22 engines + tests on Neon" (`mcp:6cec7126…`) | Wave 0 · Neon | D0: PR fixes, Node 22, migration 010, `.ebextensions`, `app/src/routes/**`, `app/src/db/**`, `_inquiry-form.ejs`, merges #2–#9. **Only writer on this branch.** | `~/Documents/Personal/INTEX` (main checkout) | `feat/eb-runtime-config` | 🟡 builder lane 1. Step 2 done (68/68 on Node 22, `b90166c`). Its 2 Neon subagents are idle. |
-| "INTEX dashboard" (`mcp:0c6df4f5…`) | Opus (high) → **1** Neon | `tools/dashboard/`, `docs/screenshots/`, root `package.json` script | `~/.t3/worktrees/INTEX/feat-project-dashboard-…` | `feat/project-dashboard` | 🟡 builder lane 2. 8:39 AM: told to go from 3 Neon builders (B, C, D) to 1. The other two commit, push and stop. |
-| **"D4 · Public & Brand (Opus → 1 Neon)"** (`mcp:94300124…`), new | Opus (high) → 1 Neon · Liam | D4 (only brand owner): `app/public/css/`, `app/public/img/brand/`, favicons, `layouts/public-top.ejs`, `views/public/*.ejs` (not `_inquiry-form.ejs`), `docs/a11y/`. Brand = **kit v2 only**. Header = option A. | `~/.t3/worktrees/INTEX/d4-public-brand-…` | `d4/public-brand` (based on `d4/brand-kit`) | 🟡 builder lane 3, started 8:38 AM. Prompt: `~/.srca-work/prompts/d4-public-brand.md` |
-| "INTEX strategy (Fable high)" (`mcp:76f854b3…`) | Claude Fable (high) + read-only summarizer subagents | Reads every MD file and writes the strategy doc only | `~/.t3/worktrees/INTEX/docs-strategy-…` | `docs/strategy` | 🟡 running. Not a builder (docs only). |
-| ↳ "Neon Deploy & Security Build Planner" | Neon · Parker (via "Viewing Wispr Flow Files", completed) | Later D7, full security scope (see the D7 checklist): secret scanning, gitleaks, audit, helmet CSP/HSTS, rate limits, CSRF, cookies, MFA, least-privilege role, validation, hostile tests, `docs/SECURITY.md`. Not `.ebextensions` or migrations. | none yet: start in a **new worktree** | `d7/security-ops` (later) | ⏸️ parked. Idle since Mon 11:36 PM. Planning only, nothing uncommitted. Starts after #2–#9 merge, as a fresh worktree thread. |
-| ↳ "Neon Admin & Field Build Planner" | Neon · Parker | Later D3 admin CRM (`app/src/views/admin/**`, admin routes) on `d3/admin-crm`. D5 Field PWA comes after D3, not at the same time. | none yet: new worktree | `d3/admin-crm` (later) | ⏸️ parked. Idle since Mon 11:36 PM. Spec in `docs/build-plan/lanes/LANES_4_5_ADMIN_FIELD_SPEC.md`. Starts after the merge. |
-| ↳ "Neon Public & Brand Build Planner" | Neon · Parker | Replaced by the D4 thread above. Its spec `docs/build-plan/lanes/LANES_1_2_3_PUBLIC_SPEC.md` is D4 input. | — | — | ⏹ done (planning). Handed off to D4. |
-| ↳ "GPT-6.2 Sol — Review & Co-Plan BUILD_PLAN_R2" | Codex gpt-6.2-sol | **Reviewer only, no edits.** Each PR or branch gets a fresh Codex review at medium effort when its owner asks. | — | — | ✅ completed Mon 11:28 PM |
-| ↳ "Workflow · brand-kit-v2-font-align" | Claude | Stopped. D4 owns brand. Its switch to font pairing B was **never applied** (open question below). | — | — | ⏹ idle since Mon 11:13 PM. Nothing uncommitted. |
-| ↳ "Workflow · srca-header-options" | Claude | Stopped. Its result (header **option A**, `docs/design/research/headers/HEADER_PICK.md`) is now D4 task 2. | — | — | ⏹ idle since Mon 10:37 PM. Output already committed. |
-
-**Brand:** the single source of truth is `docs/branding/brand-kit-v2/` (SR&C Brand Kit v2, finished Nov 30, 11:09 PM MT, identical to `SRandC_Brand_Kit_v2.zip`). See `docs/branding/README.md` on `d4/brand-kit` (`627d5f4`). `brand-guide-v1/`, `concepts/` and `mockups/` are superseded and move to `docs/branding/_superseded/` after #2–#9 merge.
-**Fonts, decided Tue 8:55 AM (D4, delegated by Parker): pairing C** (kit v2 as finished): League Spartan 700 headings and numbers, Fraunces italic 600 for pull quotes only, Montserrat body. Score 36/40 vs B (Fraunces) 31/40. Why: it matches the logo wordmark and all 12 kit templates, it's clearer on cheap phones (the home h2 fits one line at 390 px) and it's lighter (12.6 KB vs 65.8 KB). Screenshots `docs/screenshots/font-{B,C}{,-mobile}.png` on `d4/public-brand` (`478044a`).
-
-## Domain checklists
-Each thread ticks its own boxes and adds a line to its own log. Done means the box is true on a branch that Codex has reviewed. Live-site items also need to be true on srca.life.
 
 ### D0 · PR stack, deploy, merge to main (Wave 0, running)
 Goal: all 9 PRs reviewed and merged, the app live on https://srca.life, and #1 merged into main.
 - [x] Fix commits for #1, #2, #3, #6, #9 and the nits on #4, #5, #7, #8, pushed on `feat/eb-runtime-config`
 - [x] `npm run db:bootstrap` idempotent on Neon (2 runs: second changed nothing); `npm test` 60/60 on Neon
-- [ ] Node 22 engines + full test pass · [ ] Opus re-review · [ ] Codex review
+- [x] Node 22 engines + full test pass (68/68) · [x] Codex review (BLOCK) · [ ] HIGH/MED fixed · [ ] Codex re-check
 - [ ] Merge #2→#9 · [ ] Deploy srca-prod · [ ] Live smoke · [ ] Merge #1 → main
 - Log:
   - Tue 8:15 AM · pre-deploy fixes pushed (see the Tue 8:15 AM note below)
+  - Tue 8:20 AM · Node 22 engines; 60/60 on Node 22.23.5 + Neon · 1549f0f
+  - Tue 8:40 AM · migration 010 (consent required, no default) + conditional-rule tests; 68/68 · b90166c
+  - Tue 8:47 AM · Codex GPT-6.2 Sol (medium) review: BLOCK, 4 HIGH / 8 MEDIUM / 2 LOW
+  - Tue 8:50 AM · fixes started: seed logins reset only when SEED_PASSWORD changes, no demo password in repo · 4e8e655
 
 ### D1 · IS 402 database evidence (Wave 1) · Spencer · prompt: [`t3-prompts/d1-is402-database.md`](t3-prompts/d1-is402-database.md)
 Goal: every IS 402 artifact is accurate, matches the live schema, and is ready to submit.
@@ -206,6 +123,8 @@ Starts after #2–#9 merge, in a fresh worktree on `d7/security-ops`. Scope wide
 - Log:
 
 ## Update log (director)
+- Tue 8:55 AM · Review gate changed (Parker): one Codex GPT-6.2 Sol (medium) review per PR; HIGH and MEDIUM must be fixed before merge, LOW logged. Opus re-review step dropped. Stack review came back BLOCK (4 HIGH / 8 MEDIUM); fixes running in the Opus director thread. Target: srca.life live by 6 PM.
+- Tue 8:52 AM · docs/STRATEGY.md added on docs/strategy (Sol-reviewed) · af51700
 - Tue 8:45 AM · GitHub secret-scanning alert (`tools/dashboard/test/util.test.js#L36`, `3d2c46e`) is a fake `ASIA…` fixture. The dashboard thread was told to build all fake token fixtures at runtime (normal commit, no history rewrite). Parker closes the alert as "used in tests". D7 prompt widened to the full security scope.
 - Tue 8:44 AM · Parker delegated the heading-font call (pairing B Fraunces vs C League Spartan). D4 renders both, scores them and picks one (`docs/screenshots/font-B.png` / `font-C.png`).
 - Tue 8:40 AM · Overlaps fixed: one owner and one folder per thread. Brand kit v2 named the single source of truth (`d4/brand-kit` `627d5f4`). New D4 thread on its own worktree `d4/public-brand`. Dashboard cut to 1 Neon builder. Parker's planner/workflow threads were already idle with nothing uncommitted, so they're parked or stopped (not woken). Builder lanes: 3 (Wave 0, Dashboard, D4).

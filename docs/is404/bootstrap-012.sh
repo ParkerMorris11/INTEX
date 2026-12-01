@@ -55,6 +55,10 @@ need(){  # need <phase...>: each must carry this release's label + sha256 (g0/sn
   done
 }
 
+main_ok(){  # the release is origin/main's app/: APPROVED_SHA must be on main and app/ unchanged since (docs-only merges are fine)
+  git -C "$REPO" fetch -q origin main
+  git -C "$REPO" merge-base --is-ancestor "$APPROVED_SHA" origin/main && git -C "$REPO" diff --quiet "$APPROVED_SHA" origin/main -- app
+}
 targets(){  # resolve and pin every production target; values never printed
   local acct; acct=$(q sts get-caller-identity --query Account --output text)
   [ "$acct" = "$EXPECT_ACCT" ] || die "wrong account"
@@ -125,7 +129,7 @@ PHASE=${1:?phase}
 case "$PHASE" in
 g0)
   targets
-  [ "$(git -C "$REPO" rev-parse origin/main)" = "$APPROVED_SHA" ] || die "origin/main moved away from APPROVED_SHA"
+  main_ok || die "origin/main's app/ differs from APPROVED_SHA (or APPROVED_SHA is not on main)"
   read -r s h hs v < <(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,HealthStatus,VersionLabel]' --output text)
   [ "$s $h $hs $v" = "Ready Green Ok $PREV_LABEL" ] || die "env not Ready/Green/Ok on $PREV_LABEL ($s $h $hs $v)"
   [ "$(q elasticbeanstalk describe-configuration-settings --application-name $APP --environment-name $ENV --query 'ConfigurationSettings[0].OptionSettings[?OptionName==`DeploymentPolicy`].Value|[0]' --output text)" = AllAtOnce ] || die "deployment policy changed"
@@ -353,7 +357,7 @@ deploy)
   targets
   need g0 snapshot bundle runner prepare grant precheck bootstrap verify revoke-master appboot cleanup recovery
   [ "${BOOTSTRAPPED:-}" = done ] || die "bootstrap not done"
-  [ "$(git -C "$REPO" rev-parse origin/main)" = "$APPROVED_SHA" ] || die "origin/main moved"
+  main_ok || die "origin/main's app/ moved away from APPROVED_SHA"
   [ "$(aws s3api head-object --bucket "$BUCKET" --key "$KEY" --query 'Metadata.sha256' --output text)" = "$BUNDLE_SHA256" ] || die "bundle object changed"
   if ! aws elasticbeanstalk describe-application-versions --application-name $APP --version-labels "$LABEL" --query 'ApplicationVersions[0].VersionLabel' --output text 2>/dev/null | grep -qx "$LABEL"; then
     q elasticbeanstalk create-application-version --application-name $APP --version-label "$LABEL" \

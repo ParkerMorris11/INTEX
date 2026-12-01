@@ -15,7 +15,7 @@
 - Field PWA: vanilla JS + IndexedDB outbox, service worker, < 300 KB
 
 ## Run locally
-1. Install Node 22.x and PostgreSQL 16 (`brew install node@22 postgresql@16`, then `brew services start postgresql@16`).
+1. Install Node 22.x (e.g. `nvm use` from `app/`, or `brew install node@22 && brew link --overwrite node@22`) and PostgreSQL 16 (`brew install postgresql@16`, then `brew services start postgresql@16`).
 2. Create a database: `createdb srca`
 3. Set up the app:
    ```bash
@@ -142,8 +142,8 @@ field-app/                the PWA served at /field
 
 ### Runtime pin, patch policy and topology tradeoffs
 - **Node.js pin and EB platform:** `app/package.json` pins `"engines": { "node": "22.x" }` and `app/.nvmrc` pins `22` so local dev, CI, and Elastic Beanstalk stay on the same Node 22 major line without silently jumping to a newer major release. Live `srca-prod` runs on `64bit Amazon Linux 2023 v6.12.4 running Node.js 22` (the EB platform supplies the exact Node 22.x minor/patch build).
-- **Platform patch policy:** Elastic Beanstalk managed platform updates are disabled on `srca-prod` so unscheduled restarts cannot disrupt live traffic or grading. Operators apply EB minor/patch platform updates deliberately during a planned window (after confirming a fresh RDS snapshot). On RDS (`srca-db`, PostgreSQL 16.13), `AutoMinorVersionUpgrade` is enabled during the weekly maintenance window (`mon:19:30–20:00 UTC`).
-- **Single-instance and single-AZ RDS tradeoff:** Both the EB Auto Scaling group (min 1, max 2, desired 1 `t3.micro`) and the RDS subnet group (`db.t4g.micro`, `MultiAZ=false` in `ap-southeast-2b`) span `ap-southeast-2a` and `ap-southeast-2b`. That makes the deployment **multi-AZ capable, not high-availability**: with one active EC2 instance and a single-AZ database, an AZ outage, `AllAtOnce` deploy restart, or DB failover/restore causes brief downtime (7-day automated RDS backups support recovery; Immutable deploys avoid in-place app restarts). Staying at desired 1 and Single-AZ is a deliberate cost tradeoff for a small nonprofit budget; moving to HA (ASG min 2 + RDS Multi-AZ) is a configuration change once uptime requirements justify the extra monthly cost.
+- **Platform patch policy:** Elastic Beanstalk managed platform updates are disabled on `srca-prod` so unscheduled restarts cannot disrupt live traffic or grading. Operators apply EB minor/patch platform updates deliberately during a planned window (after confirming a fresh RDS snapshot). On RDS (`srca-db`, PostgreSQL 16.13), `AutoMinorVersionUpgrade` is enabled during the weekly maintenance window (`mon:19:30–20:00 UTC`, which can cause a brief DB outage in that window).
+- **Single-instance and single-AZ RDS tradeoff:** Both the EB Auto Scaling group (min 1, max 2, desired 1 `t3.micro` — live setting; `.ebextensions/01_node.config` says `MaxSize: 1` and the live EB override takes precedence) and the RDS subnet group (`db.t4g.micro`, `MultiAZ=false` in `ap-southeast-2b`) span `ap-southeast-2a` and `ap-southeast-2b`. That makes the deployment **multi-AZ capable, not high-availability**: with one active EC2 instance and a single-AZ database, an AZ outage, `AllAtOnce` deploy restart, or DB reboot/minor upgrade/restore causes brief downtime (7-day automated RDS backups support recovery; Immutable deploys avoid in-place app restarts). Staying at desired 1 and Single-AZ is a deliberate cost tradeoff for a small nonprofit budget; moving to HA (ASG min 2 + RDS Multi-AZ) is a configuration change once uptime requirements justify the extra monthly cost.
 
 ## Troubleshooting
 - **`/health` answers 503 with `db: down`:** check `DB_HOST`, `APP_SECRET_ARN` (and that the instance role can read it), that RDS uses `db-sg`, and that bootstrap ran (`/var/log/eb-hooks.log`).

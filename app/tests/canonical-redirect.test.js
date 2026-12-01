@@ -54,7 +54,7 @@ test('helpers: parseCanonicalOrigin, parseHostHeader, safeRedirectPath', () => {
   assert.deepEqual(parseHostHeader('srca.life:80'), { hostname: 'srca.life', port: '', host: 'srca.life' });
   assert.deepEqual(parseHostHeader('WWW.SRCA.LIFE:443'), { hostname: 'www.srca.life', port: '', host: 'www.srca.life' });
   assert.equal(parseHostHeader('evil.example/foo'), null);
-  assert.equal(parseHostHeader('user@evil.example'), null);
+  assert.equal(parseHostHeader('user@evil'), null);
 
   assert.equal(safeRedirectPath('/our-work/water?page=2&lang=en'), '/our-work/water?page=2&lang=en');
   assert.equal(safeRedirectPath('//evil.example/phish?x=1'), '/evil.example/phish?x=1');

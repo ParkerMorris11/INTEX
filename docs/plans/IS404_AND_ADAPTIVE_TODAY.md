@@ -11,14 +11,15 @@ Written ~12:10 PM MT. This doc changes nothing in AWS.
 - The ops runbook `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` + its driver `docs/is404/bootstrap-012.sh` (**PR #18**, branch `ops/bootstrap-012-deploy-main`).
 
 **AWS profile `srca` is signed in, but READ-ONLY until Parker approves a write.** Every write in §3(b) needs his explicit OK.
-- `~/.srca-work/status/aws-review-report.md` did **not** exist when this was written. Fold its `AWS-xx` IDs into §2/§5 when it lands.
+- `~/.srca-work/status/aws-review-report.md` (read-only Sol review of all AWS code/config, `AWS-01`–`AWS-14`): mapped in §5.
+- `~/.srca-work/status/aws-cost.md` (real resource counts + Cost Explorer, 12:25 PM): used in §6.
 
 ## 1. TL;DR
 - **The live site meets almost every graded AWS item.** EB `srca-prod` is Ready/Green. The ALB is in 2 AZs with 443 + 80→301. RDS is private and encrypted with 7-day backups. VPC is 10.20.0.0/16. The IAM role can read **only** `srca/app`. Rubric table (18 rows grouping the 31 IDs): **9 done · 0 verify · 7 build · 2 PDF-evidence.**
 - **HIGH risk:** the deployed bundle (`82bc9d3`) runs `db:bootstrap` in its hooks with the master secret, and the role lost access to that secret at 10:31. **Any config change, instance replacement or scale-out (ASG max is 2) now fails.** The fix is the approved ops runbook (bootstrap 012 from a temporary EC2 runner, then deploy `main`). Its Sol round 1 was NO-GO (4 HIGH); the operator fixed those in `add96d7`, and its gates must pass before the deploy.
 - **AWS order:** A1 runbook (bootstrap + deploy main; **writes authorized 11:46 AM, Immutable deploy + recovery version authorized 12:05 PM; ops thread executing**; cleared to deploy only at its gates, see A1) → A2 one `update-environment` (remove `DB_SECRET_ARN`, health check `/health`) → A3 detach 2 unneeded managed policies → A4 PDF evidence (CloudShell, saved config, screenshots) → A6 evening deploy. (A0–A6 = AWS steps; AD1–AD3 = adaptive code slices.)
 - **Code order:** IS 404 docs (D1, P2, C1, P1), then hardening (S1 CSP, S2 www→apex), **then** adaptive (AD1 is already in progress; AD2 `enhance.js` and AD3 page-weight come last).
-- **CloudFront: skip.** **Cost: ~$63/month now** (up to ~$97 if the ASG scales to 2). No NAT Gateway. Savings and a budget alert (C-1, separate approval) are in §6.
+- **CloudFront: skip.** **Cost: ≈ $65–75/month at list price, currently $0 out of pocket (course credits)**. No NAT Gateway. Savings and budget/cleanup approvals (C-1…C-3) are in §6.
 
 ## 2. Rubric table
 
@@ -43,7 +44,7 @@ Written ~12:10 PM MT. This doc changes nothing in AWS.
 | 15 | PDF: DB roles & grants (`404-29`) | build | `bootstrap.js` `applyGrants`, migrations 001/012 | Generate from a real DB (P2) | Agent P2 |
 | 16 | PDF: monthly cost + assumptions (`404-30`) | build | §6 | Check in the Pricing Calculator | P1 / Parker |
 | 17 | Region + AZ choice, subnets in 2+ AZs (`404-03`, `404-04`, `404-06`) | done | `ev:vpc-subnets.txt` (2 public + 2 private, 2a/2b, `available`), `ev:lb-listeners.txt`; rationale in handoff draft §2 | Rationale text goes into P1 | P1 |
-| 18 | Team owns AWS charges / billing alert (`404-01`) | build | none yet | §6 C-1 budget alert (separate approval); verify with `aws budgets describe-budgets` | Parker |
+| 18 | Team owns AWS charges / billing alert (`404-01`) | build | `aws-cost.md`: budget `aws-course-cost-budget` ($100/mo) exists; Nov net $0 (credits) | Retune it so it alerts at list price (C-1), then capture `aws budgets describe-budgets` | Parker |
 
 **Row 9 note.** EB holds `APP_SECRET_ARN` (an env property that **references** the Secrets Manager secret), and the app reads the value at boot with the instance role (`loadSecrets.js`). That is what `404-14` asks for ("environment properties referencing Secrets Manager").
 
@@ -153,76 +154,104 @@ Labels: **(new)** = found while writing this plan; **(ev)** = from the live evid
 | R13 | L (new) | Docs and diagrams say Min 1 / Max 1; live is Max 2 (console wins over `.ebextensions`) | D1 + diagram labels state the live values | D1 / Liam |
 | R14 | L (new) | The saved config contains account-ID ARNs and the DB host. AGENTS bans account IDs in PR/chat; the rubric wants the full text | Parker decides: mask only the account ID, labeled `[redacted]`. Never a secret value | Parker |
 | R15 | M | Single instance + AllAtOnce: every deploy or config change is a short outage | Do A1/A2/A6 today; none after 6 PM Thu; smoke after each | Parker |
-| R16 | **M (ev)** | Demo seed data and 5 seed logins are in prod; with `MFA_ENFORCED`, the first sign-in enrolls MFA | A5b (approval): enroll MFA on the needed accounts, deactivate the rest, strong `SEED_PASSWORD` | Parker |
+| R16 | **M (ev, AWS-06)** | Demo seed data and 5 seed logins (incl. an admin) share the seed password; with `MFA_ENFORCED`, the first sign-in enrolls MFA. The web role can read `SEED_PASSWORD` because it lives in the `srca/app` JSON, which the runtime doesn't need | A5b (approval): enroll MFA on the needed accounts, deactivate the rest, strong `SEED_PASSWORD`. Slice: move `SEED_PASSWORD` to an operator-only secret; after grading, disable demo accounts and revoke sessions | Parker |
 | R17 | L (ev) | EB used the platform default Node, not the `package.json` engines value | N1 pins `22.x`; ships in A6 (approval) | Agent N1 |
 | R20 | M (ev) | Single-AZ RDS + one instance: an AZ or instance failure means downtime until replacement or restore | Documented tradeoff in the PDF (cost in §6); the subnet group and ASG are already 2-AZ capable | P1 |
 | R18 | L | www and apex both serve 200 with no canonical; stale predeploy docs | S2, D1 | Agents |
-| R19 | M (carried) | `parker-intex-user` has AdministratorAccess, its password was shared in chat Nov 30, MFA unknown | Rotate the password + turn on MFA | Parker |
+| R19 | M (carried, AWS-08) | `parker-intex-user` has AdministratorAccess, its password was shared in chat Nov 30, MFA unknown | Rotate the password + turn on MFA, and confirm it (console, not chat) | Parker |
+| R21 | **M (new, AWS-03)** | PR #18's driver marks `BOOTSTRAPPED=done` **before** asserting the bootstrap summary; later gates (verify, master revoke, app boot, cleanup) aren't stamped, so a retry could deploy on a half-passed run | PR #18: write per-phase success stamps only after each check passes, clear them on retry, require all before deploy | Ops thread |
+| R22 | **M (new, AWS-09)** | `db:status` can create the migration ledger on an empty DB (not read-only); strict mode checks drift in file order, not before writes; `docs/is402/roles_grants.sql` differs from what bootstrap provisions | Slice: make status read-only and pre-validate all checksums before any write; P2 labels `roles_grants.sql` illustrative | Agent |
+| R23 | L (new, AWS-14) | `TRUST_PROXY=2` assumes exactly ALB → nginx; per-IP rate limits are per instance and reset on restart | Keep instance ingress ALB-only; document; revisit if the ASG runs 2+ | P1 |
+
+**AWS review mapping** (`aws-review-report.md` → this plan):
+
+| AWS ID | Sev | Plan item |
+|---|---|---|
+| AWS-01 | H | R1 → A1 |
+| AWS-02 | H | R7 + A1 "cleared to deploy" gate (verified master-free recovery version; never redeploy plain `82bc9d3`) |
+| AWS-03 | M | R21 (PR #18) |
+| AWS-04 | M | R4, R13 → A2 (`/health`, matcher 200; keep live Max 2) |
+| AWS-05 | M | R3 → A3 |
+| AWS-06 | M | R16 → A5b + seed-secret slice |
+| AWS-07 | M | R6 → C1 |
+| AWS-08 | M | D1, P1, R19 |
+| AWS-09 | M | R22 + P2 |
+| AWS-10 | M | Diagrams: PR #14 labels; plan gates/native injection: already fixed in PR #17 (`4a9d23a`) |
+| AWS-11 | L | R8, R12 → S2 |
+| AWS-12 | L | R5 → S1 |
+| AWS-13 | L | R17, R20 → N1, PDF tradeoffs |
+| AWS-14 | L | R23 |
+
 
 
 ## 6. Cost (keep it low; source for the PDF's `404-30` section)
 
-These are estimates: ap-southeast-2 on-demand, 730 h, sizes from `ev:*`. Replace the line items with the real counts from `~/.srca-work/status/aws-cost.md` (ops thread, read-only) when it lands; it didn't exist at writing time. Confirm in <https://calculator.aws/>.
+Real resource counts from `aws-cost.md` (read-only, 12:25 PM). Sydney list prices, 730 h. Confirm in <https://calculator.aws/>.
 
-### Current monthly estimate by service: **~$63 now, up to ~$97 if the ASG ever runs 2 instances**
+**For the PDF: "≈ $65–75/month at list price; currently covered by AWS course credits."** Nov 2026: usage $18.33, credits −$18.33, net $0.
 
-| Service | Now | If it scales to max | Assumption |
-|---|---:|---:|---|
-| EB EC2 1 × t3.micro | ~$10 | ~$19 (2, ASG max) | Live: 1 instance in 2b |
-| Application Load Balancer | ~$19 | ~$25 | ~$0.025/h + 0.1–1 LCU |
-| RDS PostgreSQL db.t4g.micro, Single-AZ | ~$18 | ~$21 | 1 instance in 2b |
-| RDS storage 20 GiB gp3 + 7-day backups | ~$3 | ~$4 | Automated backups up to the DB size are free; manual snapshots count too |
-| Public IPv4 addresses | ~$11 (3) | ~$15 (4) | $0.005/h each: ALB × 2 AZ + each instance |
-| Secrets Manager | ~$0.80 | ~$1.20 | `srca/app` + RDS-managed master, $0.40 each |
-| CloudWatch Logs, 7-day retention | ~$0.50 | ~$3 | 7 log groups |
-| Route 53 | ~$0.50 | ~$1 | 1 hosted zone (domain renewal is yearly, not monthly) |
-| S3 (EB bundles; media only if A5 happens) | ~$0.10 | ~$1 | Few MB to <1 GB |
-| Data transfer out | $0 | ~$5 | First 100 GB/mo free; the $5 is a sensitivity case (~50 GB over the free tier), not the low-traffic assumption |
-| **NAT Gateway** | **$0** | **$0** | None. One would be ~$43/mo + per-GB, the biggest single line. Avoided with public-subnet web servers whose SG admits only the ALB |
-| **Total** | **~$63** | **~$97** | Bedrock off, SES cents, CloudFront not used |
+### Current monthly cost by service (steady state)
 
-During an **Immutable deploy**, a second instance (+1 public IPv4) runs for about 10–15 minutes. That costs cents.
+| Service | What's running | ≈ $/month |
+|---|---|---:|
+| EB EC2 | 1 × t3.micro (2b), ASG Min 1 / Max 2 | ~$9.60 |
+| EBS | 1 × 8 GB gp3 (instance root) | ~$0.80 |
+| Application Load Balancer | 1 ALB, 2 AZs, ~1 LCU | ~$20–23 |
+| Public IPv4 | 3 (2 ALB ENIs + 1 instance), $0.005/h each; no idle EIPs | ~$11 |
+| RDS PostgreSQL | db.t4g.micro Single-AZ + 20 GB gp3; 7-day backups (free up to DB size) | ~$23–26 |
+| RDS manual snapshot | `srca-db-pre-012-202612011204` (20 GB), delete after INTEX | ~$0–2 |
+| Secrets Manager | 2 secrets | ~$0.80 |
+| Route 53 | 1 hosted zone | ~$0.50 |
+| CloudWatch Logs | 7 EB log groups, 7-day retention | ~$0–1 |
+| S3 | EB bucket (Sydney) + unused EB bucket (us-east-1) + CloudFormation templates bucket | < $0.10 |
+| Data transfer out | low traffic; first 100 GB/mo free | ~$0 |
+| **NAT Gateway** | **none (by design)** | **$0**: one would be ~$40+/mo, the biggest single line. We avoid it with public-subnet web servers whose SG admits only the ALB |
+| **Total** | | **≈ $65–75** |
+
+During an Immutable deploy, a second instance (+1 public IPv4) runs for about 10–15 minutes. That costs cents.
 
 ### Tradeoffs we chose (state these in the PDF)
 
 | Choice | Saves | Cost of the choice | Upgrade later |
 |---|---:|---|---|
-| ASG Min 1 (one instance) | ~$14/mo | An instance or AZ failure = a few minutes down until Auto Scaling replaces it | Min 2: ~+$14/mo |
-| RDS Single-AZ | ~$20/mo | An AZ failure = restore from backup (minutes to an hour; up to ~5 min of data loss with point-in-time restore) | Multi-AZ: ~+$20/mo |
-| No NAT Gateway | ~$43+/mo | Web servers need public IPs (inbound still ALB-only) | NAT + private app subnets |
+| ASG Min 1 (one instance) | ~$13/mo | An instance or AZ failure = a few minutes down until Auto Scaling replaces it; deploys are a short outage | Min 2: ~+$13/mo (EC2 + IPv4) |
+| RDS Single-AZ | ~$23/mo | An AZ failure = restore from backup (minutes to an hour; up to ~5 min of data loss with point-in-time restore) | Multi-AZ: RDS ~$46+/mo |
+| No NAT Gateway | ~$40+/mo | Web servers need public IPs (inbound still ALB-only) | NAT + private app subnets |
 | 7-day log retention | ~$1–3/mo | Older logs are gone | Raise retention |
 
 ### Low-risk savings (keep doing these)
-- Keep **Min 1** instance, **Single-AZ** RDS, **7-day** logs, **no NAT**.
-- Bedrock off, no CloudFront.
-- After INTEX grading, delete what was only for the build: old EB application versions, the temporary RDS snapshot, the temporary runner and its role (and the old Oct us-east-1 EB bucket if unused). Commands below.
-- Later, not today: Graviton `t4g.micro` for EB is ~20% cheaper, but the instance architecture changes (bcrypt's native module gets rebuilt), so it needs its own test.
+- Keep **Min 1** t3.micro, **Single-AZ** db.t4g.micro, **7-day** logs, **no NAT**, no CloudFront, Bedrock off.
+- After INTEX grading, delete: old EB application versions (keep the current version and the recovery version), the pre-012 manual snapshot, the temporary runner and its role (the runbook's cleanup), and the unused `elasticbeanstalk-us-east-1-*` bucket. Commands are in C-3.
+- Later, not today: Graviton `t4g.micro` for EB is ~20% cheaper, but bcrypt's native module gets rebuilt, so it needs its own test.
 
 ### Cost writes: each is a **separate approval** (Parker), exact commands
 
-**C-1 · AWS Budgets alert (do today).**
-- Parker asked for ~$15/mo. The baseline is ~$63, so a $15 budget would alert every month by about day 7.
-- **Proposal:** a $75 monthly budget with an **actual > 20% ($15)** early heads-up, plus a **forecast > 100%** overrun alert.
+**C-1 · Retune the existing budget (do today).**
+- `aws-course-cost-budget` ($100/mo) already exists.
+- Parker's ~$15 idea would fire at once at list price.
+- **Proposal:** limit **$80**, a **forecast > 80%** alert, and an **actual > 19% (~$15)** early heads-up.
+- **First check whether the budget counts credits.** If credits are subtracted, actual spend stays $0 and no alert ever fires. Set `CostTypes.IncludeCredit=false` so it tracks list spend.
 - The Budgets API is global. Use Parker's email; never commit it.
 ```bash
-aws budgets create-budget --account-id <ACCOUNT_ID> \
-  --budget '{"BudgetName":"srca-monthly","BudgetLimit":{"Amount":"75","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' \
-  --notifications-with-subscribers '[
-    {"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":20,"ThresholdType":"PERCENTAGE"},
-     "Subscribers":[{"SubscriptionType":"EMAIL","Address":"<PARKER_EMAIL>"}]},
-    {"Notification":{"NotificationType":"FORECASTED","ComparisonOperator":"GREATER_THAN","Threshold":100,"ThresholdType":"PERCENTAGE"},
-     "Subscribers":[{"SubscriptionType":"EMAIL","Address":"<PARKER_EMAIL>"}]}]'
+aws budgets describe-budget --account-id <ACCOUNT_ID> --budget-name aws-course-cost-budget   # note CostTypes + current limit (rollback copy)
+aws budgets update-budget --account-id <ACCOUNT_ID> --new-budget '{"BudgetName":"aws-course-cost-budget","BudgetLimit":{"Amount":"80","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST","CostTypes":{"IncludeCredit":false,"IncludeRefund":false}}'
+aws budgets create-notification --account-id <ACCOUNT_ID> --budget-name aws-course-cost-budget \
+  --notification NotificationType=FORECASTED,ComparisonOperator=GREATER_THAN,Threshold=80,ThresholdType=PERCENTAGE \
+  --subscribers SubscriptionType=EMAIL,Address=<PARKER_EMAIL>
+aws budgets create-notification --account-id <ACCOUNT_ID> --budget-name aws-course-cost-budget \
+  --notification NotificationType=ACTUAL,ComparisonOperator=GREATER_THAN,Threshold=19,ThresholdType=PERCENTAGE \
+  --subscribers SubscriptionType=EMAIL,Address=<PARKER_EMAIL>
 ```
-- Check: `aws budgets describe-budgets --account-id <ACCOUNT_ID>`.
-- Undo: `aws budgets delete-budget --account-id <ACCOUNT_ID> --budget-name srca-monthly`.
-- Pricing: <https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/> (monitoring budgets are free; verify).
+- `update-budget` replaces the whole definition, so copy any other fields from the `describe-budget` output into `--new-budget`.
+- Undo: `update-budget` with the saved definition, plus `delete-notification` for the two new alerts.
+- Pricing: <https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/>.
 
 **C-2 · EB application-version lifecycle (optional, today or after INTEX).**
-- Keeps the newest 10 versions and deletes older bundles from S3.
+- Keeps the newest 5 versions and deletes older bundles from S3.
 - The A1 label and the recovery version are both new, so they stay.
 ```bash
 aws elasticbeanstalk update-application-resource-lifecycle --application-name srca \
-  --resource-lifecycle-config '{"ServiceRole":"arn:aws:iam::<ACCOUNT_ID>:role/aws-elasticbeanstalk-service-role","VersionLifecycleConfig":{"MaxCountRule":{"Enabled":true,"MaxCount":10,"DeleteSourceFromS3":true}}}'
+  --resource-lifecycle-config '{"ServiceRole":"arn:aws:iam::<ACCOUNT_ID>:role/aws-elasticbeanstalk-service-role","VersionLifecycleConfig":{"MaxCountRule":{"Enabled":true,"MaxCount":5,"DeleteSourceFromS3":true}}}'
 ```
 - Undo: the same command with `"Enabled":false`.
 
@@ -233,7 +262,10 @@ aws elasticbeanstalk describe-application-versions --application-name srca --que
 aws elasticbeanstalk delete-application-version --application-name srca --version-label <old label> --delete-source-bundle
 # temporary manual RDS snapshot taken by the runbook
 aws rds describe-db-snapshots --db-instance-identifier srca-db --snapshot-type manual --query 'DBSnapshots[].DBSnapshotIdentifier'
-aws rds delete-db-snapshot --db-snapshot-identifier <runbook snapshot id>
+aws rds delete-db-snapshot --db-snapshot-identifier srca-db-pre-012-202612011204
+# unused Oct EB bucket in us-east-1: confirm it is empty of anything needed, then remove
+aws s3 ls s3://elasticbeanstalk-us-east-1-<ACCOUNT_ID>/ --recursive --summarize | tail -3
+aws s3 rb s3://elasticbeanstalk-us-east-1-<ACCOUNT_ID> --force   # only after the listing is reviewed
 # runner should already be terminated by the runbook: confirm nothing is left
 aws ec2 describe-instances --filters Name=tag:srca-temp,Values=bootstrap-012 Name=instance-state-name,Values=pending,running,stopping,stopped --query 'Reservations[].Instances[].InstanceId'
 aws iam list-instance-profiles-for-role --role-name srca-temp-bootstrap-012   # if it still exists, remove it per the runbook's cleanup step

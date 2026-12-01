@@ -26,10 +26,26 @@ The kit wasn't unzipped a second time into a new `docs/brand/` folder. The repo 
 | Header and mockup research | `docs/design/research/headers/`, `docs/design/mockup-bf/` | They link to v1 logo files. Keep them as layout research only, with **header option A** (`HEADER_PICK.md`). Take every color, font and logo from v2. |
 | The "brand-kit-v2-font-align" and "srca-header-options" T3 workflows | T3 | Stopped. D4 (Public & Brand) owns all brand work now. |
 
-## Open question for Parker: fonts
-Kit v2 as finished ships **pairing C**: League Spartan 700 for headings and big numbers, Fraunces italic 600 for pull quotes only, Montserrat for body text. A later T3 workflow ("brand-kit-v2-font-align", 11:13 PM MT) was told Parker had locked **pairing B** instead (Fraunces headings and numbers, Montserrat body, League Spartan only inside the logo). That switch was **never applied** to the kit. The D4 prompt and header option A also assume B.
+## Font decision (Dec 1)
+**Pick: C, the kit as finished.** League Spartan 700 for headings and big numbers, Fraunces italic 600 for pull quotes only, Montserrat for body text. Parker handed the call to D4 at 8:42 AM MT ("whatever looks best"). D4 decided at 8:47 AM MT.
 
-Until Parker decides, D4 builds with the kit **as finished (C)**, using the font tokens (`--font-display`, `--font-body`). That way a switch to B is a one-line token change.
+Both options were rendered on the live home page with the header and the real v2 logo. Only the font tokens and the font request changed between them: `docs/screenshots/font-C.png`, `font-C-mobile.png`, `font-B.png`, `font-B-mobile.png` (1280×800 and 390×844).
+
+| Criterion (1–10) | C · League Spartan headings | B · Fraunces headings |
+|---|---|---|
+| Readability (headings + body, cheap phone) | **9** | 8 |
+| Brand fit (Solomon Islands community nonprofit) | 8 | **9** |
+| Accessibility (AA contrast/size, x-height, 320 px reflow) | **9** | 8 |
+| Consistency with kit v2 (logo, tokens, guide, templates) | **10** | 6 |
+| **Total /40** | **36** | 31 |
+| Heading font download | 12.6 KB | 65.8 KB variable (18 KB as a static opsz-72/700 cut) |
+
+**Why C:**
+- B looks a little warmer and more editorial, and its serif numerals are handsome. But C's headings use the same typeface as the logo's "SR&C" wordmark, so the site, the 12 templates, the guide and the components all match without any edits.
+- C's bigger x-height and narrower letters stay clearer on low-resolution phones. At 390 px, the home h2 fits on one line with C but wraps to two lines with B.
+- C needs no token change and is the lightest option, which matters for in-country visitors.
+
+**Applying it:** nothing to change. `app/public/css/tokens.css` is the kit's `brand.css`, and its `--font-display` / `--font-body` tokens already give pairing C. If SR&C or Parker later wants B, change `--font-display` to `Fraunces, Georgia, serif` in the app's CSS and load `Fraunces:opsz,wght@72,700` in `public-top.ejs`. That is a token change plus one URL. Then note in this README that the kit's typography pages still show C.
 
 ## Rules for agents
 - Only the D4 owner (T3 thread "D4 · Public & Brand") changes brand assets or the app's public CSS.

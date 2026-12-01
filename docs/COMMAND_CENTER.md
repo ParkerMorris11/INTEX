@@ -164,6 +164,19 @@ Everything about building the app lives on the **[build board](BUILD_COMMAND_CEN
 - Second opinions on both: ChatGPT Sol → `docs/grading/SOL_BUILD_REVIEW.md` · Gemini Neon → `docs/grading/NEON_BUILD_REVIEW.md`
 - Chat: Simpli Soap memo review
 
+## D4 · Public & Brand (Liam) · branch `d4/public-brand`
+| Task | Status |
+|---|---|
+| 1. Brand kit v2 swapped in (tokens, favicons, logos, head tags) | ✅ `bfd4083` |
+| Font decision (B vs C) | ✅ **C** (36/40 vs B 31/40), see `docs/branding/README.md` |
+| 2. Header option A + 6 fixes | ⬜ next |
+| 3. Content slots (`TODO(Liam)` for missing facts) | ⬜ |
+| 4. Accessibility (axe 0 serious/critical, table twin) | 🟡 audit script + baseline in `docs/a11y/` |
+| 5. Privacy page copy | ⬜ |
+
+- Tue 8:47 AM · Font decision: **C** (League Spartan headings, Fraunces italic quotes only, Montserrat body). Scored 36/40 vs B 31/40. Same typeface as the logo wordmark, lighter (12.6 KB vs 18–66 KB), matches every kit template. Screenshots: `docs/screenshots/font-{B,C}{,-mobile}.png`.
+- Tue 8:45 AM · T1 done: kit v2 tokens, favicons and svgo-optimized logos (13 → 3 KB gzipped each) in the app. Baseline: 58 KB per public page, 0 serious/critical axe issues.
+
 ## Key links
 - FigJam: https://www.figma.com/board/hft5SECR1xbEoyaEczGHqt
 - Trello: https://trello.com/b/xs9etxoz/2026f-intex-4-07

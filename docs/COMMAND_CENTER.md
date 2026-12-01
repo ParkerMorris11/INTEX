@@ -38,7 +38,7 @@ T3 Code runs as a background service on Parker's Mac (`t3@0.1.12`, T3 Connect on
 |---|---|---|---|
 | Director (plans, splits work, checks results) | `claudeAgent` | `claude-opus-5-5` (Claude Opus) | `--option effort=high` |
 | Builder (writes code and tests) | `antigravity` | `gemini-4-neon` (Neon) | set by the director with `delegate_task` (option ids come from `orchestrator_capabilities`) |
-| Reviewer (independent second opinion) | `codex` | `gpt-6.1-sol` (ChatGPT Sol) | `--option reasoningEffort=medium` |
+| Reviewer (independent second opinion) | `codex` | `gpt-6.2-sol` (ChatGPT Sol) | `--option reasoningEffort=medium` |
 
 The Neon *model* builds. Tests run against the Neon *test database* through `TEST_DATABASE_URL` (see `app/tests/README.md`). Production is RDS, and no thread touches it.
 
@@ -59,7 +59,7 @@ Use `--worktree feat/eb-runtime-config` only if the stack isn't merged yet. The 
 ```sh
 t3 thread start . "Review branch d1/is402-evidence against feature/app-scaffold. Report P0/P1/P2 findings with file:line. Don't edit anything." \
   --title "Codex review · D1" \
-  --provider codex --model gpt-6.1-sol --option reasoningEffort=medium \
+  --provider codex --model gpt-6.2-sol --option reasoningEffort=medium \
   --worktree d1/is402-evidence
 ```
 

@@ -1,80 +1,105 @@
-# SR&C App Repo: Structure Plan (draft for team review)
+# Repo structure: ParkerMorris11/INTEX
 
-**TL;DR**
-- **One Node.js + Express app** (required by IS 403) on one Elastic Beanstalk environment, with **3 products as 3 route groups**: public site `/`, admin portal `/admin` (desktop login at `/login`), and field PWA `/field` (light login at `/field/login`).
-- **Shared:** one PostgreSQL database (RDS), one login/MFA/role system, one S3 photo bucket. **Separate:** layouts and bundles, so the field app stays **< 300 KB** and never loads admin code.
-- Built from **James's 3 specs** (in `docs/specs/`), Spencer's AWS plan, and our team decisions: no AI by default, Bedrock switch ships off, S3 presigned photos, Sydney region, domain srca.life.
+_Updated Tue Dec 1, 8:40 AM MT. Proposal for team review._ The app folder layout from Monday's plan is kept in [§7](#7-app-folder-layout-original-plan).
 
-## 1. Folder layout
-```
-srca/                         # app repo root (Beanstalk deploys this)
-├─ package.json               # node >=20, express, pg, express-session + connect-pg-simple, bcrypt, otplib, helmet, express-rate-limit, @aws-sdk/client-s3 + s3-request-presigner, @aws-sdk/client-ses, ejs
-├─ server.js                  # starts app on PORT
-├─ src/
-│  ├─ app.js                  # express setup, helmet, sessions, static, route mounting
-│  ├─ config/                 # env.js (reads Beanstalk env props / Secrets Manager), db.js (pg Pool), aws.js
-│  ├─ middleware/
-│  │  ├─ auth.js              # requireLogin, requireMfa
-│  │  ├─ permissions.js       # requirePermission('field:review_all') — 8 permission keys from the RBAC spec
-│  │  ├─ fieldOnlyGuard.js    # field-only users → 302 /field, 403 on /admin/*
-│  │  ├─ audit.js             # writes audit_logs on changes/exports
-│  │  └─ rateLimit.js         # public forms + login
-│  ├─ routes/
-│  │  ├─ public/              # / (home), /our-work/:pillar, /map, /businesses, /accountability, /get-involved, /contact
-│  │  ├─ auth/                # /login, /field/login, /logout, /mfa (POST /api/auth/login shared)
-│  │  ├─ admin/               # /admin dashboard, review queue, CRM, site editor (CMS), consent, roles, university board
-│  │  └─ api/
-│  │     ├─ field.js          # GET reference-data, GET/POST entries (idempotent client_submission_id, 409 on version conflict), photo presign
-│  │     ├─ public.js         # live stats (approved entries only, with as-of date), map pins (rounded locations)
-│  │     └─ inquiries.js      # POST inquiry → dedupe contact by email → rules triage → SES auto-reply
-│  ├─ services/
-│  │  ├─ stats.js             # headline numbers computed by SQL from approved field_entries
-│  │  ├─ triageRules.js       # default: pillar + inquiry type → owner (no AI)
-│  │  ├─ ai/                  # bedrock.js + piiScrubber.js — behind an admin switch, SHIPS OFF, falls back to rules
-│  │  ├─ email.js             # SES (SPF/DKIM/DMARC on srca.life)
-│  │  ├─ photos.js            # S3 presigned PUT, EXIF already stripped on phone
-│  │  └─ consent.js           # one-click withdrawal → unpublish linked media
-│  ├─ db/
-│  │  ├─ migrations/          # 001_rbac.sql, 002_programs_field.sql, 003_media_consent.sql, 004_cms.sql, 005_crm.sql, 006_ai_logs.sql
-│  │  ├─ seeds/               # roles + permissions, pillars, projects, demo users (grader logins), Nov 2026 program data
-│  │  └─ migrate.js           # runs on deploy (postdeploy hook) — how Spencer loads RDS without a VPN
-│  └─ views/                  # EJS: layouts/{public,admin,fieldLogin}.ejs, partials/, pages/
-├─ public/                    # static for public + admin: css/tokens.css (brand colors/fonts), css/*.css, img/brand/*
-├─ field-app/                 # the PWA, served at /field — kept tiny and separate
-│  ├─ index.html  manifest.webmanifest  sw.js
-│  ├─ js/  db.js (Dexie/IndexedDB outbox)  sync.js  form.js  photos.js (compress + strip EXIF)  conflicts.js
-│  └─ css/field.css  icons/ (192, 512)
-├─ .ebextensions/             # Node platform settings, HTTP→HTTPS redirect at the ALB
-├─ .platform/hooks/postdeploy/01_migrate.sh
-├─ infra/cloudformation/srca-vpc.yaml   # +1 extra credit (VPC, subnets, SGs, IGW; no NAT)
-├─ tests/                     # api + permission tests; scripts for 10-entry airplane test + 30-inquiry triage test
-└─ docs/ → link to INTEX docs (handoff README, admin guide, runbook)
-```
+## TL;DR
+- Three top-level areas: **`app/`** (the SRCA app, the only thing Beanstalk deploys), **`docs/`** (every class deliverable and plan) and **`tools/`** (team-only helpers like the dashboard, never deployed).
+- **One source of truth per question:** what's left → `docs/requirements.json`; who's doing it → `docs/COMMAND_CENTER.md`; how it's built → `app/README.md`.
+- **Branch flow:** `<domain>/<topic>` → PR into `feature/app-scaffold` → after the live smoke test, `feature/app-scaffold` → `main` (PR #1). Nobody pushes straight to `main`, and nobody force-pushes.
+- **No files move until PRs #1–#9 merge.** The cleanup moves in §6 are a follow-up.
 
-## 2. Who owns what (matches Trello lanes)
-| Area | Owner | Folders |
+## 1. Current layout (audit, Tue 8:35 AM)
+| Path | What's there | Verdict |
 |---|---|---|
-| Public site + map + brand tokens | **Liam** | `routes/public`, `views/pages/public`, `public/css`, `services/stats.js` (shared with Spencer) |
-| Admin portal, review queue, CRM, CMS, DB schema + seeds | **Spencer** | `routes/admin`, `db/`, `api/inquiries.js`, `services/consent.js` |
-| Field PWA + offline sync + photos | **James** | `field-app/`, `api/field.js`, `services/photos.js` |
-| Auth/MFA/roles, AWS, deploy, CloudFormation, AI switch | **Parker** | `middleware/`, `routes/auth`, `config/`, `.ebextensions`, `.platform`, `infra/`, `services/ai/`, `services/email.js` |
+| `app/` | Express app: `src/`, `field-app/`, `public/`, `tests/`, `scripts/`, `infra/cloudformation/`, `.ebextensions/`, `.platform/`, `certs/`, `Procfile`, `BUILD_STATUS.md` | ✅ Good. Self-contained, and it's what gets zipped and deployed |
+| `docs/` (root) | ~35 loose `.md` plans and memos (GAME_PLAN, MASTER_ACTION_PLAN, TONIGHT_PLAN, BIG_PICTURE_DIRECTION, WHOLE_PROJECT_ON_A_PAGE…) | ⚠️ Too flat: several plans overlap. Group them in §6 |
+| `docs/branding/` | 528 files (concept rounds, proofs) | ⚠️ Heavy. Keep finals plus one archive folder |
+| `docs/is402/`, `docs/is404/`, `docs/figjam/`, `docs/rubric/` | Class deliverables | ✅ Keep. Add `docs/is401/` and `docs/is403/` for symmetry |
+| `docs/design/`, `docs/specs/`, `docs/ai/` | Design + specs | ✅ Keep |
+| `docs/grading/`, `docs/neon-*`, `docs/sol-plan/` | AI review outputs | ⚠️ Move under `docs/reviews/` |
+| `docs/screenshots/` | Evidence screenshots | ✅ Keep. Name files `<class>-<what>-<yyyy-mm-dd>.png` |
+| `docs/t3-prompts/` | One T3 prompt per domain | ✅ New |
+| `docs/requirements.json` | All 289 requirements, structured | ✅ New: the dashboard reads it |
+| `tools/dashboard/` | Live project dashboard (`npm run dashboard`) | 🟡 Being built on `feat/project-dashboard` |
+| `.github/` | (none yet) | ✅ Adding a PR template + issue template now |
+| repo root | `README.md`, `.gitignore` | ✅ README gets a repo map |
 
-**Contracts between people** (agree Tue 9 AM, don't change without telling the others):
-- API shapes for `/api/field/*`, `/api/public/stats`, and `/api/public/map`
-- the merged DB schema (one migration set, not two)
-- `req.user` = `{ id, name, permissions[] }`
+## 2. Target layout
+```
+INTEX/
+├─ README.md               # repo map + how to run + team (start here)
+├─ app/                    # SRCA app: the ONLY deployable (EB zips this folder)
+├─ tools/
+│  └─ dashboard/           # local read-only dashboard: npm run dashboard → http://localhost:4747
+├─ docs/
+│  ├─ COMMAND_CENTER.md    # live board: PR stack, next up, domains, logs
+│  ├─ requirements.json    # every requirement: status, owner, domain, evidence, next step
+│  ├─ CHECKLIST.md         # human-readable checklist (requirements.json supersedes it for status)
+│  ├─ REPO_STRUCTURE.md    # this file
+│  ├─ rubric/              # official requirements + self-grading rubric
+│  ├─ is401/  (figjam/)    # FigJam content, Trello exports, IS 401 drafts
+│  ├─ is402/               # ERD, normalization workbook, init + roles SQL
+│  ├─ is403/               # a11y, perf, AI doc, security/ops docs for the app grade
+│  ├─ is404/               # handoff PDF source, diagrams, evidence, costs
+│  ├─ presentation/        # deck outline, demo script, Q&A bank
+│  ├─ design/ branding/ specs/
+│  ├─ plans/               # GAME_PLAN, MASTER_ACTION_PLAN, TONIGHT_PLAN… (historical)
+│  ├─ reviews/             # grading/, neon-*, sol-plan/ (AI review outputs)
+│  ├─ t3-prompts/          # one prompt per domain
+│  └─ screenshots/         # dated evidence
+└─ .github/                # PR template, issue templates
+```
 
-## 3. Things to reconcile from James's specs
-1. **Schema is duplicated** in the RBAC spec and the Field PWA spec. Merge it into **one** migration set (Spencer).
-2. **Roles:** the brief asks for `admin` / `editor` / `viewer`. James has 6 roles built from 8 permissions. Keep James's model, and map it in docs and the demo: Master Admin = admin, Website & Content Admin = editor, a read-only role = viewer. Add a **Viewer** system role, which is missing.
-3. **AI:** the RBAC spec says "no paid AI," and the AI spec uses Gemini/GPT. **Team decision:** rules first. AI is built on **Amazon Bedrock** (no outside key) behind an admin switch that **ships OFF**. Keep James's PII scrubber, override logging, and 30-inquiry test.
-4. **MFA:** TOTP, never SMS. One-time setup per new phone for **all** staff, including field (matches the team decision).
-5. **Photos:** S3 presigned upload; compress on the phone and strip EXIF GPS (James + Spencer agree).
+## 3. Ownership by domain (CODEOWNERS-style)
+This is a written list, not a GitHub `CODEOWNERS` file: we only have Parker's GitHub handle (`@ParkerMorris11`). Once each teammate's handle is confirmed, it can become `.github/CODEOWNERS`.
 
-## 4. Build order (maps to the gates)
-1. **Tue AM:** scaffold + `/health` + DB pool + migrate-on-deploy (Parker), merged schema `001–006` (Spencer)
-2. **Tue night:** hello-world on **https://srca.life**, writing one row to RDS
-3. **Wed 10 AM:** login, MFA, permissions middleware, field-only guard
-4. **Wed 2 PM:** spine: field entry (online) → review queue approve → public stats + map update
-5. **Wed–Thu:** offline outbox + photos, CRM + triage rules + SES, CMS editor, consent withdrawal; AI switch (off) if there's time
-6. **Thu noon:** freeze → airplane test, 30-inquiry test, restore test, PR merge, zip
+| Paths | Domain | Human owner | Agent |
+|---|---|---|---|
+| `app/.ebextensions/`, `app/.platform/`, `app/infra/`, `app/scripts/`, `app/src/config/`, `app/src/routes/auth/`, `app/src/middleware/` | D0 Deploy / D7 Security | Parker | T3 Wave 0 thread |
+| `app/src/db/migrations/`, `docs/is402/` | D1 / D3 (only D3 adds migrations) | Spencer | D1, D3 threads |
+| `docs/is404/` | D2 | Parker (diagrams, PDF), Spencer (costs) | D2 thread |
+| `app/src/routes/admin/`, `app/src/views/admin/`, `app/src/routes/api/inquiries.js` | D3 | Spencer, James (university board) | D3 thread |
+| `app/src/routes/public/`, `app/src/views/public/`, `app/public/`, `docs/branding/` | D4 | Liam | D4 thread |
+| `app/field-app/`, `app/src/routes/api/field.js` | D5 | James | D5 thread |
+| `app/src/services/ai/`, `docs/ai/` | D6 | James | D6 thread |
+| `docs/ops/`, privacy views, `app/tests/hostile.test.js` | D7 | Parker, Spencer | D7 thread |
+| `docs/figjam/`, `docs/is401/` | D8 | Liam (FigJam), Spencer (Trello) | D8 thread (drafts only) |
+| `docs/presentation/`, `docs/AI_DISCLOSURE_DRAFT.md` | D9 | Liam, James, Parker | D9 thread |
+| `docs/COMMAND_CENTER.md`, `docs/requirements.json`, `tools/` | Director | Parker | INTEX copilot |
+
+## 4. Branches
+| Pattern | Example | Base | Merges into |
+|---|---|---|---|
+| `d<N>/<topic>` (domain work) | `d1/is402-evidence` | `feature/app-scaffold` | `feature/app-scaffold` |
+| `feat/<topic>`, `fix/<topic>`, `chore/<topic>` (cross-domain) | `feat/eb-runtime-config` | `feature/app-scaffold` | `feature/app-scaffold` |
+| `docs/<topic>` (docs only) | `docs/command-center-domains` | the current stack top | `feature/app-scaffold` |
+| `feature/app-scaffold` (integration) | | | `main`, only after the live smoke test (PR #1) |
+| `main` | the graded, submitted code | | |
+
+Until PRs #2–#9 merge, new branches start from `feat/eb-runtime-config`, the top of the stack.
+
+## 5. PR rules
+1. One domain per PR, and small. The title starts with the domain: `D3: additional contacts per CRM record`.
+2. Before opening a PR: `npm test` is green on the Neon test DB (Node 22), there's a **Codex review** (gpt-6.2-sol, medium) with P0/P1 findings fixed, and the command-center section and `docs/requirements.json` statuses are updated.
+3. No secrets, `.env` values or real personal data in code, tests or screenshots.
+4. Merge order: the stack in order (no squash). Domain PRs go into `feature/app-scaffold` after review. `main` only through PR #1 after the live smoke test, with Parker's OK.
+5. Never force-push, never rewrite pushed history, never commit straight to `main` or `feature/app-scaffold`.
+6. The PR template (`.github/pull_request_template.md`) has the checklist.
+
+**Suggested labels** (create on GitHub when convenient): `IS401`, `IS402`, `IS403`, `IS404`, `presentation`, `D0`…`D9`, `blocked`, `needs-codex-review`, `needs-human`, `deploy`, `evidence`.
+
+## 6. Proposed moves (follow-up, only after #1–#9 merge and no thread is editing these paths)
+| From | To | Why |
+|---|---|---|
+| `docs/GAME_PLAN.md`, `MASTER_ACTION_PLAN.md`, `TONIGHT_PLAN.md`, `FABLE_WIN_PLAN.md`, `INTEX_WEEK_CHECKLIST.md`, `BUILD_COMMAND_CENTER.md` (after its items fold into COMMAND_CENTER) | `docs/plans/` | One live board; the old plans become history |
+| `docs/grading/`, `docs/neon-review/`, `docs/neon-baseline/`, `docs/neon-ui/`, `docs/sol-plan/` | `docs/reviews/` | All AI review output in one place |
+| `docs/figjam/` | `docs/is401/figjam/` | Class symmetry |
+| `docs/branding/concepts/round*` | `docs/branding/archive/` | Keep finals easy to find |
+| `docs/SERVICE_PROJECT_PITCH.md`, `docs/Simpli_Soap_*.pdf` | `docs/service-project/` | Not part of the INTEX grade |
+| `docs/WEBSITE_*.md`, `SITE_CONTENT_INVENTORY.md`, `ADAPTIVE_SITE_PLAN.md` | `docs/design/website/` | Group the site planning |
+| `app/BUILD_STATUS.md` | `docs/is403/BUILD_STATUS.md` | Keep app/ code-only for the zip |
+
+Do the moves with `git mv` in one `chore/docs-reorg` PR, update links in the same PR, and check with a link checker.
+
+## 7. App folder layout (original plan)
+See `app/README.md` for the current tree. The Monday plan (one Express app, three route groups `/`, `/admin`, `/field`, shared DB + auth, separate bundles) still holds.

@@ -81,7 +81,7 @@ Waves run in order. A wave starts when the one before it has landed, or sooner i
 | D1 | IS 402 database evidence | 402-2/3/4/5/6/8, 401-5 | 1 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | Spencer | ⏸️ prompt ready | `d1/is402-evidence` | Tue 8:25 AM |
 | D2 | Architecture, data flow + IS 404 PDF | 404-1…9, 404-EC, 401-5, P-4 | 1 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | Parker (diagrams), James (data flow), Spencer (costs) | ⏸️ prompt ready | `d2/is404-architecture` | Tue 8:25 AM |
 | D3 | Admin CRM + university project board | 403-5, 403-6, 403-C, 402-1 | 2 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | James (board), Parker | ⏸️ prompt ready | `d3/admin-crm` | Tue 8:25 AM |
-| D4 | Public site, brand, accessibility, privacy | 403-2, 403-3, 403-9, 403-10 (privacy), 401-6 | 2 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | Liam | ⏸️ prompt ready | `d4/public-brand-a11y` | Tue 8:25 AM |
+| D4 | Public site, brand, accessibility, privacy | 403-2, 403-3, 403-9, 403-10 (privacy), 401-6 | 2 (started early, own worktree) | "D4 · Public & Brand" (`mcp:94300124…`) | 1 Neon / Codex GPT-6.2 Sol (medium) | Liam | 🟡 running | `d4/public-brand` (based on `d4/brand-kit`) | Tue 8:47 AM |
 | D5 | Field PWA: offline + performance proof | 403-7, 403-6, P-3 | 3 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | James (real Android test) | ⏸️ prompt ready | `d5/field-offline-perf` | Tue 8:25 AM |
 | D6 | AI features + AI documentation | 403-8, P-8 | 3 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | James | ⏸️ prompt ready | `d6/ai-features` | Tue 8:25 AM |
 | D7 | Security, email + ops handoff | 403-10, 404-6, Collab-03 | 3 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | Parker, Spencer (backup restore) | ⏸️ prompt ready | `d7/security-ops` | Tue 8:25 AM |
@@ -95,21 +95,24 @@ Waves run in order. A wave starts when the one before it has landed, or sooner i
 - **Wave 3 (Wed, live site needed):** D5, D6, D7. Run at most 2 at once, plus any Wave 2 thread still open.
 - **Wave 4 (Thu, after the noon feature freeze):** D9. D8 runs alongside every wave as drafts the team pastes into FigJam.
 
-### T3 threads right now (Tue 8:31 AM MT)
-`t3 thread list` shows only top-level threads. Subagent threads (the Neon builders a director starts) appear under their parent in the T3 app, but the CLI doesn't list them. There are no extra worktrees on disk, so the subagents work in their parent's folder and branch.
+### T3 threads right now (Tue 8:50 AM MT)
+**Rule: one owner per folder, one builder lane per thread, max 3 builder lanes at once** (Wave 0, Dashboard, D4). `t3 thread list` shows top-level threads only. The subagent rows below come from T3's thread state.
 
-| Thread | Started by | Model | Branch / worktree | Domain | Status | Overlap risk |
-|---|---|---|---|---|---|---|
-| "INTEX build 1: Node 22 engines + tests on Neon" (`mcp:6cec7126…`) | copilot (Wave 0) | antigravity · gemini-4-neon | `feat/eb-runtime-config` · main checkout `~/Documents/Personal/INTEX` | D0 | 🟡 running: migration 010 (consent has no default) + "only if" rule tests. Parker asked it to use Neon subagents | Its subagents share **one folder and one branch** |
-| ↳ "Neon Deploy & Security …" | Parker, via a parent thread | Neon | no worktree of its own → its parent's checkout | D0 / D7 | 🟡 running (seen in T3 app) | **High** if its parent is Wave 0: `.ebextensions`, `scripts/`, auth |
-| ↳ "Neon Admin & Field …" | Parker, via a parent thread | Neon | same as above | D3 / D5 | 🟡 running (seen in T3 app) | **High**: migration 010, `api/inquiries.js`, `api/field.js` are also Wave 0's current step |
-| ↳ "Neon Public & Brand …" | Parker, via a parent thread | Neon | same as above | D4 | 🟡 running (seen in T3 app) | Medium: `views/public/_inquiry-form.ejs` is also in Wave 0's step |
-| "GPT-6.2 Sol — Review & C…" | Parker | codex · gpt-6.2-sol | read-only review | D0 review | 🟡 running (seen in T3 app) | Low if it only reads |
-| "brand-kit-v2-font-ali…" | Parker | Claude | unknown (no new worktree on disk) | D4 | seen in T3 app | **Overlaps "Neon Public & Brand"**: same brand/CSS files |
-| "srca-header-options" | Parker | Claude | unknown | D4 | seen in T3 app | Overlaps D4 header/partials |
-| "INTEX dashboard" (`mcp:0c6df4f5…`) | copilot | claudeAgent · claude-opus-5-5 (high) → Neon builders | `feat/project-dashboard` · own worktree `~/.t3/worktrees/INTEX/feat-project-dashboard-…` | Director tooling | 🟡 running: Parker asked for 3 Neon builders | None: only `tools/`, `docs/screenshots/`, a root `package.json` |
+| Thread | Owner / model | Scope (owns) | Folder (worktree) | Branch | Status |
+|---|---|---|---|---|---|
+| "INTEX build 1: Node 22 engines + tests on Neon" (`mcp:6cec7126…`) | Wave 0 · Neon | D0: PR fixes, Node 22, migration 010, `.ebextensions`, `app/src/routes/**`, `app/src/db/**`, `_inquiry-form.ejs`, merges #2–#9. **Only writer on this branch.** | `~/Documents/Personal/INTEX` (main checkout) | `feat/eb-runtime-config` | 🟡 builder lane 1. Step 2 done (68/68 on Node 22, `b90166c`). Its 2 Neon subagents are idle. |
+| "INTEX dashboard" (`mcp:0c6df4f5…`) | Opus (high) → **1** Neon | `tools/dashboard/`, `docs/screenshots/`, root `package.json` script | `~/.t3/worktrees/INTEX/feat-project-dashboard-…` | `feat/project-dashboard` | 🟡 builder lane 2. 8:48 AM: told to go from 3 Neon builders (B, C, D) to 1. The other two commit, push and stop. |
+| **"D4 · Public & Brand (Opus → 1 Neon)"** (`mcp:94300124…`), new | Opus (high) → 1 Neon · Liam | D4 (only brand owner): `app/public/css/`, `app/public/img/brand/`, favicons, `layouts/public-top.ejs`, `views/public/*.ejs` (not `_inquiry-form.ejs`), `docs/a11y/`. Brand = **kit v2 only**. Header = option A. | `~/.t3/worktrees/INTEX/d4-public-brand-…` | `d4/public-brand` (based on `d4/brand-kit`) | 🟡 builder lane 3, started 8:47 AM. Prompt: `~/.srca-work/prompts/d4-public-brand.md` |
+| "INTEX strategy (Fable high)" (`mcp:76f854b3…`) | Claude Fable (high) + read-only summarizer subagents | Reads every MD file and writes the strategy doc only | `~/.t3/worktrees/INTEX/docs-strategy-…` | `docs/strategy` | 🟡 running. Not a builder (docs only). |
+| ↳ "Neon Deploy & Security Build Planner" | Neon · Parker (via "Viewing Wispr Flow Files", completed) | Later D7: security headers, rate limits, hostile tests on `d7/security`, based on `feature/app-scaffold`. Not `.ebextensions` or migrations (Wave 0). | none yet: start in a **new worktree** | `d7/security` (later) | ⏸️ parked. Idle since Mon 11:36 PM. Planning only, nothing uncommitted. Starts after #2–#9 merge, as a fresh worktree thread. |
+| ↳ "Neon Admin & Field Build Planner" | Neon · Parker | Later D3 admin CRM (`app/src/views/admin/**`, admin routes) on `d3/admin-crm`. D5 Field PWA comes after D3, not at the same time. | none yet: new worktree | `d3/admin-crm` (later) | ⏸️ parked. Idle since Mon 11:36 PM. Spec in `docs/build-plan/lanes/LANES_4_5_ADMIN_FIELD_SPEC.md`. Starts after the merge. |
+| ↳ "Neon Public & Brand Build Planner" | Neon · Parker | Replaced by the D4 thread above. Its spec `docs/build-plan/lanes/LANES_1_2_3_PUBLIC_SPEC.md` is D4 input. | — | — | ⏹ done (planning). Handed off to D4. |
+| ↳ "GPT-6.2 Sol — Review & Co-Plan BUILD_PLAN_R2" | Codex gpt-6.2-sol | **Reviewer only, no edits.** Each PR or branch gets a fresh Codex review at medium effort when its owner asks. | — | — | ✅ completed Mon 11:28 PM |
+| ↳ "Workflow · brand-kit-v2-font-align" | Claude | Stopped. D4 owns brand. Its switch to font pairing B was **never applied** (open question below). | — | — | ⏹ idle since Mon 11:13 PM. Nothing uncommitted. |
+| ↳ "Workflow · srca-header-options" | Claude | Stopped. Its result (header **option A**, `docs/design/research/headers/HEADER_PICK.md`) is now D4 task 2. | — | — | ⏹ idle since Mon 10:37 PM. Output already committed. |
 
-**One owner per domain:** D0 = the Wave 0 thread. D4 = **one** of "Neon Public & Brand" / "brand-kit-v2-font-ali…" / "srca-header-options" (Parker picks). The other two stay read-only or hand their work to the owner.
+**Brand:** the single source of truth is `docs/branding/brand-kit-v2/` (SR&C Brand Kit v2, finished Nov 30, 11:09 PM MT, identical to `SRandC_Brand_Kit_v2.zip`). See `docs/branding/README.md` on `d4/brand-kit` (`627d5f4`). `brand-guide-v1/`, `concepts/` and `mockups/` are superseded and move to `docs/branding/_superseded/` after #2–#9 merge.
+**Open question for Parker:** kit v2 ships font pairing **C** (League Spartan headings). The D4 prompt, the header pick and the font-align workflow assumed pairing **B** (Fraunces headings). D4 builds with C through tokens, so a switch is one line. Pick B or C.
 
 ## Domain checklists
 Each thread ticks its own boxes and adds a line to its own log. Done means the box is true on a branch that Codex has reviewed. Live-site items also need to be true on srca.life.
@@ -149,7 +152,7 @@ Goal: labeled diagrams for Tue FigJam and the IS 404 PDF, and a handoff doc that
 - Log:
 
 ### D4 · Public site, brand, accessibility, privacy (Wave 2) · Liam · prompt: [`t3-prompts/d4-public-brand-a11y.md`](t3-prompts/d4-public-brand-a11y.md)
-- [ ] Brand kit v2 tokens + font pairing B (Fraunces / Montserrat) applied
+- [ ] Brand kit v2 (`docs/branding/brand-kit-v2/`, the only kit) swapped in through tokens. Fonts follow the kit (pairing C) until Parker picks B or C.
 - [ ] Content slots ready for Liam's real copy (contact person, About, Accountability, business profiles), with no invented facts
 - [ ] axe 0 serious + Lighthouse a11y ≥ 95 on public, admin and field pages; impact-map table twin
 - [ ] Privacy policy updated (newsletter, country, role, retention); "unsubscribe" copy fixed
@@ -188,6 +191,7 @@ Goal: labeled diagrams for Tue FigJam and the IS 404 PDF, and a handoff doc that
 - Log:
 
 ## Update log (director)
+- Tue 8:50 AM · Overlaps fixed: one owner and one folder per thread. Brand kit v2 named the single source of truth (`d4/brand-kit` `627d5f4`). New D4 thread on its own worktree `d4/public-brand`. Dashboard cut to 1 Neon builder. Parker's planner/workflow threads were already idle with nothing uncommitted, so they're parked or stopped (not woken). Builder lanes: 3 (Wave 0, Dashboard, D4).
 - Tue 8:38 AM · Live team tracker on Vercel (not the SRCA site; that stays on AWS): planned project `intex-407-dashboard` (team parkermorris11s-projects), root `tools/dashboard`, tracking `feat/project-dashboard`. **Blocked:** Vercel's GitHub app isn't installed on the repo yet (Parker installs it in a browser). The dashboard thread will add the static build once the local version passes review. URL goes here and in the README when it's live.
 - Tue 8:31 AM · `docs/requirements.json` (all 289 requirements, structured) added; the dashboard now groups by class from it. README repo map, `docs/REPO_STRUCTURE.md` rewritten, PR + issue templates added. Codex model is now gpt-6.2-sol (medium). Parker's T3 threads recorded in the threads table.
 - Tue 8:30 AM · Codex reviews now run at medium effort (Parker). The live dashboard thread "INTEX dashboard" (`mcp:0c6df4f5…`) is building on `feat/project-dashboard`.

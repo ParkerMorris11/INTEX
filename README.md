@@ -3,6 +3,22 @@
 **Team:** Liam Tanaka (PO), Spencer Warren (SM), James Richardson (Dev), Parker Morris (Dev)  
 **Presentation Slot:** Friday, Dec 4, 2026 · **3:00–3:45 PM MST · TNRB 1216** *(recheck Friday morning)*
 
+## Repo map
+
+| Where | What |
+|---|---|
+| [`app/`](app/) | The SRCA app (Node.js + Express + EJS + PostgreSQL). The only thing deployed to srca.life. Run it: see [`app/README.md`](app/README.md) |
+| [`docs/COMMAND_CENTER.md`](docs/COMMAND_CENTER.md) | **Live board:** PR stack, next up, domains and agents, update logs |
+| [`docs/requirements.json`](docs/requirements.json) | **Every requirement** (289): class, status, owner, domain, evidence, next step |
+| `tools/dashboard/` | Local read-only dashboard: `npm run dashboard` → http://localhost:4747 (on `feat/project-dashboard`) |
+| [`docs/REPO_STRUCTURE.md`](docs/REPO_STRUCTURE.md) | Folder layout, ownership by domain, branch + PR rules |
+| [`docs/rubric/`](docs/rubric/) | Official requirements + our self-grading rubric |
+| `docs/is402/`, `docs/is404/`, `docs/figjam/` | Class deliverables (IS 402, IS 404, IS 401 FigJam) |
+| [`docs/t3-prompts/`](docs/t3-prompts/) | One T3 agent prompt per domain |
+| `docs/screenshots/` | Dated evidence screenshots |
+
+**Branch flow:** `d<N>/<topic>` → PR into `feature/app-scaffold` → `main` (PR #1, only after the live smoke test). No force-push, no direct commits to `main`.
+
 ## Documentation Index
 
 | File | Purpose |

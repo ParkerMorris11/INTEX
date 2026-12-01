@@ -78,13 +78,13 @@ Waves run in order. A wave starts when the one before it has landed, or sooner i
 | # | Domain | Rubric | Wave | T3 thread (Opus directs) | Builder / reviewer | Human owner | Status | Branch / PR | Last update |
 |---|---|---|---|---|---|---|---|---|---|
 | D0 | PR stack, deploy, merge to main | 403-all, 404-3/4/5/6/7, 402-5/8 | **0** | "INTEX build 1: Node 22 engines + tests on Neon" (`mcp:6cec7126…`) | Neon (high) / Opus + Codex | Parker | 🟡 running | `feat/eb-runtime-config` · PRs #1–#9 | Tue 8:15 AM |
-| D1 | IS 402 database evidence | 402-2/3/4/5/6/8, 401-5 | 1 | — | Neon (high) / Codex Sol (medium) | Spencer | ⏸️ prompt ready | `d1/is402-evidence` | Tue 8:25 AM |
-| D2 | Architecture, data flow + IS 404 PDF | 404-1…9, 404-EC, 401-5, P-4 | 1 | — | Neon (high) / Codex Sol (medium) | Parker (diagrams), James (data flow), Spencer (costs) | ⏸️ prompt ready | `d2/is404-architecture` | Tue 8:25 AM |
-| D3 | Admin CRM + university project board | 403-5, 403-6, 403-C, 402-1 | 2 | — | Neon (high) / Codex Sol (medium) | James (board), Parker | ⏸️ prompt ready | `d3/admin-crm` | Tue 8:25 AM |
-| D4 | Public site, brand, accessibility, privacy | 403-2, 403-3, 403-9, 403-10 (privacy), 401-6 | 2 | — | Neon (high) / Codex Sol (medium) | Liam | ⏸️ prompt ready | `d4/public-brand-a11y` | Tue 8:25 AM |
-| D5 | Field PWA: offline + performance proof | 403-7, 403-6, P-3 | 3 | — | Neon (high) / Codex Sol (medium) | James (real Android test) | ⏸️ prompt ready | `d5/field-offline-perf` | Tue 8:25 AM |
-| D6 | AI features + AI documentation | 403-8, P-8 | 3 | — | Neon (high) / Codex Sol (medium) | James | ⏸️ prompt ready | `d6/ai-features` | Tue 8:25 AM |
-| D7 | Security, email + ops handoff | 403-10, 404-6, Collab-03 | 3 | — | Neon (high) / Codex Sol (medium) | Parker, Spencer (backup restore) | ⏸️ prompt ready | `d7/security-ops` | Tue 8:25 AM |
+| D1 | IS 402 database evidence | 402-2/3/4/5/6/8, 401-5 | 1 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | Spencer | ⏸️ prompt ready | `d1/is402-evidence` | Tue 8:25 AM |
+| D2 | Architecture, data flow + IS 404 PDF | 404-1…9, 404-EC, 401-5, P-4 | 1 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | Parker (diagrams), James (data flow), Spencer (costs) | ⏸️ prompt ready | `d2/is404-architecture` | Tue 8:25 AM |
+| D3 | Admin CRM + university project board | 403-5, 403-6, 403-C, 402-1 | 2 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | James (board), Parker | ⏸️ prompt ready | `d3/admin-crm` | Tue 8:25 AM |
+| D4 | Public site, brand, accessibility, privacy | 403-2, 403-3, 403-9, 403-10 (privacy), 401-6 | 2 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | Liam | ⏸️ prompt ready | `d4/public-brand-a11y` | Tue 8:25 AM |
+| D5 | Field PWA: offline + performance proof | 403-7, 403-6, P-3 | 3 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | James (real Android test) | ⏸️ prompt ready | `d5/field-offline-perf` | Tue 8:25 AM |
+| D6 | AI features + AI documentation | 403-8, P-8 | 3 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | James | ⏸️ prompt ready | `d6/ai-features` | Tue 8:25 AM |
+| D7 | Security, email + ops handoff | 403-10, 404-6, Collab-03 | 3 | — | Neon (high) / Codex GPT-6.2 Sol (medium) | Parker, Spencer (backup restore) | ⏸️ prompt ready | `d7/security-ops` | Tue 8:25 AM |
 | D8 | IS 401 FigJam + Trello evidence | 401-1…9 | rolling (drafts only) | — | Opus drafts / Codex checks | Liam, Spencer, James, Parker | ⏸️ prompt ready | `d8/is401-drafts` | Tue 8:25 AM |
 | D9 | Presentation, Q&A + submission | P-1…8, 403-1 | 4 | — | Opus drafts / Codex checks | Liam, James, Parker, all four | ⏸️ prompt ready | `d9/presentation` | Tue 8:25 AM |
 
@@ -94,6 +94,22 @@ Waves run in order. A wave starts when the one before it has landed, or sooner i
 - **Wave 2 (after the deploy is live, target Wed noon):** D3 (additional contacts due Tue 10 PM) and D4 (brand tokens due Wed noon). Both change app code. D3 owns the migrations, so D4 doesn't touch `app/src/db/`.
 - **Wave 3 (Wed, live site needed):** D5, D6, D7. Run at most 2 at once, plus any Wave 2 thread still open.
 - **Wave 4 (Thu, after the noon feature freeze):** D9. D8 runs alongside every wave as drafts the team pastes into FigJam.
+
+### T3 threads right now (Tue 8:40 AM MT)
+`t3 thread list` shows only top-level threads. Subagent threads (the Neon builders a director starts) appear under their parent in the T3 app, but the CLI doesn't list them. There are no extra worktrees on disk, so the subagents work in their parent's folder and branch.
+
+| Thread | Started by | Model | Branch / worktree | Domain | Status | Overlap risk |
+|---|---|---|---|---|---|---|
+| "INTEX build 1: Node 22 engines + tests on Neon" (`mcp:6cec7126…`) | copilot (Wave 0) | antigravity · gemini-4-neon | `feat/eb-runtime-config` · main checkout `~/Documents/Personal/INTEX` | D0 | 🟡 running: migration 010 (consent has no default) + "only if" rule tests. Parker asked it to use Neon subagents | Its subagents share **one folder and one branch** |
+| ↳ "Neon Deploy & Security …" | Parker, via a parent thread | Neon | no worktree of its own → its parent's checkout | D0 / D7 | 🟡 running (seen in T3 app) | **High** if its parent is Wave 0: `.ebextensions`, `scripts/`, auth |
+| ↳ "Neon Admin & Field …" | Parker, via a parent thread | Neon | same as above | D3 / D5 | 🟡 running (seen in T3 app) | **High**: migration 010, `api/inquiries.js`, `api/field.js` are also Wave 0's current step |
+| ↳ "Neon Public & Brand …" | Parker, via a parent thread | Neon | same as above | D4 | 🟡 running (seen in T3 app) | Medium: `views/public/_inquiry-form.ejs` is also in Wave 0's step |
+| "GPT-6.2 Sol — Review & C…" | Parker | codex · gpt-6.2-sol | read-only review | D0 review | 🟡 running (seen in T3 app) | Low if it only reads |
+| "brand-kit-v2-font-ali…" | Parker | Claude | unknown (no new worktree on disk) | D4 | seen in T3 app | **Overlaps "Neon Public & Brand"**: same brand/CSS files |
+| "srca-header-options" | Parker | Claude | unknown | D4 | seen in T3 app | Overlaps D4 header/partials |
+| "INTEX dashboard" (`mcp:0c6df4f5…`) | copilot | claudeAgent · claude-opus-5-5 (high) → Neon builders | `feat/project-dashboard` · own worktree `~/.t3/worktrees/INTEX/feat-project-dashboard-…` | Director tooling | 🟡 running: Parker asked for 3 Neon builders | None: only `tools/`, `docs/screenshots/`, a root `package.json` |
+
+**One owner per domain:** D0 = the Wave 0 thread. D4 = **one** of "Neon Public & Brand" / "brand-kit-v2-font-ali…" / "srca-header-options" (Parker picks). The other two stay read-only or hand their work to the owner.
 
 ## Domain checklists
 Each thread ticks its own boxes and adds a line to its own log. Done means the box is true on a branch that Codex has reviewed. Live-site items also need to be true on srca.life.
@@ -172,6 +188,7 @@ Goal: labeled diagrams for Tue FigJam and the IS 404 PDF, and a handoff doc that
 - Log:
 
 ## Update log (director)
+- Tue 8:40 AM · `docs/requirements.json` (all 289 requirements, structured) added; the dashboard now groups by class from it. README repo map, `docs/REPO_STRUCTURE.md` rewritten, PR + issue templates added. Codex model is now gpt-6.2-sol (medium). Parker's T3 threads recorded in the threads table.
 - Tue 8:30 AM · Codex reviews now run at medium effort (Parker). The live dashboard thread "INTEX dashboard" (`mcp:0c6df4f5…`) is building on `feat/project-dashboard`.
 - Tue 8:25 AM · Board reorganized around the PR stack + 10 domains. Wave 0 is running in T3. Waves 1–4 prompts are ready and wait for the merges.
 

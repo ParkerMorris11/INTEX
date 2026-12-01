@@ -17,7 +17,7 @@
 - **Weight / Demo Value:** The Friday presentation is **20% of the overall grade** (currently ~5% complete — run-of-show exists, no deck, no demo script, no refreshed Q&A bank, no rehearsal). Meanwhile, `app/package.json` has **no zip packaging script** for Thursday's IS 403 code turn-in, and `docs/AI_DISCLOSURE_DRAFT.md` still has stale `001–009` and `[in progress]` markers.
 - **Suggested Timing:** **Wed Night** (deck outline + demo script + first ugly run-through at 9:00 PM MT), **Thu** (finalize Q&A bank, AI disclosure, and zip script after Thu noon feature freeze; target all uploads by **Thu 9:00 PM MT**).
 
-## Current State (Verified on `feat/eb-runtime-config`)
+## Current State (Verified on `feat/eb-runtime-config`, merged as PR #9)
 - **Existing drafts:**
   - `docs/MASTER_ACTION_PLAN.md` §7: 20-minute phone-first run-of-show (Liam ~5:30, James ~5:00, Spencer ~5:15, Parker ~2:45; target 18:30, hard stop 19:30) and 11-topic Q&A ownership map.
   - `docs/archive/neon-review/BRAND_PRESENTATION_REVIEW.md`: 12 repo-grounded Q&A answers (**stale in Q#8** — still lists TOTP plaintext & RDS TLS as open, even though PRs #4, #8, #9 fixed them).

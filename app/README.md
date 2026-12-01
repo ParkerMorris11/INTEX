@@ -3,7 +3,7 @@
 **TL;DR**
 - One Node.js + Express app serves three products: the public site at `/`, the admin portal at `/admin` (sign in at `/login`) and the offline field app at `/field` (sign in at `/field/login`).
 - Run it locally with Node 22+ and PostgreSQL: `npm install`, `npm run migrate`, `npm run seed`, `npm run dev`.
-- In AWS it runs on Elastic Beanstalk in Sydney (`ap-southeast-2`) inside the VPC from `infra/cloudformation/srca-vpc.yaml`, with RDS PostgreSQL in private subnets. Every deploy first runs `npm run db:bootstrap`: migrations, the `srca_app` role and grants, and the reference + demo seed. The running app signs in as `srca_app`, never as the RDS master.
+- In AWS it runs on Elastic Beanstalk in Sydney (`ap-southeast-2`) inside the VPC from `infra/cloudformation/srca-vpc.yaml`, with RDS PostgreSQL in private subnets. Every deploy first runs `npm run db:preflight` as `srca_app` (read-only: fails if a migration is missing). Migrations, the `srca_app` role, grants and the seed run out of band with `npm run db:bootstrap`. The running app signs in as `srca_app`, never as the RDS master.
 
 ---
 
@@ -123,7 +123,7 @@ field-app/                the PWA served at /field
 
    **IAM:** the EC2 instance role needs `secretsmanager:GetSecretValue` on the **app secret only**, and nothing broader. It must **not** be able to read the RDS master secret: nothing on the web instance uses it (the predeploy hook runs as `srca_app`, below). `DB_SECRET_ARN` in the env properties is no longer read by the instance and can be removed.
 
-   **Bootstrap runs outside the web instance**, as the RDS master: before deploying a version that adds a migration, and after rotating `DB_APP_PASSWORD` or `SEED_PASSWORD`. Run `npm run db:bootstrap` with `DB_SECRET_ARN`, `APP_SECRET_ARN` and `DB_HOST` set from a short-lived instance in a public subnet with `web-sg` and a role that may read both secrets (RDS only accepts `web-sg`), then terminate it. A CodeBuild job in the VPC with its own role is the planned replacement. Splitting `SEED_PASSWORD` out of the runtime secret is still open (`docs/is404/IS404_HANDOFF_DRAFT.md` §6).
+   **Bootstrap runs outside the web instance**, as the RDS master: before deploying a version that adds a migration, and after rotating `DB_APP_PASSWORD` or `SEED_PASSWORD`. Run `npm run db:bootstrap` with `DB_SECRET_ARN`, `APP_SECRET_ARN` and `DB_HOST` set from a short-lived instance in a public subnet with the `AppSg` group and a role that may read both secrets (RDS only accepts `AppSg`), then terminate it. A CodeBuild job in the VPC with its own role is the planned replacement. Splitting `SEED_PASSWORD` out of the runtime secret is still open (`docs/is404/IS404_HANDOFF_DRAFT.md` §6).
 
    Never put `PGPASSWORD`, `DATABASE_URL`, `SESSION_SECRET`, `DB_APP_PASSWORD` or `SEED_PASSWORD` in env properties: the saved configuration goes into the IS 404 PDF and must show zero plaintext secrets.
 6. **Deploy:** `eb deploy`. Before the new version starts, `.platform/hooks/predeploy/01_db_preflight.sh` runs `npm run db:preflight` on the instance as `srca_app` (app secret only): it signs in the way the app will and fails if any migration in the bundle is not applied yet. Configuration changes run the same check from `.platform/confighooks/predeploy`. If it fails, the deploy fails; read `/var/log/eb-hooks.log`, run bootstrap (above), and deploy again.
@@ -141,7 +141,7 @@ field-app/                the PWA served at /field
 7. **DNS:** point `srca.life` at the environment's load balancer (an ALIAS record). Check with `curl -I http://srca.life`, which should return a 301 to `https://`.
 
 ## Troubleshooting
-- **`/health` answers 503 with `db: down`:** check `DB_HOST`, `APP_SECRET_ARN` (and that the instance role can read it), that RDS uses `db-sg`, and that bootstrap ran (`/var/log/eb-hooks.log`).
+- **`/health` answers 503 with `db: down`:** check `DB_HOST`, `APP_SECRET_ARN` (and that the instance role can read it), that RDS uses `DbSg`, and that bootstrap ran (`/var/log/eb-hooks.log`).
 - **Signed out right after signing in, in AWS:** `TRUST_PROXY` must be `2`, or the Secure cookie is dropped.
 - **"This page was out of date":** the CSRF token expired, for example when a phone shows a cached login page. Sign in again.
 - **Locked account:** an admin with `roles:manage` can unlock it, or it unlocks itself after 15 minutes.

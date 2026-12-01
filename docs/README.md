@@ -1,56 +1,56 @@
 # docs/ — what to read, and what is history
 
-Sorted Tue Dec 1. Files were **not moved** (many branches and docs link to these paths). This page tells you which ones to trust.
-Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); that file wins over anything here.
+Sorted Tue Dec 1. Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); that file wins over anything here.
 
-## Act on these (current)
+## Start here
 
 | For | Read |
 |---|---|
+| Why we are building this: SR&C's mission, the problem, our strategy | [`STRATEGY.md`](STRATEGY.md) |
 | What to build next, in order | [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md) |
-| Plan for each slice | [`plans/README.md`](plans/README.md) (plans 01–12) |
+| The plan for each slice | [`plans/README.md`](plans/README.md) (plans 01–12) |
 | Wednesday's four follow-on areas: donations, AI, low bandwidth, security | [`plans/DEC2_WORKSTREAMS.md`](plans/DEC2_WORKSTREAMS.md) |
-| Requirements and rubric IDs | [`rubric/`](rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md) |
+| Status of every graded requirement | [`REQUIREMENTS_PROGRESS.md`](REQUIREMENTS_PROGRESS.md) |
+| Requirement text and rubric IDs | [`rubric/`](rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md) |
 | Done, testing, AI evals | [`guidelines/`](guidelines/DEFINITION_OF_DONE.md) |
 | Week schedule and due times | [`INTEX_WEEK_CHECKLIST.md`](INTEX_WEEK_CHECKLIST.md) |
 
-## Goes into a graded hand-in
+## Folders
 
-| Hand-in | Files |
+| Folder | What is in it |
 |---|---|
-| IS 402 | [`is402/`](is402/) |
-| IS 404 | [`is404/IS404_PDF.md`](is404/IS404_PDF.md), [`is404/evidence/`](is404/evidence/), [`is404/diagrams/`](is404/diagrams/) |
-| IS 403 evidence | [`ai/AI_ACCURACY_REPORT.md`](ai/AI_ACCURACY_REPORT.md), [`field/PERF_RESULTS.md`](field/PERF_RESULTS.md), [`design/ACCESSIBILITY_AUDIT.md`](design/ACCESSIBILITY_AUDIT.md) |
-| IS 401 FigJam text | [`figjam/01`–`05`](figjam/), [`figjam/drafts/`](figjam/drafts/) |
-| AI disclosure | [`AI_DISCLOSURE_DRAFT.md`](AI_DISCLOSURE_DRAFT.md) |
-| Staff how-tos | [`admin/`](admin/) |
+| [`plans/`](plans/) | Current plans and the build order |
+| [`rubric/`](rubric/), [`guidelines/`](guidelines/) | Requirements, self-grading rubric, definition of done, testing |
+| [`is402/`](is402/), [`is404/`](is404/) | Database and infrastructure hand-ins and evidence |
+| [`ai/`](ai/), [`field/`](field/), [`design/`](design/) | IS 403 evidence: AI accuracy report, Slow 3G results, accessibility audit |
+| [`figjam/`](figjam/) | IS 401 FigJam text (`01`–`05`, `drafts/`) and the board guide |
+| [`admin/`](admin/) | Staff how-tos and the email runbook |
+| [`specs/`](specs/), [`layout/`](layout/), [`neon-ui/`](neon-ui/) | Design specs written before the build. Check the code before trusting a detail |
+| [`branding/`](branding/), [`client-photos/`](client-photos/) | Brand kit and client-supplied material |
+| [`context/`](context/) | Background that is still true: the client brief, kickoff notes, client deck digest, Solomon Islands research, founders research, the Monday service pitch |
+| [`updates/`](updates/) | Drafts of messages to the client |
+| [`archive/`](archive/) | History. Nothing there drives work now. See [`archive/README.md`](archive/README.md) |
+| [`build-plan/`](build-plan/), [`neon-baseline/`](neon-baseline/) | History too (the Nov 30 build plan and baseline). Left in place because the secret scrubber allows SR&C's public contact details by these paths |
 
-## Still-true background
+## Files at this level
 
-Client and context: [`context/INTEX_MASTER_SUMMARY.md`](context/INTEX_MASTER_SUMMARY.md), [`context/KICKOFF_NOTES_AND_TRANSCRIPT.md`](context/KICKOFF_NOTES_AND_TRANSCRIPT.md), [`context/PRESENTATION_DECKS_DIGEST.md`](context/PRESENTATION_DECKS_DIGEST.md), [`context/WEBSITE_BRIEF_ARCHIVE.md`](context/WEBSITE_BRIEF_ARCHIVE.md), [`context/SOLOMON_ISLANDS_RESEARCH.md`](context/SOLOMON_ISLANDS_RESEARCH.md), [`context/FOUNDERS_AND_USERS_PLAYBOOK.md`](context/FOUNDERS_AND_USERS_PLAYBOOK.md), [`client-photos/`](client-photos/).
-Design and layout: [`layout/`](layout/), [`design/ACCESSIBILITY_STANDARD.md`](design/ACCESSIBILITY_STANDARD.md), [`branding/`](branding/), [`ADAPTIVE_SITE_PLAN.md`](ADAPTIVE_SITE_PLAN.md), [`SITE_CONTENT_INVENTORY.md`](SITE_CONTENT_INVENTORY.md).
-Specs (James): [`specs/ADMIN_PORTAL_RBAC_SPEC.md`](specs/ADMIN_PORTAL_RBAC_SPEC.md), [`specs/FIELD_PWA_SPEC.md`](specs/FIELD_PWA_SPEC.md).
-
-## Out of date: do not act on these without checking the code
-
-| File | Why |
+| File | Use |
 |---|---|
-| [`REQUIREMENTS_PROGRESS.md`](REQUIREMENTS_PROGRESS.md) | Last updated Mon Nov 30; says the app is not built. Many rows marked "not started" are on `main`. Use `plans/DEC2_WORKSTREAMS.md` and `cd app && npm run rubric` |
-| [`specs/ADMIN_AI_GUARDRAILS_SPEC.md`](specs/ADMIN_AI_GUARDRAILS_SPEC.md) | Names Gemini/GPT and says message text is sent. The code uses Bedrock, off by default, categories only. To be replaced by `ai/AI_PRODUCT_SPEC.md` (slice `07.4`) |
-| [`REPO_STRUCTURE.md`](REPO_STRUCTURE.md) | Replaced by the "Real tree" in `AGENTS.md` §2 |
-| [`COMMAND_CENTER.md`](COMMAND_CENTER.md), [`BUILD_COMMAND_CENTER.md`](BUILD_COMMAND_CENTER.md), [`MASTER_ACTION_PLAN.md`](MASTER_ACTION_PLAN.md) | Trackers from before `plans/BUILD_ORDER.md` became the one build order. Their decision logs are still useful; their status is not |
-| [`AWS_STATUS_AND_NEXT_STEPS.md`](AWS_STATUS_AND_NEXT_STEPS.md) | Nov 30 snapshot. Current state: `is404/IS404_PDF.md` |
-| [`archive/grading/SCORECARD.md`](archive/grading/SCORECARD.md) | Last updated Nov 30, 1:15 PM |
+| [`STRATEGY.md`](STRATEGY.md) | Mission and strategy on one page |
+| [`REQUIREMENTS_PROGRESS.md`](REQUIREMENTS_PROGRESS.md) | Requirement-by-requirement status |
+| [`INTEX_WEEK_CHECKLIST.md`](INTEX_WEEK_CHECKLIST.md) | Day-by-day due list |
+| [`AI_DISCLOSURE_DRAFT.md`](AI_DISCLOSURE_DRAFT.md) | Team AI disclosure, due Thursday |
+| [`ADAPTIVE_SITE_PLAN.md`](ADAPTIVE_SITE_PLAN.md) | Lite and full site-mode rules (the code follows this) |
+| [`SITE_CONTENT_INVENTORY.md`](SITE_CONTENT_INVENTORY.md), [`WEBSITE_LAYOUT.md`](WEBSITE_LAYOUT.md), [`WEBSITE_MASTER_PROMPT.md`](WEBSITE_MASTER_PROMPT.md) | Public site content and layout reference |
+| [`THREAD_QA_LOG.md`](THREAD_QA_LOG.md) | Decision log through early Dec 1 |
+| [`BIG_PICTURE_DIRECTION.md`](BIG_PICTURE_DIRECTION.md), [`WHOLE_PROJECT_ON_A_PAGE.md`](WHOLE_PROJECT_ON_A_PAGE.md), [`GAME_PLAN.md`](GAME_PLAN.md) | Nov 30 strategy and overview. Good for reasoning and the demo story; status is old |
+| [`COMMAND_CENTER.md`](COMMAND_CENTER.md), [`BUILD_COMMAND_CENTER.md`](BUILD_COMMAND_CENTER.md), [`MASTER_ACTION_PLAN.md`](MASTER_ACTION_PLAN.md) | Older trackers, each marked at the top. Decision logs still useful |
+| [`AWS_STATUS_AND_NEXT_STEPS.md`](AWS_STATUS_AND_NEXT_STEPS.md), [`REPO_STRUCTURE.md`](REPO_STRUCTURE.md) | Old snapshots, each marked at the top |
 
-## History (kept for the record)
+## Out of date: check the code first
 
-Nothing here drives work now.
-
-- Night plans whose time has passed: [`archive/TONIGHT_PLAN.md`](archive/TONIGHT_PLAN.md), [`archive/sol-plan/PARKER_TONIGHT.md`](archive/sol-plan/PARKER_TONIGHT.md), [`archive/BUILD_PROMPTS.md`](archive/BUILD_PROMPTS.md), [`archive/FABLE_WIN_PLAN.md`](archive/FABLE_WIN_PLAN.md) (merged into `MASTER_ACTION_PLAN.md`), [`GAME_PLAN.md`](GAME_PLAN.md) (lane ownership still holds), [`archive/figjam/FIGJAM_GAME_PLAN.md`](archive/figjam/FIGJAM_GAME_PLAN.md).
-- The Nov 30 build plan and its lane specs: [`build-plan/`](build-plan/), [`neon-baseline/`](neon-baseline/).
-- Nov 30 reviews: [`archive/neon-review/`](archive/neon-review/), [`archive/grading/`](archive/grading/) (latest build review is `BUILD_REVIEW_2.md`).
-- Earlier plan drafts: [`archive/plans-director/`](archive/plans-director/).
-- Monday service pitch (submitted): [`context/SERVICE_PROJECT_PITCH.md`](context/SERVICE_PROJECT_PITCH.md).
+- [`specs/ADMIN_AI_GUARDRAILS_SPEC.md`](specs/ADMIN_AI_GUARDRAILS_SPEC.md) names the wrong AI provider and says message text is sent. Marked at the top; to be replaced by `ai/AI_PRODUCT_SPEC.md` (slice `07.4`).
+- [`is404/IS404_HANDOFF_DRAFT.md`](is404/IS404_HANDOFF_DRAFT.md) still has contradictions that slice `02.2` is meant to fix. Use [`is404/IS404_PDF.md`](is404/IS404_PDF.md).
 
 ## Not written yet
 

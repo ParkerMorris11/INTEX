@@ -50,7 +50,7 @@ Use [BUILD_ORDER.md](BUILD_ORDER.md) for the only execution sequence, prerequisi
 
 ---
 
-## Gap Analysis Summary (Verified Against Merged `origin/main` @ `67c656c`)
+## Gap Analysis Summary (Verified Against Merged `origin/main` @ `1723c91`)
 
 - **Migration Numbering Rule (updated Tue Dec 1, evening):** `001`–`015` are on `main` (`013` PR #20, `014` PR #23, `015` PR #25). `016_consent_coverage.sql` is reserved by draft PR #27. Optional `06.3` owns **`017_university_board.sql`**. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
 - **Scope note:** The 4-program-area switch was **CANCELLED**; the site keeps the 3 pillars (Education, Water & Shelter, Local Jobs).
@@ -58,7 +58,7 @@ Use [BUILD_ORDER.md](BUILD_ORDER.md) for the only execution sequence, prerequisi
   - All 10 public routes + live DB-backed stats with as-of dates + Leaflet/OpenStreetMap map (~11 km / ~1 km rounding).
   - Inquiry form 14 draft fields + shared conditional rules (`app/src/services/inquiryValidation.js`, `010_consent_no_default.sql`), honeypot, rate limit, CSRF, email dedupe, rules triage, log-only SES email.
   - Auth/MFA/Security: AES-256-GCM encrypted TOTP + replay guard (`009`), `credential_version` session revocation (`011`), Secrets Manager loader (`loadSecrets.js`), RDS TLS CA verification (`ssl.js`), and **`/health` already returns HTTP 503 on DB failure** (`app/src/app.js:112-127`).
-  - Privacy page (`privacy.ejs`) already covers newsletter opt-in, country, and role (still needs retention & AI boundaries in Plan 04).
+  - Privacy page (`privacy.ejs`) already covers newsletter opt-in, country, and role and, since merged PR #34, retention (stated as pending SR&C confirmation) and AI boundaries (`privacy.ejs:32-42`).
   - Admin Lite CRM, CMS draft→publish→rollback (Home/About) + Accountability Documents CRUD, Field Review Queue + 409 conflicts (`008`), per-photo & guardian consent + instant withdrawal, backend story-level consent.
   - Field PWA (~113 KB, installable, SW, IndexedDB outbox, photo compression/EXIF strip, presign/resume, 409 conflict UI).
   - AI rules triage, PII scrubber, categories-only Bedrock client (off by default), 30-inquiry eval report (`docs/ai/AI_ACCURACY_REPORT.md`, rules 19/30), public axe audit (PR #7), and IS 402/404 drafts (PRs #2–#3).

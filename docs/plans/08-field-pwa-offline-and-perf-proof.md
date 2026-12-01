@@ -8,15 +8,15 @@
 - **Presentation:** `P-3` (`PRES-08` — live offline field demo, 20 pts)
 
 ## Why It Matters & Suggested Timing
-- **Weight / Demo Value:** The offline Field PWA is **the centerpiece of the Friday presentation (20 pts)** and **the heaviest single criterion in IS 403 (14 pts)**. The code is already built (~113 KB total in `app/field-app/`), **but** none of the three graded acceptance proofs exist yet: (1) `<1 MB` transfer size, (2) `<5 s` readable on Slow 3G, and (3) the **10-entry airplane-mode test with photos** (0 lost, 0 duplicated).
+- **Weight / Demo Value:** The offline Field PWA is **the centerpiece of the Friday presentation (20 pts)** and **the heaviest single criterion in IS 403 (14 pts)**. The code is already built (~113 KB total in `app/field-app/`), **but** the Slow 3G proof now exists (`docs/field/PERF_RESULTS.md`, PR #28: all four pages under 1 MB, but `/field` first paint is 6.244 s, over the 5 s target), while the **10-entry airplane-mode test with photos** (0 lost, 0 duplicated) still does not.
 - **Suggested Timing:** Follow [BUILD_ORDER.md](BUILD_ORDER.md); capture test evidence before Wednesday’s rehearsal.
 
-## Current State (Verified on `feat/eb-runtime-config`)
+## Current State (Verified on `feat/eb-runtime-config`, merged as PR #9; Slow 3G gap updated for PR #28)
 - **Built (`app/field-app/`, 112,888 bytes total, well under 300 KB / 1 MB budgets):**
   - Installable `manifest.webmanifest`, Service Worker (`sw.js`, `srca-field-v2`), IndexedDB outbox (`db.js`), photo compression + EXIF strip (`photos.js`), presigned/resumable upload (`sync.js`, `src/routes/api/field.js`), 409 conflict table & UI (`conflicts.js`), per-photo consent + guardian consent (`form.js`).
   - Existing unit tests (`app/tests/field-sync.test.js`, `tests/consent.test.js`, `tests/inquiry-rules.test.js`) verify idempotency, 409 conflict + keep-server/keep-mine, cross-worker 403, and backend story-level consent.
 - **Verified Gaps:**
-  1. No automated performance script or saved `docs/field/PERF_RESULTS.md` proving `<1 MB` first load and `<5 s` readable on throttled Slow 3G (DevTools/CDP).
+  1. Slow 3G results are saved in `docs/field/PERF_RESULTS.md` (PR #28): all four pages `<1 MB`; `/field` first paint 6.244 s misses `<5 s` (see Slice 5).
   2. No automated 10-entry offline browser test proving 10 offline entries with compressed photos sync cleanly on reconnect with exact count = 10 (0 lost, 0 duplicates).
   3. No step-by-step real-Android runbook (`docs/field/ANDROID_AIRPLANE_TEST.md`) for James's live phone test + 90-second backup video.
   4. **Consent UX gaps:** `app/field-app/js/form.js:30-78` omits `story` from `TYPES` (so story-level consent works on the backend API only, not in `/field` UI), and photo consent UI captures **one person per photo** (not multiple people). If multi-person consent isn't needed for V1, `/field` must display an explicit helper note (*"One person per photo, or no faces"*) and log it in known issues.

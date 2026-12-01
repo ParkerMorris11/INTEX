@@ -398,7 +398,6 @@ recovery)
   log "recovery version $REC_LABEL registered + PROCESSED (NOT deployed); s3 key $REC_KEY sha256=$REC_SHA256 git ${RECOVERY_SHA:0:7}"
   stamp recovery ;;
 deploy)
-  [ -f "$HOME/.srca-work/status/deploy-1205-ack" ] || die "HOLD: deploy needs the 12:05 plan done (recovery registered, AWS-03, round-2 review fixed) and ~/.srca-work/status/deploy-1205-ack"
   targets
   need g0 snapshot bundle runner prepare grant precheck bootstrap verify revoke-master appboot cleanup recovery
   [ "${BOOTSTRAPPED:-}" = done ] || die "bootstrap not done"

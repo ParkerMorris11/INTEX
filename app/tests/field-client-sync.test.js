@@ -560,3 +560,35 @@ test('editing an entry while its photos upload keeps the edit and pauses the rem
   assert.equal(after.dirty, true);
   assert.equal(uploads, 1, 'remaining photos wait until the edited entry is sent');
 });
+
+test('a waiting photo under a conflicted entry does not wake the retry timer', async () => {
+  const entryId = '88888888-8888-4888-8888-888888888888';
+  await store.entries.put({
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    server_id: 106,
+    version_number: 1,
+    sync_state: 'conflict',
+    dirty: true,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01' },
+  });
+  await store.photos.put({
+    photo_uuid: '99999999-9999-4999-8999-999999999999',
+    entry_local_id: entryId,
+    status: 'waiting',
+    attempts: 1,
+    next_try_at: Date.now() - 60000, // elapsed: would clamp to a 1.5 s loop
+    size: 10,
+  });
+
+  globalThis.fetch = async (url) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+
+  await sync.syncNow();
+  assert.equal(activeTimers().length, 0, 'no retry timer for photos that cannot upload yet');
+});

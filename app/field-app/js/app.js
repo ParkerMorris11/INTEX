@@ -33,7 +33,9 @@ let ref = null;  // cached reference data (projects, pillars)
 function syncBadge(e) {
   if (e.sync_state === 'conflict') return ['Conflict', 'conflict'];
   if (e.sync_state === 'locked') return ['Approved — edit not applied', 'review'];
-  if (e.sync_state === 'error') return ['Needs attention', 'conflict'];
+  // 'error' on a sent entry = a rejected photo (needs the user). On an unsent
+  // entry it is a network failure that retries by itself, so it stays "Saved on phone".
+  if (e.sync_state === 'error' && e.server_id && !e.dirty) return ['Needs attention', 'conflict'];
   if (e.review_status === 'returned' && !e.dirty) return ['Needs attention', 'review'];
   if (e.sync_state === 'needs_fix') return ['Needs attention', 'review'];
   if (e.sync_state === 'photos_waiting') return ['Entry sent · photos waiting', 'syncing'];

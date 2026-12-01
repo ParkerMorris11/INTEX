@@ -331,6 +331,11 @@ function scheduleRetry(entries, photos, meId = null) {
     if (p.status !== 'waiting' && p.status !== 'uploading') continue;
     const parent = entryById.get(p.entry_local_id);
     if (meId !== null && (!parent || parent.owner_user_id !== meId)) continue;
+    // Photos only upload once their entry is on the server and settled. A photo
+    // under a conflict/locked/needs_fix/unsent entry can't make progress, so it
+    // must not keep waking the timer (an elapsed next_try_at would loop every 1.5 s).
+    if (!parent || !parent.server_id || parent.dirty
+      || ['conflict', 'locked', 'needs_fix'].includes(parent.sync_state)) continue;
     hasRetryableWork = true;
     if (p.next_try_at) {
       times.push(Math.max(now + MIN_RETRY_DELAY_MS, p.next_try_at));

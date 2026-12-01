@@ -1,6 +1,6 @@
 # Wednesday Dec 2: four follow-on workstreams (status and order)
 
-**Checked:** Tue Dec 1, against `origin/main` @ `6043300`, by reading code and PRs. Each verdict was checked twice (two separate reviewers). Nothing was run: no tests, no app, no AWS.
+**Checked:** Tue Dec 1, against `origin/main` @ `6043300` (PR #34 merged afterwards and is noted below), by reading code and PRs. Each verdict was checked twice (two separate reviewers). Nothing was run: no tests, no app, no AWS.
 **Use this after** the required slices in [BUILD_ORDER.md](BUILD_ORDER.md) are moving. This file does not replace BUILD_ORDER; it says where four client-list areas stand and what to pick up first.
 
 ## TL;DR
@@ -67,7 +67,7 @@ PR #35 (`08.3`, photo consent note) is open and bumps the service worker cache. 
 | Audit log of changes and exports | partial | Rows are written and cannot be edited or deleted | **No screen to read them.** No test for export or approve rows | `03.2` |
 | Short threat model | missing | — | `docs/ops/THREAT_MODEL.md` | `09.3` |
 | Daily backups, one restore tested | partial | Backup settings are documented | Restore to a throwaway instance and write it up | `09.3` + human (Spencer) |
-| Privacy policy, consent on every form, minimal data | partial | `/privacy` is live; consent enforced at `routes/api/inquiries.js:99` | Merge PR #34 (retention and AI wording); short data-minimization table | `04.2` |
+| Privacy policy, consent on every form, minimal data | partial | `/privacy` is live with retention and AI wording (PR #34, merged); consent enforced at `routes/api/inquiries.js:99` | Short data-minimization table | `09.3` |
 | WCAG 2.2 AA | partial | Public pages: 0 axe violations (`docs/design/ACCESSIBILITY_AUDIT.md`) | Admin and field pages never checked | `09.4` |
 | Email from SR&C domain with SPF, DKIM, DMARC | human | Code is ready (email outbox, PR #23) | SES identity, DNS records, production access, header proof, `SES_SETUP.md` | `09.3` + human (Parker) |
 | Admin guide, technical README, runbook | partial | `app/README.md`, three how-tos in `docs/admin/` | `docs/ops/ADMIN_GUIDE.md`, `RUNBOOK.md` | `09.3` |
@@ -81,7 +81,7 @@ PR #35 (`08.3`, photo consent note) is open and bumps the service worker cache. 
 Start the two human jobs first; they have waiting time nobody can shorten.
 
 1. **Morning, humans:** Parker starts SES domain verification and DNS (SPF, DKIM, DMARC). Spencer starts the RDS restore test.
-2. **Merge PRs #34 and #35** (both reviewed slices; `04.2`, `08.3`).
+2. **Merge PR #35** (`08.3`). PR #34 (`04.2`) merged Tue evening.
 3. **`08.5`** fix the `/field` 5-second miss and re-measure. Small, and it protects the Friday demo.
 4. **`03.2`** audit log screen. It unblocks `09.4` and `03.3`.
 5. **`07.1`** draft replies, then **`07.2`** donor updates (the biggest AI piece).

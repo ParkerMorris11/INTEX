@@ -229,27 +229,46 @@ function safeProject(r) {
   const pillar = stats.publicPillarFor(r.pillar_slug);
   return {
     id: r.id,
+    slug: r.slug,
     name: r.name,
     summary: r.summary || '',
     area: r.province_or_area || '',
     status: r.sustainability_status || '',
+    startDate: r.start_date ? stats.isoDate(r.start_date) : null,
+    sustainabilityNotes: r.sustainability_notes || '',
+    mediaId: r.media_id || null,
+    mediaAlt: r.media_alt || '',
+    employees: r.computed_employees != null ? Number(r.computed_employees) : null,
     pillar: pillar ? pillar.slug : null,
     pillarName: pillar ? pillar.name : (r.pillar_name || ''),
   };
 }
 
-// Reads public projects/businesses. Only rows staff marked is_public show.
+// Reads public projects/businesses. Only rows staff published with is_public = TRUE show.
 // We list the columns by name so private ones never reach the page.
 async function publicProjects({ kind, pillarSlug } = {}) {
   const { rows } = await db.query(
-    `SELECT pb.id, pb.name, pb.summary, pb.province_or_area, pb.sustainability_status,
+    `SELECT pb.id, pb.slug,
+            COALESCE(pb.published_name, pb.name) AS name,
+            COALESCE(pb.published_summary, pb.summary) AS summary,
+            COALESCE(pb.published_area, pb.province_or_area) AS province_or_area,
+            COALESCE(pb.published_sustainability_status, pb.sustainability_status) AS sustainability_status,
+            pb.published_start_date AS start_date,
+            pb.published_sustainability_notes AS sustainability_notes,
+            pm.id AS media_id, pm.alt_text AS media_alt,
+            (SELECT fe.active_employees FROM field_entries fe
+              WHERE fe.project_id = pb.id AND fe.entry_type = 'business_metrics'
+                AND fe.review_status = 'approved' AND fe.active_employees IS NOT NULL
+              ORDER BY fe.entry_date DESC, fe.approved_at DESC LIMIT 1) AS computed_employees,
             pb.record_kind, p.slug AS pillar_slug, p.name AS pillar_name
        FROM projects_businesses pb
-       JOIN pillars p ON p.id = pb.pillar_id
+       JOIN pillars p ON p.id = COALESCE(pb.published_pillar_id, pb.pillar_id)
+       LEFT JOIN publishable_media pm ON pm.id = pb.published_media_id
       WHERE pb.is_public = TRUE
         AND pb.is_active = TRUE
+        AND pb.published_at IS NOT NULL
         AND ($1::text IS NULL OR pb.record_kind = $1)
-      ORDER BY pb.display_order, pb.name
+      ORDER BY pb.display_order, name
       LIMIT 500`,
     [kind || null]
   );
@@ -325,6 +344,21 @@ router.get('/businesses', wrap(async (req, res) => {
     description: 'Local businesses SR&C helps start and grow.',
     active: 'businesses',
     businesses,
+  });
+}));
+
+router.get('/businesses/:slug', wrap(async (req, res, next) => {
+  const slug = String(req.params.slug || '').trim().toLowerCase();
+  if (!/^[a-z0-9-]+$/.test(slug)) return next();
+  const businesses = await safely(() => publicProjects({ kind: 'business' }), null);
+  if (!businesses) return next();
+  const business = businesses.find((b) => b.slug === slug);
+  if (!business) return next();
+  res.render('public/business-detail', {
+    title: business.name,
+    description: business.summary.slice(0, 150),
+    active: 'businesses',
+    business,
   });
 }));
 

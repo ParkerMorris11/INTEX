@@ -17,13 +17,13 @@
 //   5. insert the inquiry (status "New") and its pillar links.
 //   6. if the optional AI switch is on, store its type/pillar suggestion next
 //      to the rules result. The owner ALWAYS comes from our routing table.
-//   7. send the fixed auto-reply + staff alert (SES if configured, else logged).
+//   7. queue the fixed receipt + selected-owner alert in the intake transaction.
 //   8. redirect to /contact?thanks=1.
 
 const express = require('express');
 const db = require('../../config/db');
 const triageRules = require('../../services/triageRules');
-const email = require('../../services/email');
+const outbox = require('../../services/emailOutbox');
 const bedrock = require('../../services/ai/bedrock');
 // The giving-range dropdown's USD categories (one list, owned by the public form).
 const { GIVING_RANGES } = require('../public');
@@ -185,6 +185,7 @@ router.post('/', async (req, res, next) => {
           [inquiryId, supportKeys]
         );
       }
+      await outbox.enqueue(client, inquiryId);
     });
 
     // Everything below runs AFTER the inquiry is safely saved; none of it can
@@ -212,23 +213,9 @@ router.post('/', async (req, res, next) => {
         ai.suggestion ? ai.suggestion.is_spam : null, ai.suggestion ? ai.suggestion.model : null]
     ).catch((err) => console.error('[inquiries] could not store AI result:', err.message));
 
-    // 7. Emails. Skipped for suspected spam so we don't reply to bots.
-    if (!rules.is_spam) {
-      const reply = await email.sendInquiryAutoReply({ email: emailAddr, name, inquiryType: rules.inquiry_type });
-      // Record when the receipt went out (or was logged). This never touches
-      // last_human_response_at, so the 5-business-day clock keeps running.
-      await db.query('UPDATE inquiries SET auto_reply_sent_at = NOW() WHERE id = $1', [inquiryId])
-        .catch(() => {});
-      if (reply.mode === 'error') console.warn(`[inquiries] auto-reply failed for inquiry ${inquiryId}`);
-
-      let ownerEmail = null;
-      if (rules.owner_user_id) {
-        const owner = await db.query('SELECT email FROM users WHERE id = $1', [rules.owner_user_id])
-          .catch(() => ({ rows: [] }));
-        ownerEmail = owner.rows[0] && owner.rows[0].email;
-      }
-      await email.sendStaffAlert({ ownerEmail, inquiryId, inquiryType: rules.inquiry_type });
-    }
+    // Receipt and selected-owner alert were enqueued in the intake transaction.
+    // A bounded dispatcher sends them after commit; provider failures cannot
+    // lose this inquiry or falsely mark a receipt as sent.
 
     // 8. Done.
     if (wantsJson(req)) return res.status(201).json({ ok: true });

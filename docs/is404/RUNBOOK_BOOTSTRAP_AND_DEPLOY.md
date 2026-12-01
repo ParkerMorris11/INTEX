@@ -2,8 +2,8 @@
 
 **TL;DR**
 - Apply migration `012_migration_status_fn.sql` to RDS `srca-db` as the RDS master, from a **short-lived EC2 runner** (not the web instance), then deploy the same bundle to EB `srca-prod`.
-- Order matters. Since PR #13, the predeploy hook checks the schema as `srca_app` and **fails the deploy if 012 is missing**. So the order is: snapshot → read-only precheck → bootstrap → verify → clean up the runner → deploy → smoke.
-- Every step is one phase of [`bootstrap-012.sh`](bootstrap-012.sh), and every gate is enforced: a non-zero exit means NO-GO. No phase prints secret values, and account IDs are masked.
+- Order matters. Since PR #13, the predeploy hook checks the schema as `srca_app` and **fails the deploy if 012 is missing**. So the order is: snapshot → read-only precheck → bootstrap → verify → clean up the runner → **register a recovery version** → **Immutable** deploy → smoke → revert the deployment policy.
+- Every step is one phase of [`bootstrap-012.sh`](bootstrap-012.sh), and every gate is enforced: a non-zero exit means NO-GO. Each phase leaves a release-bound stamp, and `deploy` refuses to run unless all of them are present (AWS-03). No phase prints secret values, and account IDs are masked.
 
 Rubric: IS 404 · `404-28` (ops runbook), `404-02` (least privilege), `404-12`/`404-13` (RDS + Secrets Manager), `404-07` (EB deploy).
 
@@ -13,7 +13,12 @@ Parker approved this on Dec 1 at 11:46 MT (t149u). The approval covers (1) a sho
 
 That deploy path (`deploy_srca.sh` / `eb deploy`) uploads a source bundle to the existing EB bucket, registers an application version and runs `update-environment`. Those writes are part of (3). This runbook does them with no `create-storage-location`, a non-overwriting upload (`--if-none-match '*'`) and **no `--option-settings`**.
 
-**Not approved, so this runbook never does it:** security-group changes, any change to the EB instance role, EB option or env-property changes (`DB_SECRET_ARN` stays), CloudFormation, S3 bucket policy, restoring a snapshot, or a recovery bundle (see §6).
+**Plan change, approved by Parker at 12:05 MT** (`~/.srca-work/t3-prompts/bootstrap-deploy-update-1205.md`):
+- (a) deploy this release with **`DeploymentPolicy=Immutable`**, which launches a temporary second t3.micro for about 10 minutes. It is set in the same `update-environment` call as the version label, then **reverted to `AllAtOnce`** once the new version is Green.
+- (b) build and **register** (not deploy) a recovery version `srca-82bc9d3-recovery-<yyyymmddHHMM>`: 82bc9d3's code with only its hooks switched to #13's master-free preflight (branch `ops/recovery-82bc9d3`, not merged).
+- (c) fix AWS-03 and get a Sol round-2 review.
+
+**Not approved, so this runbook never does it:** security-group changes, any change to the EB instance role, other EB option or env-property changes (`DB_SECRET_ARN` stays), CloudFormation, S3 bucket policy, restoring a snapshot, and cost-related writes.
 
 ## 1. Facts this depends on (read-only checks, Dec 1, 11:42–12:05 MT)
 
@@ -71,12 +76,18 @@ $R verify        # G4: ledger 12 incl. 012, SECURITY DEFINER fn, srca_app EXECUT
 $R revoke-master # temp role -> app secret + bundle only
 $R appboot       # G6: new release boots as srca_app against prod DB, /health 200
 $R cleanup       # G7: terminated; role/policy/profile/volume gone; nothing tagged remains
-$R deploy        # re-pin SHA; version PROCESSED; env still Ready/Green on 82bc9d3; update-environment --version-label; G8: Ready/Green on new label, success event, no ERROR
+export RECOVERY_SHA=$(git rev-parse origin/ops/recovery-82bc9d3)
+$R recovery      # recovery diff == hooks/preflight/migrate export/npm script only; no 01_bootstrap.sh; 11 migrations; non-overwriting upload; create-application-version --process; PROCESSED; NOT deployed
+$R deploy        # needs every stamp + the 12:05 ack; re-pin SHA + bundle digest; immutable preconditions (profile, 2 subnets, AppSg, public IP, health honored, enhanced, validate-configuration-settings, TG); env still Ready/Green on 82bc9d3;
+                 # update-environment --version-label + DeploymentPolicy=Immutable; G8: Ready/Green on new label, success event, no ERROR
 $R smoke         # G9: /health / /login /field 200; /admin 302->/login; http 301->https; EB Green+label; npm run smoke; eb-hooks "schema up to date"; 0 web ERROR; ALB requests>0, 5xx=0 after deploy
+$R revert-policy # only when Green on the new label: DeploymentPolicy back to AllAtOnce (config update; the new instance's confighook is the master-free preflight)
 $R status        # masked state (labels, snapshot id, results)
 ```
 
-Each phase is safe to re-run after a fix, except `bootstrap`, which refuses to run twice. **On any NO-GO before `deploy`, run `$R cleanup` and stop.**
+Each phase is safe to re-run after a fix, except `bootstrap`, which refuses to run twice. Re-running a runner-chain phase voids the stamps of the phases after it. **On any NO-GO before `deploy`, run `$R cleanup` and stop.**
+
+**Dec 1 run note:** `runner` through `appboot` passed their gates before the stamps were added (12:20–12:21). `$R restamp-evidence` re-checks their saved runner outputs (`$W/*.out`), the log, and the live bundle digest, then stamps them. `g0`, `snapshot` and `cleanup` are re-run live for their own stamps.
 
 ### Why `db:bootstrap` is safe here (scope of its writes)
 
@@ -100,7 +111,9 @@ Bootstrap applies pending migrations, then re-checks the app role, re-applies gr
 | G4/G5 | `verify` | `cleanup`; don't deploy |
 | G6 | `appboot` | `cleanup`; don't deploy (this gate guards the case with no clean rollback) |
 | G7 | `cleanup` | finish the cleanup before deploying |
+| recovery | `recovery` | don't deploy; fix the recovery build |
 | G8/G9 | `deploy`/`smoke` | `$R rollback` right away, then report (§6) |
+| revert | `revert-policy` | env stays Green on the new label with Immutable; report (harmless, just slower deploys) |
 
 ## 5. Expected output (abridged)
 
@@ -117,15 +130,26 @@ G8 PASS: srca-prod Ready/Green/Ok on srca-<sha7>-<ts>
 ## 6. Rollback, and its honest limits
 
 - **Bootstrap or verify failed:** run `cleanup` and **don't deploy**. Each migration runs in its own transaction, so 012 either fully applied or didn't. A later step (grants, seed) may have committed before the failure. Before any retry, rerun `grant`/`precheck`/`verify` (all read-only) to see the ledger, the function grant and the fingerprints, plus the preflight as `srca_app`. Live 82bc9d3 is unaffected by 012, which only adds a read-only function. **Snapshot `$SNAP` is a recovery asset, not an in-place undo.** Restoring it creates a new instance and needs a `DB_HOST` change, so it requires Parker's OK.
-- **Deploy or smoke failed:** `$R rollback`. It waits for EB to reach a terminal state, records what is serving, then (as Parker directed) runs `update-environment --version-label srca-82bc9d3-20261201094639`. What happens next depends on where the deploy failed:
-  - **New version failed its predeploy:** EB never promotes staging, so **82bc9d3 keeps serving**. The rollback runs 82bc9d3's own predeploy, which **will fail** (master secret is implicitDeny) and also leaves the running app alone. The site stays up; EB shows a failed deploy. Report it.
-  - **New version passed predeploy but is unhealthy:** 82bc9d3's hook can't pass, so **the rollback can't restore it**. G6 (the same bundle booting against the same DB as the same role) is the gate that makes this unlikely. The ways out are a recovery bundle (82bc9d3 runtime + master-free hooks), a fix-forward, or briefly re-granting the master secret to the EB role. **None is approved. Stop and ask Parker.** The operator never re-grants it.
-- Deployment policy verified in G0: **AllAtOnce**, 1 instance. A deploy restarts the app (a few seconds of 502 are possible). That window's 5xx count is reported separately, not hidden.
+- **Deploy or smoke failed:** run `$R rollback`. It waits for a terminal state, then checks what is serving. It **never redeploys 82bc9d3 as-is** (its hooks need the denied master secret; AWS-02):
+  - **Immutable deploy failed** (new instance unhealthy or preflight failed): EB terminates the temporary ASG, and the **old 82bc9d3 instance never stopped serving**. If `/health` is 200 and env health is Green/Yellow, rollback does nothing and reports.
+  - **New version is live but unhealthy:** rollback deploys the registered **recovery version** `srca-82bc9d3-recovery-…` (same runtime as before, with master-free hooks) **with Immutable**. Its preflight checks that bundle's 11 migrations against a DB that has 12. Extra applied migrations are fine, and 012 only adds a read-only function, so the schema is forward-compatible. This was tested against a throwaway DB with 012 applied (`[preflight] srca_app: schema up to date (11 migrations)`).
+  - If there's no recovery stamp, or anything else is off: stop and ask Parker. The operator never re-grants the master secret.
+- Deployment policy is verified as **AllAtOnce** in G0, then set to **Immutable** for this one deploy and reverted afterwards. With Immutable the old instance keeps serving until the new one passes health checks, so there's no restart window. Any 5xx in the deploy window is still reported separately.
 
 ## 7. Follow-ups (each needs a separate OK; not part of this run)
 
 - Remove `DB_SECRET_ARN` from the EB env properties. Only after main is live; the 82bc9d3 confighook would fail.
 - Detach `AWSElasticBeanstalkWorkerTier` and `AWSElasticBeanstalkMulticontainerDocker` from `aws-elasticbeanstalk-ec2-role`.
 - Pin Node 22 (EB warns that it used the platform default instead of `engines`).
-- Pre-register a verified recovery version (Sol review H2) and replace this runner with a CodeBuild job in the VPC.
+- Replace this runner with a CodeBuild job in the VPC. Delete the recovery version and old EB app versions after INTEX.
 - Delete the manual snapshot once grading is over.
+
+## 8. Cost
+
+- Steady-state estimate: about **US$65–75/month** in Sydney list prices (currently covered by course AWS credits). The biggest items are the ALB (~$20–23), RDS db.t4g.micro single-AZ (~$23–26), public IPv4 (~$11) and the t3.micro (~$10). The full read-only breakdown by service, the savings and the *proposed-only* budget/cleanup commands are in `~/.srca-work/status/aws-cost.md`.
+- This run's added cost:
+  - runner t3.micro for about 15 minutes, under $0.01;
+  - Immutable's temporary second t3.micro for about 10 minutes, under $0.01;
+  - manual snapshot `srca-db-pre-012-*` (20 GB), about $0–2/month until it's deleted;
+  - two bundle zips in the EB bucket, under $0.01.
+- No cost-related AWS writes (budgets, lifecycle rules, deletions) are made here. They are proposed in `aws-cost.md` only.

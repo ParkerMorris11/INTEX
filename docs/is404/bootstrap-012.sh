@@ -7,7 +7,11 @@
 #
 #   EXPECT_ACCT=<12 digits> APPROVED_SHA=<full sha> bash docs/is404/bootstrap-012.sh <phase>
 #   phases: g0 snapshot bundle runner prepare grant precheck bootstrap verify
-#           revoke-master appboot cleanup deploy smoke rollback status
+#           revoke-master appboot cleanup recovery deploy smoke revert-policy
+#           rollback status   (restamp-evidence: one-off, see runbook §3)
+#   recovery also needs RECOVERY_SHA=<pinned ops/recovery-82bc9d3 commit>.
+# deploy refuses to run unless every earlier phase left a passed-gate stamp
+# bound to this release (label + bundle sha256), see stamp()/need() (AWS-03).
 set -euo pipefail
 export AWS_PROFILE="${AWS_PROFILE:-srca}" AWS_REGION=ap-southeast-2 AWS_DEFAULT_REGION=ap-southeast-2 AWS_PAGER="" TZ=America/Denver
 : "${EXPECT_ACCT:?set EXPECT_ACCT (the srca account id)}"
@@ -21,13 +25,35 @@ REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 APP=srca ENV=srca-prod DB=srca-db PREV_LABEL=srca-82bc9d3-20261201094639
 ROLE=srca-temp-bootstrap-012 TAGK=srca-temp TAGV=bootstrap-012
 SUBNET=subnet-05768f4f818acdc36 APPSG=sg-0c927f707bf655a39 VPC=vpc-077ce199d817f3709
-MASK='s/[0-9]{12}/<ACCT>/g'
+MASK="s/${EXPECT_ACCT}/<ACCT>/g"   # mask the real account id only (labels/snapshot ids also hold 12+ digit runs)
 
 log(){ printf -- '- %s %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$*" | sed -E "$MASK" | tee -a "$LOG"; }
 die(){ log "NO-GO [$PHASE]: $*"; exit 1; }
 st(){ grep -v "^$1=" "$STATE" > "$STATE.tmp" || true; printf '%s=%q\n' "$1" "$2" >> "$STATE.tmp"; mv "$STATE.tmp" "$STATE"; eval "$1=\$2"; }
 q(){ aws "$@" 2>"$W/err" || { sed -E "$MASK" "$W/err" >&2; return 1; }; }
 notfound(){ grep -qE 'NoSuchEntity|NotFound|does not exist|404' "$W/err"; }
+
+# Passed-gate stamps (AWS-03): written only AFTER a phase's assertions pass, bound to
+# this release (LABEL + bundle sha256). Re-running a runner-chain phase voids the
+# stamps of every later phase in the chain. deploy requires all of them.
+STAMPS=$W/stamps; touch "$STAMPS"; chmod 600 "$STAMPS"
+CHAIN="runner prepare grant precheck bootstrap verify revoke-master appboot"
+stamp(){
+  local p=$1 after=0 x
+  for x in $CHAIN; do
+    if [ "$after" = 1 ]; then grep -v "^$x " "$STAMPS" > "$STAMPS.tmp" || true; mv "$STAMPS.tmp" "$STAMPS"; fi
+    [ "$x" = "$p" ] && after=1
+  done
+  grep -v "^$p " "$STAMPS" > "$STAMPS.tmp" || true; mv "$STAMPS.tmp" "$STAMPS"
+  echo "$p ${LABEL:-pre} ${BUNDLE_SHA256:-pre} $(date +%s)" >> "$STAMPS"
+}
+need(){  # need <phase...>: each must carry this release's label + sha256 (g0/snapshot: run before the bundle existed)
+  local p
+  for p in "$@"; do
+    case "$p" in g0|snapshot) grep -qE "^$p [^ ]+ [^ ]+ " "$STAMPS" || die "missing passed-gate stamp '$p'";;
+      *) grep -q "^$p $LABEL $BUNDLE_SHA256 " "$STAMPS" || die "missing passed-gate stamp '$p' for $LABEL";; esac
+  done
+}
 
 targets(){  # resolve and pin every production target; values never printed
   local acct; acct=$(q sts get-caller-identity --query Account --output text)
@@ -118,7 +144,7 @@ print("EB targets match RDS/secrets:",ok); sys.exit(0 if all(ok.values()) else 1
   if aws iam get-role --role-name $ROLE >/dev/null 2>"$W/err"; then die "leftover temp role"; else notfound || die "iam error"; fi
   if aws iam get-instance-profile --instance-profile-name $ROLE >/dev/null 2>"$W/err"; then die "leftover temp profile"; else notfound || die "iam error"; fi
   q s3api head-bucket --bucket "$BUCKET" >/dev/null || die "EB bucket missing (will not create one)"
-  st SHA "$APPROVED_SHA"; log "G0 PASS: env Ready/Green/Ok $PREV_LABEL, AllAtOnce, targets pinned, RDS available, no leftovers, sha ${SHA:0:7}" ;;
+  st SHA "$APPROVED_SHA"; log "G0 PASS: env Ready/Green/Ok $PREV_LABEL, AllAtOnce, targets pinned, RDS available, no leftovers, sha ${SHA:0:7}"; stamp g0 ;;
 snapshot)
   targets; [ -z "${SNAP:-}" ] && st SNAP "srca-db-pre-012-$(date +%Y%m%d%H%M)"
   if ! aws rds describe-db-snapshots --db-snapshot-identifier "$SNAP" >/dev/null 2>"$W/err"; then
@@ -128,7 +154,7 @@ snapshot)
   fi
   for i in 1 2 3 4 5 6; do aws rds wait db-snapshot-available --db-snapshot-identifier "$SNAP" 2>/dev/null && break; done
   [ "$(q rds describe-db-snapshots --db-snapshot-identifier "$SNAP" --query 'DBSnapshots[0].[Status,Encrypted]' --output text)" = "available	True" ] || die "snapshot not available+encrypted"
-  log "G1 PASS: snapshot $SNAP available, encrypted" ;;
+  log "G1 PASS: snapshot $SNAP available, encrypted"; stamp snapshot ;;
 bundle)
   targets; [ -n "${SHA:-}" ] || die "run g0 first"
   if [ -z "${LABEL:-}" ]; then st LABEL "srca-${SHA:0:7}-$(date +%Y%m%d%H%M%S)"; fi
@@ -145,11 +171,11 @@ bundle)
     notfound || die "s3 error"
     q s3api put-object --bucket "$BUCKET" --key "$KEY" --body "$W/$LABEL.zip" --if-none-match '*' --metadata "sha256=$BUNDLE_SHA256,git-sha=$SHA" >/dev/null
   fi
-  log "bundle $LABEL sha256=$BUNDLE_SHA256 uploaded (non-overwriting) to EB bucket" ;;
+  log "bundle $LABEL sha256=$BUNDLE_SHA256 uploaded (non-overwriting) to EB bucket"; stamp bundle ;;
 runner)
   targets; [ -n "${KEY:-}" ] || die "run bundle first"
   T="Key=$TAGK,Value=$TAGV"
-  printf '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole","Condition":{"StringEquals":{"aws:SourceAccount":"%s"}}}]}' "$EXPECT_ACCT" > "$W/trust.json"
+  printf '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}' > "$W/trust.json"   # no aws:SourceAccount: it blocked EC2 role credential delivery
   printf '{"Version":"2012-10-17","Statement":[{"Sid":"ReadBundle","Effect":"Allow","Action":"s3:GetObject","Resource":"arn:aws:s3:::%s/%s"}]}' "$BUCKET" "$KEY" > "$W/pol-bundle.json"
   aws iam get-role --role-name $ROLE >/dev/null 2>&1 || q iam create-role --role-name $ROLE --assume-role-policy-document "file://$W/trust.json" --max-session-duration 3600 --tags "$T" >/dev/null
   q iam attach-role-policy --role-name $ROLE --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
@@ -180,7 +206,7 @@ runner)
     [ "$p" = Online ] && break; aws ec2 wait instance-running --instance-ids "$IID"; python3 -c 'import time;time.sleep(20)'
   done
   [ "$p" = Online ] || die "runner not Online in SSM"
-  log "G2 PASS: runner Online in SSM" ;;
+  log "G2 PASS: runner Online in SSM"; stamp runner ;;
 prepare)
   targets; render prepare <<'B'
 dnf install -y -q nodejs22 nodejs22-npm unzip >/dev/null
@@ -199,14 +225,14 @@ echo "PREPARE OK node=$(node --version) npm=$(npm --version) migrations=$(ls src
 B
   ssm_run prepare "$W/prepare.body"
   grep -q '^bundle.zip: OK' "$W/prepare.out" && grep -q 'PREPARE OK .*migrations=12' "$W/prepare.out" || die "prepare output not as expected"
-  log "prepare PASS (deps installed with NO secret access)" ;;
+  log "prepare PASS (deps installed with NO secret access)"; stamp prepare ;;
 grant)
   targets
   printf '{"Version":"2012-10-17","Statement":[{"Sid":"ReadBundle","Effect":"Allow","Action":"s3:GetObject","Resource":"arn:aws:s3:::%s/%s"},{"Sid":"ReadTwoSecrets","Effect":"Allow","Action":"secretsmanager:GetSecretValue","Resource":["%s","%s"]}]}' \
     "$BUCKET" "$KEY" "$MASTER_ARN" "$APP_ARN" > "$W/pol-secrets.json"; chmod 600 "$W/pol-secrets.json"
   q iam put-role-policy --role-name $ROLE --policy-name bootstrap-012 --policy-document "file://$W/pol-secrets.json"
   python3 -c 'import time;time.sleep(20)'   # IAM propagation
-  log "temp role may now read the master + app secret (only for precheck/bootstrap/verify)" ;;
+  log "temp role may now read the master + app secret (only for precheck/bootstrap/verify)"; stamp grant ;;
 precheck)
   targets; printf '%s\n' "$PRECHECK_JS" | render precheck
   ssm_run precheck "$W/precheck.body"   # AccessDenied right after grant = IAM lag: re-run this phase
@@ -214,17 +240,18 @@ precheck)
   st PRECHECK_BEFORE "$line"
   python3 -c 'import json,sys;r=json.loads(sys.argv[1]);sys.exit(0 if (r["applied"]==11 and not r["has_012"] and r["app_role"] and r["app_pw_same"] and r["seed_pw_same"]) else 1)' "$line" \
     || die "precheck: DB not in the expected state (want 11 applied, no 012, app/seed passwords unchanged) $line"
-  log "precheck PASS: $line -> bootstrap will apply only 012 + grants; app role password and seed accounts untouched" ;;
+  log "precheck PASS: $line -> bootstrap will apply only 012 + grants; app role password and seed accounts untouched"; stamp precheck ;;
 bootstrap)
   targets; render bootstrap <<'B'
 DB_SECRET_ARN="$MASTER" npm run db:bootstrap --silent
 B
   [ -z "${BOOTSTRAPPED:-}" ] || die "bootstrap already ran once in this run (no repeat writes; use verify/precheck)"
-  st BOOTSTRAPPED started; ssm_run bootstrap "$W/bootstrap.body"; st BOOTSTRAPPED done
+  need bundle prepare grant precheck
+  st BOOTSTRAPPED started; ssm_run bootstrap "$W/bootstrap.body"
   o="$W/bootstrap.out"
   grep -q '^applying 012_migration_status_fn.sql' "$o" && grep -q '^migrations applied: 1$' "$o" && grep -q '^role srca_app: unchanged$' "$o" \
     && grep -q '^seed accounts: unchanged' "$o" || die "bootstrap summary not as expected (see $o)"
-  log "G3 PASS: bootstrap applied 012 only; role unchanged; seed accounts unchanged" ;;
+  st BOOTSTRAPPED done; log "G3 PASS: bootstrap applied 012 only; role unchanged; seed accounts unchanged"; stamp bootstrap ;;
 verify)
   targets; { printf '%s\n' "$PRECHECK_JS"; cat <<'B'; } | render verify
 DB_SECRET_ARN="$MASTER" node - <<'JS'
@@ -245,13 +272,13 @@ B
   python3 -c 'import json,sys;r=json.loads(sys.argv[1]);sys.exit(0 if (r["applied"]==12 and r["has_012"] and r["fn"] and r["app_pw_same"] and r["seed_pw_same"]) else 1)' "$line" || die "post-state wrong: $line"
   grep -q 'schema up to date (12 migrations)' "$W/verify.out" || die "preflight as srca_app did not pass"
   log "G4 PASS: ledger 12 incl. 012, SECURITY DEFINER fn, srca_app EXECUTE, preflight as srca_app passes"
-  log "G5 PASS (idempotency, read-only): 0 pending, role + seed fingerprints match -> a 2nd bootstrap would be a no-op" ;;
+  log "G5 PASS (idempotency, read-only): 0 pending, role + seed fingerprints match -> a 2nd bootstrap would be a no-op"; stamp verify ;;
 revoke-master)
   targets
   printf '{"Version":"2012-10-17","Statement":[{"Sid":"ReadBundle","Effect":"Allow","Action":"s3:GetObject","Resource":"arn:aws:s3:::%s/%s"},{"Sid":"ReadAppSecret","Effect":"Allow","Action":"secretsmanager:GetSecretValue","Resource":"%s"}]}' \
     "$BUCKET" "$KEY" "$APP_ARN" > "$W/pol-app.json"
   q iam put-role-policy --role-name $ROLE --policy-name bootstrap-012 --policy-document "file://$W/pol-app.json"
-  log "master-secret read removed from temp role (app secret only, like the web role)" ;;
+  log "master-secret read removed from temp role (app secret only, like the web role)"; stamp revoke-master ;;
 appboot)
   targets; render appboot <<'B'
 unset MASTER
@@ -264,7 +291,7 @@ echo "APPBOOT health=$code"
 B
   ssm_run appboot "$W/appboot.body"
   grep -q 'APPBOOT health=200' "$W/appboot.out" || die "new release did not boot"
-  log "G6 PASS: new release boots as srca_app against prod DB, /health 200" ;;
+  log "G6 PASS: new release boots as srca_app against prod DB, /health 200"; stamp appboot ;;
 cleanup)
   if [ -n "${IID:-}" ]; then
     aws ec2 terminate-instances --instance-ids "$IID" >/dev/null 2>"$W/err" || notfound || die "terminate failed"
@@ -282,11 +309,52 @@ cleanup)
   [ "$(q ec2 describe-volumes --filters Name=tag:$TAGK,Values=$TAGV --query 'length(Volumes)')" = 0 ] || die "temp volume left"
   [ "$(q ec2 describe-instances --filters Name=tag:$TAGK,Values=$TAGV Name=instance-state-name,Values=pending,running,stopping,stopped --query 'length(Reservations)')" = 0 ] || die "temp instance alive"
   left=$(q resourcegroupstaggingapi get-resources --tag-filters Key=$TAGK,Values=$TAGV --query 'ResourceTagMappingList[].ResourceARN' --output text | tr '\t' '\n' | grep -v ":instance/${IID:-none}$" || true)
-  [ -z "$left" ] || die "tagged resources remain: $(echo "$left" | sed -E "$MASK")"
-  log "G7 PASS: runner $IID terminated; temp role, policy, profile, volume gone; nothing tagged $TAGK=$TAGV remains (terminated instance may linger in the tag index)" ;;
+  for arn in $left; do   # the tag index lags ~1 h: a listed volume that EC2 says is gone is fine
+    case "$arn" in *:volume/*) aws ec2 describe-volumes --volume-ids "${arn##*/}" >/dev/null 2>"$W/err" || { grep -q InvalidVolume.NotFound "$W/err" && continue; } ;; esac
+    die "tagged resource remains: $(echo "$arn" | sed -E "$MASK")"
+  done
+  log "G7 PASS: runner $IID terminated; temp role, policy, profile, volume gone; nothing tagged $TAGK=$TAGV remains (terminated instance may linger in the tag index)"; stamp cleanup ;;
+recovery)
+  # Build + REGISTER (never deploy here) 82bc9d3 with master-free hooks (branch ops/recovery-82bc9d3).
+  targets; : "${RECOVERY_SHA:?set RECOVERY_SHA (pinned ops/recovery-82bc9d3 commit)}"
+  [ "$(git -C "$REPO" rev-parse origin/ops/recovery-82bc9d3)" = "$RECOVERY_SHA" ] || die "recovery branch moved away from RECOVERY_SHA"
+  [ "$(git -C "$REPO" rev-parse "$RECOVERY_SHA^")" = "$(git -C "$REPO" rev-parse "82bc9d3^{commit}")" ] || die "recovery is not one commit on top of 82bc9d3"
+  changed=$(git -C "$REPO" diff --name-only 82bc9d3 "$RECOVERY_SHA" | sort | tr '\n' ' ')
+  [ "$changed" = "app/.platform/confighooks/predeploy/01_bootstrap.sh app/.platform/confighooks/predeploy/01_db_preflight.sh app/.platform/hooks/predeploy/01_bootstrap.sh app/.platform/hooks/predeploy/01_db_preflight.sh app/package.json app/src/db/migrate.js app/src/db/preflight.js " ] \
+    || die "recovery diff is not hooks/preflight-only: $changed"
+  [ -n "${REC_LABEL:-}" ] || st REC_LABEL "srca-82bc9d3-recovery-$(date +%Y%m%d%H%M)"
+  st REC_KEY "srca/$REC_LABEL.zip"
+  rm -rf "$W/rbuild" && mkdir -p "$W/rbuild/app"
+  git -C "$REPO" archive "$RECOVERY_SHA:app" | tar -x -C "$W/rbuild/app"; rm -rf "$W/rbuild/app/tests"
+  ( cd "$W/rbuild/app" && rm -f "$W/$REC_LABEL.zip" && zip -qrX "$W/$REC_LABEL.zip" . )
+  for h in hooks confighooks; do [ -x "$W/rbuild/app/.platform/$h/predeploy/01_db_preflight.sh" ] || die "recovery $h hook missing/not executable"; done
+  [ -z "$(find "$W/rbuild/app/.platform" -name '01_bootstrap.sh')" ] || die "old bootstrap hook still in recovery bundle"
+  ! grep -rqE '^[^#]*(db:bootstrap|DB_SECRET_ARN=)' "$W/rbuild/app/.platform" || die "a recovery hook still runs bootstrap / uses the master secret"
+  [ "$(ls "$W/rbuild/app/src/db/migrations" | wc -l | tr -d ' ')" = 11 ] || die "recovery should ship 001-011"
+  st REC_SHA256 "$(shasum -a 256 "$W/$REC_LABEL.zip" | cut -d' ' -f1)"
+  if aws s3api head-object --bucket "$BUCKET" --key "$REC_KEY" >/dev/null 2>"$W/err"; then
+    [ "$(aws s3api head-object --bucket "$BUCKET" --key "$REC_KEY" --query 'Metadata.sha256' --output text)" = "$REC_SHA256" ] || die "recovery key exists with other content"
+  else
+    notfound || die "s3 error"
+    q s3api put-object --bucket "$BUCKET" --key "$REC_KEY" --body "$W/$REC_LABEL.zip" --if-none-match '*' --metadata "sha256=$REC_SHA256,git-sha=$RECOVERY_SHA" >/dev/null
+  fi
+  if ! aws elasticbeanstalk describe-application-versions --application-name $APP --version-labels "$REC_LABEL" --query 'ApplicationVersions[0].VersionLabel' --output text 2>/dev/null | grep -qx "$REC_LABEL"; then
+    q elasticbeanstalk create-application-version --application-name $APP --version-label "$REC_LABEL" \
+      --description "RECOVERY: 82bc9d3 runtime + master-free preflight hooks (${RECOVERY_SHA:0:7}); register-only" --source-bundle "S3Bucket=$BUCKET,S3Key=$REC_KEY" --process >/dev/null
+  fi
+  vs=PROCESSING; for i in $(seq 1 40); do
+    vs=$(q elasticbeanstalk describe-application-versions --application-name $APP --version-labels "$REC_LABEL" --query 'ApplicationVersions[0].Status' --output text)
+    [ "$vs" = PROCESSING ] || break; python3 -c 'import time;time.sleep(5)'; done
+  [ "$vs" = PROCESSED ] || die "recovery version status $vs"
+  log "recovery version $REC_LABEL registered + PROCESSED (NOT deployed); s3 key $REC_KEY sha256=$REC_SHA256 git ${RECOVERY_SHA:0:7}"
+  stamp recovery ;;
 deploy)
-  targets; [ "${BOOTSTRAPPED:-}" = done ] || die "bootstrap not done"
+  [ -f "$HOME/.srca-work/status/deploy-1205-ack" ] || die "HOLD: deploy needs the 12:05 plan done (recovery registered, AWS-03, Sol round 2 fixed) and ~/.srca-work/status/deploy-1205-ack"
+  targets
+  need g0 snapshot bundle runner prepare grant precheck bootstrap verify revoke-master appboot cleanup recovery
+  [ "${BOOTSTRAPPED:-}" = done ] || die "bootstrap not done"
   [ "$(git -C "$REPO" rev-parse origin/main)" = "$APPROVED_SHA" ] || die "origin/main moved"
+  [ "$(aws s3api head-object --bucket "$BUCKET" --key "$KEY" --query 'Metadata.sha256' --output text)" = "$BUNDLE_SHA256" ] || die "bundle object changed"
   if ! aws elasticbeanstalk describe-application-versions --application-name $APP --version-labels "$LABEL" --query 'ApplicationVersions[0].VersionLabel' --output text 2>/dev/null | grep -qx "$LABEL"; then
     q elasticbeanstalk create-application-version --application-name $APP --version-label "$LABEL" \
       --description "origin/main ${SHA:0:7} sha256 ${BUNDLE_SHA256:0:16} (bootstrap 012 applied)" --source-bundle "S3Bucket=$BUCKET,S3Key=$KEY" --process >/dev/null
@@ -295,20 +363,57 @@ deploy)
     vs=$(q elasticbeanstalk describe-application-versions --application-name $APP --version-labels "$LABEL" --query 'ApplicationVersions[0].Status' --output text)
     [ "$vs" = PROCESSING ] || break; python3 -c 'import time;time.sleep(5)'; done
   [ "$vs" = PROCESSED ] || die "version $LABEL status $vs"
+  # Immutable feasibility (read-only): option valid here; temp ASG reuses the env's launch settings.
+  cfg=$(q elasticbeanstalk describe-configuration-settings --application-name $APP --environment-name $ENV --output json)
+  python3 -c '
+import json,sys
+o={(x["Namespace"],x["OptionName"]):x.get("Value") for x in json.load(sys.stdin)["ConfigurationSettings"][0]["OptionSettings"]}
+chk={"policy AllAtOnce": o.get(("aws:elasticbeanstalk:command","DeploymentPolicy"))=="AllAtOnce",
+ "instance profile": o.get(("aws:autoscaling:launchconfiguration","IamInstanceProfile"))=="aws-elasticbeanstalk-ec2-role",
+ "2 instance subnets": len((o.get(("aws:ec2:vpc","Subnets")) or "").split(","))==2,
+ "AppSg on instances": "sg-0c927f707bf655a39" in (o.get(("aws:autoscaling:launchconfiguration","SecurityGroups")) or ""),
+ "public IP": o.get(("aws:ec2:vpc","AssociatePublicIpAddress"))=="true",
+ "health checks honored": o.get(("aws:elasticbeanstalk:command","IgnoreHealthCheck"))=="false",
+ "enhanced health": o.get(("aws:elasticbeanstalk:healthreporting:system","SystemType"))=="enhanced"}
+print("immutable preconditions:",chk); sys.exit(0 if all(chk.values()) else 1)' <<<"$cfg" || die "immutable preconditions not met"
+  [ "$(q elasticbeanstalk validate-configuration-settings --application-name $APP --environment-name $ENV \
+      --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value=Immutable --query 'length(Messages[?Severity==`error`])')" = 0 ] || die "Immutable rejected by validate-configuration-settings"
+  tg=$(q elasticbeanstalk describe-environment-resources --environment-name $ENV --query 'EnvironmentResources.LoadBalancers[0].Name' --output text)
+  [ "$(q elbv2 describe-target-groups --load-balancer-arn "$tg" --query 'length(TargetGroups)')" -ge 1 ] || die "no target group on the env ALB"
   read -r s h v < <(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,VersionLabel]' --output text)
   [ "$s $h $v" = "Ready Green $PREV_LABEL" ] || die "env changed since G0 ($s $h $v)"
+  st PRIOR_POLICY AllAtOnce
   st DEPLOY_START "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  q elasticbeanstalk update-environment --environment-name $ENV --version-label "$LABEL" --query '[Status,VersionLabel]' --output text
-  log "update-environment -> $LABEL (version label only, no option settings)"
-  aws elasticbeanstalk wait environment-updated --environment-names $ENV || aws elasticbeanstalk wait environment-updated --environment-names $ENV || true
+  # One call: new version + DeploymentPolicy=Immutable. aws:elasticbeanstalk:command options steer EB's
+  # orchestration only; the old 82bc9d3 instance is not reconfigured (no confighook run on it).
+  q elasticbeanstalk update-environment --environment-name $ENV --version-label "$LABEL" \
+    --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value=Immutable --query '[Status,VersionLabel]' --output text
+  st POLICY_SET Immutable
+  log "update-environment -> $LABEL with DeploymentPolicy=Immutable (temp ASG; old instance untouched until the new one is healthy)"
+  for i in 1 2 3; do aws elasticbeanstalk wait environment-updated --environment-names $ENV && break; done
   read -r s h hs v < <(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,HealthStatus,VersionLabel]' --output text)
   q elasticbeanstalk describe-events --environment-name $ENV --start-time "$DEPLOY_START" --query 'Events[].[EventDate,Severity,Message]' --output text \
     | sort | sed -E "$MASK" | tee "$W/deploy-events.txt"
   st DEPLOY_END "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  grep -qE '	(ERROR|FATAL)	' "$W/deploy-events.txt" && die "ERROR events during deploy"
-  grep -q 'Instance deployment completed successfully' "$W/deploy-events.txt" || die "no successful instance deployment event"
-  [ "$s $h $v" = "Ready Green $LABEL" ] || die "env after deploy: $s $h $hs $v"
-  log "G8 PASS: srca-prod Ready/Green/$hs on $LABEL; no ERROR events" ;;
+  grep -qE '	(ERROR|FATAL)	' "$W/deploy-events.txt" && die "ERROR events during deploy (run: rollback)"
+  grep -qiE 'completed successfully' "$W/deploy-events.txt" || die "no successful deployment event (run: rollback)"
+  [ "$s $h $v" = "Ready Green $LABEL" ] || die "env after deploy: $s $h $hs $v (run: rollback)"
+  log "G8 PASS: srca-prod Ready/Green/$hs on $LABEL via Immutable; no ERROR events" ;;
+revert-policy)
+  # Approved revert, only once the new version is Green: DeploymentPolicy back to its prior value.
+  targets; [ "${POLICY_SET:-}" = Immutable ] || die "policy was not changed by this run"
+  read -r s h v < <(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,VersionLabel]' --output text)
+  [ "$s $h $v" = "Ready Green $LABEL" ] || die "new version not Green ($s $h $v); not reverting"
+  t0=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  q elasticbeanstalk update-environment --environment-name $ENV \
+    --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value="${PRIOR_POLICY:-AllAtOnce}" --query 'Status' --output text
+  for i in 1 2 3; do aws elasticbeanstalk wait environment-updated --environment-names $ENV && break; done
+  q elasticbeanstalk describe-events --environment-name $ENV --start-time "$t0" --query 'Events[].[EventDate,Severity,Message]' --output text | sort | sed -E "$MASK" | tee "$W/revert-events.txt"
+  grep -qE '	(ERROR|FATAL)	' "$W/revert-events.txt" && die "ERROR events during policy revert"
+  [ "$(q elasticbeanstalk describe-configuration-settings --application-name $APP --environment-name $ENV --query 'ConfigurationSettings[0].OptionSettings[?OptionName==`DeploymentPolicy`].Value|[0]' --output text)" = "${PRIOR_POLICY:-AllAtOnce}" ] || die "policy not reverted"
+  read -r s h v < <(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,VersionLabel]' --output text)
+  [ "$s $h $v" = "Ready Green $LABEL" ] || die "env after revert: $s $h $v"
+  st POLICY_REVERTED y; log "DeploymentPolicy reverted to ${PRIOR_POLICY:-AllAtOnce}; env Ready/Green on $LABEL" ;;
 smoke)
   targets; pass=0; total=0
   chk(){ total=$((total+1)); if [ "$2" = "$3" ]; then pass=$((pass+1)); log "smoke PASS $1 ($2)"; else log "smoke FAIL $1 (got $2, want $3)"; fi; }
@@ -337,14 +442,38 @@ smoke)
   log "5xx during the deploy window incl. restart: $w5 (reported, not hidden); after: $e5; requests after: $SMOKE_REQS (metrics can lag ~1-3 min)"
   log "smoke $pass/$total"; [ "$pass" = "$total" ] || die "smoke failed" ;;
 rollback)
-  for i in 1 2 3; do aws elasticbeanstalk wait environment-updated --environment-names $ENV && break; done   # reach a terminal state first
-  q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,VersionLabel]' --output text | sed -E "$MASK"
-  log "serving before rollback: /health $(curl -s -o /dev/null -w '%{http_code}' https://srca.life/health)"
-  q elasticbeanstalk update-environment --environment-name $ENV --version-label $PREV_LABEL --query '[Status,VersionLabel]' --output text
-  log "rollback issued -> $PREV_LABEL (its predeploy needs the master secret: expected to FAIL; old code keeps serving only if it was still current)"
-  aws elasticbeanstalk wait environment-updated --environment-names $ENV || true
-  q elasticbeanstalk describe-events --environment-name $ENV --max-items 15 --query 'Events[].[EventDate,Severity,Message]' --output text | sed -E "$MASK" | tee -a "$W/rollback-events.txt"
-  log "after rollback: /health $(curl -s -o /dev/null -w '%{http_code}' https://srca.life/health); STOP and report to Parker" ;;
+  # AWS-02: never redeploy the known-failing 82bc9d3 hooks. Preserve whatever healthy app is serving;
+  # only if the NEW version is current and unhealthy, deploy the registered recovery version.
+  targets
+  for i in 1 2 3; do aws elasticbeanstalk wait environment-updated --environment-names $ENV && break; done   # terminal state first
+  read -r s h v < <(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Status,Health,VersionLabel]' --output text)
+  hc=$(curl -s -o /dev/null -w '%{http_code}' https://srca.life/health)
+  log "rollback check: env $s/$h version $v, https://srca.life/health $hc"
+  if [ "$hc" = 200 ] && { [ "$h" = Green ] || [ "$h" = Yellow ]; }; then
+    log "a healthy app is serving: NOT redeploying anything (Immutable discards failed new instances). STOP and report."; exit 0
+  fi
+  grep -q "^recovery $LABEL $BUNDLE_SHA256 " "$STAMPS" || die "site unhealthy and no registered recovery version: STOP, ask Parker"
+  q elasticbeanstalk update-environment --environment-name $ENV --version-label "$REC_LABEL" \
+    --option-settings Namespace=aws:elasticbeanstalk:command,OptionName=DeploymentPolicy,Value=Immutable --query '[Status,VersionLabel]' --output text
+  log "rollback issued -> $REC_LABEL (82bc9d3 runtime, master-free hooks) with Immutable"
+  for i in 1 2 3; do aws elasticbeanstalk wait environment-updated --environment-names $ENV && break; done
+  q elasticbeanstalk describe-events --environment-name $ENV --max-items 20 --query 'Events[].[EventDate,Severity,Message]' --output text | sed -E "$MASK" | tee -a "$W/rollback-events.txt"
+  log "after rollback: $(q elasticbeanstalk describe-environments --environment-names $ENV --query 'Environments[0].[Health,VersionLabel]' --output text) /health $(curl -s -o /dev/null -w '%{http_code}' https://srca.life/health); STOP and report to Parker" ;;
+restamp-evidence)
+  # One-off for the Dec 1 run: phases runner..appboot already passed (gated) before stamps existed.
+  # Re-check their saved runner outputs / log lines and the live bundle object, then stamp them.
+  targets
+  [ "$(aws s3api head-object --bucket "$BUCKET" --key "$KEY" --query 'Metadata.sha256' --output text)" = "$BUNDLE_SHA256" ] || die "bundle object mismatch"; stamp bundle
+  grep -q "G2 PASS: runner Online in SSM" "$LOG" || die "no G2 evidence"; stamp runner
+  grep -q '^bundle.zip: OK' "$W/prepare.out" && grep -q 'PREPARE OK .*migrations=12' "$W/prepare.out" && grep -q '^EXIT 0' "$W/prepare.out" || die "prepare evidence"; stamp prepare
+  grep -q "temp role may now read the master + app secret" "$LOG" || die "grant evidence"; stamp grant
+  python3 -c 'import json,sys;r=json.loads(sys.argv[1]);sys.exit(0 if (r["applied"]==11 and not r["has_012"] and r["app_role"] and r["app_pw_same"] and r["seed_pw_same"]) else 1)' "${PRECHECK_BEFORE:-{\}}" || die "precheck evidence"; stamp precheck
+  o="$W/bootstrap.out"; [ "${BOOTSTRAPPED:-}" = done ] && grep -q '^applying 012_migration_status_fn.sql' "$o" && grep -q '^migrations applied: 1$' "$o" && grep -q '^role srca_app: unchanged$' "$o" && grep -q '^seed accounts: unchanged' "$o" && grep -q '^EXIT 0' "$o" || die "bootstrap evidence"; stamp bootstrap
+  grep -q '"applied":12,"has_012":true,"app_role":true,"fn":true,"app_pw_same":true,"seed_pw_same":true' "$W/verify.out" && grep -q 'VERIFY {"secdef":true,"app_exec":true,"fn_rows":12}' "$W/verify.out" \
+    && grep -q 'schema up to date (12 migrations)' "$W/verify.out" && grep -q '^EXIT 0' "$W/verify.out" || die "verify evidence"; stamp verify
+  grep -q "master-secret read removed from temp role" "$LOG" || die "revoke evidence"; stamp revoke-master
+  grep -q 'APPBOOT health=200' "$W/appboot.out" && grep -q '^EXIT 0' "$W/appboot.out" || die "appboot evidence"; stamp appboot
+  log "restamped runner..appboot from saved, gated evidence for $LABEL (re-run g0, snapshot and cleanup live for their stamps)" ;;
 status) sed -E "$MASK" "$STATE" ;;
 *) die "unknown phase" ;;
 esac

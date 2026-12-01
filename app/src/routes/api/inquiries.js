@@ -17,13 +17,13 @@
 //   5. insert the inquiry (status "New") and its pillar links.
 //   6. if the optional AI switch is on, store its type/pillar suggestion next
 //      to the rules result. The owner ALWAYS comes from our routing table.
-//   7. send the fixed auto-reply + staff alert (SES if configured, else logged).
+//   7. queue the fixed receipt + selected-owner alert in the intake transaction.
 //   8. redirect to /contact?thanks=1.
 
 const express = require('express');
 const db = require('../../config/db');
 const triageRules = require('../../services/triageRules');
-const email = require('../../services/email');
+const outbox = require('../../services/emailOutbox');
 const bedrock = require('../../services/ai/bedrock');
 // The giving-range dropdown's USD categories (one list, owned by the public form).
 const { GIVING_RANGES } = require('../public');
@@ -36,6 +36,10 @@ router.use(express.json({ limit: '20kb' }));
 
 // The hidden trap field on the public form is name="website".
 const HONEYPOT_FIELDS = ['website', 'company_website'];
+
+// Conditional form rules (organization / giving range / university program)
+// live in services/inquiryValidation.js, shared with staff intake in the CRM.
+const { conditionalRuleError } = require('../../services/inquiryValidation');
 
 function clean(value, max = 500) {
   return String(value == null ? '' : value).trim().slice(0, max);
@@ -75,16 +79,17 @@ router.post('/', async (req, res, next) => {
   const consent = consentRaw === 'on' || consentRaw === 'true' || consentRaw === true;
   const pillarSlugs = toArray(body.pillars || body.pillar);
   const inquiryType = triageRules.normalizeType(body.inquiry_type || body.type);
+  const organization = clean(body.organization, 150) || null;
+  const universityProgram = clean(body.university_program, 150) || null;
   // Giving range must be one of the dropdown's USD categories. Anything else
   // (for example a crafted post with an exact amount) is not stored at all:
   // the CRM only ever holds a category, never a dollar figure.
   const givingRaw = clean(body.giving_range, 80);
   const givingRange = GIVING_RANGES.includes(givingRaw) ? givingRaw : null;
   // Extra details from the public form (country/state, role, support types,
-  // newsletter). Country is required on the form but optional here so JSON
-  // callers and older forms still work. Newsletter is its own opt-in, never
-  // implied by consent_to_contact, and an existing opt-in is never cleared
-  // by a later post (see the ON CONFLICT below).
+  // newsletter). Country/state is required on both the form and this endpoint.
+  // Newsletter is its own opt-in, never implied by consent_to_contact, and an
+  // existing opt-in is never cleared by a later post (see the ON CONFLICT below).
   const orgRole = clean(body.organization_role, 100) || null;
   const countryState = clean(body.country_state, 100) || null;
   const newsletter = body.newsletter_opt_in === 'on' || body.newsletter_opt_in === 'true' || body.newsletter_opt_in === true;
@@ -96,17 +101,34 @@ router.post('/', async (req, res, next) => {
     return res.redirect(303, backTo(req, 'error=missing'));
   }
 
+  if (!countryState) {
+    if (wantsJson(req)) {
+      return res.status(400).json({
+        error: 'country_state_required',
+        message: 'Country and state or province is required.',
+      });
+    }
+    return res.redirect(303, backTo(req, 'error=country_state'));
+  }
+
+  const ruleError = conditionalRuleError({ inquiryType, organization, givingRange: givingRaw, universityProgram });
+  if (ruleError) {
+    if (wantsJson(req)) return res.status(400).json({ error: ruleError.error, message: ruleError.message });
+    return res.redirect(303, backTo(req, `error=${ruleError.query}`));
+  }
+
   try {
     // Look up the ticked pillar slugs. The first one drives routing.
     let pillarIds = [];
+    let resolvedSlugs = [];
     if (pillarSlugs.length) {
       const found = await db.query(
         'SELECT id, slug FROM pillars WHERE slug = ANY($1::text[])', [pillarSlugs]
       );
       // Keep the visitor's order so "first ticked" is predictable.
-      pillarIds = pillarSlugs
-        .map((slug) => (found.rows.find((r) => r.slug === slug) || {}).id)
-        .filter(Boolean);
+      const known = pillarSlugs.map((slug) => found.rows.find((r) => r.slug === slug)).filter(Boolean);
+      pillarIds = known.map((r) => r.id);
+      resolvedSlugs = known.map((r) => r.slug);
     }
 
     // 4. Rules triage (read-only, so a failure here can't half-save anything).
@@ -135,7 +157,7 @@ router.post('/', async (req, res, next) => {
                newsletter_opt_in = contacts.newsletter_opt_in OR EXCLUDED.newsletter_opt_in,
                updated_at = NOW()
          RETURNING id`,
-        [emailAddr, name, clean(body.phone, 50) || null, clean(body.organization, 150) || null,
+        [emailAddr, name, clean(body.phone, 50) || null, organization,
           orgRole, countryState, newsletter]
       );
 
@@ -148,7 +170,7 @@ router.post('/', async (req, res, next) => {
          VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, 'New', $8, 'rules', $9, $10, $11, $12, NOW())
          RETURNING id`,
         [contact.rows[0].id, rules.inquiry_type, rules.pillar_id, givingRange,
-          clean(body.university_program, 150) || null, message,
+          universityProgram, message,
           clean(body.source_page, 120) || 'contact', rules.owner_user_id, rules.triage_rule_id,
           rules.partnership_fit, rules.is_spam, rules.spam_reason]
       );
@@ -172,6 +194,7 @@ router.post('/', async (req, res, next) => {
           [inquiryId, supportKeys]
         );
       }
+      await outbox.enqueue(client, inquiryId);
     });
 
     // Everything below runs AFTER the inquiry is safely saved; none of it can
@@ -179,8 +202,13 @@ router.post('/', async (req, res, next) => {
 
     // 6. Optional AI suggestion. When the switch is off (the default) this
     // returns { status: 'off' } without calling any model.
+    // Only values we resolved or validated: the first pillar that exists in the
+    // database (by slug), the support keys, the validated giving range. The
+    // message goes in only so the sink can count its length and links; its
+    // text is never part of the payload (piiScrubber.sanitizeInquiryForAI).
     const ai = await bedrock.suggestTriage(
-      { inquiry_type: rules.inquiry_type, pillar: pillarSlugs[0] || null, giving_range: givingRange, message },
+      { inquiry_type: rules.inquiry_type, pillar: resolvedSlugs[0] || null, support_types: supportKeys,
+        giving_range: givingRange, message },
       { inquiryId, isSpam: rules.is_spam }
     );
     // $2 is cast to text once: Postgres refuses to guess one type for a parameter
@@ -194,23 +222,9 @@ router.post('/', async (req, res, next) => {
         ai.suggestion ? ai.suggestion.is_spam : null, ai.suggestion ? ai.suggestion.model : null]
     ).catch((err) => console.error('[inquiries] could not store AI result:', err.message));
 
-    // 7. Emails. Skipped for suspected spam so we don't reply to bots.
-    if (!rules.is_spam) {
-      const reply = await email.sendInquiryAutoReply({ email: emailAddr, name, inquiryType: rules.inquiry_type });
-      // Record when the receipt went out (or was logged). This never touches
-      // last_human_response_at, so the 5-business-day clock keeps running.
-      await db.query('UPDATE inquiries SET auto_reply_sent_at = NOW() WHERE id = $1', [inquiryId])
-        .catch(() => {});
-      if (reply.mode === 'error') console.warn(`[inquiries] auto-reply failed for inquiry ${inquiryId}`);
-
-      let ownerEmail = null;
-      if (rules.owner_user_id) {
-        const owner = await db.query('SELECT email FROM users WHERE id = $1', [rules.owner_user_id])
-          .catch(() => ({ rows: [] }));
-        ownerEmail = owner.rows[0] && owner.rows[0].email;
-      }
-      await email.sendStaffAlert({ ownerEmail, inquiryId, inquiryType: rules.inquiry_type });
-    }
+    // Receipt and selected-owner alert were enqueued in the intake transaction.
+    // A bounded dispatcher sends them after commit; provider failures cannot
+    // lose this inquiry or falsely mark a receipt as sent.
 
     // 8. Done.
     if (wantsJson(req)) return res.status(201).json({ ok: true });

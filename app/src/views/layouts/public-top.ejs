@@ -25,9 +25,11 @@
     { key: 'contact', href: '/contact', label: 'Contact' },
     { key: 'involved', href: '/get-involved', label: 'Get Involved' }
   ];
+  // lite | full | auto, set by middleware/siteMode.js. Anything else falls back to lite (the safe first paint).
+  const siteMode = ['lite', 'full', 'auto'].includes(locals.siteMode) ? locals.siteMode : 'lite';
 %>
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="<%= siteMode %>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -57,6 +57,10 @@ const csrf = require('../../middleware/csrf');
 const businessDays = require('../../services/businessDays');
 const consentService = require('../../services/consent');
 const triageRules = require('../../services/triageRules');
+const crmStaff = require('../../services/crmStaff');
+const emailOutbox = require('../../services/emailOutbox');
+const followUps = require('../../services/followUps');
+const { conditionalRuleError, CONSENT_METHODS } = require('../../services/inquiryValidation');
 const bedrock = require('../../services/ai/bedrock');
 // The USD giving-range categories live with the public form, so there is one list.
 const { GIVING_RANGES } = require('../public');
@@ -263,6 +267,11 @@ router.get('/', async (req, res, next) => {
     } catch (err) { /* table not ready yet; leave asOf empty */ }
 
     if (hasPermission(user, 'crm:view_general') || hasPermission(user, 'crm:view_financials')) {
+      try {
+        cards.followUps = await followUps.counts(user);
+      } catch (err) {
+        cards.followUps = null;
+      }
       cards.openInquiries = await safeCount("SELECT COUNT(*) FROM inquiries WHERE status <> 'Closed'");
       // Overdue uses the same JS rule as the CRM list so the two always agree.
       try {
@@ -710,22 +719,17 @@ function maskRow(row, user) {
 
 // Staff who can own inquiries: active users with any CRM permission.
 async function crmOwners() {
-  const { rows } = await db.query(
-    `SELECT DISTINCT u.id, u.full_name
-       FROM users u
-       JOIN user_roles ur ON ur.user_id = u.id
-       JOIN role_permissions rp ON rp.role_id = ur.role_id
-       JOIN permissions p ON p.id = rp.permission_id
-      WHERE u.is_active = TRUE AND p.permission_key IN ('crm:view_general', 'crm:view_financials')
-      ORDER BY u.full_name`
-  );
-  return rows;
+  return crmStaff.owners(db);
 }
 
 async function allPillars() {
   const { rows } = await db.query('SELECT id, slug, name FROM pillars ORDER BY display_order, name');
   return rows;
 }
+
+router.use(require('./crmContacts')({ canViewCrm, requireCrmEdit }));
+router.use(require('./crmEmail')({ canViewCrm, requireCrmEdit }));
+router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
 
 router.get('/crm', canViewCrm, async (req, res, next) => {
   try {
@@ -744,6 +748,7 @@ router.get('/crm', canViewCrm, async (req, res, next) => {
       owners: await crmOwners(),
       givingRanges: GIVING_RANGES,
       manualSources: MANUAL_SOURCES,
+      consentMethods: CONSENT_METHODS,
     });
   } catch (err) {
     next(err);
@@ -816,8 +821,10 @@ router.get('/crm/:id', canViewCrm, async (req, res, next) => {
   try {
     const { rows } = await db.query(
       `SELECT i.*, pl.slug AS pillar_slug, pl.name AS pillar_name,
+              EXISTS (SELECT 1 FROM email_outbox eo WHERE eo.inquiry_id=i.id
+                AND eo.message_kind='receipt' AND eo.state='accepted') AS receipt_provider_accepted,
               c.full_name AS contact_name, c.email AS contact_email, c.phone AS contact_phone,
-              c.organization_name, c.organization_role, c.country_state, c.newsletter_opt_in,
+              c.organization_name, c.organization_role, c.country_state, c.newsletter_opt_in, c.updated_at::text AS contact_version,
               ARRAY(SELECT st.label FROM inquiry_support_types ist
                       JOIN support_types st ON st.id = ist.support_type_id
                      WHERE ist.inquiry_id = i.id ORDER BY st.display_order) AS support_labels,
@@ -836,7 +843,7 @@ router.get('/crm/:id', canViewCrm, async (req, res, next) => {
     const [notes, ticked, related, pillars] = await Promise.all([
       // Notes marked financial are hidden from people without money access.
       db.query(
-        `SELECT n.id, n.author_user_id, n.is_financial, n.note_body, n.note_kind, n.created_at,
+        `SELECT n.id, n.author_user_id, n.is_financial, n.note_body, n.note_kind, n.created_at, n.edited_at, n.version_number,
                 u.full_name AS author_name
            FROM inquiry_notes n LEFT JOIN users u ON u.id = n.author_user_id
           WHERE n.inquiry_id = $1 AND (n.is_financial = FALSE OR $2)
@@ -938,32 +945,40 @@ router.post('/crm/:id/note', canViewCrm, requireCrmEdit, async (req, res, next) 
 });
 
 router.post('/crm/:id/owner', canViewCrm, requireCrmEdit, async (req, res, next) => {
-  const id = toId(req.params.id);
+  const id = crmStaff.id(req.params.id);
   if (!id) return notFound(res, 'That inquiry');
-  const newOwner = req.body.owner_user_id === '' ? null : toId(req.body.owner_user_id);
+  const newOwner = req.body.owner_user_id === '' ? null : crmStaff.id(req.body.owner_user_id);
+  if (req.body.owner_user_id !== '' && !newOwner) {
+    return res.status(400).render('admin/message', { title: 'Invalid owner', heading: 'Invalid owner', message: 'Choose an eligible staff member, or choose Unassigned.' });
+  }
   try {
-    const before = await db.query('SELECT owner_user_id, triage_source FROM inquiries WHERE id = $1', [id]);
-    if (!before.rows.length) return notFound(res, 'That inquiry');
-    if (newOwner) {
-      const ok = await db.query('SELECT 1 FROM users WHERE id = $1 AND is_active = TRUE', [newOwner]);
-      if (!ok.rowCount) {
-        flash(req, 'error', 'That staff member is not active.');
-        return res.redirect(303, `/admin/crm/${id}`);
-      }
-    }
-    await db.query(
-      "UPDATE inquiries SET owner_user_id = $2, triage_source = 'manual', updated_at = NOW() WHERE id = $1",
-      [id, newOwner]
-    );
-    // Override log: old value, new value, who (actor) and when (row time), and
-    // whether the original suggestion came from the rules or the AI.
-    await logAudit(req, 'TRIAGE_OVERRIDE', 'inquiries', id, {
-      field_changed: 'owner_user_id',
-      old_value: before.rows[0].owner_user_id,
-      new_value: newOwner,
-      suggested_by: before.rows[0].triage_source,
+    const result = await db.withTransaction(async (client) => {
+      const before = await client.query('SELECT owner_user_id, triage_source FROM inquiries WHERE id = $1 FOR UPDATE', [id]);
+      if (!before.rows.length) return 'missing';
+      const old = before.rows[0];
+      if (String(old.owner_user_id || '') !== req.body.expected_owner_id) return 'conflict';
+      if (newOwner && !await crmStaff.eligible(client, newOwner)) return 'invalid';
+      if (old.owner_user_id === newOwner) return 'unchanged';
+      await client.query(
+        "UPDATE inquiries SET owner_user_id = $2, triage_source = 'manual', owner_assignment_version = owner_assignment_version + 1, updated_at = NOW() WHERE id = $1",
+        [id, newOwner]
+      );
+      await logAudit(req, 'TRIAGE_OVERRIDE', 'inquiries', id, {
+        field_changed: 'owner_user_id', old_value: old.owner_user_id,
+        new_value: newOwner, suggested_by: old.triage_source,
+      }, client);
+      await emailOutbox.cancelOldOwners(client, id);
+      await emailOutbox.enqueue(client, id, { receipt: false });
+      return 'changed';
     });
-    flash(req, 'success', 'Owner updated.');
+    if (result === 'missing') return notFound(res, 'That inquiry');
+    if (result === 'conflict' || result === 'invalid') {
+      return res.status(result === 'conflict' ? 409 : 400).render('admin/message', {
+        title: 'Check owner', heading: 'Check owner', message: result === 'conflict'
+          ? 'The owner changed. Reload before trying again.' : 'Choose active staff with CRM access.',
+      });
+    }
+    flash(req, 'success', result === 'unchanged' ? 'Owner is unchanged.' : 'Owner updated.');
     res.redirect(303, `/admin/crm/${id}`);
   } catch (err) {
     next(err);
@@ -1026,12 +1041,29 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
   const type = triageRules.normalizeType(b.inquiry_type);
   const pillarId = toId(b.pillar_id);
   const source = Object.prototype.hasOwnProperty.call(MANUAL_SOURCES, b.source) ? b.source : 'email';
+  const organization = String(b.organization || '').trim().slice(0, 150) || null;
   // Giving range: a category from the same USD list as the public form, and
   // only if this person may see money at all. Anything else is not stored.
   const givingRange = hasPermission(req.user, 'crm:view_financials') && GIVING_RANGES.includes(b.giving_range)
     ? b.giving_range : null;
+  // Consent is never assumed: the staff member attests that the person agreed
+  // to be contacted and says how. Who attested and when is the audit row below.
+  const consentAttested = b.consent_attested === 'on' || b.consent_attested === 'true';
+  const consentMethod = Object.prototype.hasOwnProperty.call(CONSENT_METHODS, b.consent_method) ? b.consent_method : null;
   if (!name || !EMAIL_RE.test(email) || !message) {
     flash(req, 'error', 'A name, a valid email and a short summary of what they asked are required.');
+    return res.redirect(303, '/admin/crm#new-inquiry');
+  }
+  if (!consentAttested || !consentMethod) {
+    flash(req, 'error', 'Only log someone who agreed to be contacted: tick the consent box and say how they agreed.');
+    return res.redirect(303, '/admin/crm#new-inquiry');
+  }
+  // Same conditional rules as the public form (services/inquiryValidation.js).
+  const ruleError = conditionalRuleError({
+    inquiryType: type, organization, givingRange: String(b.giving_range || '').trim(), universityProgram: null,
+  });
+  if (ruleError) {
+    flash(req, 'error', ruleError.message);
     return res.redirect(303, '/admin/crm#new-inquiry');
   }
   try {
@@ -1047,8 +1079,7 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
                phone = COALESCE(EXCLUDED.phone, contacts.phone),
                organization_name = COALESCE(EXCLUDED.organization_name, contacts.organization_name)
          RETURNING id`,
-        [email, name, String(b.phone || '').trim().slice(0, 50) || null,
-          String(b.organization || '').trim().slice(0, 150) || null]
+        [email, name, String(b.phone || '').trim().slice(0, 50) || null, organization]
       );
       const inquiry = await client.query(
         `INSERT INTO inquiries
@@ -1065,7 +1096,11 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
           [id, rules.pillar_id]);
       }
       // No names or message text in the audit log, only what kind of record it was.
-      await logAudit(req, 'CRM_INQUIRY_CREATED', 'inquiries', id, { inquiry_type: rules.inquiry_type, source }, client);
+      // The audit row (actor + time) is the record of the consent attestation.
+      await logAudit(req, 'CRM_INQUIRY_CREATED', 'inquiries', id, {
+        inquiry_type: rules.inquiry_type, source, consent_attested: true, consent_method: consentMethod,
+      }, client);
+      await emailOutbox.enqueue(client, id, { receipt: false });
       return id;
     });
     flash(req, 'success', `Inquiry #${newId} logged. The reply clock starts now.`);
@@ -1079,9 +1114,12 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
 // unique (one contact per person), so changing it to one we already have is
 // refused instead of silently merging two people.
 router.post('/crm/:id/contact', canViewCrm, requireCrmEdit, async (req, res, next) => {
-  const id = toId(req.params.id);
+  const id = crmStaff.id(req.params.id);
   if (!id) return notFound(res, 'That inquiry');
   const b = req.body || {};
+  if (typeof b.contact_version !== 'string' || b.contact_version.length > 80) {
+    return res.status(400).render('admin/message', { title: 'Reload contact', heading: 'Reload contact', message: 'Reload this inquiry before editing its contact.' });
+  }
   const values = {
     full_name: String(b.full_name || '').trim().slice(0, 150),
     email: String(b.email || '').trim().toLowerCase().slice(0, 255),
@@ -1093,20 +1131,23 @@ router.post('/crm/:id/contact', canViewCrm, requireCrmEdit, async (req, res, nex
     return res.redirect(303, `/admin/crm/${id}`);
   }
   try {
-    const before = await db.query(
-      `SELECT c.id, c.full_name, c.email, c.phone, c.organization_name
-         FROM inquiries i JOIN contacts c ON c.id = i.contact_id WHERE i.id = $1`, [id]
-    );
-    if (!before.rows.length) return notFound(res, 'That inquiry');
-    const old = before.rows[0];
-    await db.query(
-      'UPDATE contacts SET full_name = $2, email = $3, phone = $4, organization_name = $5 WHERE id = $1',
-      [old.id, values.full_name, values.email, values.phone, values.organization_name]
-    );
-    // Which fields changed, not their values (they are personal details).
-    const changed = Object.keys(values).filter((k) => String(old[k] ?? '') !== String(values[k] ?? ''));
-    await logAudit(req, 'CRM_CONTACT_UPDATED', 'contacts', old.id, { inquiry_id: id, fields_changed: changed });
-    flash(req, 'success', changed.length ? 'Contact details saved.' : 'Nothing changed.');
+    const result = await db.withTransaction(async (client) => {
+      const before = await client.query(
+        `SELECT c.id,c.full_name,c.email,c.phone,c.organization_name,c.updated_at::text AS version
+         FROM inquiries i JOIN contacts c ON c.id=i.contact_id WHERE i.id=$1 FOR UPDATE OF i,c`, [id]);
+      if (!before.rowCount) return 'missing';
+      const old = before.rows[0];
+      if (old.version !== b.contact_version) return 'conflict';
+      await client.query('UPDATE contacts SET full_name=$2,email=$3,phone=$4,organization_name=$5 WHERE id=$1',
+        [old.id,values.full_name,values.email,values.phone,values.organization_name]);
+      const changed = Object.keys(values).filter((k) => String(old[k] ?? '') !== String(values[k] ?? ''));
+      await logAudit(req, 'CRM_CONTACT_UPDATED', 'contacts', old.id, { inquiry_id: id, fields_changed: changed }, client);
+      return 'saved';
+    });
+    if (result === 'missing') return notFound(res, 'That inquiry');
+    if (result === 'conflict') return res.status(409).render('admin/message', {
+      title: 'Contact changed', heading: 'Contact changed', message: 'This shared contact changed. Reload before saving.' });
+    flash(req, 'success', 'Contact details saved.');
     res.redirect(303, `/admin/crm/${id}`);
   } catch (err) {
     if (err.code === '23505') {
@@ -1122,30 +1163,33 @@ router.post('/crm/:id/contact', canViewCrm, requireCrmEdit, async (req, res, nex
 // only be removed by people who could see them. The audit row records that a
 // note was deleted and what kind it was, never its text.
 router.post('/crm/:id/notes/:noteId/delete', canViewCrm, requireCrmEdit, async (req, res, next) => {
-  const id = toId(req.params.id);
-  const noteId = toId(req.params.noteId);
+  const id = crmStaff.id(req.params.id);
+  const noteId = crmStaff.id(req.params.noteId);
   if (!id || !noteId) return notFound(res, 'That note');
   if (req.body.confirm !== 'on') {
     flash(req, 'error', 'Tick "Confirm" to delete the note.');
     return res.redirect(303, `/admin/crm/${id}`);
   }
   try {
-    const found = await db.query(
-      'SELECT id, author_user_id, note_kind, is_financial FROM inquiry_notes WHERE id = $1 AND inquiry_id = $2',
-      [noteId, id]
-    );
-    const note = found.rows[0];
-    if (!note) return notFound(res, 'That note');
-    const seesMoney = hasPermission(req.user, 'crm:view_financials');
-    if ((note.is_financial && !seesMoney) || (!seesMoney && note.author_user_id !== req.user.id)) {
-      return refuse(req, res, 'CRM_NOTE_DELETE', 'inquiry_notes', noteId, 'You can only delete notes you wrote.');
-    }
-    await db.withTransaction(async (client) => {
-      await client.query('DELETE FROM inquiry_notes WHERE id = $1', [noteId]);
+    const result = await db.withTransaction(async (client) => {
+      const found = await client.query(
+        'SELECT id,author_user_id,note_kind,is_financial,version_number FROM inquiry_notes WHERE id=$1 AND inquiry_id=$2 FOR UPDATE', [noteId,id]);
+      const note = found.rows[0];
+      if (!note) return 'missing';
+      const seesMoney = hasPermission(req.user, 'crm:view_financials');
+      if ((note.is_financial && !seesMoney) || (!seesMoney && note.author_user_id !== req.user.id)) return 'forbidden';
+      if (note.version_number !== crmStaff.id(req.body.version_number)) return 'conflict';
+      const gone = await client.query('DELETE FROM inquiry_notes WHERE id=$1 AND inquiry_id=$2 RETURNING id', [noteId,id]);
+      if (!gone.rowCount) return 'missing';
       await logAudit(req, 'CRM_NOTE_DELETED', 'inquiry_notes', noteId, {
         inquiry_id: id, note_kind: note.note_kind, is_financial: note.is_financial, author_user_id: note.author_user_id,
       }, client);
+      return 'deleted';
     });
+    if (result === 'missing') return notFound(res, 'That note');
+    if (result === 'forbidden') return forbidden(req, res, 'You can only delete notes you wrote.');
+    if (result === 'conflict') return res.status(409).render('admin/message', {
+      title: 'Note changed', heading: 'Note changed', message: 'This note changed. Reload before deleting it.' });
     flash(req, 'success', 'Note deleted.');
     res.redirect(303, `/admin/crm/${id}`);
   } catch (err) {
@@ -1177,11 +1221,15 @@ router.post('/crm/:id/delete', requirePermission('crm:view_financials'), async (
       );
       if (!gone.rowCount) return null;
       const row = gone.rows[0];
+      // A separate statement after the lock gets a fresh READ COMMITTED snapshot
+      // if attachment of this person on another case was still committing.
+      await client.query('SELECT id FROM contacts WHERE id=$1 FOR UPDATE', [row.contact_id]);
       const contact = await client.query(
         `DELETE FROM contacts c
           WHERE c.id = $1
             AND NOT EXISTS (SELECT 1 FROM inquiries i WHERE i.contact_id = c.id)
             AND NOT EXISTS (SELECT 1 FROM university_applications a WHERE a.contact_id = c.id)
+            AND NOT EXISTS (SELECT 1 FROM inquiry_contacts ic WHERE ic.contact_id = c.id)
           RETURNING id`,
         [row.contact_id]
       );
@@ -1775,13 +1823,13 @@ router.post('/users/:id/reset-password', requirePermission('roles:manage'), asyn
       return res.redirect(303, '/admin/users');
     }
     const bcrypt = require('bcrypt');
-    await db.query(
-      'UPDATE users SET password_hash = $2, failed_login_count = 0, locked_until = NULL WHERE id = $1',
-      [userId, await bcrypt.hash(password, 12)]
-    );
-    const ended = await authHelpers.endSessionsForUser(userId, { endedBy: req.user.id });
-    await logAudit(req, 'PASSWORD_RESET', 'users', userId, { sessions_ended: ended });
-    flash(req, 'success', 'Temporary password set. Share it privately and ask them to change it after signing in.');
+    // One transaction (middleware/auth.js setPassword): every session and
+    // trusted device of theirs ends, and they must choose their own password
+    // at next sign-in before anything else works.
+    await authHelpers.setPassword(req, userId, await bcrypt.hash(password, 12), {
+      mustChange: true, auditAction: 'PASSWORD_RESET',
+    });
+    flash(req, 'success', 'Temporary password set. Share it privately: they must choose their own when they sign in.');
     res.redirect(303, '/admin/users');
   } catch (err) {
     next(err);

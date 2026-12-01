@@ -1,8 +1,8 @@
 # SR&C database (`src/db`)
 
 **TL;DR**
-- One PostgreSQL 16 schema, built by 8 numbered migrations (`migrations/001`–`008`). It merges the two copies of the schema in James's specs into one set.
-- `npm run db:migrate` (`node src/db/migrate.js`) applies only **new** migrations. Each one runs in its own transaction, behind an advisory lock, and is recorded in `schema_migrations`. Locally the seed (`node src/db/seeds/seed.js`) is run by hand; in AWS `npm run db:bootstrap` runs both on every deploy (existing rows are left alone).
+- One PostgreSQL 16 schema, built by 15 numbered migrations on `main` (`migrations/001`–`015`). It merges the two copies of the schema in James's specs into one set.
+- `npm run db:migrate` (`node src/db/migrate.js`) applies only **new** migrations. Each one runs in its own transaction, behind an advisory lock, and is recorded in `schema_migrations`. Locally the seed (`node src/db/seeds/seed.js`) is run by hand; in AWS `npm run db:bootstrap` runs both, as the RDS master and **outside** Elastic Beanstalk, before deploying a release that adds migrations (existing rows are left alone). Each EB deploy only runs `npm run db:preflight` as `srca_app`, which reads the ledger through `public.applied_migrations()` (migration 012) and fails if the bundle has a migration the database lacks.
 - Public numbers come from the **`public_impact_stats` view**, which reads approved `field_entries` only. The seed reproduces the Nov 2026 baseline: **105** WASH stations / **455** people, **977** children in school, **65** widows & single mothers, **110** local staff.
 
 ---
@@ -10,7 +10,7 @@
 ## 1. How to run it
 
 ```bash
-# 1. create tables (safe to run on every deploy: already-applied files are skipped)
+# 1. create tables (safe to re-run: already-applied files are skipped)
 node src/db/migrate.js            # or: npm run db:migrate
 node src/db/migrate.js --status   # applied vs pending
 
@@ -25,7 +25,7 @@ node src/db/seeds/seed.js
 | `BOOTSTRAP_DATABASE_URL` (alias `MIGRATE_DATABASE_URL`) | local / Neon **master** login for `db:bootstrap`, migrate and seed |
 | `SEED_DATABASE_URL` | optional, seed only |
 | `SEED_PASSWORD` (alias `SEED_DEMO_PASSWORD`) | demo login password, 12+ chars. **Required in production.** Unset locally = a random password |
-| `DB_SECRET_ARN` + `DB_HOST` | AWS only: the RDS master secret, used by `db:bootstrap`, migrate and seed. The running app never reads it (see `src/config/loadSecrets.js`) |
+| `DB_SECRET_ARN` + `DB_HOST` | AWS only: the RDS master secret, used by `db:bootstrap`, migrate and seed, run **outside** the web instance. The app and the predeploy `db:preflight` never read it (see `src/config/loadSecrets.js`) |
 
 **Demo logins** (all use `SEED_PASSWORD`, MFA not enrolled yet, so they set it up on first sign-in; grader passwords go through the submission portal only):
 
@@ -199,8 +199,8 @@ RETURNING *;   -- 0 rows → respond 409 with the server copy
 
 ## 7. Least-privilege app login (B02 / IS 404)
 
-`npm run db:bootstrap` (`src/db/bootstrap.js`) does this on every deploy, signed in as the RDS master: it creates or updates the role `srca_app` and grants it
-`CONNECT` on the database, `USAGE` (not `CREATE`) on schema `public`, `SELECT/INSERT/UPDATE/DELETE` on all tables, `USAGE/SELECT` on sequences, the same for future tables, and **no** `UPDATE/DELETE/TRUNCATE` on `audit_logs`. `srca_app` cannot create, alter or drop tables.
+`npm run db:bootstrap` (`src/db/bootstrap.js`) does this each time it runs (outside EB, before deploying new migrations), signed in as the RDS master: it creates or updates the role `srca_app` and grants it
+`CONNECT` on the database, `USAGE` (not `CREATE`) on schema `public`, `SELECT/INSERT/UPDATE/DELETE` on all tables, `USAGE/SELECT` on sequences, the same for future tables, and **no** `UPDATE/DELETE/TRUNCATE` on `audit_logs`. `srca_app` cannot create, alter or drop tables. It also gets `EXECUTE` on `public.applied_migrations()` (and nothing else on the ledger), which the deploy preflight uses.
 
 `docs/is402/roles_grants.sql` shows the same grants plus an optional separate `srca_migrator` role, which production does not create.
 
@@ -211,4 +211,6 @@ RETURNING *;   -- 0 rows → respond 409 with the server copy
 - **Overdue:** only a human reply clears it. When staff log a reply, set `inquiries.last_human_response_at = NOW()` and add an `inquiry_notes` row with `note_kind = 'human_reply'`.
 - **Consent withdrawal:** `UPDATE consent_records SET withdrawn_at = NOW(), withdrawn_by = $1 WHERE id = $2`, plus an `audit_logs` row. The trigger does the unpublishing.
 - **AI:** read `ai_settings` with `SELECT ... FOR UPDATE` before each call, and count this month's `ai_call_logs` against `monthly_call_limit`. Log fallbacks with status `disabled` / `fallback_rules`.
-- Changing the schema later means adding `008_<name>.sql`. Never edit a migration that has already run (migrate.js warns on checksum changes).
+- Changing the schema later means adding the next numbered file (today `016_<name>.sql`), then running bootstrap before the deploy. Never edit a migration that has already run (migrate.js warns on checksum changes).
+
+**MFA secrets:** no seed and no bootstrap step ever writes `users.totp_secret`; every secret is created at enrollment and stored encrypted (`enc:v1:…`, AES-256-GCM, migration 009). Enrollment is first-writer-wins (the save requires the row to still be unenrolled). Plaintext secrets can only exist in a dev database enrolled before migration 009; they are encrypted the next time that user enters a correct code, or an admin can reset their MFA. A fresh RDS database has none.

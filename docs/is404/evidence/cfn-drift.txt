@@ -1,0 +1,30 @@
+CloudFormation drift detection on srca-network — 2026-12-01 (checked ~12:10 MST, America/Denver); read-only, profile srca, region ap-southeast-2
+Detection id       a9f60a50-edba-11f1-9c00-06ffe173b525
+DetectionStatus    DETECTION_COMPLETE
+StackDriftStatus   IN_SYNC
+Drifted resources  0
+Timestamp          2026-12-01T19:08:59.637000+00:00 (UTC)
+
+Per-resource (describe-stack-resource-drifts):
+  AlbSg                AWS::EC2::SecurityGroup      IN_SYNC  property diffs: 0
+  AppSg                AWS::EC2::SecurityGroup      IN_SYNC  property diffs: 0
+  DbA                  AWS::EC2::Subnet             IN_SYNC  property diffs: 0
+  DbB                  AWS::EC2::Subnet             IN_SYNC  property diffs: 0
+  DbSg                 AWS::EC2::SecurityGroup      IN_SYNC  property diffs: 0
+  DbSubnetGroup        AWS::RDS::DBSubnetGroup      IN_SYNC  property diffs: 0
+  Igw                  AWS::EC2::InternetGateway    IN_SYNC  property diffs: 0
+  PrivateRt            AWS::EC2::RouteTable         IN_SYNC  property diffs: 0
+  PublicA              AWS::EC2::Subnet             IN_SYNC  property diffs: 0
+  PublicB              AWS::EC2::Subnet             IN_SYNC  property diffs: 0
+  PublicDefaultRoute   AWS::EC2::Route              IN_SYNC  property diffs: 0
+  PublicRt             AWS::EC2::RouteTable         IN_SYNC  property diffs: 0
+  Vpc                  AWS::EC2::VPC                IN_SYNC  property diffs: 0
+
+Not drift-checked (5; CloudFormation drift detection does not support these resource types):
+  DbARt                AWS::EC2::SubnetRouteTableAssociation
+  DbBRt                AWS::EC2::SubnetRouteTableAssociation
+  IgwAttach            AWS::EC2::VPCGatewayAttachment
+  PublicARt            AWS::EC2::SubnetRouteTableAssociation
+  PublicBRt            AWS::EC2::SubnetRouteTableAssociation
+
+Result: IN_SYNC — 13 supported resources checked, 0 drifted.

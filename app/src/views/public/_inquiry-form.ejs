@@ -18,7 +18,19 @@
   <p class="form-status ok" role="status">Thank you! We got your message. A person on our team will reply soon.</p>
 <% } %>
 <% if (locals.formError) { %>
-  <p class="form-status err" role="alert">Please add your name, a valid email, a message, and tick the "yes, you may contact me" box.</p>
+  <p class="form-status err" role="alert"><%
+    if (formError === 'country_state') {
+      %>Please include your country and state or province.<%
+    } else if (formError === 'organization') {
+      %>Please include your organization or school name for funder, university, or business inquiries.<%
+    } else if (formError === 'giving_range') {
+      %>Giving range is only accepted for donor or funder inquiries.<%
+    } else if (formError === 'university_program') {
+      %>University program is only accepted for university inquiries.<%
+    } else {
+      %>Please add your name, a valid email, a message, and tick the "yes, you may contact me" box.<%
+    }
+  %></p>
 <% } %>
 <form class="form inquiry-form" method="post" action="/api/inquiries">
   <input type="hidden" name="source_page" value="<%= sourcePage %>">
@@ -44,9 +56,10 @@
     <input type="tel" id="phone" name="phone" autocomplete="tel" maxlength="50">
   </div>
 
+  <% const orgRequired = !showTypeSelect && ['funder', 'university', 'business'].includes(inquiryType); %>
   <div class="field">
-    <label for="organization"><%= inquiryType === 'university' ? 'University or school' : 'Organization' %> <span class="hint">(optional)</span></label>
-    <input type="text" id="organization" name="organization" autocomplete="organization" maxlength="150">
+    <label for="organization"><span data-org-label><%= inquiryType === 'university' ? 'University or school' : 'Organization' %></span><% if (!orgRequired) { %> <span class="hint" data-org-hint>(<%= showTypeSelect ? 'required for funder, university, or business' : 'optional' %>)</span><% } %></label>
+    <input type="text" id="organization" name="organization" autocomplete="organization"<% if (orgRequired) { %> required<% } %> maxlength="150">
   </div>
 
   <div class="field">
@@ -74,8 +87,8 @@
   </div>
   <% } %>
 
-  <% if (inquiryType === 'university') { %>
-  <div class="field">
+  <% if (inquiryType === 'university' || showTypeSelect) { %>
+  <div class="field" data-conditional="university_program"<% if (inquiryType !== 'university') { %> hidden<% } %>>
     <label for="university_program">Program or class <span class="hint">(optional)</span></label>
     <input type="text" id="university_program" name="university_program" maxlength="150">
   </div>
@@ -104,8 +117,8 @@
   <% } %>
 
   <% if (showGiving) { %>
-  <div class="field">
-    <label for="giving_range">Giving range <span class="hint">(optional, in US dollars)</span></label>
+  <div class="field" data-conditional="giving_range"<% if (showTypeSelect && !['donor', 'funder'].includes(inquiryType)) { %> hidden<% } %>>
+    <label for="giving_range">Giving range <span class="hint">(<%= showTypeSelect ? 'optional, donor or funder inquiries only, in US dollars' : 'optional, in US dollars' %>)</span></label>
     <select id="giving_range" name="giving_range">
       <option value="">Prefer not to say</option>
       <% givingRanges.forEach(function (g) { %>
@@ -140,4 +153,7 @@
     <button class="btn btn-primary" type="submit">Send message</button>
   </div>
 </form>
+<% if (showTypeSelect) { %>
+<script src="/js/inquiry-form.js" defer></script>
+<% } %>
 

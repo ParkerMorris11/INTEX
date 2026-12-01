@@ -16,7 +16,8 @@
  *     DB_HOST          required in AWS; DB_NAME (srca), DB_PORT (5432)
  *     TLS is on and the certificate is verified (ssl.js, bundled RDS CA).
  *
- *   BOOTSTRAP / MIGRATE  (masterConfig) sign in as the RDS master.
+ *   BOOTSTRAP / MIGRATE  (masterConfig) sign in as the RDS master, outside the
+ *   web instance (the EB predeploy hook only runs db:preflight as srca_app).
  *     DB_SECRET_ARN    the RDS-managed master secret {username, password}
  *     plus DB_HOST, DB_NAME, DB_PORT. Read fresh on every run, so RDS password
  *     rotation needs nothing from us.
@@ -89,6 +90,10 @@ function verifiedTlsEnv(env) {
  */
 async function loadSecrets({ env = process.env, clientFactory = defaultClientFactory } = {}) {
   requireDbHost(env);
+  // The running app has no use for the master secret's ARN: drop it from this
+  // process's environment so no app code (or a dependency) can even locate it.
+  // The instance role is not allowed to read it either (README, "Deploy to AWS").
+  delete env.DB_SECRET_ARN;
   if (env.NODE_ENV === 'production' && !env.APP_SECRET_ARN && !env.DATABASE_URL) {
     throw new Error('APP_SECRET_ARN is not set. Production needs it (or DATABASE_URL) before it can start.');
   }

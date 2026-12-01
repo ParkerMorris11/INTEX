@@ -15,7 +15,7 @@
 |---|---|---|---|
 | **Claude (Opus 5.5 / Sonnet 5.5 / Fable 5.2)** | App architecture, Express/PostgreSQL backend & tests, offline Field PWA, AWS config files, FigJam/Trello coordination, brand kit assembly | Express routes, migrations `001`–`009`, the `npm test` suite, offline IndexedDB outbox + service worker, deploy and database bootstrap scripts, CloudFormation template, brand kit HTML/CSS templates | **[done]** (code exists; not yet deployed) |
 | **Google Gemini (Gemini 4 Neon)** | Architecture and rubric reviews, UI/UX mockup exploration (`mockup-bf`), build planning, IS 402 normalization & ERD generation | Blue Forest visual mockup, accessibility standard, build specs, IS 402 Excel workbook & DBML ERD, Simpli Soap pitch synthesis | **[done]** |
-| **ChatGPT (GPT-6.2 Sol)** | Adversarial code, security, privacy and build-plan reviews; UX/brand critiques | Reports in `docs/grading/` and `docs/build-plan/`, MFA/AI guardrails review, copy and scope checks | **[done]** for the reviews on file; **[in progress]** for later changes |
+| **ChatGPT (GPT-6.2 Sol)** | Adversarial code, security, privacy and build-plan reviews; UX/brand critiques | Reports in `docs/archive/grading/` and `docs/build-plan/`, MFA/AI guardrails review, copy and scope checks | **[done]** for the reviews on file; **[in progress]** for later changes |
 | **Perplexity** | Solomon Islands research | Connectivity, mobile money, banking access, electricity, literacy, privacy law, AWS Sydney latency | **[done]** |
 | **AI image generation** | IS 401 FigJam Monday personas | Illustrative profile photos for our two personas | **[done]** |
 
@@ -54,6 +54,6 @@
 - **[done] One helper is built: inquiry triage suggestions.** **[planned]** AI reply drafts and AI donor updates: not built.
 - **[done] Default state: OFF.** Routing rules work with no AI. First-reply templates are read from the database; **[planned]** a screen to edit them. **[planned]** a donor-update fact sheet.
 - **[in progress] Provider and model:** code calls AWS Bedrock (Amazon Nova Lite, `ap-southeast-2`) using the server's IAM role, so there is no API key. **It has never been run against Bedrock.**
-- **[done] Data sent:** a fixed list of categories and counts (inquiry type, pillar, support types, giving range, message length, link count). The message text is **not** sent by default. If it were ever switched on, `piiScrubber.js` removes emails, phone numbers, links and many names, but it **can miss names** (see `docs/ai/AI_ACCURACY_REPORT.md`).
+- **[done] Data sent:** a fixed list of categories and counts (inquiry type, pillar, support types, giving range, message length, link count). Each value is checked against a fixed list right before sending; anything else is dropped. The message text is **never** sent (there is no setting for it), because `piiScrubber.js` can miss names (see `docs/ai/AI_ACCURACY_REPORT.md`).
 - **[done] Fallback:** 3-second timeout and a 500-call monthly cap; on failure or cap the rules result is kept and the status reads "Unavailable, using rules" or "Monthly limit reached".
 - **[done] Accuracy test of the rules engine** on 30 synthetic, hand-labelled inquiries: all four fields right on **19/30**. **[planned]** the same test with Bedrock.

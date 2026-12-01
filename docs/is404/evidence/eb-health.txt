@@ -1,0 +1,5 @@
+describe-environment-health srca-prod --attribute-names All — checked 2026-12-01 11:42 MST (America/Denver) (RefreshedAt 18:38 UTC)
+Status Ready | Color Green | HealthStatus Ok | Causes: none
+Instances: Ok 1, Warning 0, Degraded 0, Severe 0, Pending 0, Unknown 0, NoData 0
+Application metrics (10 s window): 1 request, 2xx=1, 3xx=0, 4xx=0, 5xx=0; latency p50..p99.9 = 0.005 s
+Enhanced health reporting: enabled (SystemType enhanced)

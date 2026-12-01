@@ -2,20 +2,21 @@
 
 **TL;DR**
 - One Node.js + Express app serves three products: the public site at `/`, the admin portal at `/admin` (sign in at `/login`) and the offline field app at `/field` (sign in at `/field/login`).
-- Run it locally with Node 20+ and PostgreSQL: `npm install`, `npm run migrate`, `npm run seed`, `npm run dev`.
-- In AWS it runs on Elastic Beanstalk in Sydney (`ap-southeast-2`) inside the VPC from `infra/cloudformation/srca-vpc.yaml`, with RDS PostgreSQL in private subnets. Every deploy first runs `npm run db:bootstrap`: migrations, the `srca_app` role and grants, and the reference + demo seed. The running app signs in as `srca_app`, never as the RDS master.
+- Run it locally with Node 22+ and PostgreSQL: `npm install`, `npm run migrate`, `npm run seed`, `npm run dev`.
+- In AWS it runs on Elastic Beanstalk in Sydney (`ap-southeast-2`) inside the VPC from `infra/cloudformation/srca-vpc.yaml`, with RDS PostgreSQL in private subnets. Each deploy first runs `npm run db:preflight` as `srca_app`: it fails if a migration in the bundle is not applied yet. `npm run db:bootstrap` (migrations, the `srca_app` role and grants, seed) runs **outside** EB as the RDS master, before deploying new migrations. The running app signs in as `srca_app`, never as the RDS master.
+- Live status (Dec 1, 2026): see [`docs/AWS_STATUS_AND_NEXT_STEPS.md`](../docs/AWS_STATUS_AND_NEXT_STEPS.md).
 
 ---
 
 ## Stack
-- Node.js ≥ 20, Express 4, EJS server-rendered views, small vanilla JS
+- Node.js ≥ 22, Express 4, EJS server-rendered views, small vanilla JS
 - PostgreSQL through `pg` (one shared pool: `src/config/db.js`)
 - Sessions: `express-session` + `connect-pg-simple` (table `session`), so both web servers share logins
 - Passwords: bcrypt. MFA: TOTP authenticator app (`otplib`), never SMS
 - Field PWA: vanilla JS + IndexedDB outbox, service worker, < 300 KB
 
 ## Run locally
-1. Install Node 20+ and PostgreSQL 16 (`brew install node postgresql@16`, then `brew services start postgresql@16`).
+1. Install Node 22+ and PostgreSQL 16 (`brew install node postgresql@16`, then `brew services start postgresql@16`).
 2. Create a database: `createdb srca`
 3. Set up the app:
    ```bash
@@ -86,15 +87,15 @@ field-app/                the PWA served at /field
 - The session id is regenerated at sign-in. Every sign-in, failure, lockout and MFA change is written to `audit_logs`, which is append-only.
 
 ## Deploy to AWS (Sydney, ap-southeast-2)
-1. **Network (once):** create the VPC stack.
+1. **Network (once):** see [`infra/cloudformation/README.md`](infra/cloudformation/README.md). The live VPC stack is `srca-network` (`infra/cloudformation/srca-vpc.yaml`):
    ```bash
-   aws cloudformation deploy --region ap-southeast-2 \
-     --stack-name srca-vpc --template-file infra/cloudformation/srca-vpc.yaml
-   aws cloudformation describe-stacks --region ap-southeast-2 --stack-name srca-vpc \
+   aws cloudformation create-stack --region ap-southeast-2 \
+     --stack-name srca-network --template-body file://infra/cloudformation/srca-vpc.yaml
+   aws cloudformation describe-stacks --region ap-southeast-2 --stack-name srca-network \
      --query "Stacks[0].Outputs"
    ```
-   It creates VPC `10.20.0.0/16`, 2 public and 2 private subnets across 2 AZs, an Internet Gateway and route tables. It also creates `alb-sg` (80/443 from anywhere), `web-sg` (from the ALB only), `db-sg` (5432 from `web-sg` only) and an RDS subnet group. It has **no NAT Gateway**: web servers get public IPs for outbound calls but accept inbound traffic only from the ALB.
-2. **Database:** create RDS PostgreSQL 16 in the `srca-db-subnets` group with security group `db-sg` and *Publicly accessible = No*. Turn on automated backups.
+   It creates VPC `srca-vpc` (`10.20.0.0/16`), 2 public and 2 private subnets across 2 AZs, an Internet Gateway and route tables. It also creates `AlbSg` (80/443 from anywhere), `AppSg` (80 from `AlbSg` only), `DbSg` (5432 from `AppSg` only) and an auto-named RDS subnet group (`DbSubnetGroupName`). It has **no NAT Gateway**: web servers get public IPs for outbound calls and `AppSg` only accepts inbound traffic from `AlbSg`.
+2. **Database:** create RDS PostgreSQL 16 in the `DbSubnetGroupName` output group with security group `DbSgId` (`DbSg`) and *Publicly accessible = No*. Turn on automated backups.
 3. **Certificate:** request an ACM certificate for `srca.life` and `www.srca.life` in `ap-southeast-2` and add the DNS validation records.
 4. **App secret (once):** in Secrets Manager create one JSON secret with exactly these keys:
 
@@ -108,37 +109,42 @@ field-app/                the PWA served at /field
    The database master login is the secret RDS creates itself (*Manage master credentials in Secrets Manager*; keys `username`, `password`).
 5. **App environment:**
    ```bash
-   eb init srca --platform "Node.js 20" --region ap-southeast-2
+   eb init srca --platform "Node.js 22" --region ap-southeast-2
    eb create srca-prod --elb-type application \
      --vpc.id <VpcId> --vpc.ec2subnets <PublicSubnets> --vpc.elbsubnets <PublicSubnets> \
-     --vpc.securitygroups <WebSecurityGroupId> --vpc.elbpublic --vpc.publicip
+     --vpc.securitygroups <AppSgId> --vpc.elbpublic --vpc.publicip
    eb setenv APP_SECRET_ARN=<arn of the app secret> \
-     DB_SECRET_ARN=<arn of the RDS master secret> \
      DB_HOST=<rds endpoint> DB_NAME=srca DB_PORT=5432 \
      NODE_ENV=production S3_BUCKET=<bucket>
    ```
-   (`srca-prod` already exists: only the `eb setenv` step is needed.) Without a bucket, set `PHOTO_STORAGE=db`, or photo uploads are refused in production.
+   (`srca-prod` already exists: only the `eb setenv` step is needed.) Without a bucket, set `PHOTO_STORAGE=db`, or photo uploads are refused in production. Do **not** set `DB_SECRET_ARN` on EB: it was removed from `srca-prod` on Dec 1, 2026, and nothing on the instance reads it.
 
-   `.ebextensions/01_node.config` sets the other non-secret values: `NODE_ENV=production`, `AWS_REGION`, `DB_HOST` (check it matches your RDS endpoint), `DB_NAME`, `DB_PORT`, `PGSSL`, `PGSSL_REJECT_UNAUTHORIZED`, `TRUST_PROXY=2`, `FORCE_HTTPS`, `MFA_ENFORCED`, `SESSION_TABLE`, `APP_BASE_URL`; plus the `/health` check, **one instance** (min 1, max 1), HTTP → HTTPS 301 and log streaming. To recreate HTTPS from the file, uncomment its `443` listener block and paste the certificate ARN.
+   `.ebextensions/01_node.config` sets the other non-secret values: `NODE_ENV=production`, `AWS_REGION`, `DB_HOST` (check it matches your RDS endpoint), `DB_NAME`, `DB_PORT`, `PGSSL`, `PGSSL_REJECT_UNAUTHORIZED`, `TRUST_PROXY=2`, `FORCE_HTTPS`, `MFA_ENFORCED`, `SESSION_TABLE`, `APP_BASE_URL`; plus the `/health` check, instance counts, HTTP → HTTPS 301 and log streaming. Settings made on the live environment win over this file. Live on Dec 1, 2026: target group health check `/health` (matcher 200), one running instance, Auto Scaling max 2. To recreate HTTPS from the file, uncomment its `443` listener block and paste the certificate ARN.
 
-   **IAM:** the EC2 instance role needs `secretsmanager:GetSecretValue` on **both** secrets (the app secret and the RDS master secret), and nothing broader. Add `AmazonSSMManagedInstanceCore` if you want shell access.
+   **IAM:** the EC2 instance role needs `secretsmanager:GetSecretValue` on the **app secret only**, and nothing broader. It must **not** be able to read the RDS master secret: nothing on the web instance uses it (the predeploy hook runs as `srca_app`, below). Live on Dec 1, 2026, `aws-elasticbeanstalk-ec2-role` has `AWSElasticBeanstalkWebTier` plus that scoped secret read; the unused `AWSElasticBeanstalkWorkerTier` and `AWSElasticBeanstalkMulticontainerDocker` policies were detached.
+
+   **Bootstrap runs outside the web instance**, as the RDS master: before deploying a version that adds a migration, and after rotating `DB_APP_PASSWORD` or `SEED_PASSWORD`. Run `npm run db:bootstrap` with `DB_SECRET_ARN`, `APP_SECRET_ARN` and `DB_HOST` set from a short-lived instance in a public subnet with the security group that `DbSg` accepts on 5432 (currently the EB instance SG `AWSEBSecurityGroup`; see `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`) and its own role (separate from the EB instance role) that may read both secrets, then terminate it. A CodeBuild job in the VPC with its own role is the planned replacement. Splitting `SEED_PASSWORD` out of the runtime secret is still open (`docs/is404/IS404_HANDOFF_DRAFT.md` §6).
 
    Never put `PGPASSWORD`, `DATABASE_URL`, `SESSION_SECRET`, `DB_APP_PASSWORD` or `SEED_PASSWORD` in env properties: the saved configuration goes into the IS 404 PDF and must show zero plaintext secrets.
-6. **Deploy:** `eb deploy`. Before the new version starts, `.platform/hooks/predeploy/01_bootstrap.sh` runs `npm run db:bootstrap` on the instance, inside the VPC where RDS is reachable. Configuration changes run the same thing from `.platform/confighooks/predeploy`. If it fails, the deploy fails; read `/var/log/eb-hooks.log`.
+6. **Deploy:** `eb deploy`. Before the new version starts, `.platform/hooks/predeploy/01_db_preflight.sh` runs `npm run db:preflight` on the instance as `srca_app` (app secret only): it signs in the way the app will and fails if any migration in the bundle is not applied yet. Configuration changes run the same check from `.platform/confighooks/predeploy`. If it fails, the deploy fails; read `/var/log/eb-hooks.log`, run bootstrap (above), and deploy again.
 
-   Bootstrap signs in as the RDS master and, every time (nothing is dropped):
+   The preflight checks the migration ledger through `public.applied_migrations()` (names and checksums only), so `srca_app` needs no read access to `schema_migrations`.
+
+   Bootstrap (`npm run db:bootstrap`, run outside EB) signs in as the RDS master and, each time it runs (nothing is dropped):
    - applies pending migrations;
-   - creates `srca_app` or resets its password to `DB_APP_PASSWORD`, and re-applies least-privilege grants (no schema changes; `audit_logs` can't be updated or deleted);
-   - **resets the five seed accounts** (`admin@`, `editor@`, `viewer@`, `field@`, `reviewer@srca.life`) to `SEED_PASSWORD` and clears their lockouts. A password changed in the app for one of these five lasts only until the next deploy. MFA is not touched;
-   - loads the reference and demo seed. Existing rows are not overwritten, but a seed row (or seed-account role) that someone deleted comes back.
+   - creates `srca_app`, or sets its password **only when `DB_APP_PASSWORD` changed** (fingerprint in `srca_ops.bootstrap_state`). The password goes to RDS as a client-side SCRAM-SHA-256 verifier, never as plain text, so it cannot land in PostgreSQL statement/error logs; errors from that statement are reduced to the SQLSTATE. It then signs in as `srca_app` to prove the app will be able to (a hand-changed role password is repaired once). Neon, used only for dev/tests, refuses pre-hashed passwords, so there it falls back to plain text over TLS and says so in the log;
+   - re-applies least-privilege grants (no schema changes; `audit_logs` can't be updated or deleted);
+   - **only when `SEED_PASSWORD` changed since the last run** (compared with a bcrypt fingerprint in `srca_ops.bootstrap_state`, a schema `srca_app` cannot see): resets the five seed accounts (`admin@`, `editor@`, `viewer@`, `field@`, `reviewer@srca.life`) to it, clears their lockouts and restores their roles. An ordinary redeploy leaves them alone, so a password a staff member changed, a lockout and a revoked role all survive. MFA is never touched;
+   - loads the reference and demo seed. Existing rows are not overwritten, but a demo row that someone deleted comes back.
 
-   To change `DB_APP_PASSWORD` or `SEED_PASSWORD`: edit the app secret, then redeploy. Restarting the app server alone does not run bootstrap, and the app would then use a password the database does not have yet.
+   To change `DB_APP_PASSWORD` or `SEED_PASSWORD`, in this order: (1) edit the app secret; (2) run `npm run db:bootstrap` out of band, from the release you are about to deploy, and check it succeeded; (3) then deploy or restart the app server. Deploying first fails the preflight (it signs in with the new `DB_APP_PASSWORD`, which the database doesn't have yet); a new `SEED_PASSWORD` is not applied by a deploy at all.
 
-   Share grader logins only through the submission portal. After deploying, run `BASE_URL=https://srca.life npm run smoke`.
+   Share grader logins only through the submission portal. Demo account, password and admin MFA lockdown on production is queued for Thu Dec 3, 2026 (AM) and has not run yet. After deploying, run `BASE_URL=https://srca.life npm run smoke`.
 7. **DNS:** point `srca.life` at the environment's load balancer (an ALIAS record). Check with `curl -I http://srca.life`, which should return a 301 to `https://`.
 
 ## Troubleshooting
-- **`/health` answers 503 with `db: down`:** check `DB_HOST`, `APP_SECRET_ARN` (and that the instance role can read it), that RDS uses `db-sg`, and that bootstrap ran (`/var/log/eb-hooks.log`).
+- **`/health` answers 503 with `db: down`:** check `DB_HOST`, `APP_SECRET_ARN` (and that the instance role can read it), that RDS uses `DbSg` (inbound 5432 from the EB instance SG), and that `srca_app` can sign in. The ALB health check uses `/health` (matcher 200), so a database outage marks the target unhealthy.
+- **Deploy fails in predeploy:** read `/var/log/eb-hooks.log`. "migration(s) not applied" means bootstrap has not run for this release: run `npm run db:bootstrap` outside EB as the RDS master, then deploy again. Never grant the instance role the master secret to fix it.
 - **Signed out right after signing in, in AWS:** `TRUST_PROXY` must be `2`, or the Secure cookie is dropped.
 - **"This page was out of date":** the CSRF token expired, for example when a phone shows a cached login page. Sign in again.
 - **Locked account:** an admin with `roles:manage` can unlock it, or it unlocks itself after 15 minutes.

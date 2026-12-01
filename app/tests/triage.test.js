@@ -58,6 +58,7 @@ test('30 varied inquiries: every one gets an owner by the rules, and contacts de
     const body = {
       full_name: `TEST Person ${i % people}`,
       email: emailFor(i % people, Math.floor(i / people)),
+      country_state: 'Utah, USA',
       message: spam
         ? 'Visit https://a.example https://b.example https://c.example https://d.example now'
         : `TEST inquiry ${i} (${type}${pillar ? `, ${pillar}` : ''}) from the automated test run ${h.RUN}.`,
@@ -67,6 +68,7 @@ test('30 varied inquiries: every one gets an owner by the rules, and contacts de
     };
     if (pillar) body.pillars = [pillar];
     if (money) body.giving_range = GIVING_RANGES[i % GIVING_RANGES.length];
+    if (['funder', 'university', 'business'].includes(type)) body.organization = 'TEST Organization';
 
     const res = await anon.postJson('/api/inquiries', body, { ip: `10.200.${i}.1` });
     assert.equal(res.status, 201, `inquiry ${i}: ${res.text}`);

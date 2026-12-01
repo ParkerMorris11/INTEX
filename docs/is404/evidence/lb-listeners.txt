@@ -1,0 +1,15 @@
+Load balancer — checked 2026-12-01 11:42 MST (America/Denver)
+Type: Application Load Balancer (elbv2 "application"), internet-facing, active, dedicated to srca-prod
+Name: awseb--AWSEB-TnEwgCChMLjK   DNS: awseb--AWSEB-TnEwgCChMLjK-693708762.ap-southeast-2.elb.amazonaws.com
+AZs/subnets: ap-southeast-2a (srca-public-a subnet-0bc4dd43f9447baaa), ap-southeast-2b (srca-public-b subnet-05768f4f818acdc36)
+SG: sg-0a9ee7698337a4d61 (srca-network AlbSg): in tcp 80 + 443 from 0.0.0.0/0 (IPv4 only)
+
+Listeners (default rule only, no extra rules)
+  443 HTTPS  SslPolicy ELBSecurityPolicy-TLS13-1-2-2021-06  -> forward to target group awseb-AWSEB-HGYI2ANJGFYL (HTTP:80)
+  80  HTTP   -> redirect HTTPS:443, host #{host}, path /#{path}, query #{query}, HTTP_301
+
+ACM certificate on :443
+  Domain srca.life, SANs srca.life + www.srca.life, AMAZON_ISSUED, Status ISSUED, RSA-2048
+  NotBefore 2026-11-30 22:57 MST  NotAfter 2027-06-17 (renewal ELIGIBLE, managed renewal)  In use by 1 resource
+
+Multi-AZ capable: YES — ALB in 2 AZs; ASG spans 2a+2b (max 2), currently 1 instance in 2b.

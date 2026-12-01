@@ -1,47 +1,42 @@
-# AWS: what's built and what's left (checked live, Mon Nov 30 ~10 PM MT)
+# AWS: what's live and what's left (as of Tue Dec 1, 2026, ~2 PM MT)
+
+> **Snapshot from Mon Nov 30, about 10 PM.** Current AWS state and evidence: [`is404/IS404_PDF.md`](is404/IS404_PDF.md) and [`is404/evidence/`](is404/evidence/).
 
 **TL;DR**
-- ✅ **Done (Spencer):** `srca.life` DNS is on Route 53 and delegated. CloudFormation stack **`srca-network`** is `CREATE_COMPLETE` in Sydney: VPC `10.20.0.0/16`, 2 public + 2 DB subnets across 2 AZs, ALB/App/DB security groups, **no NAT** (matches our plan, counts toward the +1 IaC credit).
-- ⬜ **Not started:** SSL certificate, RDS database, Secrets Manager secret, Elastic Beanstalk app, S3 photo bucket, SES email, DNS records for the site.
-- 🎯 **Next 3 in order:** request the ACM certificate (DNS-validated, takes 5–30 min) → create RDS Postgres in the DB subnets → create the Beanstalk environment in the public subnets and deploy `app/`.
+- ✅ **Live:** https://srca.life runs on Elastic Beanstalk `srca-prod` in Sydney (`ap-southeast-2`), Ready/Green on version `srca-30efa09-20261201120737`. HTTPS works and `http://` redirects (301). RDS PostgreSQL is up. Smoke checks pass (`/health`, `/`, `/login`, `/field/`).
+- ✅ **Hardened today (Dec 1):** target group health check is `/health` (matcher 200); `DB_SECRET_ARN` is gone from EB; the deploy hook only checks the database as `srca_app` (no master access); two unused managed policies were detached from the instance role.
+- ⏳ **Next:** demo accounts, passwords and admin MFA lockdown (queued for **Thu Dec 3 AM**, not run yet). Before deploying a release with new migrations, run `db:bootstrap` outside EB first.
 
-How this was checked: read-only AWS CLI commands in CloudShell (ap-southeast-2) as `parker-intex-user` (AdministratorAccess). Nothing was created or changed.
+Sources: `~/.srca-work/status/post-deploy-log.md` (Dec 1 hardening log) and the Dec 1 read-only AWS review. No secrets here.
 
 ## What exists now
 | Thing | Status | Detail |
 |---|---|---|
-| Route 53 hosted zone `srca.life` | ✅ | Zone `Z0536308IBYS81NOC5A4`; public DNS already answers with the 4 AWS name servers. Only NS + SOA records so far. |
-| CloudFormation `srca-network` | ✅ CREATE_COMPLETE | |
-| VPC `srca-vpc` | ✅ | `vpc-077ce199d817f3709`, 10.20.0.0/16 |
-| Public subnets | ✅ | `srca-public-a` 10.20.1.0/24 (2a), `srca-public-b` 10.20.2.0/24 (2b), auto public IP on |
-| DB subnets | ✅ | `srca-db-a` 10.20.11.0/24 (2a), `srca-db-b` 10.20.12.0/24 (2b), no public IP |
-| Security groups | ✅ | `srca-network-AlbSg`, `srca-network-AppSg`, `srca-network-DbSg` |
-| NAT gateway | ✅ none (on purpose) | |
-| Default VPC (172.31.0.0/16) | ℹ️ | AWS default; leave it, don't deploy into it |
-| ACM certificate | ⬜ | none in ap-southeast-2 |
-| RDS | ⬜ | none |
-| Secrets Manager | ⬜ | none |
-| Elastic Beanstalk | ⬜ | none in Sydney (an old `elasticbeanstalk-us-east-1` bucket exists from October; ignore) |
-| S3 photo bucket | ⬜ | none (only the CloudFormation templates bucket) |
-| SES | ⬜ | no verified identity |
+| Route 53 zone `srca.life` | ✅ | Domain resolves; `srca.life` points at the EB load balancer |
+| CloudFormation `srca-network` | ✅ | `app/infra/cloudformation/srca-vpc.yaml`; drift `IN_SYNC` on Dec 1. VPC `10.20.0.0/16`, 2 public + 2 DB subnets in 2 AZs, `AlbSg` / `AppSg` / `DbSg`, **no NAT** |
+| ACM certificate + HTTPS listener | ✅ | ALB ends TLS; HTTP:80 → 301 to HTTPS |
+| RDS PostgreSQL 16 | ✅ | Single-AZ, private DB subnets, reachable only from `AppSg` |
+| Secrets Manager | ✅ | One app secret (`APP_SECRET_ARN`) plus the RDS-managed master secret |
+| Elastic Beanstalk `srca-prod` | ✅ Ready/Green | One running instance; deployment policy AllAtOnce, so a deploy or restart means a short blip |
+| EB environment properties | ✅ | Secret pointer is `APP_SECRET_ARN` only. `DB_SECRET_ARN` removed Dec 1 |
+| Health check | ✅ | Target group path `/health`, matcher 200 (was `/` until Dec 1). `/health` checks the database |
+| Deploy hook | ✅ | `npm run db:preflight` as `srca_app`: checks the migration ledger via `public.applied_migrations()`. Passed Dec 1 |
+| Instance role `aws-elasticbeanstalk-ec2-role` | ✅ | `AWSElasticBeanstalkWebTier` + read of the app secret only. `WorkerTier` and `MulticontainerDocker` detached Dec 1 |
+| S3 photo bucket | ⬜ not confirmed | No capture proves it. Without a bucket set `PHOTO_STORAGE=db` |
+| SES | ⬜ not confirmed | No capture proves a verified identity |
 
-## Steps left (Spencer owns; Parker can help)
-| # | Step | Done means | Notes |
+## Steps left
+| # | Step | Done means | When |
 |---|---|---|---|
-| 1 | **ACM certificate** for `srca.life` + `www.srca.life` in **ap-southeast-2** | Status `ISSUED` | Choose DNS validation → "Create records in Route 53" button does it in one click |
-| 2 | **RDS PostgreSQL 16** | `available` | db.t4g.micro, 20 GB gp3, subnet group = `srca-db-a` + `srca-db-b`, SG = `DbSg`, **Public access: No**, automated backups 7 days, encryption on. Single-AZ is fine for cost. Initial DB name `srca` |
-| 3 | **Secrets Manager** | secret exists | Store the DB user/password (or let RDS "Manage master credentials in Secrets Manager" do it) + a long random `SESSION_SECRET` |
-| 4 | **S3 bucket** for photos | bucket exists, all public access blocked | e.g. `srca-photos-<random>`; CORS allowing PUT from `https://srca.life` (presigned uploads) |
-| 5 | **Elastic Beanstalk** (Node.js 20/22 on Amazon Linux 2023) | env Green | Load balanced, **min 2 instances** across the 2 public subnets (2 AZs), ALB SG = `AlbSg`, instance SG = `AppSg`, instance role can read the secret + put/get the S3 bucket |
-| 6 | **Env properties** on Beanstalk | app boots | `APP_SECRET_ARN`, `DB_SECRET_ARN` (secret ARNs only, no passwords), `DB_HOST`, `DB_NAME`, `DB_PORT`, `NODE_ENV=production`, `S3_BUCKET` (or `PHOTO_STORAGE=db`). Instance role: `secretsmanager:GetSecretValue` on both secrets. Details: `app/README.md` |
-| 7 | **Deploy `app/`** | `/health` returns 200 and `npm run smoke` passes | The predeploy hook runs `npm run db:bootstrap` (migrations, `srca_app` role, seed). No manual seed step |
-| 8 | **HTTPS listener** on the ALB with the ACM cert; HTTP:80 → redirect to 443 | `http://` redirects | App also redirects via `X-Forwarded-Proto` |
-| 9 | **Route 53 records**: `srca.life` and `www` → ALIAS to the Beanstalk load balancer | https://srca.life loads | |
-| 10 | **SES**: verify domain `srca.life` (adds DKIM CNAMEs in Route 53), add SPF + DMARC TXT; request production access | auto-reply emails send | Sandbox only sends to verified addresses until approved |
-| 11 | **Proof + restore test** | screenshots + one restored snapshot | IS 404 deliverables |
+| 1 | Demo accounts, passwords, admin MFA lockdown | Accounts set, admin MFA enforced, smoke passes | Thu Dec 3 AM (queued) |
+| 2 | Before the next deploy of `main`: run `npm run db:bootstrap` **outside EB**, as the RDS master | Preflight passes on deploy | Before deploying any release that adds migrations (the live bundle's preflight checked 12 migrations; main adds 013–015) |
+| 3 | Merge PR #30 (`infra/align-eb-config`) so `.ebextensions` matches live | PR merged | Waiting on Parker's OK |
+| 4 | S3 photo bucket and SES identity, if we keep them in scope | Captures exist | Open |
+| 5 | Proof for IS 404: screenshots, backup restore test, budget alert | Evidence in the PDF | Open |
 
 ## Watch-outs
-- **Region:** everything in **Asia Pacific (Sydney) ap-southeast-2**. The console sometimes opens in us-east-2.
-- **No NAT:** instances live in the public subnets (behind the ALB SG), so they can reach npm/S3/SES without a NAT. RDS stays in the DB subnets, reachable only from `AppSg`.
-- **Cost:** stop nothing graders need; delete the old us-east-1 EB bucket later if it's unused.
-- **Security:** Parker's IAM password was shared in chat. Change it and turn on MFA for `parker-intex-user` (it has AdministratorAccess).
+- **Region:** everything is in **Sydney `ap-southeast-2`**. The console sometimes opens in another region.
+- **No NAT:** web instances sit in public subnets behind `AppSg` (inbound from `AlbSg` only). RDS stays in the DB subnets.
+- **Not HA:** one running instance and single-AZ RDS. Two AZs are available, but nothing fails over on its own.
+- **Never** give the web instance role access to the RDS master secret. Bootstrap runs elsewhere.
+- **Security:** an IAM password was once shared in chat. Confirm separately that it was changed and that MFA is on for `parker-intex-user`; this doc does not prove either.

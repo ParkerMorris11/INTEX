@@ -78,8 +78,14 @@ function demoPassword({ log = console.log } = {}) {
   return generated;
 }
 
-async function seed({ pool, log = console.log, password } = {}) {
-  const hash = await hashDemoPassword(password || demoPassword({ log }));
+/**
+ * @param {object}  opts
+ * @param {boolean} [opts.applySeedAccounts=true]  false = leave the five seed
+ *   logins' passwords and roles alone (bootstrap passes false when SEED_PASSWORD
+ *   has not changed). The SQL only creates/restores them when it gets a hash.
+ */
+async function seed({ pool, log = console.log, password, applySeedAccounts = true } = {}) {
+  const hash = applySeedAccounts ? await hashDemoPassword(password || demoPassword({ log })) : null;
 
   const client = await pool.connect();
   try {

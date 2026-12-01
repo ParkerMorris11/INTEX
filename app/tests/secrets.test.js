@@ -62,6 +62,9 @@ test('app runtime in AWS: signs in as srca_app over verified TLS and never reads
   assert.equal(env.SESSION_SECRET.length, 64);
   assert.equal(env.TOTP_ENCRYPTION_KEY.length, 64);
   assert.deepEqual(s.calls.map((c) => c.arn), [APP_ARN], 'DB_SECRET_ARN is not touched by the app');
+  assert.equal(env.DB_SECRET_ARN, undefined, 'the master ARN is removed from the running app\'s environment');
+  assert.equal(await masterConfig({ env, clientFactory: s.factory }), null, 'so the app cannot build a master login');
+  assert.deepEqual(s.calls.map((c) => c.arn), [APP_ARN]);
   assert.ok(s.calls.every((c) => c.region === 'ap-southeast-2'));
   assert.ok(!names.join().includes('app-pw'), 'names, never values');
 
@@ -163,21 +166,26 @@ test('database TLS: verified against the bundled RDS CA in production, encrypt-o
   assert.throws(() => buildSslConfig({ PGSSL: 'true', PGSSL_REJECT_UNAUTHORIZED: 'true', PGSSL_CA_PATH: '/nope.pem' }), /CA bundle is missing/);
 });
 
-test('Elastic Beanstalk can start the app: Procfile + npm start, Node 20+', () => {
+test('Elastic Beanstalk can start the app: Procfile + npm start, Node 22+', () => {
   const fs = require('fs');
   const path = require('path');
   const root = path.join(__dirname, '..');
   assert.match(fs.readFileSync(path.join(root, 'Procfile'), 'utf8'), /^web: node server\.js\s*$/);
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts.start, 'node server.js');
+  assert.equal(pkg.engines.node, '>=22');
   const cfg = fs.readFileSync(path.join(root, '.ebextensions', '01_node.config'), 'utf8');
   assert.match(cfg, /HealthCheckPath: \/health/);
   assert.match(cfg, /Type: redirect[\s\S]*Protocol: HTTPS[\s\S]*StatusCode: HTTP_301/, 'port 80 listener redirects to HTTPS');
   assert.match(cfg, /MinSize: 1\s+MaxSize: 1\b/, 'one instance');
 
   for (const hook of ['hooks/predeploy', 'confighooks/predeploy']) {
-    const file = path.join(root, '.platform', hook, '01_bootstrap.sh');
+    const file = path.join(root, '.platform', hook, '01_db_preflight.sh');
     assert.ok(fs.statSync(file).mode & 0o111, `${hook} hook is executable`);
+    // EB runs every file in the folder: the old master-secret bootstrap hook must be gone.
+    assert.deepEqual(fs.readdirSync(path.join(root, '.platform', hook)), ['01_db_preflight.sh'], `${hook} has only the preflight`);
+    const code = fs.readFileSync(file, 'utf8').split('\n').filter((l) => !/^\s*#/.test(l) && l.trim() !== 'unset DB_SECRET_ARN');
+    assert.ok(!code.some((l) => /db:bootstrap|DB_SECRET_ARN/.test(l)), `${hook} never runs bootstrap or uses the master ARN`);
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /\r/, `${hook} hook has LF line endings`);
   }
   assert.equal(fs.existsSync(path.join(root, '.platform', 'hooks', 'postdeploy', '01_migrate.sh')), false);

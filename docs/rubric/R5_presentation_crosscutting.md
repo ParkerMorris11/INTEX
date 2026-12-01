@@ -114,7 +114,7 @@
 
 ## 3. Traps, Ambiguities & Conflicts
 
-### A. All 7 Cross-Source Conflicts (from `docs/INTEX_MASTER_SUMMARY.md` §8)
+### A. All 7 Cross-Source Conflicts (from `docs/context/INTEX_MASTER_SUMMARY.md` §8)
 
 1. **Team Number Typo (`4-07` vs. `4-17`):**
    - *Conflict:* FigJam filename (`2026F-INTEX-Figma-template-4-07`) and official Friday schedule (`WEBSITE_BRIEF_ARCHIVE.md` — Presentation Schedule: `3:00–3:45 PM, TNRB 1216`) say **4-07**, while the Team sticky inside the live FigJam board currently says `Team Number: 4-17` (`FIGJAM_BOARD_GUIDE.md`).
@@ -159,4 +159,4 @@
 - `[VERIFY]` **Official KPMG Judge Scorecard:** No official per-criterion presentation rubric or point weights exist in `docs/`; Section 2 uses **Team-proposed weights summing to 100**. Check `#intex` later in the week in case faculty release an official judge rubric.
 - `[VERIFY]` **TNRB 1216 A/V & Mobile Demo Projection Setup:** Docs do not specify projector connectors (HDMI/USB-C), whether decks must be pre-submitted, or best method to display the live airplane-mode Android/PWA demo on screen (phone screen-mirroring vs. laptop + phone side-by-side). Test A/V before 3:00 PM Friday.
 - `[VERIFY]` **Cross-Rubric Deduplication During Master Merge (R1–R5):** Several client wishlist handoff requirements (`WEBSITE_BRIEF_ARCHIVE.md` — Technical, Security, and Handoff; Logo & Branding; AI-Assisted Features) sit at the intersection of R5 (Friday Handoff Presentation) and R1/R3/R4 (IS 401 handoff note, IS 403 product AI/accessibility/PWA, IS 404 AWS costs/architecture/README/runbook). Deduplicate cleanly in the master checklist while preserving the link to Friday's Handoff slides (`PRES-11`–`PRES-16`).
-- `[VERIFY]` **Service Project PDF Completeness:** `docs/GAME_PLAN.md` references `docs/Simpli_Soap_Service_Project_Pitch_Team_4-07.pdf` — verify it is strictly 1 page, covers all 6 sections from Client Deck Slide 9 (`SVC-02`–`SVC-08`), and is uploaded to `intex.schuetzler.net` before Mon Nov 30, 2:00 PM MST.
+- `[VERIFY]` **Service Project PDF Completeness:** `docs/GAME_PLAN.md` references `docs/context/Simpli_Soap_Service_Project_Pitch_Team_4-07.pdf` — verify it is strictly 1 page, covers all 6 sections from Client Deck Slide 9 (`SVC-02`–`SVC-08`), and is uploaded to `intex.schuetzler.net` before Mon Nov 30, 2:00 PM MST.

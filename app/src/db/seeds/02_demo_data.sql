@@ -2,8 +2,9 @@
 -- seeds/02_demo_data.sql  —  Demo logins, the Nov 2026 baseline field data,
 -- triage rules, CMS text, and sample CRM records.
 --
--- Loaded ONCE, on purpose (B02) — never on deploy. Safe to re-run: every
--- insert skips rows that already exist.
+-- Safe to re-run: every insert skips rows that already exist. In AWS it runs
+-- on each deploy via npm run db:bootstrap; the seed logins' passwords and
+-- roles are only (re)applied when SEED_PASSWORD changes (see below).
 --
 -- BASELINE: SR&C's verified Nov 2026 numbers, and nothing else:
 --   105 WASH stations serving 450+ people   (stored as 450, the "at least" figure)
@@ -27,17 +28,22 @@
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
--- Demo users for graders. Password for all five: ChangeMe!2026
--- seed.js hashes it with bcrypt and passes the hash in the setting
--- srca.demo_password_hash; if this file is run by hand in psql, the
--- pre-computed bcrypt hash below (same password) is used instead.
+-- Demo users for graders. There is NO password in this file (the repo is
+-- public). seed.js / bootstrap.js hash SEED_PASSWORD with bcrypt and pass the
+-- hash in the transaction-local setting srca.demo_password_hash; bootstrap only
+-- does that when SEED_PASSWORD changed, so a redeploy never undoes a password
+-- change or a role revocation.
+-- Without the setting (e.g. this file run by hand in psql) the five users are
+-- still created, so the demo rows below have their authors, but with an
+-- unusable hash ('!' never matches bcrypt): nobody can sign in as them, and no
+-- roles are granted, until a password is set. To set one by hand:
+--   PGOPTIONS="-c srca.demo_password_hash=<bcrypt hash>" psql -f ...
 -- MFA is NOT enrolled yet (totp_secret NULL): each grader sets it up once on
 -- first sign-in.
 -- -----------------------------------------------------------------------------
 INSERT INTO users (email, full_name, password_hash, mfa_enabled)
 SELECT v.email, v.full_name,
-       COALESCE(NULLIF(current_setting('srca.demo_password_hash', TRUE), ''),
-                '$2b$12$CUSadM9yjQLQpp5IDX032Oa5mFTPzXDUR9MjAp1A6rORFFuNGdOFC'),
+       COALESCE(NULLIF(current_setting('srca.demo_password_hash', TRUE), ''), '!no-password-set'),
        FALSE
 FROM (VALUES
   ('admin@srca.life',    'Demo Admin'),
@@ -48,6 +54,8 @@ FROM (VALUES
 ) AS v(email, full_name)
 ON CONFLICT (email) DO NOTHING;
 
+-- Roles only come with a password (see above): an ordinary re-run must not
+-- give back a role an admin removed.
 INSERT INTO user_roles (user_id, role_id)
 SELECT u.id, r.id
 FROM (VALUES
@@ -59,6 +67,7 @@ FROM (VALUES
 ) AS v(email, role_name)
 JOIN users u ON u.email = v.email
 JOIN roles r ON r.role_name = v.role_name
+WHERE COALESCE(current_setting('srca.demo_password_hash', TRUE), '') <> ''
 ON CONFLICT DO NOTHING;
 
 -- -----------------------------------------------------------------------------
@@ -281,12 +290,12 @@ BEGIN
   RETURNING id INTO v_tomasi;
 
   -- 1) OVERDUE donor inquiry: 10 days old, auto-reply only.
-  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, giving_range, message, source_page, status,
+  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, giving_range, message, consent_to_contact, source_page, status,
                          owner_user_id, triage_rule_id, partnership_fit, triaged_at,
                          auto_reply_sent_at, created_at)
   VALUES (v_morgan, 'donor', v_water, '$1,000–$5,000',
           'I would like to fund a WASH station for a family this year. How do gifts get tracked?',
-          'get-involved', 'New', v_admin,
+          TRUE, 'get-involved', 'New', v_admin,
           (SELECT id FROM triage_rule_for('donor', v_water)), 'high_fit',
           NOW() - INTERVAL '10 days', NOW() - INTERVAL '10 days' + INTERVAL '1 minute', NOW() - INTERVAL '10 days')
   RETURNING id INTO v_inq;
@@ -295,10 +304,10 @@ BEGIN
     SELECT v_inq, id FROM support_types WHERE support_key = 'one_time_gift';
 
   -- 2) Same person, new volunteer inquiry yesterday (not overdue).
-  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, message, source_page, status,
+  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, message, consent_to_contact, source_page, status,
                          owner_user_id, triage_rule_id, partnership_fit, triaged_at, auto_reply_sent_at, created_at)
   VALUES (v_morgan, 'volunteer_mentor', v_edu,
-          'Could I also mentor students remotely?', 'get-involved', 'New', v_editor,
+          'Could I also mentor students remotely?', TRUE, 'get-involved', 'New', v_editor,
           (SELECT id FROM triage_rule_for('volunteer_mentor', v_edu)), 'standard',
           NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day')
   RETURNING id INTO v_inq;
@@ -307,11 +316,11 @@ BEGIN
     SELECT v_inq, id FROM support_types WHERE support_key = 'mentoring';
 
   -- 3) University inquiry, 2 days old.
-  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, university_program, message, source_page, status,
+  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, university_program, message, consent_to_contact, source_page, status,
                          owner_user_id, triage_rule_id, partnership_fit, triaged_at, auto_reply_sent_at, created_at)
   VALUES (v_priya, 'university', v_water, 'Civil Engineering capstone',
           'Our capstone team is interested in the water quality challenge for next semester.',
-          'get-involved', 'New', v_editor,
+          TRUE, 'get-involved', 'New', v_editor,
           (SELECT id FROM triage_rule_for('university', v_water)), 'standard',
           NOW() - INTERVAL '2 days', NOW() - INTERVAL '2 days', NOW() - INTERVAL '2 days')
   RETURNING id INTO v_inq;
@@ -320,12 +329,12 @@ BEGIN
     SELECT v_inq, id FROM support_types WHERE support_key = 'student_project';
 
   -- 4) Business inquiry already answered by a human (status Contacted).
-  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, message, source_page, status,
+  INSERT INTO inquiries (contact_id, inquiry_type, pillar_id, message, consent_to_contact, source_page, status,
                          owner_user_id, triage_rule_id, partnership_fit, triaged_at,
                          auto_reply_sent_at, last_human_response_at, created_at)
   VALUES (v_tomasi, 'business', v_jobs,
           'We could buy produce from the farming pilot for our shop each week.',
-          'get-involved', 'Contacted', v_admin,
+          TRUE, 'get-involved', 'Contacted', v_admin,
           (SELECT id FROM triage_rule_for('business', v_jobs)), 'high_fit',
           NOW() - INTERVAL '6 days', NOW() - INTERVAL '6 days', NOW() - INTERVAL '5 days', NOW() - INTERVAL '6 days')
   RETURNING id INTO v_inq;

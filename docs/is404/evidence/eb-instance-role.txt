@@ -1,0 +1,29 @@
+EB instance role / least privilege — checked 2026-12-01 11:42 MST (America/Denver)
+Instance profile: aws-elasticbeanstalk-ec2-role  ->  role aws-elasticbeanstalk-ec2-role
+
+Attached managed policies
+  AWSElasticBeanstalkWebTier
+  AWSElasticBeanstalkWorkerTier          (not needed for a WebServer-tier env)
+  AWSElasticBeanstalkMulticontainerDocker (not needed for the Node.js platform)
+Inline policies
+  srca-read-secrets: 1 statement "ReadSrcaSecrets", Effect Allow, Action secretsmanager:GetSecretValue,
+                     Resource arn:aws:secretsmanager:ap-southeast-2:<ACCOUNT_ID>:secret:srca/app-*  (app secret only)
+
+iam simulate-principal-policy (read-only evaluation)
+  GetSecretValue on srca/app                      -> allowed
+  GetSecretValue on rds!db-… (RDS master secret)  -> implicitDeny   <== B2 fix still in place
+  secretsmanager:ListSecrets                      -> implicitDeny
+  rds:DescribeDBInstances                         -> implicitDeny
+  iam:PassRole                                    -> implicitDeny
+No secret resource policies exist that could grant access another way.
+
+CloudTrail (IAM, us-east-1) for this role today, MST:
+  00:01:30 PutRolePolicy | 09:46:41 PutRolePolicy | 10:18:55 AttachRolePolicy | 10:31:24 PutRolePolicy
+  10:31:25 DeleteRolePolicy | 10:58:54 DetachRolePolicy
+  -> Master-secret access was removed at ~10:31 MST, i.e. AFTER the 09:46 deploy. That deploy's predeploy hook
+     (82bc9d3 .platform/hooks/predeploy/01_bootstrap.sh) bootstrapped with the master secret and succeeded then.
+
+Posture vs IS 404 "Least privilege everywhere": MOSTLY PASS.
+  + Secrets: app secret only; master secret denied; IMDSv2 required; no SSH key; SG chain ALB->web->db.
+  - Two unneeded broad managed policies (WorkerTier, MulticontainerDocker) remain attached.
+  ! The DEPLOYED bundle (82bc9d3) still expects the master secret in its predeploy/confighooks; see risks in the report.

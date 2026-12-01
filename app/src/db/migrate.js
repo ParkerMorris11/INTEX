@@ -3,24 +3,26 @@
  *
  * Usage:
  *   node src/db/migrate.js            apply any migrations not yet applied
- *   node src/db/migrate.js --status   list applied / pending migrations
+ *   node src/db/migrate.js --status   list applied / pending migrations (read-only)
  *
- * How it stays safe to run on every deploy (Beanstalk predeploy hook):
+ * How it stays safe to run repeatedly (via npm run db:bootstrap outside EB):
  *   1. It records each applied file in the schema_migrations table, so a file
  *      only ever runs ONCE. Running the script again is a no-op (idempotent).
  *   2. Each file runs inside its own transaction: if any statement fails, the
  *      whole file is rolled back and nothing half-applied is left behind.
- *   3. It takes a Postgres advisory lock first, so if two instances deploy at
- *      the same moment, the second one waits instead of applying twice.
- *   4. It stores a checksum of each file. If someone edits a migration that
- *      already ran, we warn loudly — the fix is a NEW numbered file, never an
- *      edit to an old one.
+ *   3. It takes a Postgres advisory lock first, so two concurrent runs wait
+ *      instead of applying twice.
+ *   4. It stores a checksum of each file and validates all already-applied
+ *      checksums BEFORE applying any pending migration. In strict mode, any
+ *      checksum drift aborts before any writes — the fix is a NEW numbered
+ *      file, never an edit to an old one.
  *   5. It never runs the seed. Seeding is a separate, deliberate step
  *      (node src/db/seeds/seed.js).
  *
  * Connection (command line): the master login when DB_SECRET_ARN (AWS) or
  * BOOTSTRAP_DATABASE_URL / MIGRATE_DATABASE_URL is set, otherwise the shared
- * pool from src/config/db. In AWS, deploys run this through bootstrap.js.
+ * pool from src/config/db. In AWS, operators run bootstrap.js outside EB;
+ * the EB predeploy hook runs preflight.js as srca_app (read-only).
  */
 'use strict';
 
@@ -44,9 +46,9 @@ async function getPool() {
 }
 
 /** The .sql files, sorted by name (001_..., 002_..., ...). */
-function listMigrationFiles() {
+function listMigrationFiles(dir = MIGRATIONS_DIR) {
   return fs
-    .readdirSync(MIGRATIONS_DIR)
+    .readdirSync(dir)
     .filter((f) => /^\d{3}_.+\.sql$/.test(f))
     .sort();
 }
@@ -58,32 +60,72 @@ function checksum(text) {
 /**
  * Apply all pending migrations. Exported so tests or server start-up code can
  * call it directly; returns the list of filenames it applied.
+ *
+ * @param {object}  opts
+ * @param {boolean} [opts.statusOnly=false] true = read-only status (never creates schema_migrations)
+ * @param {boolean} [opts.strict=false]     true = an applied migration whose file changed is an
+ *   error, checked across all files BEFORE any pending migration writes.
+ * @param {string}  [opts.migrationsDir]    override migration directory (used by tests)
  */
-async function migrate({ pool, log = console.log, statusOnly = false } = {}) {
+async function migrate({ pool, log = console.log, statusOnly = false, strict = false, migrationsDir = MIGRATIONS_DIR } = {}) {
   const client = await pool.connect();
   const applied = [];
+  let locked = false;
   try {
-    // Wait for any other instance that is migrating right now.
-    await client.query('SELECT pg_advisory_lock($1)', [ADVISORY_LOCK_KEY]);
+    let done = new Map();
 
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS schema_migrations (
-        filename    VARCHAR(255) PRIMARY KEY,
-        checksum    CHAR(64) NOT NULL,
-        applied_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )`);
+    if (statusOnly) {
+      // Read-only: never create schema_migrations on an empty database.
+      const { rows: existsRows } = await client.query(
+        "SELECT to_regclass('schema_migrations') IS NOT NULL AS exists"
+      );
+      if (existsRows[0] && existsRows[0].exists) {
+        const { rows } = await client.query('SELECT filename, checksum FROM schema_migrations');
+        done = new Map(rows.map((r) => [r.filename, r.checksum]));
+      }
+    } else {
+      // Wait for any other process that is migrating right now.
+      await client.query('SELECT pg_advisory_lock($1)', [ADVISORY_LOCK_KEY]);
+      locked = true;
 
-    const { rows } = await client.query('SELECT filename, checksum FROM schema_migrations');
-    const done = new Map(rows.map((r) => [r.filename, r.checksum]));
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+          filename    VARCHAR(255) PRIMARY KEY,
+          checksum    CHAR(64) NOT NULL,
+          applied_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )`);
 
-    for (const file of listMigrationFiles()) {
-      const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8');
-      const sum = checksum(sql);
+      const { rows } = await client.query('SELECT filename, checksum FROM schema_migrations');
+      done = new Map(rows.map((r) => [r.filename, r.checksum]));
+    }
 
+    const entries = listMigrationFiles(migrationsDir).map((file) => {
+      const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
+      return { file, sql, sum: checksum(sql) };
+    });
+
+    // Pass 1: validate ALL already-applied checksums BEFORE any pending writes.
+    const drifted = [];
+    for (const { file, sum } of entries) {
+      if (done.has(file) && done.get(file) !== sum) {
+        drifted.push(file);
+      }
+    }
+    if (drifted.length > 0) {
+      if (strict && !statusOnly) {
+        const list = drifted.join(', ');
+        throw new Error(
+          `Refusing to migrate: ${list} changed after it was applied (checksum drift). Add a new migration instead of editing it.`
+        );
+      }
+      for (const file of drifted) {
+        log(`WARNING: ${file} changed after it was applied (checksum drift). Add a new migration instead of editing it.`);
+      }
+    }
+
+    // Pass 2: report status or apply pending migrations in order.
+    for (const { file, sql, sum } of entries) {
       if (done.has(file)) {
-        if (done.get(file) !== sum) {
-          log(`WARNING: ${file} changed after it was applied. Add a new migration instead of editing it.`);
-        }
         if (statusOnly) log(`applied  ${file}`);
         continue;
       }
@@ -112,7 +154,9 @@ async function migrate({ pool, log = console.log, statusOnly = false } = {}) {
     }
     return applied;
   } finally {
-    await client.query('SELECT pg_advisory_unlock($1)', [ADVISORY_LOCK_KEY]).catch(() => {});
+    if (locked) {
+      await client.query('SELECT pg_advisory_unlock($1)', [ADVISORY_LOCK_KEY]).catch(() => {});
+    }
     client.release();
   }
 }
@@ -121,7 +165,8 @@ async function migrate({ pool, log = console.log, statusOnly = false } = {}) {
 if (require.main === module) {
   const statusOnly = process.argv.includes('--status');
   getPool()
-    .then((pool) => migrate({ pool, statusOnly }).finally(() => pool.end()))
+    // In production a changed, already-applied migration is an error.
+    .then((pool) => migrate({ pool, statusOnly, strict: process.env.NODE_ENV === 'production' }).finally(() => pool.end()))
     .then(() => process.exit(0))
     .catch((err) => {
       console.error(err.message);
@@ -129,4 +174,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { migrate, listMigrationFiles };
+module.exports = { migrate, listMigrationFiles, checksum, MIGRATIONS_DIR };

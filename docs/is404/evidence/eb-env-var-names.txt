@@ -1,0 +1,26 @@
+EB environment property NAMES for srca-prod (namespace aws:elasticbeanstalk:application:environment) — checked 2026-12-01 11:42 MST (America/Denver)
+Values deliberately NOT recorded.
+
+APP_BASE_URL
+APP_SECRET_ARN
+AWS_REGION
+DB_HOST
+DB_NAME
+DB_PORT
+DB_SECRET_ARN
+FORCE_HTTPS
+MFA_ENFORCED
+NODE_ENV
+PGSSL
+PGSSL_REJECT_UNAUTHORIZED
+PHOTO_STORAGE
+SESSION_TABLE
+TRUST_PROXY
+
+APP_SECRET_ARN present: YES (non-empty; points at Secrets Manager secret "srca/app")
+DB_SECRET_ARN  present: YES (non-empty; points at the RDS-managed master secret "rds!db-…")
+No password / connection-string / DATABASE_URL property names exist. PORT is not set (platform default 8080 behind nginx).
+Secrets Manager metadata (describe/list only; no GetSecretValue):
+  srca/app                       rotation: not enabled   last changed 2026-12-01 09:46 MST   resource policy: none
+  rds!db-c57572f6-… (owner rds)  rotation: enabled       last rotated 2026-12-01 00:01 MST   resource policy: none
+App log at boot (web.stdout.log 16:47 UTC) lists only names it configured: SESSION_SECRET, TOTP_ENCRYPTION_KEY, PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD, PGSSL, PGSSL_REJECT_UNAUTHORIZED; then "[db] connected to srca as srca_app".

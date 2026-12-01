@@ -1,5 +1,7 @@
 # SRCA Admin Portal: AI Integration & Privacy Guardrails Specification
 
+> **Out of date (checked Tue Dec 1).** This was the design before the build. The code differs: the AI service is Amazon Bedrock (Nova Lite), off by default, and it receives categories and counts only, never message text. Trust `app/src/services/ai/` and [`../guidelines/EVALS.md`](../guidelines/EVALS.md). `docs/ai/AI_PRODUCT_SPEC.md` (slice `07.4`) will replace this file.
+
 - **Client:** Solomon Rise & Care Association (SRCA) — Solomon Islands Nonprofit
 - **Scope:** Admin Portal (`/admin`) AI Workflows Only (Zero AI in public site or offline `/field` PWA)
 - **Model & API Architecture:** Stateless Server-Side Structured Outputs (JSON Schema) via Gemini 2.5 Flash-Lite or GPT-4o-mini (Zero-Data-Retention / API opt-out enabled)

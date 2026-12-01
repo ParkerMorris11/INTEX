@@ -114,7 +114,7 @@ Waves run in order. A wave starts when the one before it has landed, or sooner i
 | ↳ "Workflow · srca-header-options" | Claude | Stopped. Its result (header **option A**, `docs/design/research/headers/HEADER_PICK.md`) is now D4 task 2. | — | — | ⏹ idle since Mon 10:37 PM. Output already committed. |
 
 **Brand:** the single source of truth is `docs/branding/brand-kit-v2/` (SR&C Brand Kit v2, finished Nov 30, 11:09 PM MT, identical to `SRandC_Brand_Kit_v2.zip`). See `docs/branding/README.md` on `d4/brand-kit` (`627d5f4`). `brand-guide-v1/`, `concepts/` and `mockups/` are superseded and move to `docs/branding/_superseded/` after #2–#9 merge.
-**Fonts, decided Tue 8:55 AM (D4, delegated by Parker): pairing C** (kit v2 as finished): League Spartan 700 headings and numbers, Fraunces italic 600 for pull quotes only, Montserrat body. Score 36/40 vs B (Fraunces) 31/40. Why: it matches the logo wordmark and all 12 kit templates, it's clearer on cheap phones (the home h2 fits one line at 390 px) and it's lighter (12.6 KB vs 65.8 KB). Screenshots `docs/screenshots/font-{B,C}{,-mobile}.png` on `d4/public-brand` (`478044a`).
+**Fonts, decided Tue 8:47 AM (D4, delegated by Parker): pairing C** (kit v2 as finished): League Spartan 700 headings and numbers, Fraunces italic 600 for pull quotes only, Montserrat body. Score 36/40 vs B (Fraunces) 31/40. Why: it matches the logo wordmark and all 12 kit templates, it's clearer on cheap phones (the home h2 fits one line at 390 px) and it's lighter (12.6 KB vs 65.8 KB). Screenshots `docs/screenshots/font-{B,C}{,-mobile}.png` on `d4/public-brand` (`478044a`).
 
 ## Domain checklists
 Each thread ticks its own boxes and adds a line to its own log. Done means the box is true on a branch that Codex has reviewed. Live-site items also need to be true on srca.life.
@@ -164,7 +164,7 @@ Goal: labeled diagrams for Tue FigJam and the IS 404 PDF, and a handoff doc that
 - [ ] axe 0 serious + Lighthouse a11y ≥ 95 on public, admin and field pages; impact-map table twin
 - [ ] Privacy policy updated (newsletter, country, role, retention); "unsubscribe" copy fixed
 - Log:
-- Tue 8:55 AM · Kit v2 swapped in (`bfd4083`). Font pairing C picked after B-vs-C renders (`478044a`). Header option A in progress (one Neon builder)
+- Tue 8:47 AM · Kit v2 swapped in (`bfd4083`). Font pairing C picked after B-vs-C renders (`478044a`). Header option A in progress (one Neon builder)
 
 ### D5 · Field PWA: offline + performance proof (Wave 3) · James · prompt: [`t3-prompts/d5-field-offline-perf.md`](t3-prompts/d5-field-offline-perf.md)
 - [ ] First load < 1 MB and readable < 5 s on slow 3G, measured with a script and the results saved

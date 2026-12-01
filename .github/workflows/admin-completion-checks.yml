@@ -10,10 +10,6 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        revision: [baseline, feature]
     services:
       postgres:
         image: postgres:16
@@ -27,8 +23,6 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.revision == 'baseline' && '30efa09b0dac3f69ffd3f3d4833745b0c8b17908' || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

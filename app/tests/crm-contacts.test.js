@@ -105,6 +105,11 @@ test('note corrections use ownership, financial visibility and versions without 
   assert.equal((await editor.client.postForm(path, { note: 'Stale', version_number: 1 })).status, 409);
   const saved = (await h.db.query('SELECT note_body,edited_at,version_number FROM inquiry_notes WHERE id=$1', [noteId])).rows[0];
   assert.equal(saved.note_body, 'Corrected'); assert.ok(saved.edited_at); assert.equal(saved.version_number, 2);
+  const rev = (await h.db.query('SELECT version_number,previous_body,edited_by FROM inquiry_note_revisions WHERE note_id=$1', [noteId])).rows;
+  assert.equal(rev.length, 1);
+  assert.equal(rev[0].version_number, 1);
+  assert.equal(rev[0].previous_body, 'Original');
+  assert.equal(rev[0].edited_by, editor.user.id);
   assert.equal((await h.db.query('SELECT last_human_response_at FROM inquiries WHERE id=$1', [caseId])).rows[0].last_human_response_at.toISOString(), repliedAt);
   assert.equal((await editor.client.postForm(url() + '/notes/' + noteId + '/delete', { confirm: 'on', version_number: 1 })).status, 409);
   const financial = await h.db.query(`INSERT INTO inquiry_notes(inquiry_id,author_user_id,note_body,is_financial)
@@ -121,6 +126,9 @@ test('all new routes respect viewer, field-only, CSRF and role preview restricti
   for (const c of [viewer.client, field.client]) for (const path of paths) {
     assert.equal((await c.postForm(path, attach())).status, 403);
   }
+  const viewerPage = await viewer.client.get(url() + '/contacts');
+  assert.equal(viewerPage.status, 200);
+  assert.doesNotMatch(viewerPage.text, /Attach a contact|Save relationship|Edit shared contact details/);
   assert.equal((await field.client.get(url() + '/contacts')).status, 403);
   assert.equal((await h.client().get(url() + '/contacts')).status, 302);
   assert.equal((await master.client.request('POST', url() + '/contacts', { form: attach() })).status, 403);
@@ -131,7 +139,13 @@ test('all new routes respect viewer, field-only, CSRF and role preview restricti
 });
 test('owner updates accept only eligible active staff and only explicit blank unassigns', async () => {
   const ownerPath = url() + '/owner';
-  for (const bad of ['1x', ' ', undefined, String(field.user.id)]) {
+  const crmStaff = require('../src/services/crmStaff');
+  const eligibleIds = (await crmStaff.owners(h.db)).map(r => r.id);
+  assert.ok(eligibleIds.includes(master.user.id));
+  assert.ok(eligibleIds.includes(editor.user.id));
+  assert.ok(!eligibleIds.includes(viewer.user.id), 'read-only Viewer must not appear in eligible staff');
+  assert.ok(!eligibleIds.includes(field.user.id));
+  for (const bad of ['1x', ' ', undefined, String(field.user.id), String(viewer.user.id)]) {
     assert.equal((await master.client.postForm(ownerPath, { owner_user_id: bad, expected_owner_id: '' })).status, 400);
   }
   assert.equal((await master.client.postForm(ownerPath, { owner_user_id: editor.user.id, expected_owner_id: '' })).status, 303);

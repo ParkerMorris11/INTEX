@@ -49,19 +49,30 @@ function done(req) {
   });
 }
 
-/** Runs fn(store) inside a transaction and waits until it is committed to disk. */
-async function withStore(name, mode, fn) {
+/** Runs fn(stores) inside a multi-store transaction and waits until it commits. */
+async function withStores(names, mode, fn) {
   const db = await open();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(name, mode);
+    const tx = db.transaction(names, mode);
     let result;
-    Promise.resolve(fn(tx.objectStore(name)))
+    let fnError = null;
+    const map = {};
+    for (const n of Array.isArray(names) ? names : [names]) map[n] = tx.objectStore(n);
+    Promise.resolve(fn(Array.isArray(names) ? map : map[names], tx))
       .then((r) => { result = r; })
-      .catch(reject);
+      .catch((err) => {
+        fnError = err;
+        try { tx.abort(); } catch {}
+        reject(err);
+      });
     tx.oncomplete = () => resolve(result);
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
+    tx.onerror = () => reject(fnError || tx.error);
+    tx.onabort = () => reject(fnError || tx.error || new Error('Transaction aborted'));
   });
+}
+
+function withStore(name, mode, fn) {
+  return withStores(name, mode, fn);
 }
 
 export const entries = {
@@ -72,6 +83,24 @@ export const entries = {
     return withStore('entries', 'readwrite', (s) => done(s.put(entry)));
   },
   remove: (id) => withStore('entries', 'readwrite', (s) => done(s.delete(id))),
+  /**
+   * Applies `updater(current)` only if `current.local_revision` still matches
+   * `expectedRevision`. Prevents an in-flight sync from overwriting a newer
+   * local edit made while the network request was waiting.
+   */
+  updateIfRevision: (localId, expectedRevision, updater) =>
+    withStore('entries', 'readwrite', async (s) => {
+      const cur = await done(s.get(localId));
+      if (!cur) return { applied: false, current: null };
+      if ((cur.local_revision || 0) !== (expectedRevision || 0)) {
+        return { applied: false, current: cur };
+      }
+      const next = updater(cur);
+      if (!next) return { applied: false, current: cur };
+      next.updated_at = new Date().toISOString();
+      await done(s.put(next));
+      return { applied: true, current: next };
+    }),
 };
 
 export const photos = {
@@ -82,9 +111,65 @@ export const photos = {
   remove: (uuid) => withStore('photos', 'readwrite', (s) => done(s.delete(uuid))),
 };
 
+/**
+ * Atomically persists an entry and all its photo additions/removals in a
+ * single IndexedDB transaction. If any write fails (e.g. QuotaExceededError),
+ * the entire transaction aborts so no partial entry/photo set is saved.
+ */
+export function saveEntryWithPhotos(entry, newPhotos = [], removedPhotoUuids = []) {
+  entry.updated_at = new Date().toISOString();
+  entry.local_revision = (entry.local_revision || 0) + 1;
+  return withStores(['entries', 'photos'], 'readwrite', async ({ entries: es, photos: ps }) => {
+    await done(es.put(entry));
+    for (const p of newPhotos) {
+      await done(ps.put({ ...p, entry_local_id: entry.local_id }));
+    }
+    for (const id of removedPhotoUuids) {
+      await done(ps.delete(id));
+    }
+  });
+}
+
+/**
+ * Recovers entries/photos left in 'syncing' or 'uploading' after a reload or
+ * browser kill, preserving all blobs, UUIDs, and consent metadata.
+ */
+export async function recoverStuckStates() {
+  return withStores(['entries', 'photos'], 'readwrite', async ({ entries: es, photos: ps }) => {
+    const [allEntries, allPhotos] = await Promise.all([done(es.getAll()), done(ps.getAll())]);
+    for (const e of allEntries) {
+      if (e.sync_state === 'syncing') {
+        e.sync_state = e.server_id ? (e.dirty ? 'local' : 'photos_waiting') : 'local';
+        e.progress = null;
+        e.updated_at = new Date().toISOString();
+        await done(es.put(e));
+      }
+    }
+    for (const p of allPhotos) {
+      if (p.status === 'uploading') {
+        p.status = 'waiting';
+        await done(ps.put(p));
+      }
+    }
+  });
+}
+
 export const meta = {
   get: (key) => withStore('meta', 'readonly', (s) => done(s.get(key))),
   set: (key, value) => withStore('meta', 'readwrite', (s) => done(s.put(value, key))),
+  acquireLease: (key, owner, ttlMs = 20000) =>
+    withStore('meta', 'readwrite', async (s) => {
+      const now = Date.now();
+      const cur = await done(s.get(key));
+      if (cur && cur.owner !== owner && cur.expires_at > now) return false;
+      await done(s.put({ owner, expires_at: now + ttlMs }, key));
+      return true;
+    }),
+  releaseLease: (key, owner) =>
+    withStore('meta', 'readwrite', async (s) => {
+      const cur = await done(s.get(key));
+      if (cur && cur.owner === owner) await done(s.delete(key));
+    }),
 };
 
 /**

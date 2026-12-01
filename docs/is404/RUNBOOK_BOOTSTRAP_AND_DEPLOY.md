@@ -94,8 +94,8 @@ Each phase is safe to re-run after a fix, except `bootstrap`, which refuses to r
 
 **Registered recovery version (Dec 1 run):**
 - Branch / commit: `origin/ops/recovery-82bc9d3` (`a2bda5afd11a262968f15cf9a00232f6b2b9bf0d`)
-- EB VersionLabel: *(recorded after `$R recovery`)*
-- S3 key: *(recorded after `$R recovery`)*
+- EB VersionLabel: `srca-82bc9d3-recovery-202612011330` (registered + `PROCESSED`, NOT deployed)
+- S3 key: `srca/srca-82bc9d3-recovery-202612011330.zip` (sha256 `01bbd51521a679ff649d86fdc6ce49ddb923d0d7f4565732339a34a1161e7865`)
 
 ### Why `db:bootstrap` is safe here (scope of its writes)
 

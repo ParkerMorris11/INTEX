@@ -12,8 +12,8 @@ before(async () => {
   const email = h.trackContactEmail('contacts-' + h.RUN + '@example.org');
   const person = await h.db.query('INSERT INTO contacts(email,full_name) VALUES ($1,$2) RETURNING id', [email, 'Primary test contact']);
   primaryId = person.rows[0].id;
-  const cases = await h.db.query(`INSERT INTO inquiries(contact_id,inquiry_type,message)
-    VALUES ($1,'other','Synthetic test'),($1,'other','Synthetic other case') RETURNING id`, [primaryId]);
+  const cases = await h.db.query(`INSERT INTO inquiries(contact_id,inquiry_type,message,consent_to_contact)
+    VALUES ($1,'other','Synthetic test',TRUE),($1,'other','Synthetic other case',TRUE) RETURNING id`, [primaryId]);
   [caseId, otherCase] = cases.rows.map(r => r.id);
   extraEmail = h.trackContactEmail('secondary-' + h.RUN + '@example.org');
 });
@@ -64,8 +64,8 @@ test('validation and cross-case tampering do not create or change relationships'
   assert.equal((await master.client.get('/admin/crm/1bad/contacts')).status, 404);
 });
 test('deleting a primary inquiry keeps its person when another case links to them', async () => {
-  const r = await h.db.query(`INSERT INTO inquiries(contact_id,inquiry_type,message)
-    VALUES ($1,'other','Synthetic temporary case') RETURNING id`, [extraId]);
+  const r = await h.db.query(`INSERT INTO inquiries(contact_id,inquiry_type,message,consent_to_contact)
+    VALUES ($1,'other','Synthetic temporary case',TRUE) RETURNING id`, [extraId]);
   const token = (await h.db.query(`SELECT c.updated_at::text stamp,ic.link_token FROM contacts c
     JOIN inquiry_contacts ic ON ic.contact_id=c.id WHERE ic.inquiry_id=$1 AND c.id=$2`, [otherCase,extraId])).rows[0];
   assert.equal((await master.client.postForm('/admin/crm/' + otherCase + '/contacts/' + extraId + '/details', {

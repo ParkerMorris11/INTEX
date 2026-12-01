@@ -19,6 +19,10 @@ recipient, subject or body. Financial message/note content is not included.
 Only SES acceptance sets `auto_reply_sent_at`. Neither automatic email nor
 retry changes `last_human_response_at` or clears the five-business-day flag.
 No old timestamp is backfilled or claimed to prove previous delivery.
+Legacy receipt timestamps are labeled unverified unless an accepted outbox
+receipt exists. A contact or owner address correction cancels stale queued
+messages rather than sending to the old address or silently changing recipients.
+Staff can follow up personally after checking the corrected address.
 
 ## Run the bounded dispatcher
 
@@ -26,9 +30,15 @@ Run `node scripts/dispatch-email.js --limit 20` from `app/` with the same
 runtime database and app-secret configuration as the web process. Limit is
 1–50. It exits after that many claims. There is no timer in each web instance.
 
-For Beanstalk, have one operator-managed scheduled process invoke the command
-every minute on a designated worker with the runtime role. Provisioning that
-schedule is separate from this PR; it is not deployed by the application.
+For Beanstalk, the checked-in postdeploy hook installs a one-minute cron entry
+only when an operator explicitly deploys this bundle. The hook captures the
+platform's actual Node path. The wrapper privately reads EB configuration,
+excludes the master-secret ARN, and runs with the existing runtime DB role.
+No deployment was performed for this task. After an authorized deployment,
+inspect `/etc/cron.d/srca-email-dispatch` and safe metadata in
+`/var/log/srca-email-dispatch.log`. Remove the cron entry to suspend automatic
+work, then inspect and retry jobs through the CRM. Restarting the web process
+does not discard pending jobs.
 Multiple invocations are safe: PostgreSQL claims rows with `SKIP LOCKED`, UUID
 lease tokens and 60-second leases. Inquiry locks serialize sends with owner
 changes. SES requests abort after eight seconds. Failed jobs retry with bounded

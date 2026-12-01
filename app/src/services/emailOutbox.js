@@ -27,17 +27,21 @@ async function cancelOldOwners(client, inquiryId) {
 }
 async function claim(jobId) {
   return db.withTransaction(async client => {
-    await client.query(`UPDATE email_outbox SET state='failed',lease_token=NULL,lease_until=NULL,
-      last_safe_error='lease_expired_limit' WHERE state='sending' AND lease_until<NOW() AND attempts>=6`);
+    await client.query("SET LOCAL lock_timeout='3s'");
+    await client.query(`WITH exhausted AS (SELECT id FROM email_outbox
+      WHERE ($1::bigint IS NULL OR id=$1) AND state='sending' AND lease_until<clock_timestamp() AND attempts>=6
+      ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
+      UPDATE email_outbox e SET state='failed',lease_token=NULL,lease_until=NULL,last_safe_error='lease_expired_limit'
+      FROM exhausted x WHERE e.id=x.id`, [jobId || null]);
     const r = await client.query(`SELECT id FROM email_outbox
       WHERE ($1::bigint IS NULL OR id=$1)
-        AND ((state='pending' AND next_attempt_at<=NOW())
-          OR (state='failed' AND attempts<6 AND next_attempt_at<=NOW())
-          OR (state='sending' AND lease_until<NOW() AND attempts<6))
+        AND ((state='pending' AND next_attempt_at<=clock_timestamp())
+          OR (state='failed' AND attempts<6 AND next_attempt_at<=clock_timestamp())
+          OR (state='sending' AND lease_until<clock_timestamp() AND attempts<6))
       ORDER BY next_attempt_at,id LIMIT 1 FOR UPDATE SKIP LOCKED`, [jobId || null]);
     if (!r.rowCount) return null;
     return (await client.query(`UPDATE email_outbox SET state='sending',attempts=attempts+1,
-      lease_token=gen_random_uuid(),lease_until=NOW()+INTERVAL '60 seconds'
+      lease_token=gen_random_uuid(),lease_until=clock_timestamp()+INTERVAL '60 seconds'
       WHERE id=$1 RETURNING *`, [r.rows[0].id])).rows[0];
   });
 }
@@ -45,14 +49,18 @@ async function deliver(job, transport) {
   // Lock inquiry first, just like owner changes. No provider call can start
   // before intake commits, or race reassignment while this transaction holds it.
   return db.withTransaction(async client => {
-    const inquiry = await client.query(`SELECT i.*,c.full_name AS contact_name FROM inquiries i
-      JOIN contacts c ON c.id=i.contact_id WHERE i.id=$1 FOR UPDATE OF i`, [job.inquiry_id]);
+    await client.query("SET LOCAL lock_timeout='3s'");
+    const inquiry = await client.query(`SELECT i.*,c.full_name AS contact_name,c.email AS contact_email FROM inquiries i
+      JOIN contacts c ON c.id=i.contact_id WHERE i.id=$1 FOR UPDATE OF i FOR SHARE OF c`, [job.inquiry_id]);
     const row = await client.query(`SELECT * FROM email_outbox WHERE id=$1 AND state='sending'
-      AND lease_token=$2 AND lease_until>NOW() FOR UPDATE`, [job.id,job.lease_token]);
+      AND lease_token=$2 AND lease_until>clock_timestamp() FOR UPDATE`, [job.id,job.lease_token]);
     if (!row.rowCount || !inquiry.rowCount) return 'skipped';
     const i = inquiry.rows[0];
-    const stale = i.is_spam_suspected || (job.message_kind === 'owner_alert'
-      && (i.owner_user_id !== job.owner_user_id || !await staff.eligible(client,job.owner_user_id)));
+    let stale = i.is_spam_suspected || (job.message_kind === 'receipt' && i.contact_email !== job.recipient_email);
+    if (job.message_kind === 'owner_alert') {
+      stale = stale || i.owner_user_id !== job.owner_user_id || !await staff.eligible(client,job.owner_user_id);
+      if (!stale) stale = (await client.query('SELECT email FROM users WHERE id=$1', [job.owner_user_id])).rows[0].email !== job.recipient_email;
+    }
     if (stale) {
       await client.query(`UPDATE email_outbox SET state='cancelled',lease_token=NULL,lease_until=NULL,
         last_safe_error='no_longer_eligible' WHERE id=$1`, [job.id]);
@@ -71,12 +79,12 @@ async function deliver(job, transport) {
     const state = accepted ? 'accepted' : simulated ? 'simulated' : 'failed';
     const messageId = accepted && typeof outcome.messageId === 'string' ? outcome.messageId.slice(0,200) : null;
     const safeError = accepted ? null : simulated ? 'ses_not_configured' : 'provider_not_accepted';
-    await client.query(`UPDATE email_outbox SET state=$2,last_safe_error=$3,provider_message_id=$4,
-      accepted_at=CASE WHEN $2='accepted' THEN NOW() ELSE NULL END,lease_token=NULL,lease_until=NULL,
-      next_attempt_at=NOW()+($5::int * INTERVAL '1 second') WHERE id=$1`,
+    await client.query(`UPDATE email_outbox SET state=$2::varchar,last_safe_error=$3,provider_message_id=$4,
+      accepted_at=CASE WHEN $2::varchar='accepted' THEN clock_timestamp() ELSE NULL END,lease_token=NULL,lease_until=NULL,
+      next_attempt_at=clock_timestamp()+($5::int * INTERVAL '1 second') WHERE id=$1`,
     [job.id,state,safeError,messageId,Math.min(3600,30 * 2 ** Math.min(job.attempts,7))]);
     if (accepted && job.message_kind === 'receipt') {
-      await client.query('UPDATE inquiries SET auto_reply_sent_at=NOW() WHERE id=$1', [i.id]);
+      await client.query('UPDATE inquiries SET auto_reply_sent_at=clock_timestamp() WHERE id=$1', [i.id]);
     }
     await logAudit(null,'EMAIL_' + state.toUpperCase(),'email_outbox',job.id,
       { inquiry_id:i.id,message_kind:job.message_kind,attempt:job.attempts },client);

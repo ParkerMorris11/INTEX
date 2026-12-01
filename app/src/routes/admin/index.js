@@ -814,6 +814,8 @@ router.get('/crm/:id', canViewCrm, async (req, res, next) => {
   try {
     const { rows } = await db.query(
       `SELECT i.*, pl.slug AS pillar_slug, pl.name AS pillar_name,
+              EXISTS (SELECT 1 FROM email_outbox eo WHERE eo.inquiry_id=i.id
+                AND eo.message_kind='receipt' AND eo.state='accepted') AS receipt_provider_accepted,
               c.full_name AS contact_name, c.email AS contact_email, c.phone AS contact_phone,
               c.organization_name, c.organization_role, c.country_state, c.newsletter_opt_in, c.updated_at::text AS contact_version,
               ARRAY(SELECT st.label FROM inquiry_support_types ist

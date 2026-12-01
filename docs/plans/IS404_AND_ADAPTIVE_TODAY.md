@@ -1,6 +1,6 @@
 # IS 404 + adaptive site: plan for today (Tue Dec 1, 2026)
 
-Grade bucket: **IS 404** (`404-01`–`404-31`) + **IS 403** (adaptive site, CSP) · Written ~12:15 PM MT · Docs only: nothing in this file has been run against AWS.
+Grade bucket: **IS 404** (`404-01`–`404-31`) + **IS 403** (adaptive site, CSP) · Written ~11:50 AM MT · Docs only: nothing in this file has been run against AWS.
 
 ## 1. TL;DR
 - **Live site is healthy** (8/8 public checks passed at 11:29 AM), but it is commit `82bc9d3` and EB/RDS/IAM are **unverified**. Of 16 rubric rows: 4 done, 4 verify, 6 build, 2 PDF-evidence.
@@ -128,6 +128,7 @@ Steps for the bootstrap bundle:
    ```
    - Then `chmod +x`.
    - Hooks run in name order, so `00_` (applies migration 012, grants `applied_migrations()`) runs before `01_db_preflight.sh` (now passes).
+   - The uncommitted file still ships: `app/.ebignore` makes `eb deploy` zip the folder (not `git HEAD`), and it doesn't exclude `.platform/`.
 3. `cd app && eb deploy srca-prod --label srca-$(git rev-parse --short HEAD)-bootstrap-$(date +%Y%m%d%H%M%S)`
 4. Check: `curl -s https://srca.life/health` → `db: up`. Then `eb logs` → `/var/log/eb-hooks.log` shows `[bootstrap-once] done` and `preflight passed`.
 
@@ -137,7 +138,7 @@ Steps for the bootstrap bundle:
 **G3 · Plain `main` deploy + smoke (~15 min, right after G2).**
 1. Delete `00_bootstrap_once.sh` from the checkout.
 2. Run `eb deploy srca-prod --label srca-$(git rev-parse --short HEAD)-$(date +%Y%m%d%H%M%S)`.
-3. Run `cd app && BASE_URL=https://srca.life npm run smoke`.
+3. Run `cd app && BASE_URL=https://srca.life npm run smoke`. It is read-only: without `SMOKE_EMAIL` it doesn't even try to sign in.
 
 This takes the one-off hook out of the running bundle, so an Auto Scaling instance replacement can never re-run it. It also proves a normal deploy passes the preflight.
 **Rollback:** redeploy the G2 label.

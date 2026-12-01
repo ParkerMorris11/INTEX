@@ -25,7 +25,7 @@ node src/db/seeds/seed.js
 | `BOOTSTRAP_DATABASE_URL` (alias `MIGRATE_DATABASE_URL`) | local / Neon **master** login for `db:bootstrap`, migrate and seed |
 | `SEED_DATABASE_URL` | optional, seed only |
 | `SEED_PASSWORD` (alias `SEED_DEMO_PASSWORD`) | demo login password, 12+ chars. **Required in production.** Unset locally = a random password |
-| `DB_SECRET_ARN` + `DB_HOST` | AWS only: the RDS master secret, used by `db:bootstrap`, migrate and seed. The running app never reads it (see `src/config/loadSecrets.js`) |
+| `DB_SECRET_ARN` + `DB_HOST` | AWS only: the RDS master secret, used by `db:bootstrap`, migrate and seed, run **outside** the web instance. The app and the predeploy `db:preflight` never read it (see `src/config/loadSecrets.js`) |
 
 **Demo logins** (all use `SEED_PASSWORD`, MFA not enrolled yet, so they set it up on first sign-in; grader passwords go through the submission portal only):
 

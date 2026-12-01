@@ -1,9 +1,11 @@
 #!/bin/bash
-# Runs on each instance BEFORE the new version goes live: prepares the database
-# (migrations, the srca_app role and grants, seed logins). See src/db/bootstrap.js.
-#
-# Why here: RDS has no public access, so this can't be run from a laptop. If it
-# fails, the deploy fails and the new version is never started.
+# Runs on each instance BEFORE the new version goes live: a read-only check, as
+# the app role srca_app, that the database is reachable and has every migration
+# in this bundle (src/db/preflight.js). It needs only APP_SECRET_ARN, never the
+# RDS master secret, so the instance role must not be able to read that secret.
+# Migrations/grants/seed logins are npm run db:bootstrap, run outside the web
+# instance (README, "Deploy to AWS"). If this fails, the deploy fails and the new
+# version is never started.
 set -euo pipefail
 
 fail() { echo "[predeploy] FAILED: $*" >&2; exit 1; }
@@ -14,9 +16,9 @@ APP_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$APP_DIR"
 
 # Platform hooks don't automatically get the EB environment properties, so load
-# them (DB_HOST, DB_SECRET_ARN, APP_SECRET_ARN ...) into this shell. Each step is
+# them (DB_HOST, APP_SECRET_ARN ...) into this shell. Each step is
 # checked on its own: a failing get-config, or output that is not a JSON object,
-# stops the deploy here instead of running bootstrap with a half-empty
+# stops the deploy here instead of running the check with a half-empty
 # environment. Node parses the JSON so values with spaces or quotes are safe.
 # (EB_GET_CONFIG only exists so tests can point this at a fake.)
 GET_CONFIG="${EB_GET_CONFIG:-/opt/elasticbeanstalk/bin/get-config}"
@@ -35,10 +37,13 @@ EXPORTS="$(printf '%s' "$ENV_JSON" | node -e '
   });')" || fail "could not read the EB environment properties"
 eval "$EXPORTS"
 
-for name in DB_HOST DB_SECRET_ARN APP_SECRET_ARN; do
+for name in DB_HOST APP_SECRET_ARN; do
   [ -n "${!name:-}" ] || fail "$name is not set in the EB environment properties"
 done
 
-echo "[predeploy] database bootstrap in $APP_DIR ..."
-npm run db:bootstrap --silent
-echo "[predeploy] database bootstrap done."
+# The check never needs the master secret: keep its ARN out of this process.
+unset DB_SECRET_ARN
+
+echo "[predeploy] database preflight (app role) in $APP_DIR ..."
+npm run db:preflight --silent
+echo "[predeploy] database preflight passed."

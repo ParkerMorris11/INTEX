@@ -40,23 +40,29 @@
 - **Slice 1 — Editable Inquiry Draft Replies (Never Auto-Sent, `$0` Template-First) (`~220 lines`)**
   - **Goal:** Let staff generate, edit, save, mark `approved_sent`, or discard a first-reply draft on `/admin/crm/:id` using `email_templates` (`$0` default; optional Bedrock off by default). Never auto-sends.
   - **Files:** `app/src/services/ai/draftReplies.js`, `app/src/routes/admin/index.js`, `app/src/views/admin/crm-detail.ejs`, `app/tests/ai-helpers.test.js`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` confirming `ai_draft_status = 'pending_review'`, zero outbound emails sent, and Viewer `403`.
+  - **Tests:** `npm run check` confirming `ai_draft_status = 'pending_review'`, zero outbound emails sent, and Viewer `403`.
   - **Acceptance:** Draft replies work end-to-end with explicit human approval and audit logging.
 
 - **Slice 2 — Approved-Only Donor Update / `$0` Impact Fact-Sheet Draft (`~240 lines`)**
   - **Goal:** Add `/admin/donor-updates` generating a donor update strictly from `WHERE review_status = 'approved'` `field_entries` with clickable `[Entry #<id>]` source links and human approval log.
   - **Files:** `app/src/services/ai/donorUpdates.js`, `app/src/routes/admin/index.js`, `app/src/views/admin/donor-updates.ejs`, `app/src/views/layouts/admin-top.ejs`, `app/tests/ai-helpers.test.js`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` asserting `pending`/`returned`/`rejected` entries and withdrawn photos are strictly excluded and every cited figure links to an approved entry ID.
+  - **Tests:** `npm run check` asserting `pending`/`returned`/`rejected` entries and withdrawn photos are strictly excluded and every cited figure links to an approved entry ID.
   - **Acceptance:** Staff can generate and copy/approve an accurate donor update with verifiable source links.
 
-- **Slice 3 — Triage Override Accuracy Card + Standalone `docs/ai/AI_PRODUCT_SPEC.md` (`~180 lines`)**
-  - **Goal:** Display triage override stats on `/admin/settings/ai` and commit `docs/ai/AI_PRODUCT_SPEC.md` (distinct from `docs/AI_DISCLOSURE_DRAFT.md` per `AI-07`).
-  - **Files:** `app/src/routes/admin/index.js`, `app/src/views/admin/settings-ai.ejs`, `docs/ai/AI_PRODUCT_SPEC.md`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` + verify `AI_PRODUCT_SPEC.md` honestly cites rules-only 19/30 from `AI_ACCURACY_REPORT.md`.
-  - **Acceptance:** Override metrics render on `/admin/settings/ai` and `AI_PRODUCT_SPEC.md` covers provider, data sent, cost, fallback, and 30-inquiry test honestly.
+- **Slice 3 — Triage Override Summary Card (`~120 lines`)**
+  - **Goal:** Display observed triage override stats on `/admin/settings/ai`; do not label an override rate as model accuracy.
+  - **Files:** `app/src/routes/admin/index.js`, `app/src/views/admin/settings-ai.ejs`, `app/tests/ai-helpers.test.js`.
+  - **Tests:** `npm run check`; verify no-data and populated states on Neon.
+  - **Acceptance:** Authorized staff see the override numerator, denominator, and rate, with zero-data state explicit.
+
+- **Slice 4 — AI Product Spec (`~100 lines`)**
+  - **Goal:** Document shipped AI behavior separately from `docs/AI_DISCLOSURE_DRAFT.md` (`CL-E07`, `AI-07`).
+  - **Files:** `docs/ai/AI_PRODUCT_SPEC.md`.
+  - **Tests:** Compare claims against the shipped code and rules-only 19/30 in `AI_ACCURACY_REPORT.md`.
+  - **Acceptance:** Spec accurately covers provider, data sent, cost, fallback, and the 30-inquiry evaluation.
 
 ## Steps
-1. Rebase onto merged `feature/app-scaffold` (after Plan 03 if `crm-detail.ejs` was updated).
+1. Follow [BUILD_ORDER.md](BUILD_ORDER.md); start the slice from current `origin/main` after its prerequisites have merged and target `main`.
 2. Implement `app/src/services/ai/draftReplies.js`:
    - Default `$0` path: builds a plain-English editable first-reply draft from `email_templates` + inquiry type/pillar (never sends email automatically).
    - Stores draft in `inquiries.ai_draft_reply` with `ai_draft_status = 'pending_review'` and logs `AI_DRAFT_REPLY_GENERATED` in `audit_logs`.
@@ -79,17 +85,17 @@
   - Viewer gets `403` on draft-reply and donor-update POST routes.
   - Donor update generator includes `approved` entries with `[Entry #<id>]` links and strictly excludes `pending` / `returned` / `rejected` entries and withdrawn photos.
   - Outbound payload check confirms zero beneficiary PII or unconsented photos when AI helper is invoked.
-- Run `TEST_DATABASE_URL=... npm test` on Neon test DB.
+- Run `npm run check` on Neon test DB.
 
 ## Acceptance Criteria
 - Staff can generate, edit, approve/copy, or discard a draft first reply on `/admin/crm/:id`; nothing is ever auto-sent.
 - Staff can generate a donor update / impact fact sheet on `/admin/donor-updates` where every figure links to an approved source `field_entries` row.
 - `docs/ai/AI_PRODUCT_SPEC.md` exists, is clearly distinct from `docs/AI_DISCLOSURE_DRAFT.md`, and makes zero false accuracy claims.
-- `npm test` passes on Neon test DB.
+- `npm run check` passes on Neon test DB.
 
 ## Risks & Conflicts
 - **No DB migration needed:** `inquiries.ai_draft_reply`, `ai_draft_status`, `ai_settings`, and `ai_call_logs` already exist in `006_ai_and_triage.sql`.
-- **Conflict with Plan 03:** Both touch `app/src/routes/admin/index.js` and `crm-detail.ejs`; land Plan 03 first or rebase cleanly.
+- **Conflict with Plan 03:** Both touch `app/src/routes/admin/index.js` and `crm-detail.ejs`; wait for the listed Plan 03 prerequisites on `main`.
 - **Honesty trap:** Do not claim Bedrock accuracy numbers unless `--ai` is actually run against live Bedrock and saved in `AI_ACCURACY_REPORT.md`.
 
 ## Out of Scope

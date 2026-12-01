@@ -34,17 +34,23 @@
 - **Slice 1 — `/contact` Conditional Field Toggle + Server `country_state` Enforcement (`~160 lines`)**
   - **Goal:** Add CSP-safe progressive-enhancement toggle (`app/public/js/inquiry-form.js`) on `/contact` for `giving_range`, `university_program`, and `organization` required state, and enforce `country_state` server-side on `POST /api/inquiries`.
   - **Files:** `app/public/js/inquiry-form.js`, `app/src/views/public/_inquiry-form.ejs`, `app/src/routes/api/inquiries.js`, `app/tests/inquiry-rules.test.js`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` (verify `/contact` HTML markup, `country_state` 400/303 validation, and all existing inquiry/triage tests green).
+  - **Tests:** `npm run check` (verify `/contact` HTML markup, `country_state` 400/303 validation, and all existing inquiry/triage tests green).
   - **Acceptance:** Switching `inquiry_type` on `/contact` toggles conditional fields with zero CSP errors; missing `country_state` is rejected cleanly.
 
-- **Slice 2 — Privacy Policy Retention & AI Boundaries + CRM Manual Intake Parity (`~140 lines`)**
-  - **Goal:** Add plain-English data-retention and AI-boundary sections to `/privacy` and add `organization_role`, `country_state`, and `university_program` to staff manual CRM intake.
-  - **Files:** `app/src/views/public/privacy.ejs`, `app/src/views/admin/crm.ejs`, `app/src/routes/admin/index.js`, `app/tests/inquiry-rules.test.js`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` + `app/scripts/a11y-audit.js` on `/contact` and `/privacy`.
-  - **Acceptance:** `/privacy` covers retention and AI boundaries honestly; manual CRM intake persists the extra fields; 0 axe serious/critical issues.
+- **Slice 2 — Privacy Policy Retention & AI Boundaries (`~80 lines`)**
+  - **Goal:** Add plain-English retention and AI-boundary sections to `/privacy`. If a retention period is unconfirmed, state that it is pending rather than inventing one.
+  - **Files:** `app/src/views/public/privacy.ejs`, `app/tests/inquiry-rules.test.js`.
+  - **Tests:** `npm run check` + `app/scripts/a11y-audit.js` on `/privacy` in the Neon-backed test app.
+  - **Acceptance:** `/privacy` reflects confirmed policy and actual AI handling; 0 axe serious/critical issues.
+
+- **Slice 3 — CRM Manual Intake Parity (`~100 lines`)**
+  - **Goal:** Add `organization_role`, `country_state`, and `university_program` to staff manual CRM intake.
+  - **Files:** `app/src/views/admin/crm.ejs`, `app/src/routes/admin/index.js`, `app/tests/inquiry-rules.test.js`.
+  - **Tests:** `npm run check`; verify the three persisted fields with synthetic records on Neon.
+  - **Acceptance:** Staff-created inquiries preserve the same relevant data as public-form submissions.
 
 ## Steps
-1. Rebase onto merged `feature/app-scaffold`.
+1. Follow [BUILD_ORDER.md](BUILD_ORDER.md); start the slice from current `origin/main` after its prerequisites have merged and target `main`.
 2. Add `app/public/js/inquiry-form.js` (~40 lines plain JS, no build step) that listens to `change` on `select[name="inquiry_type"]` and:
    - Shows/enables `giving_range` only for `donor` and `funder` (clears value when hidden so browsers don't submit stale data).
    - Shows/enables `university_program` only for `university` (clears value when hidden).
@@ -54,7 +60,7 @@
 4. Check `app/tests/triage.test.js` and `app/tests/inquiry-form.test.js` for `country_state` in existing payloads; enforce non-empty `country_state` on `POST /api/inquiries` (returning clear error message + 400/303) and update any fixture that omitted it.
 5. Add `organization_role`, `country_state`, and `university_program` fields to the manual CRM intake form (`app/src/views/admin/crm.ejs` + `POST /admin/crm`) so staff-entered inquiries match public-form parity.
 6. Update `app/src/views/public/privacy.ejs` with two plain-English sections:
-   - **How long we keep your information:** Donor/partner inquiries kept while active + reasonable record-keeping window, deleted on request via `/contact` or `hello@srca.life`; audit logs retained for security accountability without unnecessary visitor PII.
+   - **How long we keep your information:** Confirm the retention and deletion policy with SR&C; document the existing deletion contact without promising an unverified period or outcome.
    - **Automated helpers (AI):** Plainly state that simple rules sort inquiries by default; optional AI triage (Amazon Bedrock) is off by default and, if enabled, receives only form categories/counts — never beneficiary personal details, child names, or unconsented photos.
 7. Run axe-core on `/contact`, `/get-involved/donor`, and `/privacy` to verify zero a11y regressions.
 
@@ -63,13 +69,13 @@
   - `GET /contact` HTML includes both `giving_range` and `university_program` containers and `/js/inquiry-form.js`.
   - `POST /api/inquiries` without `country_state` returns `400` / `303 ?error=country_state`.
   - `GET /privacy` includes retention and AI-boundary text.
-- Run full `TEST_DATABASE_URL=... npm test` on Neon test DB.
+- Run full `npm run check` on Neon test DB.
 
 ## Acceptance Criteria
 - Switching `inquiry_type` on `/contact` dynamically shows/hides `giving_range` and `university_program` and updates `organization` required state without CSP errors.
 - Server enforces `country_state` on public inquiry submissions; all conditional rules still pass.
 - `/privacy` covers all fields collected, newsletter opt-in, deletion contact, beneficiary consent, retention, and AI boundaries in plain English.
-- `npm test` passes on Neon test DB.
+- `npm run check` passes on Neon test DB.
 
 ## Risks & Conflicts
 - **CSP:** Do not use inline `onchange=` handlers (blocked by Helmet CSP). Use external `app/public/js/inquiry-form.js`.

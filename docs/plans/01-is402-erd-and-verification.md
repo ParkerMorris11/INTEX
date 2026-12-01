@@ -46,26 +46,26 @@
   - **Acceptance:** `SQL_VERIFICATION.md` logs post-`011` pass + `TRUNCATE`/`schema_migrations` denials; Spencer has a tab-by-tab Excel checklist and delta log per Prof. Hilton's rule (`402-10`).
 
 ## Steps
-1. Rebase/branch from `feature/app-scaffold` after PRs #2–#9 merge (or start as a docs-only branch off stack top once authorized).
+1. Follow [BUILD_ORDER.md](BUILD_ORDER.md); start the slice from current `origin/main` after its prerequisites have merged and target `main`.
 2. Fix the 3 defects in `docs/is402/SRCA_ERD.dbml`:
    - Update header comment to `migrations 001-011`.
    - Replace the 4 broken `Ref:` lines (`:526-529`) with the true composite DBML ref: `Ref: field_entries.(project_id, pillar_id) > projects_businesses.(id, pillar_id)`.
    - Replace single-column `[unique]` tags on composite-unique columns with DBML `indexes { (col1, col2) [unique] }` blocks.
 3. Write a small plain-JS check (or verify via Node script) confirming that every table and column in `SRCA_ERD.dbml` matches `app/src/db/migrations/001`–`011`.
 4. Render `docs/is402/SRCA_ERD.svg` and high-resolution `docs/is402/SRCA_ERD.png` (showing crow's-foot cardinality and optionality cleanly; readable zoomed in on FigJam and in PDF).
-5. Run `docs/is402/srca_init.sql` and `docs/is402/roles_grants.sql` against a **fresh throwaway Neon test database / schema** (never RDS/production). Record exact exit code, table count, row counts, and privilege-matrix checks (including `TRUNCATE` and `schema_migrations` denials for `srca_app`) in `docs/is402/SQL_VERIFICATION.md`.
+5. Run `docs/is402/srca_init.sql` and `docs/is402/roles_grants.sql` against a **fresh throwaway Neon test database** (never RDS/production). Record exact exit code, table count, row counts, and privilege-matrix checks (including `TRUNCATE` and `schema_migrations` denials for `srca_app`) in `docs/is402/SQL_VERIFICATION.md`.
 6. Inspect `docs/is402/IS402_Team4-07_Normalization.xlsx` (read-only script/inspection) and write `docs/is402/NORMALIZATION_REVIEW.md` with tab-by-tab checks for Spencer:
    - Exact 5-tab flow (`UNF` → `1NF` → `2NF` → `3NF` → `Surrogate Keys`).
    - Zero `_id` surrogate columns on tabs 1–4.
    - Multi-selects/repeating groups split in 1NF (`inquiry_pillars`, `inquiry_support_types`, `field_entry_photos`, `consent_records`).
    - Explicit 3NF note on `field_entries.pillar_id` (composite FK to `projects_businesses(id, pillar_id)`).
 7. Write `docs/is402/SCHEMA_DELTA.md` documenting evolutions (`009` TOTP hardening, `010` consent CHECK, `011` credential_version, plus placeholders for `012+` like `additional_contacts`), citing Prof. Hilton's verbal rule (`402-10`: do not redo initial Excel/ERD/SQL once locked).
-8. Write `docs/is402/LIVE_CRUD_PROOF.sql` with safe, parameter-free `SELECT` queries showing a persisted inquiry + approved field entry for Wednesday's IS 401 FigJam DB screenshot.
+8. Write `docs/is402/LIVE_CRUD_PROOF.sql` with read-only `SELECT` queries showing a synthetic persisted inquiry and approved field entry on the Neon test database. Capture sanitized evidence and label it separately from the deployed live URL.
 
 ## Tests
-- Execute `psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f docs/is402/srca_init.sql` on a clean throwaway Neon test DB/schema; assert exit 0 and expected row counts.
-- Execute `docs/is402/roles_grants.sql` on the throwaway Neon test DB (where role creation is permitted) or local PG 16; assert `srca_app` can `SELECT/INSERT/UPDATE/DELETE` app tables, cannot `UPDATE/DELETE/TRUNCATE` `audit_logs`, cannot `TRUNCATE` any table, and cannot touch `schema_migrations`.
-- Run `npm test` on the Neon test DB (`TEST_DATABASE_URL`) to verify no app regression.
+- Execute `psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f docs/is402/srca_init.sql` on a clean throwaway Neon test database; assert exit 0 and expected row counts.
+- Execute `docs/is402/roles_grants.sql` on the throwaway Neon test DB (where role creation is permitted); assert `srca_app` can `SELECT/INSERT/UPDATE/DELETE` app tables, cannot `UPDATE/DELETE/TRUNCATE` `audit_logs`, cannot `TRUNCATE` any table, and cannot touch `schema_migrations`.
+- Run `npm run check` on the Neon test DB (`TEST_DATABASE_URL`) to verify no app regression.
 
 ## Acceptance Criteria
 - `SRCA_ERD.dbml` has zero invalid cross-column refs and zero false single-column `[unique]` tags.
@@ -82,4 +82,4 @@
 - Editing live RDS or running `srca_init.sql` on production.
 - Visual/UI polish on the web app.
 - Rewriting `IS402_Team4-07_Normalization.xlsx` from scratch.
-- Merging PRs #2–#9.
+- Merging to `main`.

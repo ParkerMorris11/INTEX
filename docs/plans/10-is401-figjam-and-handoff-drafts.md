@@ -9,13 +9,13 @@
 
 ## Why It Matters & Suggested Timing
 - **Weight / Demo Value:** IS 401 is 20% of the entire INTEX grade, and nightly FigJam PNGs cannot be recreated once missed. Preparing crisp, repo-accurate drafts under `docs/figjam/drafts/` lets Liam, Spencer, James, and Parker review, edit, paste into FigJam, and export on time without last-minute writing bottlenecks.
-- **Suggested Timing:** **Tue–Thu (rolling)** — Tuesday draft by **Tue 2:00 PM**, Wednesday templates by **Wed 10:00 AM**, Thursday drafts by **Thu 2:00 PM** (after noon feature freeze).
+- **Suggested Timing:** **Tue–Thu (rolling)** — Tuesday draft in `10.1` after `02.1` is opened, Wednesday templates by **Wed 10:00 AM MT**, Thursday drafts by **Thu 2:00 PM** (after noon feature freeze).
 
 ## Current State (Verified)
 - `docs/FIGJAM_BOARD_GUIDE.md` and `docs/rubric/R1_is401.md` specify every required box in Sections A–E (`401-01`–`401-90`).
 - Monday FigJam work is done (Liam to confirm portal upload of Monday PNG + Figma & Trello links).
 - **Missing:** Written draft files under `docs/figjam/drafts/` for Tuesday, Wednesday, and Thursday, plus a structured test script for `CL-F11` (non-developer unaided handoff test).
-- **Privacy rule (`docs/STRATEGY.md` §5.3 & `R1_is401.md:99`):** The **Honest Self-Evaluation Paragraph (`401-86`) is private to Dr. Cutler** — **NEVER draft or commit it to this public GitHub repository.** Humans write it directly on FigJam.
+- **Privacy rule (`R1_is401.md:99`):** The **Honest Self-Evaluation Paragraph (`401-86`) is private to Dr. Cutler** — **NEVER draft or commit it to this public GitHub repository.** Humans write it directly on FigJam.
 
 ## Files to Touch
 - `docs/figjam/drafts/tue-design-pick.md` (new — evaluation rubric + selection justification template for Liam after scoring 3 AI designs × 3 screens)
@@ -36,7 +36,7 @@
 - **Slice 2 — Thu Matrix Cols 3–5, Scope Cuts/Handoff/Stand-Out & `CL-F11` Non-Dev Test (`~260 lines`)**
   - **Goal:** Draft Thursday's Matrix Cols 3–5 (matching shipped code), 5-row scope cuts/additions, roadmap, candid client handoff note, stand-out plan, and the unaided non-developer acceptance test script.
   - **Files:** `docs/figjam/drafts/thu-matrix-cols-3-5.md`, `docs/figjam/drafts/thu-review-handoff-standout.md`, `docs/ops/NON_DEV_ACCEPTANCE_TEST.md`.
-  - **Tests:** Cross-check every Col 3 claim against `app/` routes and `docs/STRATEGY.md` §2.5; confirm private Honest Self-Evaluation (`401-86`) is NOT in the repo.
+  - **Tests:** Cross-check every Col 3 claim against `app/` routes; confirm private Honest Self-Evaluation (`401-86`) is NOT in the repo.
   - **Acceptance:** Every Thursday written block is ready for human paste/review; `CL-F11` script covers publish, approve, and CSV export.
 
 ## Steps
@@ -45,8 +45,8 @@
 2. Create `docs/figjam/drafts/wed-page-review-and-user-test.md`:
    - Pre-filled error-handling audit (caught vs. uncaught) for the 5 key pages (`/`, `/map`, `/contact`, `/field`, `/admin/review`) based on actual route code in `app/src/routes/`.
    - Heuristic evaluation checklist (visibility of system status, match between system & real world, error prevention, recognition over recall, accessibility) with space for desktop/mobile/Lighthouse scores.
-   - Outside user-tester protocol (tester name, why they fit SR&C personas, 3–4 timed tasks, and 5-planned-changes table so all 5 ship by Thu noon).
-   - Wednesday vertical-slice proof checklist (`https://srca.life` live URL + UI screenshot + RDS row screenshot using Plan 01's `LIVE_CRUD_PROOF.sql`).
+   - Outside user-tester protocol (an anonymized tester ID, why they fit SR&C personas, 3–4 timed tasks, and five proposed changes, marked shipped vs. deferred; add no unapproved scope).
+   - Wednesday vertical-slice proof checklist (`https://srca.life` live URL + UI screenshot + sanitized row evidence from the Neon test DB using Plan 01’s `LIVE_CRUD_PROOF.sql` (label it separately from the live URL)).
 3. Create `docs/figjam/drafts/thu-matrix-cols-3-5.md`:
    - Map every Monday Matrix row to: Col 3 (exact feature built in `app/`), Col 4 (`Yes`/`No`), and Col 5 (SR&C-grounded reason — e.g., why PWA + offline outbox beats complex desktop features, why 4th submit-only `field` role was added, why University scoring/video hero/AI auto-send were cut or gated).
 4. Create `docs/figjam/drafts/thu-review-handoff-standout.md`:
@@ -59,7 +59,7 @@
    - Step-by-step script for a non-developer using `docs/ops/ADMIN_GUIDE.md` with zero developer intervention to complete: (1) edit & publish a CMS update, (2) approve a field entry, (3) export CRM CSV, plus a friction/fixes log table.
 
 ## Tests
-- Cross-check `thu-matrix-cols-3-5.md` and `thu-review-handoff-standout.md` against `app/` routes and `docs/STRATEGY.md` §2.5 ("Keep it honest") so zero claims contradict shipped code.
+- Cross-check `thu-matrix-cols-3-5.md` and `thu-review-handoff-standout.md` against `app/` routes so zero claims contradict shipped code.
 - Confirm zero private self-evaluation text, zero grader passwords, and zero secrets appear in `docs/figjam/drafts/`.
 
 ## Acceptance Criteria

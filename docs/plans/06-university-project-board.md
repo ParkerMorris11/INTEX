@@ -8,8 +8,8 @@
 - **IS 402:** `402-1` / `402-19` (University Project Board entities or explicit Phase-2 deferral)
 
 ## Why It Matters & Suggested Timing
-- **Weight / Demo Value:** `CL-B10` is on the client wishlist, and `university_challenges` + `university_applications` tables already exist in `005_crm.sql` with 2 seeded challenges. **Important scope note:** `docs/STRATEGY.md` §6 and `docs/GAME_PLAN.md` §1 recommend deferring rubric scoring and milestone funding to Phase 2 so V1 stays laser-focused on Corey's 90% WASH/education priority. **Do not start this plan until Parker/Liam confirm whether to build V1 or defer to Phase 2.**
-- **Suggested Timing:** **Wed** (only after `srca.life` is live and Plans 01–05 + 07–08 are green; otherwise cut cleanly and document in IS 401 Matrix & Friday's scope-changes slide).
+- **Weight / Demo Value:** `CL-B10` is on the client wishlist, and `university_challenges` + `university_applications` tables already exist in `005_crm.sql` with 2 seeded challenges. **Important scope note:** Protect required rubric work by defaulting to Phase 2. **Do not start this plan until Parker/Liam confirm whether to build V1 or defer to Phase 2.**
+- **Suggested Timing:** Follow [BUILD_ORDER.md](BUILD_ORDER.md). Default to deferral unless Parker and Liam explicitly approve the gated slices before Thursday’s feature freeze.
 
 ## Current State (Verified on `feat/eb-runtime-config`)
 - **Database (`app/src/db/migrations/005_crm.sql`, `02_demo_data.sql`):**
@@ -33,26 +33,26 @@
 - **Slice 1 — Public Open-Problems Board + Student Apply Form (No Migration Needed, `~220 lines`)**
   - **Goal:** Expose existing `university_challenges` and `university_applications` tables (`005_crm.sql`) on `GET /university` and `POST /university/:challengeId/apply` with consent, CSRF, rate limit, honeypot, and email dedupe.
   - **Files:** `app/src/routes/public/index.js`, `app/src/views/public/university.ejs`, `app/src/views/public/get-involved.ejs`, `app/tests/university-board.test.js`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` (public list, missing-consent 400, email dedupe, duplicate-application handling).
+  - **Tests:** `npm run check` (public list, missing-consent 400, email dedupe, duplicate-application handling).
   - **Acceptance:** Visitors can browse public open challenges and submit an application that lands cleanly in PostgreSQL.
 
 - **Slice 2 — Admin Challenge & Application Management (`~200 lines`)**
   - **Goal:** Add `/admin/university` CRUD for challenges and application status transitions with RBAC (Viewer `403`) and audit logging.
   - **Files:** `app/src/routes/admin/index.js`, `app/src/views/admin/university.ejs`, `app/src/views/layouts/admin-top.ejs`, `app/tests/university-board.test.js`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` (Admin/Editor CRUD, Viewer `403`, audit log rows).
+  - **Tests:** `npm run check` (Admin/Editor CRUD, Viewer `403`, audit log rows).
   - **Acceptance:** Staff can publish/close challenges and move applications through review statuses; Viewers cannot write.
 
 - **Slice 3 (Optional Phase B) — Rubric Scoring & Milestone Tracking (`013_university_board.sql`, `~260 lines`)**
   - **Goal:** Add `university_rubric_scores` and `university_milestones` tables (`013`) plus admin detail scoring & milestone progress UI.
   - **Files:** `app/src/db/migrations/013_university_board.sql`, `app/src/routes/admin/index.js`, `app/src/views/admin/university-detail.ejs`, `app/tests/university-board.test.js`, `docs/is402/SCHEMA_DELTA.md`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` + `npm run db:bootstrap` run twice on Neon test DB.
+  - **Tests:** `npm run check` + the [Neon bootstrap check](BUILD_ORDER.md#neon-only-verification) run twice on Neon test DB.
   - **Acceptance:** Rubric bounds (`1–5`), milestone statuses, RBAC, and audit logging all pass on Neon.
 
 ## Steps
 1. **Scope gate (human decision first):** Confirm with Parker & Liam whether to:
-   - **Option A (Lean V1 — recommended if building):** Build public open-problems board + apply form + basic admin rubric scoring + milestone tracker.
-   - **Option B (Phase-2 cut per `docs/STRATEGY.md`):** Skip this PR entirely, keep `/get-involved/university`, and document the deferral rationale in Plan 10 (IS 401 Matrix Cols 3–5) and Plan 11 (Friday Scope Changes slide).
-2. If Option A is chosen, rebase onto merged `feature/app-scaffold` (including `012_additional_contacts.sql`).
+   - **Option A (Lean V1 — recommended if building):** Approve `06.1` and `06.2` for the board, apply form, and admin workflow. Approve `06.3` separately for scoring and milestones; otherwise defer it.
+   - **Option B (Phase-2 cut):** Skip `06.1`–`06.3`, keep `/get-involved/university`, and document the deferral rationale in Plan 10 (IS 401 Matrix Cols 3–5) and Plan 11 (Friday Scope Changes slide).
+2. If the scope gate is approved, Follow [BUILD_ORDER.md](BUILD_ORDER.md); start the slice from current `origin/main` after its prerequisites have merged and target `main`.
 3. Create `app/src/db/migrations/013_university_board.sql`:
    - `university_rubric_scores (id BIGSERIAL PRIMARY KEY, application_id BIGINT NOT NULL REFERENCES university_applications(id) ON DELETE CASCADE, reviewer_id BIGINT NOT NULL REFERENCES users(id), feasibility_score SMALLINT CHECK (BETWEEN 1 AND 5), impact_score SMALLINT CHECK (BETWEEN 1 AND 5), local_fit_score SMALLINT CHECK (BETWEEN 1 AND 5), notes TEXT, created_at TIMESTAMPTZ DEFAULT NOW(), UNIQUE(application_id, reviewer_id))`.
    - `university_milestones (id BIGSERIAL PRIMARY KEY, application_id BIGINT NOT NULL REFERENCES university_applications(id) ON DELETE CASCADE, title VARCHAR(160) NOT NULL, target_date DATE, funding_amount_usd NUMERIC(10,2), status VARCHAR(30) NOT NULL DEFAULT 'Planned' CHECK (status IN ('Planned','In Progress','Submitted','Approved','Paid')), progress_report TEXT, updated_by BIGINT REFERENCES users(id), updated_at TIMESTAMPTZ DEFAULT NOW())`.
@@ -70,13 +70,13 @@
   - `POST /university/:id/apply` rejects missing consent (`400`), dedupes repeat email cleanly, and prevents duplicate application for same challenge.
   - Admin/Editor can score an application (`1–5` bounds enforced) and add/update a milestone; Viewer gets `403` on all POST routes.
   - Every admin write inserts an `audit_logs` row.
-- Run `TEST_DATABASE_URL=... npm test` and `npm run db:bootstrap` twice on Neon test DB.
+- Run `npm run check` and the [Neon bootstrap check](BUILD_ORDER.md#neon-only-verification) twice on Neon test DB.
 
 ## Acceptance Criteria
 - Either Option B (explicit Phase-2 deferral documented in Matrix + deck) is chosen, **or** Option A ships with passing Neon tests, strict RBAC (`403` for Viewer), CSRF/consent enforcement, and zero invented SR&C challenges.
 
 ## Risks & Conflicts
-- **Migration numbering:** Depends on Plan 03 landing `012_additional_contacts.sql` first; if Plan 03 is not merged yet, coordinate numbers so `012` and `013` never collide.
+- **Migration numbering:** Depends on Plan 03 landing `012_additional_contacts.sql` first; wait for `03.1` to merge before starting `06.3`.
 - **Scope creep risk:** Do **not** let this plan delay deploy, IS 402/404 evidence, Field PWA airplane-mode proof, or Friday rehearsal.
 - **Content honesty:** Label seeded challenges clearly as `Sample / Waiting on SR&C` — never invent real funding amounts or university partners.
 

@@ -34,17 +34,17 @@
 - **Slice 1 — Accessible Impact Map Table Twin + External Map API Documentation (`~160 lines`)**
   - **Goal:** Upgrade `/map`'s text fallback from `<ul>` to a semantic accessible `<table>` twin fed by `/api/public/map`, and document Leaflet + OpenStreetMap as the external Map API (`403-06`).
   - **Files:** `app/src/views/public/map.ejs`, `app/public/js/map.js`, `app/tests/public-content.test.js`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` + `app/scripts/a11y-audit.js` on `/map`.
+  - **Tests:** `npm run check` + `app/scripts/a11y-audit.js` on `/map`.
   - **Acceptance:** `/map` renders both interactive pins and a semantic `<table>` twin with approved-only rounded coordinates; 0 axe violations.
 
 - **Slice 2 — Honest Content / Placeholder Slots on About, Accountability, Contact & Businesses (`~180 lines`)**
   - **Goal:** Ensure every required public rubric section (`CL-B04`, `CL-B07`, `CL-B08`, `CL-B11`) renders with verified SR&C facts or clearly labeled `"Waiting on SR&C"` slots (zero invented facts).
   - **Files:** `app/src/views/public/about.ejs`, `accountability.ejs`, `contact.ejs`, `businesses.ejs`, `app/tests/public-content.test.js`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` asserting required headings, `"110"` staff consistency, and zero `"115 employees"`/`"Association"` regressions.
+  - **Tests:** `npm run check` asserting required headings, `"110"` staff consistency, and zero `"115 employees"`/`"Association"` regressions.
   - **Acceptance:** All 10 public routes return `200`, pass axe, and contain zero unsourced SR&C claims.
 
 ## Steps
-1. Audit `about.ejs`, `accountability.ejs`, `businesses.ejs`, `contact.ejs`, `home.ejs`, and `pillar.ejs` against `docs/SITE_CONTENT_INVENTORY.md` and `docs/STRATEGY.md` §2.5 ("Keep it honest"):
+1. Audit `about.ejs`, `accountability.ejs`, `businesses.ejs`, `contact.ejs`, `home.ejs`, and `pillar.ejs` against `docs/SITE_CONTENT_INVENTORY.md`:
    - Confirm `"110 local staff"` (never `"115"`).
    - Confirm `"SR&C"` in visible copy (not `"SRCA"` except in domain/code).
    - Confirm zero invented board names, founding dates, revenue numbers, or false partner claims (never claim World Vision is a current partner).
@@ -64,12 +64,12 @@
   - `/contact` contains Named Contact section and inquiry form.
   - `/map` contains `<table` accessible twin markup and `/api/public/map` returns only approved entries with rounded coordinates (<= 2 decimals).
   - No public view contains `"115 employees"` or `"Association"` in visible copy.
-- Run `TEST_DATABASE_URL=... npm test` on Neon test DB + `app/scripts/a11y-audit.js` locally.
+- Run `npm run check` on Neon test DB + `app/scripts/a11y-audit.js` locally.
 
 ## Acceptance Criteria
 - Every required public page (`CL-B03`–`CL-B08`, `CL-B11`) renders all rubric-required sections with 100% factual honesty.
 - `/map` renders both the interactive Leaflet/OpenStreetMap map and an accessible `<table>` twin fed by `/api/public/map`.
-- Zero axe serious/critical violations on public pages; `npm test` passes on Neon.
+- Zero axe serious/critical violations on public pages; `npm run check` passes on Neon.
 
 ## Risks & Conflicts
 - **Branch conflict with `d4/public-brand`:** `d4/public-brand` actively edits `app/src/views/public/*.ejs` and `app/public/css/`. Either coordinate directly with the D4 owner or land this PR after/merged cleanly with D4's template structure so visual styling isn't overwritten.

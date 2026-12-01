@@ -17,7 +17,7 @@
   - Line 44 says `⏳ RDS not created` while line 18 says RDS `srca-db` is `available` (Tue Dec 1).
   - Line 106 says `t3.small` while §6 line 97 says `t3.micro` (must reconcile against `app/.ebextensions/01_node.config` and live EB).
   - §4 line 62 has `[INSERT LABELED ARCHITECTURE DIAGRAM ...]`; no diagram source or PNG exists.
-  - §8 slots A–D (`[PASTE FULL SAVED CONFIGURATION TEXT]`, CloudShell `describe-subnets`/`describe-vpcs`, uncropped RDS screenshot, `validate-template`) await live AWS capture.
+  - §8 slots A–D (`[ATTACH SANITIZED SAVED CONFIGURATION]`, CloudShell `describe-subnets`/`describe-vpcs`, uncropped RDS screenshot, `validate-template`) await live AWS capture.
 - `docs/AWS_STATUS_AND_NEXT_STEPS.md` (47 lines): Stale Mon Nov 30 snapshot (lists ACM/RDS/EB as `⬜ none` and says `min 2 instances` vs. `MinSize: 1 / MaxSize: 1` in `.ebextensions/01_node.config`).
 - `app/infra/cloudformation/srca-vpc.yaml` (224 lines): Defines `10.20.0.0/16`, 2 public + 2 private subnets across 2 AZs, IGW, no NAT, S3 Gateway Endpoint, 3 SGs, `DbSubnetGroup`. **Known drift vs. live `srca-network` stack:** live uses `srca-db-a`/`srca-db-b` and `srca-network-AlbSg`/`AppSg`/`DbSg`, while YAML uses `srca-private-a`/`b` and `srca-alb-sg`/`web-sg`/`db-sg`.
 
@@ -45,7 +45,7 @@
 
 ## Steps
 1. Build **System Architecture Diagram** (`docs/is404/diagrams/architecture.svg` + `.png`, projector-readable):
-   - Label exact live topology: AWS Region `ap-southeast-2` (Sydney), Custom VPC `srca-network` (`10.20.0.0/16`, non-overlapping `10.10.0.0/16`), 2 AZs (`ap-southeast-2a`, `ap-southeast-2b`), public subnets (`srca-public-a`/`b`) holding ALB + Elastic Beanstalk Node 22 EC2 (`srca-prod`, `Min 1 / Max 2` or `Max 1` per live config), private subnets (`srca-db-a`/`b`) holding RDS PostgreSQL 16 (`srca-db`, single-AZ, daily backups), no NAT Gateway, IGW, S3 Gateway Endpoint, Route 53 (`srca.life` + `www`), ACM TLS cert (443 + 80→443 redirect), AWS Secrets Manager (`DB_SECRET_ARN` + `APP_SECRET_ARN`), and chained Security Groups (`AlbSg` 80/443 → `AppSg` app port → `DbSg` 5432).
+   - Label intended topology first; confirm observed details against sanitized human-supplied evidence and mark unconfirmed labels as pending: AWS Region `ap-southeast-2` (Sydney), Custom VPC `srca-network` (`10.20.0.0/16`, non-overlapping `10.10.0.0/16`), 2 AZs (`ap-southeast-2a`, `ap-southeast-2b`), public subnets (`srca-public-a`/`b`) holding ALB + Elastic Beanstalk Node 22 EC2 (`srca-prod`, `Min 1 / Max 2` or `Max 1` per live config), private subnets (`srca-db-a`/`b`) holding RDS PostgreSQL 16 (`srca-db`, single-AZ, daily backups), no NAT Gateway, IGW, S3 Gateway Endpoint, Route 53 (`srca.life` + `www`), ACM TLS cert (443 + 80→443 redirect), AWS Secrets Manager (`DB_SECRET_ARN` + `APP_SECRET_ARN`), and chained Security Groups (`AlbSg` 80/443 → `AppSg` app port → `DbSg` 5432).
 2. Build **Data Flow Diagram** (`docs/is404/diagrams/data-flow.svg` + `.png`):
    - Trace two core flows: (a) Public donor/partner → Route 53 → ALB HTTPS → Express → PostgreSQL (`inquiries`/`contacts` dedupe + rules triage + audit log) → Admin CRM; (b) Field officer phone (offline IndexedDB outbox + photo compression/EXIF strip + consent) → reconnect sync (`POST /api/field/entries`, UUID idempotency, 409 conflict table) → Admin Review Queue → Approve → live SQL queries (`public_impact_stats`, `public_map_pins`) → Public Home & Impact Map. Include a review note for James.
 3. Reconcile `docs/is404/IS404_HANDOFF_DRAFT.md`:
@@ -55,7 +55,7 @@
    - Add explicit **AWS Region & AZ Justification** subsection (`ap-southeast-2` Sydney for Solomon Islands latency vs. US donors, 2-AZ ALB/EB subnets, single-AZ RDS honesty).
 4. Write `docs/is404/EVIDENCE_CHECKLIST.md` with exact copy-paste **read-only** CloudShell commands for Parker:
    - `aws ec2 describe-subnets` (table) and `aws ec2 describe-vpcs` (JSON, preserving single-quote JMESPath syntax) in `ap-southeast-2`.
-   - Beanstalk Saved Configuration capture + **secret-leak audit checklist** (confirm zero plaintext passwords before pasting untruncated).
+   - Beanstalk Saved Configuration capture: redact all secret values and sensitive identifiers before sharing or exporting, and label redactions. If the capture cannot be sanitized, leave the evidence slot pending and ask faculty about a safe submission format.
    - Uncropped RDS Databases console screenshot checklist (all 5 required columns: DB identifier, status, role, engine, Region & AZ).
    - `aws cloudformation get-template --stack-name srca-network` (to reconcile `srca-vpc.yaml` drift) and `aws cloudformation validate-template`.
    - Logged-out browser check for merged GitHub PR (`feature` → `main`).
@@ -73,7 +73,7 @@
 - `EVIDENCE_CHECKLIST.md` and `PDF_ASSEMBLY_GUIDE.md` cover 100% of `404-16`–`404-31`.
 
 ## Risks & Conflicts
-- **Human/AWS-only steps:** Running CloudShell commands, capturing Beanstalk Saved Config, taking the RDS screenshot, deploying `srca-prod`, running AWS Pricing Calculator, validating CloudFormation against AWS, and merging PR #1 into `main` are strictly Parker/Spencer AWS tasks.
+- **Human/AWS-only steps:** Running CloudShell commands, capturing Beanstalk Saved Config, taking the RDS screenshot, deploying `srca-prod`, running AWS Pricing Calculator, validating CloudFormation against AWS, are strictly Parker/Spencer AWS tasks.
 - **Drift risk:** If the deploy worker changes EB instance type (`t3.micro` vs `t3.small`) or `MinSize`/`MaxSize`, update `IS404_HANDOFF_DRAFT.md` and the diagram labels before Thursday PDF export.
 
 ## Out of Scope

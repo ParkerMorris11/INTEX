@@ -8,8 +8,8 @@
 - **IS 402:** `402-1` / `402-12` (additional contacts entity), `402-7` / `402-21` (audit trail integrity)
 
 ## Why It Matters & Suggested Timing
-- **Weight / Demo Value:** `app/BUILD_STATUS.md` and `docs/STRATEGY.md` explicitly flag two remaining Admin/CRM gaps: **no `additional_contacts` table/UI** and **no `/admin/audit` viewer page** (currently `audit_logs` is DB-only). Closing both makes the Friday Admin demo and Thursday overnight faculty audit rock-solid.
-- **Suggested Timing:** **Tue Night / Wed AM** (right after PRs #2–#9 merge into `feature/app-scaffold`).
+- **Weight / Demo Value:** Inspection of `app/` shows two remaining Admin/CRM gaps: **no `additional_contacts` table/UI** and **no `/admin/audit` viewer page** (currently `audit_logs` is DB-only). Closing both makes the Friday Admin demo and Thursday overnight faculty audit rock-solid.
+- **Suggested Timing:** **Tue Night / Wed AM**. Follow [BUILD_ORDER.md](BUILD_ORDER.md).
 
 ## Current State (Verified on `feat/eb-runtime-config`)
 - **Highest existing migration:** `011_credential_version.sql` → **new migration MUST be `012_additional_contacts.sql`**.
@@ -36,27 +36,33 @@
 - **Slice 1 — `additional_contacts` migration (`012`), routes, CRM detail UI & tests (`~240 lines`)**
   - **Goal:** Allow multiple contacts per CRM record with strict RBAC (Viewer read-only) and audit logging.
   - **Files:** `app/src/db/migrations/012_additional_contacts.sql`, `app/src/routes/admin/index.js`, `app/src/views/admin/crm-detail.ejs`, `app/tests/crm-additional-contacts.test.js`, `docs/is402/SCHEMA_DELTA.md`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` (new CRUD + Viewer `403` + preview `403` + cascade tests) and `npm run db:bootstrap` run twice on Neon test DB.
+  - **Tests:** `npm run check` (new CRUD + Viewer `403` + preview `403` + cascade tests) and the [Neon bootstrap check](BUILD_ORDER.md#neon-only-verification) run twice on Neon test DB.
   - **Acceptance:** Migration `012` idempotent, additional contacts CRUD works for Editor/Admin, blocked (`403`) for Viewer, and logged to `audit_logs`.
 
 - **Slice 2 — Read-only Audit Log Viewer UI (`/admin/audit`) (`~180 lines`)**
   - **Goal:** Expose append-only `audit_logs` in the admin portal for admins with action-type filter and pagination.
   - **Files:** `app/src/routes/admin/index.js`, `app/src/views/admin/audit.ejs`, `app/src/views/layouts/admin-top.ejs`, `app/tests/audit-ui.test.js`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` confirming Admin gets `200` with recent events and Viewer/Field get `403`.
+  - **Tests:** `npm run check` confirming Admin gets `200` with recent events and Viewer/Field get `403`.
   - **Acceptance:** `/admin/audit` renders paginated audit history without leaking PII and blocks non-admin roles.
 
-- **Slice 3 — CRM Contact Edit & CSV Export Parity + Owner-Reassignment Notification (`~150 lines`)**
-  - **Goal:** Expose `organization_role`, `country_state`, `newsletter_opt_in`, `support_types`, and `university_program` in CRM contact edit + admin-only CSV export, and trigger staff email notification (`CL-C09`, log-only until SES enabled) on owner reassignment.
+- **Slice 3 — CRM Contact Edit & CSV Export Parity (`~120 lines`)**
+  - **Goal:** Expose `organization_role`, `country_state`, `newsletter_opt_in`, `support_types`, and `university_program` in CRM contact edit and admin-only CSV export.
   - **Files:** `app/src/routes/admin/index.js`, `app/src/views/admin/crm-detail.ejs`, `app/tests/crm-additional-contacts.test.js`.
-  - **Tests:** `TEST_DATABASE_URL=... npm test` asserting new CSV columns (still `403` for Viewer/Editor) and owner-assignment email log entry.
-  - **Acceptance:** CSV and CRM edit cover all 14 inquiry fields; owner reassignment notifies the newly assigned staff member (masked log / SES).
+  - **Tests:** `npm run check`; assert new CSV columns and keep Viewer/Editor at `403`.
+  - **Acceptance:** CSV and CRM edit cover all 14 inquiry fields.
+
+- **Slice 4 — Owner-Reassignment Notification (`~80 lines`)**
+  - **Goal:** Notify the newly assigned staff member (`CL-C09`); keep transport log-only in tests.
+  - **Files:** `app/src/routes/admin/index.js`, `app/src/services/email.js`, `app/tests/crm-additional-contacts.test.js`.
+  - **Tests:** `npm run check`; assert one masked notification on reassignment and none on unchanged owner.
+  - **Acceptance:** Notification goes only to the new owner; test execution sends no real email.
 
 ## Steps
-1. Rebase onto merged `feature/app-scaffold` (confirm `011_credential_version.sql` is the latest migration).
+1. Follow [BUILD_ORDER.md](BUILD_ORDER.md); start the slice from current `origin/main` after its prerequisites have merged and target `main`.
 2. Create `app/src/db/migrations/012_additional_contacts.sql`:
    - Table `additional_contacts (id BIGSERIAL PRIMARY KEY, contact_id BIGINT NOT NULL REFERENCES contacts(id) ON DELETE CASCADE, full_name VARCHAR(160) NOT NULL, role_title VARCHAR(160), email VARCHAR(254), phone VARCHAR(60), is_primary BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`.
    - Index on `contact_id` and partial unique index `WHERE is_primary = TRUE` per `contact_id` (if enforcing at most one primary extra contact).
-   - Ensure `npm run db:bootstrap` grants `srca_app` `SELECT, INSERT, UPDATE, DELETE` on `additional_contacts` and sequence usage (verify default privileges / `bootstrap.js` handles new tables cleanly).
+   - Ensure the [Neon bootstrap check](BUILD_ORDER.md#neon-only-verification) grants `srca_app` `SELECT, INSERT, UPDATE, DELETE` on `additional_contacts` and sequence usage (verify default privileges / `bootstrap.js` handles new tables cleanly).
 3. Add parameterized Express routes in `app/src/routes/admin/index.js`:
    - `POST /admin/crm/:id/additional-contacts` (add)
    - `POST /admin/crm/:id/additional-contacts/:extraId` (edit)
@@ -65,7 +71,7 @@
 4. Update `app/src/views/admin/crm-detail.ejs` to render additional contacts with plain, accessible forms (hidden for Viewers / read-only preview) and include `organization_role`, `country_state`, and `newsletter_opt_in` in the primary contact edit form.
 5. Update `GET /admin/crm/export.csv` to include `organization_role`, `country_state`, `newsletter_opt_in`, `support_types`, and `university_program` (keeping CSV formula-injection escaping and `crm:view_financials` gate).
 6. Add `GET /admin/audit` (gated by `requirePermission('roles:manage')` or Master Admin — confirm against `ADMIN_PORTAL_RBAC_SPEC.md`) + `app/src/views/admin/audit.ejs` showing recent `audit_logs` rows (timestamp, actor email/name, `action_type`, `target_table`, `target_id`, safe metadata summary) with filter by `action_type` and pagination (e.g., 50/page). Add nav link in `admin-top.ejs`.
-7. Add tests and run `npm run db:bootstrap` twice on Neon test DB to confirm idempotency.
+7. Add tests and run the [Neon bootstrap check](BUILD_ORDER.md#neon-only-verification) twice on Neon test DB to confirm idempotency.
 
 ## Tests
 - `app/tests/crm-additional-contacts.test.js`:
@@ -75,7 +81,7 @@
   - CSV export includes the new columns and remains `403` for Viewer and Editor without `crm:view_financials`.
 - `app/tests/audit-ui.test.js`:
   - Admin gets `200` on `/admin/audit` and sees recent `CRM_EXPORT_CSV` / `FIELD_ENTRY_APPROVED` rows; Viewer and Field worker get `403`.
-- Run full `TEST_DATABASE_URL=... npm test` on the **Neon test DB** (never RDS/production).
+- Run full `npm run check` on the **Neon test DB** (never RDS/production).
 
 ## Acceptance Criteria
 - `012_additional_contacts.sql` runs cleanly and `db:bootstrap` is idempotent across 2 consecutive runs on Neon.
@@ -89,5 +95,5 @@
 
 ## Out of Scope
 - Visual restyling of admin pages (keep plain existing `admin.css`).
-- AWS/RDS changes or merging PRs #2–#9.
+- AWS/RDS changes or merging to `main`.
 - CRM email-template editor or free-text full-text search (nice-to-have only).

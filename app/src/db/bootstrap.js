@@ -8,7 +8,9 @@
  * MASTER user. Safe to run again and again; it never drops data.
  *
  *   1. applies pending migrations (migrate.js: schema_migrations + checksums)
- *   2. creates the app role (srca_app) or resets its password
+ *   2. creates the app role (srca_app), or sets its password when
+ *      DB_APP_PASSWORD changed (sent as a SCRAM verifier, never plain text),
+ *      then signs in as it to prove the app will be able to
  *   3. re-applies least-privilege grants (docs/is402/roles_grants.sql)
  *   4. if SEED_PASSWORD CHANGED since the last run: sets the five seed staff
  *      accounts to it, clears their lockouts and restores their roles
@@ -24,16 +26,18 @@
 const crypto = require('crypto');
 const path = require('path');
 const bcrypt = require('bcrypt');
-const { Pool } = require('pg');
+const { Pool, Client } = require('pg');
 
 const { masterConfig, readAppSecret } = require('../config/loadSecrets');
 const { migrate } = require('./migrate');
 const { seed } = require('./seeds/seed');
+const { scramVerifier } = require('./scram');
 
 // Any fixed number; must differ from migrate.js's lock, which we call while holding this one.
 const BOOTSTRAP_LOCK_KEY = 4030403;
 const BCRYPT_ROUNDS = 12;
 const SEED_STATE_KEY = 'seed_password';
+const NEON_PLAINTEXT_ONLY = /only supports being given plaintext passwords/i;
 
 // The five accounts created by seeds/02_demo_data.sql. Only these are touched.
 const SEED_ACCOUNTS = [
@@ -87,13 +91,62 @@ async function inTransaction(client, fn) {
   }
 }
 
-/** CREATE ROLE if missing, otherwise ALTER ROLE to the current password. */
-async function ensureAppRole(client, role, password) {
+/**
+ * CREATE ROLE if missing; ALTER ROLE only when DB_APP_PASSWORD changed since the
+ * last run (bcrypt fingerprint in srca_ops.bootstrap_state) or `force` is set.
+ * The password is sent as a client-side SCRAM-SHA-256 verifier, never as plain
+ * text, and errors from this statement are reduced to the SQLSTATE so nothing
+ * from it can reach a log.
+ */
+async function ensureAppRole(client, state, role, password, { force = false, log = console.log } = {}) {
+  const stateKey = `app_role_password:${role}`;
   const { rowCount } = await client.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [role]);
+  if (rowCount && !force && (await state.matches(stateKey, password))) return 'unchanged';
   const verb = rowCount ? 'ALTER' : 'CREATE';
   // Role statements can't take $n parameters, so pg's own quoting is used.
-  await client.query(`${verb} ROLE ${client.escapeIdentifier(role)} WITH LOGIN PASSWORD ${client.escapeLiteral(password)}`);
+  const setPassword = (value) =>
+    client.query(`${verb} ROLE ${client.escapeIdentifier(role)} WITH LOGIN PASSWORD ${client.escapeLiteral(value)}`);
+  try {
+    await setPassword(scramVerifier(password));
+  } catch (err) {
+    // Neon (dev/test only) refuses pre-hashed passwords by design. RDS and
+    // stock PostgreSQL accept them, so production always takes the path above.
+    if (!NEON_PLAINTEXT_ONLY.test(String(err.message))) {
+      throw new Error(`${verb} ROLE ${role} failed (SQLSTATE ${err.code || 'unknown'}).`);
+    }
+    log(`role ${role}: this server (Neon) only accepts plain-text passwords; sent over TLS instead of a SCRAM verifier.`);
+    try {
+      await setPassword(password);
+    } catch (err2) {
+      throw new Error(`${verb} ROLE ${role} failed (SQLSTATE ${err2.code || 'unknown'}).`);
+    }
+  }
+  await state.record(stateKey, password);
   return rowCount ? 'updated' : 'created';
+}
+
+/** Sign in as the app role, exactly as the app will. Throws a secret-free error. */
+async function checkAppLogin(master, role, password) {
+  let config;
+  if (master.connectionString) {
+    const url = new URL(master.connectionString);
+    url.username = role;
+    url.password = password;
+    config = { connectionString: url.toString(), ssl: master.ssl };
+  } else {
+    config = { ...master, user: role, password };
+  }
+  const client = new Client({ ...config, connectionTimeoutMillis: 15000 });
+  try {
+    await client.connect();
+    await client.query('SELECT 1');
+  } catch (err) {
+    const e = new Error(`The app role ${role} could not sign in (SQLSTATE ${err.code || 'unknown'}).`);
+    e.code = err.code;
+    throw e;
+  } finally {
+    await client.end().catch(() => {});
+  }
 }
 
 /** Least privilege (docs/is402/roles_grants.sql): data only, no schema changes, audit log append-only. */
@@ -154,7 +207,7 @@ async function setSeedAccountPasswords(client, password) {
 }
 
 /**
- * @returns {Promise<{migrationsApplied:number, role:string, roleAction:'created'|'updated',
+ * @returns {Promise<{migrationsApplied:number, role:string, roleAction:'created'|'updated'|'unchanged',
  *                    seedUpdated:number, seedUnchanged:number}>}
  */
 async function bootstrap({ env = process.env, clientFactory, log = console.log } = {}) {
@@ -169,6 +222,9 @@ async function bootstrap({ env = process.env, clientFactory, log = console.log }
 
   if (!/^[a-z_][a-z0-9_]{0,62}$/.test(role)) throw new Error('DB_APP_USER must be a plain lower-case role name.');
   if (!appPassword) throw new Error('DB_APP_PASSWORD is missing (APP_SECRET_ARN key or environment).');
+  if (!/^[\x20-\x7e]{12,}$/.test(String(appPassword))) {
+    throw new Error('DB_APP_PASSWORD must be 12+ printable ASCII characters.');
+  }
   if (seedPassword && String(seedPassword).length < 12) throw new Error('SEED_PASSWORD must be at least 12 characters.');
   if (!seedPassword && env.NODE_ENV === 'production') {
     throw new Error('SEED_PASSWORD is missing: production needs 12+ characters (APP_SECRET_ARN key).');
@@ -188,8 +244,17 @@ async function bootstrap({ env = process.env, clientFactory, log = console.log }
 
     const state = await stateStore(client);
     const applied = await migrate({ pool, log });
-    const roleAction = await ensureAppRole(client, role, String(appPassword));
+    let roleAction = await ensureAppRole(client, state, role, String(appPassword), { log });
     await applyGrants(client, role);
+    // Prove the app will be able to sign in. If the fingerprint said "same" but
+    // the role's password was changed by hand, set it once more and re-check.
+    try {
+      await checkAppLogin(master, role, String(appPassword));
+    } catch (err) {
+      if (roleAction !== 'unchanged' || err.code !== '28P01') throw err;
+      roleAction = await ensureAppRole(client, state, role, String(appPassword), { force: true, log });
+      await checkAppLogin(master, role, String(appPassword));
+    }
 
     // Seed logins: only touched when SEED_PASSWORD changed (or on first run).
     let seedUpdated = 0;

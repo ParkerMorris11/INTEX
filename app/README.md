@@ -128,7 +128,8 @@ field-app/                the PWA served at /field
 
    Bootstrap signs in as the RDS master and, every time (nothing is dropped):
    - applies pending migrations;
-   - creates `srca_app` or resets its password to `DB_APP_PASSWORD`, and re-applies least-privilege grants (no schema changes; `audit_logs` can't be updated or deleted);
+   - creates `srca_app`, or sets its password **only when `DB_APP_PASSWORD` changed** (fingerprint in `srca_ops.bootstrap_state`). The password goes to RDS as a client-side SCRAM-SHA-256 verifier, never as plain text, so it cannot land in PostgreSQL statement/error logs; errors from that statement are reduced to the SQLSTATE. It then signs in as `srca_app` to prove the app will be able to (a hand-changed role password is repaired once). Neon, used only for dev/tests, refuses pre-hashed passwords, so there it falls back to plain text over TLS and says so in the log;
+   - re-applies least-privilege grants (no schema changes; `audit_logs` can't be updated or deleted);
    - **only when `SEED_PASSWORD` changed since the last run** (compared with a bcrypt fingerprint in `srca_ops.bootstrap_state`, a schema `srca_app` cannot see): resets the five seed accounts (`admin@`, `editor@`, `viewer@`, `field@`, `reviewer@srca.life`) to it, clears their lockouts and restores their roles. An ordinary redeploy leaves them alone, so a password a staff member changed, a lockout and a revoked role all survive. MFA is never touched;
    - loads the reference and demo seed. Existing rows are not overwritten, but a demo row that someone deleted comes back.
 

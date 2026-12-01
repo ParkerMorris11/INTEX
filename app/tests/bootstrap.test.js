@@ -39,6 +39,7 @@ after(async () => {
       await h.db.query(`DROP OWNED BY ${ROLE}`);
       await h.db.query(`DROP ROLE ${ROLE}`);
     }
+    await h.db.query("DELETE FROM srca_ops.bootstrap_state WHERE state_key = $1", [`app_role_password:${ROLE}`]).catch(() => {});
   }
   await h.stop();
 });
@@ -59,10 +60,10 @@ async function seedPasswordsMatch(password) {
 }
 
 /** A new connection signed in as the app role. */
-async function asAppRole(fn) {
+async function asAppRole(fn, password = APP_PASSWORD) {
   const url = new URL(process.env.DATABASE_URL);
   url.username = ROLE;
-  url.password = APP_PASSWORD;
+  url.password = password;
   const client = new PgClient({ connectionString: url.toString(), ssl: buildSslConfig() });
   await client.connect();
   try {
@@ -87,7 +88,7 @@ test('first run creates the role and sets the seed logins; a second run changes 
   const second = await run(SEED_A);
   assert.deepEqual(
     [second.migrationsApplied, second.roleAction, second.seedUpdated, second.seedUnchanged],
-    [0, 'updated', 0, 5]
+    [0, 'unchanged', 0, 5]
   );
   assert.deepEqual(await counts(), before2, 'no duplicate rows');
   assert.ok((await seedPasswordsMatch(SEED_A)).every(Boolean));
@@ -165,12 +166,36 @@ test('the seed SQL holds no usable password: without a hash the demo users canno
   assert.equal(await bcrypt.compare('anything', '!no-password-set'), false);
 });
 
+test('the app role password is only re-set when it changed, and a hand-changed one is repaired', async (t) => {
+  if (!canCreateRoles) return t.skip('the test database login cannot create roles');
+  // Someone changes the role's password by hand: the fingerprint still says "same",
+  // the sign-in check fails, and bootstrap sets it again.
+  await h.db.query(`ALTER ROLE ${ROLE} PASSWORD '${secret()}'`);
+  await assert.rejects(asAppRole(async () => {}), /password authentication failed/);
+  const repaired = await run(SEED_B);
+  assert.equal(repaired.roleAction, 'updated');
+  assert.equal(await asAppRole(async (c) => (await c.query('SELECT current_user AS u')).rows[0].u), ROLE);
+
+  // Same password again: no ALTER ROLE at all.
+  assert.equal((await run(SEED_B)).roleAction, 'unchanged');
+
+  // A new DB_APP_PASSWORD is applied (as a SCRAM verifier) and checked by signing in.
+  const NEXT = secret();
+  const rotated = await bootstrap({ env: { ...env(SEED_B), DB_APP_PASSWORD: NEXT }, log: (...a) => printed.push(a.map(String).join(' ')) });
+  assert.equal(rotated.roleAction, 'updated');
+  assert.equal(await asAppRole(async (c) => (await c.query('SELECT current_user AS u')).rows[0].u, NEXT), ROLE);
+  await assert.rejects(asAppRole(async () => {}), /password authentication failed/, 'old password no longer works');
+  // Put the original back for the remaining tests.
+  assert.equal((await run(SEED_B)).roleAction, 'updated');
+});
+
 test('refuses bad settings, and never prints a secret', async () => {
   const base = env(SEED_A);
   await assert.rejects(bootstrap({ env: { ...base, SEED_PASSWORD: 'short' } }), /at least 12/);
   await assert.rejects(bootstrap({ env: { ...base, SEED_PASSWORD: undefined, NODE_ENV: 'production' } }), /SEED_PASSWORD is missing/);
   await assert.rejects(bootstrap({ env: { ...base, DB_APP_PASSWORD: undefined } }), /DB_APP_PASSWORD is missing/);
   await assert.rejects(bootstrap({ env: { ...base, DB_APP_USER: 'bad name;' } }), /plain lower-case role name/);
+  await assert.rejects(bootstrap({ env: { ...base, DB_APP_PASSWORD: 'pässwort-123456' } }), /printable ASCII/);
   await assert.rejects(bootstrap({ env: {} }), /No master connection/);
   const output = printed.join('\n');
   for (const s of [APP_PASSWORD, SEED_A, SEED_B]) assert.ok(!output.includes(s));

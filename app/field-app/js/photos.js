@@ -191,8 +191,10 @@ function httpError(res, body) {
   const msg = (body && (body.message || (body.messages && body.messages.join(' ')))) || `Server answered ${res.status}`;
   const err = new Error(msg);
   err.status = res.status;
-  // 4xx (except timeouts/rate limits) won't fix itself by retrying.
-  err.permanent = res.status >= 400 && res.status < 500 && ![408, 409, 429].includes(res.status);
+  const isPermanent409 = res.status === 409 && body?.error === 'photo_conflict';
+  // 4xx (except timeouts, transient conflicts, and rate limits) won't fix itself by retrying.
+  err.permanent = res.status >= 400 && res.status < 500
+    && (isPermanent409 || ![408, 409, 429].includes(res.status));
   return err;
 }
 

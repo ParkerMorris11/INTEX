@@ -16,5 +16,8 @@
     { "text": "IS 403 zipped code", "due": "2026-12-04T06:59:00Z" },
     { "text": "IS 404 handoff doc", "due": "2026-12-04T06:59:00Z" },
     { "text": "AI disclosure statement", "due": "2026-12-04T06:59:00Z" }
+  ],
+  "extras": [
+    { "text": "Peer evaluation", "opens": "2026-12-04T07:00:00Z", "due": "2026-12-05T06:59:00Z" }
   ]
 }

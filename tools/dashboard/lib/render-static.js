@@ -160,20 +160,35 @@ function renderPortal(portal, nowMs) {
   if (!portal || typeof portal !== 'object' || !Array.isArray(portal.items) || !portal.items.length) return empty;
   const id = esc(portal.id || 's-submission-portal');
   const items = portal.items;
+  const extras = Array.isArray(portal.extras) ? portal.extras : [];
   const n = items.length;
   const doneCount = items.filter((it) => it && it.submitted).length;
   const pctv = Math.round((doneCount / n) * 100);
   const isDone = doneCount === n ? ' is-done' : '';
   const todayKey = mtDayKey(nowMs);
+  const in48Ms = nowMs + 48 * 3600 * 1000;
 
-  const itemsHtml = items.map((it) => {
+  const renderItemLi = (it, isExtra) => {
     const hash = textHash(it.text || '');
     const t = it.dueAt ? Date.parse(it.dueAt) : NaN;
+    const opens = it.opensAt ? Date.parse(it.opensAt) : NaN;
+    const opensChip = !Number.isNaN(opens)
+      ? `<span class="due-chip mono">opens ${esc(shortMT(it.opensMT))}</span>`
+      : '';
+    const dueChip = !Number.isNaN(t)
+      ? `<span class="due-chip mono" data-due-chip="${esc(it.id)}" data-t="${t}"${!Number.isNaN(opens) ? ` data-opens="${opens}"` : ''}>due ${esc(shortMT(it.dueMT))}</span>`
+      : '';
     const meta = it.submitted
       ? `<span class="ev-meta"><span class="sub-badge" title="Already turned in on the INTEX portal">submitted</span><span class="ovr-badge" aria-hidden="true">overridden</span><button type="button" class="reset-auto" data-reset="${esc(it.id)}" title="Reset to submitted">reset</button></span>`
-      : (Number.isNaN(t) ? '' : `<span class="ev-meta"><span class="due-chip mono" data-due-chip="${esc(it.id)}" data-t="${t}">due ${esc(shortMT(it.dueMT))}</span></span>`);
-    return `<li class="${it.submitted ? 'is-preset' : ''}"><label><input type="checkbox" data-id="${esc(it.id)}" data-hash="${esc(hash)}"${it.submitted ? ' data-preset="1" checked' : ''}><span>${esc(it.text)}</span></label>${meta}</li>`;
-  }).join('');
+      : (opensChip || dueChip ? `<span class="ev-meta">${opensChip}${dueChip}</span>` : '');
+    const cls = [it.submitted ? 'is-preset' : '', isExtra ? 'is-extra' : ''].filter(Boolean).join(' ');
+    return `<li${cls ? ` class="${cls}"` : ''}><label><input type="checkbox" data-id="${esc(it.id)}" data-hash="${esc(hash)}"${it.submitted ? ' data-preset="1" checked' : ''}${isExtra ? ' data-extra="1"' : ''}><span>${esc(it.text)}</span></label>${meta}</li>`;
+  };
+
+  const itemsHtml = items.map((it) => renderItemLi(it, false)).join('');
+  const extrasHtml = extras.length
+    ? `<div class="portal-extra"><p class="portal-extra-h dim small">Plus (not counted in ${n} required)</p><ul class="check-list">${extras.map((it) => renderItemLi(it, true)).join('')}</ul></div>`
+    : '';
 
   const dropHtml = `<details class="sec-drop portal${isDone}" id="${id}" data-sec="${id}">
       <summary class="sec-sum">
@@ -185,7 +200,7 @@ function renderPortal(portal, nowMs) {
         </span>
       </summary>
       <div class="sec-body">
-        <ul class="check-list">${itemsHtml}</ul>
+        <ul class="check-list">${itemsHtml}</ul>${extrasHtml}
       </div>
     </details>`;
 
@@ -195,19 +210,38 @@ function renderPortal(portal, nowMs) {
       <span class="prog-nums mono"><span class="prog-pct" data-prog-pct="${id}">${pctv}%</span><span class="dim" data-prog-count="${id}">${doneCount}/${n}</span></span>
     </a>`;
 
-  const dueItems = items.filter((it) => !it.submitted && it.dueAt && !Number.isNaN(Date.parse(it.dueAt)));
-  let shown = 0;
-  const dueLis = dueItems.map((it) => {
+  const allPortalDue = [...items, ...extras].filter((it) => !it.submitted && it.dueAt && !Number.isNaN(Date.parse(it.dueAt)));
+  let shownToday = 0;
+  let shown48 = 0;
+  const dueTodayLis = allPortalDue.map((it) => {
     const t = Date.parse(it.dueAt);
-    const late = t < nowMs;
-    const show = late || mtDayKey(t) === todayKey;
-    if (show) shown += 1;
-    return `<li data-portal-due="${esc(it.id)}" data-t="${t}"${show ? '' : ' hidden'}${late ? ' class="late"' : ''}><span class="due-dot" aria-hidden="true"></span><a class="due-txt" href="#${id}">${esc(it.text)}</a><span class="mono dim due-when">${esc(shortMT(it.dueMT).replace(/^\w+ \d+,\s*/, ''))}</span></li>`;
+    const opens = it.opensAt ? Date.parse(it.opensAt) : NaN;
+    const isOpen = Number.isNaN(opens) || nowMs >= opens;
+    const late = isOpen && t < nowMs;
+    const show = isOpen && (late || mtDayKey(t) === todayKey);
+    if (show) shownToday += 1;
+    const openAttr = !Number.isNaN(opens) ? ` data-opens="${opens}"` : '';
+    return `<li data-portal-due="${esc(it.id)}" data-t="${t}"${openAttr}${show ? '' : ' hidden'}${late ? ' class="late"' : ''}><span class="due-dot" aria-hidden="true"></span><a class="due-txt" href="#${id}">${esc(it.text)}</a><span class="mono dim due-when">${esc(shortMT(it.dueMT).replace(/^\w+ \d+,\s*/, ''))}</span></li>`;
   }).join('');
+
+  const due48Lis = allPortalDue.map((it) => {
+    const t = Date.parse(it.dueAt);
+    const opens = it.opensAt ? Date.parse(it.opensAt) : NaN;
+    const isOpen = Number.isNaN(opens) || nowMs >= opens;
+    const show = isOpen && t > nowMs && mtDayKey(t) !== todayKey && t <= in48Ms;
+    if (show) shown48 += 1;
+    const openAttr = !Number.isNaN(opens) ? ` data-opens="${opens}"` : '';
+    return `<li data-portal-due48="${esc(it.id)}" data-t="${t}"${openAttr}${show ? '' : ' hidden'}><span class="due-dot next" aria-hidden="true"></span><a class="due-txt" href="#${id}">${esc(it.text)}</a><span class="mono dim due-when">${esc(shortMT(it.dueMT))}</span></li>`;
+  }).join('');
+
   const dueHtml = `<section class="card due-card" id="portal-due" aria-labelledby="portal-due-h">
-      <div class="card-h"><h2 id="portal-due-h">Due today</h2><span class="mono dim small"><span id="portal-due-n">${shown}</span> · submission portal</span></div>
-      <ul class="due-list" id="portal-due-list">${dueLis}</ul>
-      <p class="empty small" id="portal-due-empty"${shown ? ' hidden' : ''}>Nothing from the portal due today.</p>
+      <div class="card-h"><h2 id="portal-due-h">Due today</h2><span class="mono dim small"><span id="portal-due-n">${shownToday}</span> · submission portal</span></div>
+      <ul class="due-list" id="portal-due-list">${dueTodayLis}</ul>
+      <p class="empty small" id="portal-due-empty"${shownToday ? ' hidden' : ''}>Nothing from the portal due today.</p>
+      <div class="due-sub" id="portal-due48-wrap"${shown48 ? '' : ' hidden'}>
+        <div class="card-h"><h3>Next 48h</h3><span class="mono dim small"><span id="portal-due48-n">${shown48}</span></span></div>
+        <ul class="due-list" id="portal-due48-list">${due48Lis}</ul>
+      </div>
     </section>`;
 
   return { dropHtml, progHtml, dueHtml, total: n, done: doneCount };
@@ -542,7 +576,9 @@ footer{width:100%;max-width:1180px;margin:0 auto}
 .due-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .due-list li{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}.due-list li[hidden]{display:none}
 .due-list .due-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}.due-list .due-txt:hover{text-decoration:underline}
-.due-list li.late .due-dot{background:var(--danger)}.due-when{flex:none;font-size:11px}
+.due-list li.late .due-dot{background:var(--danger)}.due-dot.next{background:#9ec5ff}.due-when{flex:none;font-size:11px}
+.due-sub{margin-top:6px;padding-top:8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:5px}.due-sub[hidden]{display:none}
+.portal-extra{margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)}.portal-extra-h{margin:0 0 4px 8px;text-transform:uppercase;letter-spacing:.06em;font-size:10px}
 .due-card .empty{padding:0}
 
 @media (max-width:1000px){body{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}nav{flex-direction:row;flex-wrap:wrap}.side-foot{display:none}.grid2{grid-template-columns:1fr}}
@@ -611,7 +647,7 @@ function paint(){
   var total=0,on=0;
   drops.forEach(function(sec){
     var id=sec.getAttribute('data-sec');
-    var list=sec.querySelectorAll('input[type="checkbox"][data-id]');
+    var list=sec.querySelectorAll('input[type="checkbox"][data-id]:not([data-extra="1"])');
     var c=0;list.forEach(function(b){if(b.checked)c++});
     var p=pct(c,list.length),txt=c+' / '+list.length,compact=c+'/'+list.length;
     var doneAll=list.length>0&&c===list.length;
@@ -636,18 +672,31 @@ function paint(){
 var dayFmt=null;try{dayFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Denver',year:'numeric',month:'2-digit',day:'2-digit'})}catch(e){}
 function dayKey(ms){return dayFmt?dayFmt.format(new Date(ms)):new Date(ms).toDateString()}
 function paintPortalDue(){
-  var now=Date.now(),today=dayKey(now),shown=0;
+  var now=Date.now(),today=dayKey(now),in48=now+48*3600*1000,shown=0,shown48=0;
   document.querySelectorAll('[data-portal-due]').forEach(function(li){
     var b=q('details.sec-drop input[type="checkbox"][data-id="'+li.getAttribute('data-portal-due')+'"]');
-    var t=Number(li.getAttribute('data-t'));var late=t<now;
-    var show=!(b&&b.checked)&&(late||dayKey(t)===today);
+    var t=Number(li.getAttribute('data-t'));
+    var opAttr=li.getAttribute('data-opens');var isOpen=!opAttr||now>=Number(opAttr);
+    var late=isOpen&&t<now;
+    var show=isOpen&&!(b&&b.checked)&&(late||dayKey(t)===today);
     li.hidden=!show;li.classList.toggle('late',late);if(show)shown++;
   });
+  document.querySelectorAll('[data-portal-due48]').forEach(function(li){
+    var b=q('details.sec-drop input[type="checkbox"][data-id="'+li.getAttribute('data-portal-due48')+'"]');
+    var t=Number(li.getAttribute('data-t'));
+    var opAttr=li.getAttribute('data-opens');var isOpen=!opAttr||now>=Number(opAttr);
+    var show=isOpen&&!(b&&b.checked)&&t>now&&dayKey(t)!==today&&t<=in48;
+    li.hidden=!show;if(show)shown48++;
+  });
   document.querySelectorAll('[data-due-chip]').forEach(function(c){
-    var t=Number(c.getAttribute('data-t'));c.classList.toggle('late',t<now);c.classList.toggle('today',t>=now&&dayKey(t)===today);
+    var t=Number(c.getAttribute('data-t'));
+    var opAttr=c.getAttribute('data-opens');var isOpen=!opAttr||now>=Number(opAttr);
+    c.classList.toggle('late',isOpen&&t<now);c.classList.toggle('today',isOpen&&t>=now&&dayKey(t)===today);
   });
   var n=document.getElementById('portal-due-n');if(n)n.textContent=String(shown);
   var em=document.getElementById('portal-due-empty');if(em)em.hidden=shown>0;
+  var n48=document.getElementById('portal-due48-n');if(n48)n48.textContent=String(shown48);
+  var w48=document.getElementById('portal-due48-wrap');if(w48)w48.hidden=shown48===0;
 }
 boxes.forEach(function(b){
   var id=b.getAttribute('data-id');

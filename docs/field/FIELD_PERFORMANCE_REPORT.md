@@ -36,7 +36,7 @@ Matching the `2,000 ms` RTT profile from `docs/field/PERF_RESULTS.md`:
 
 ## 4. Warm Online & Warm Offline Reopen (`/field/`)
 
-Measured in headless Chrome after Service Worker `srca-field-v3` activation:
+Measured in headless Chrome after Service Worker `srca-field-v4` activation:
 
 - **Warm online reopen:** `loadEventEnd = 23 ms`, `h1 = "SR&C Field"`
 - **Warm offline reopen (`offline: true`):** `h1 = "SR&C Field"`, offline banner rendered (`"You are offline. Keep working — entries are saved on this phone."`)

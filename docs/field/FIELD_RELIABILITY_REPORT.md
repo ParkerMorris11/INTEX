@@ -22,7 +22,7 @@
 | 6 | `showList`, `showForm`, `pendingSummary` exposed all users' entries; offline Sign Out kept `meta.me` | Shared-phone privacy leak + wrong-owner entry creation | Scope UI/counts to `me.id` (non-sensitive other-user count only), block cross-user form open, clear `meta.me` on sign-out (`fix/field-durable-saves-isolation`) |
 | 7 | `photos.findPhoto(photoUuid)` did not verify `entry_id` | Cross-entry `photo_uuid` collision could return `mode: 'done'` | Enforce `existing.entry_id === pre.id` (`409` on mismatch) in `field.js` and `services/photos.js` (`fix/field-photo-ownership-compression`) |
 | 8 | `compressPhoto()` stopped at 1280px `0.45` even if `> 300 KB`; missing `finally` canvas cleanup | High-detail photos could exceed server limit or leak WebView memory | Step down to `960px` / `720px` when `> 300 KB`, enforce `1.4 MB` hard cap, release canvas/`ImageBitmap` in `finally` (`fix/field-photo-ownership-compression`) |
-| 9 | `sw.js` called `skipWaiting()` unconditionally in `install` and cached `/field/login` | Mid-edit SW activation risk; stale CSRF token in offline `/field/login` cache | Bump to `srca-field-v4` (`main` already used v3), skip waiting only on `SKIP_WAITING` message, return static `503` offline notice for `/field/login` (`fix/field-sw-perf`) |
+| 9 | `sw.js` called `skipWaiting()` unconditionally in `install` and cached `/field/login` | Mid-edit SW activation risk; stale CSRF token in offline `/field/login` cache | Bump to `srca-field-v4` (`main` already used v3), remove unconditional `skipWaiting()` so new service worker activates after all tabs close, return static `503` offline notice for `/field/login` (`fix/field-sw-perf`) |
 
 ## 3. Verification Matrix
 

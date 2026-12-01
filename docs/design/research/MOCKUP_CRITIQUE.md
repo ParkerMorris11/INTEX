@@ -3,7 +3,7 @@
 **TL;DR**
 - The team is right. `public-home.html` is built the way a SaaS starter kit is built: a gradient hero, small type (50px max headline, 16px body), two geometric sans fonts, and **5 boxed, rounded, shadowed components** (stat tiles, pillar cards, map card, door cards, strips). None of the 39 premium sites in the study does any of that.
 - Spec v2 fixes it with **big serif type** (Fraunces, up to 96px), **full-width colour bands instead of cards**, **one navy proof band with 120px numbers**, yellow kept for Donate only, and one signature shape (the **rise line**).
-- A working rebuild is at [`home-v2.html`](./home-v2.html). It uses no photos, no JavaScript and no invented facts, and it was checked at 390px and 1280px.
+- A working rebuild is at [`home-v2.html`](home-v2.html). It uses no photos, no JavaScript and no invented facts, and it was checked at 390px and 1280px.
 
 Scope: this critique is about the **public site** (`public-home.html`). The admin and field mockups are tools, so cards, pills and tables are fine there. They share only two problems: League Spartan headings and labels at 11-15px (`admin-dashboard.html` L67 `font-size: 0.72rem`).
 

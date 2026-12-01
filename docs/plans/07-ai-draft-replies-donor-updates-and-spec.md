@@ -10,7 +10,7 @@
 - **Weight / Demo Value:** PR #6 already shipped the 30-inquiry eval harness & report (`docs/ai/AI_ACCURACY_REPORT.md`, rules 19/30) and `app/src/services/ai/` already has `bedrock.js` (categories-only, off by default) + `piiScrubber.js`. However, **there is currently zero staff UI for draft replies (`CL-E03`) or donor-update drafts (`CL-E04`), and no standalone `AI_PRODUCT_SPEC.md` (`CL-E07`)**. Delivering both with `$0` template/SQL fallbacks (AI off by default) closes all 8 AI rubric points cleanly and honestly without risking Bedrock costs or PII leaks.
 - **Suggested Timing:** **Wed PM** (after `srca.life` deploy and Plan 03).
 
-## Current State (Verified on `feat/eb-runtime-config` / PR #6)
+## Current State (Verified on `feat/eb-runtime-config`, merged as PR #9; PR #6 merged)
 - **Database (`006_ai_and_triage.sql`):**
   - `inquiries` already has `ai_draft_reply TEXT` and `ai_draft_status VARCHAR(25) DEFAULT 'none'` (`none`/`pending_review`/`approved_sent`/`discarded`).
   - `ai_settings` already has `ai_enabled` (default `FALSE`), `reply_drafts_enabled`, `donor_updates_enabled`.

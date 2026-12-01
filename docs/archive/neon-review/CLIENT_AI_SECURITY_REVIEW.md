@@ -2,7 +2,7 @@
 
 **Reviewed:** 2026-11-30 (read-only audit against official INTEX brief, kickoff transcript, IS 403/404/R5 rubrics, and current `app/` codebase)  
 **Scope:** Client Wishlist **AI-Assisted Features** (`CL-E01`–`CL-E08`, `AI-03`–`AI-07`) + **Technical, Security, and Handoff** (`CL-F01`–`CL-F11`, `CL-C01`–`CL-C02`, `403-08`–`403-09`, `404-02`/`10`/`11`/`28`/`30`).  
-**Note on client headcount:** `docs/WEBSITE_BRIEF_ARCHIVE.md` says "~115 employees"; the client deck and kickoff audio say "110 local employees" (SR&C Nov 2026 data). Flagged for consistency—do not mix without citing source.
+**Note on client headcount:** `docs/context/WEBSITE_BRIEF_ARCHIVE.md` says "~115 employees"; the client deck and kickoff audio say "110 local employees" (SR&C Nov 2026 data). Flagged for consistency—do not mix without citing source.
 
 ---
 
@@ -40,7 +40,7 @@
 | ID | Brief Requirement | Status | Evidence in Repo | Risk (Points / Pitch) |
 |---|---|---|---|---|
 | `CL-F01` | **Build vs. buy** (CRM, CMS, email) | **Missing** | Mentioned in `BUILD_COMMAND_CENTER.md` B19 and `email.js`, but no comparison document exists. | **Medium (Points + Pitch).** Direct KPMG judge Q&A favorite ("Why build a custom CRM/CMS?"). Ready-to-paste table in §4 below. |
-| `CL-F02` / `404-30` | **Running costs (USD range + assumptions) & SR&C account/domain ownership** | **Missing** | Bedrock rates verified in `docs/grading/SOL_AI_GUIDANCE.md`; AWS topology in `app/infra/cloudformation/srca-vpc.yaml` & `app/README.md`, but no consolidated monthly cost table or account-ownership checklist exists. | **HIGH (IS 404 8% + R5 10%).** Required in IS 404 PDF and Friday Handoff slides. Starter table in §4 below. |
+| `CL-F02` / `404-30` | **Running costs (USD range + assumptions) & SR&C account/domain ownership** | **Missing** | Bedrock rates verified in `docs/archive/grading/SOL_AI_GUIDANCE.md`; AWS topology in `app/infra/cloudformation/srca-vpc.yaml` & `app/README.md`, but no consolidated monthly cost table or account-ownership checklist exists. | **HIGH (IS 404 8% + R5 10%).** Required in IS 404 PDF and Friday Handoff slides. Starter table in §4 below. |
 | `404-10`–`11` | **HTTPS + HTTP→HTTPS redirect** on custom domain | **Partial / Not Deployed** | App enforces `FORCE_HTTPS`, HSTS, `TRUST_PROXY=2` (`app/src/config/env.js`, `app/.ebextensions/01_node.config`). **ALB 443 listener + ACM cert ARN are still commented out** (`01_node.config:55-62`); no live URL yet; `PGSSL_REJECT_UNAUTHORIZED` defaults to `false` (`env.js:60`). | **CRITICAL (IS 404 12% + 403-14).** Must be live on custom domain by Thu 11:59 PM for overnight faculty probing. |
 | `CL-C02` / `403-08` | **RBAC** (`admin`, `editor`, `viewer` + `field`) | **Pass (2 minor gaps)** | 8 permissions reloaded from DB per request (`app/src/middleware/auth.js`), `fieldOnlyGuard`, `readOnlyGuard`, `grantProblem` anti-escalation, Preview-as-Role read-leak **fixed** (`auth/index.js:587-596`), `rbac.test.js` passes. Minor gaps: `triage_rules` owner can be any user ID (Build Review 2 N3); `srca_app` least-privilege SQL is only in `app/src/db/README.md` (not yet applied to RDS); `env.js` reads plain env vars rather than Secrets Manager directly (verify EB wiring for `404-14`). | **Medium (IS 404 10% for DB grants/Secrets Manager).** Fix N3 and apply `srca_app` grants on RDS. |
 | `CL-C01` | **MFA for staff** | **Pass (2 hardening gaps)** | TOTP (`otplib`) enforced for all staff roles; 30-day hashed revocable `trusted_devices`; MFA reset & deactivate end all live sessions (`auth.js:160-207`). **Open (P2 #13):** `totp_secret` stored in plain text in `users`, and TOTP codes can be reused within their 30s window. | **Medium (Security Q&A).** Encrypt `totp_secret` with an app/KMS key and store `last_totp_step` to block replay, or disclose honestly. |
@@ -84,7 +84,7 @@
 
 ### B. Monthly Running Costs (USD) — Range & Assumptions (`CL-F02`, `404-30`)
 
-> **Pricing transparency:** Only the **Bedrock Nova Lite Sydney rates** (`$0.063/1M` input, `$0.252/1M` output from `docs/grading/SOL_AI_GUIDANCE.md`) and **Secrets Manager** (`$0.40/secret/mo` from `docs/rubric/R4_is404.md`) are verified in this repo. All other AWS `ap-southeast-2` (Sydney) and registrar lines below are **marked Estimates** and **must be verified in the AWS Pricing Calculator (`ap-southeast-2`) before Thursday's IS 404 PDF submission**. Post-Free-Tier on-demand pricing assumed so SR&C is never surprised after Year 1.
+> **Pricing transparency:** Only the **Bedrock Nova Lite Sydney rates** (`$0.063/1M` input, `$0.252/1M` output from `docs/archive/grading/SOL_AI_GUIDANCE.md`) and **Secrets Manager** (`$0.40/secret/mo` from `docs/rubric/R4_is404.md`) are verified in this repo. All other AWS `ap-southeast-2` (Sydney) and registrar lines below are **marked Estimates** and **must be verified in the AWS Pricing Calculator (`ap-southeast-2`) before Thursday's IS 404 PDF submission**. Post-Free-Tier on-demand pricing assumed so SR&C is never surprised after Year 1.
 
 | Service | Configuration & Assumptions | Low (USD/mo) | High (USD/mo) | Basis / Verification |
 |---|---|---:|---:|---|
@@ -96,7 +96,7 @@
 | **Amazon S3 + CloudWatch Logs** | Compressed photos (~150 KB each, <5 GB) + 7-day log retention (`01_node.config:53`) + light data transfer | ~$0.50 *(Est.)* | ~$3.00 *(Est.)* | **Estimate** — verify S3 Standard + CW Logs Sydney rates |
 | **DNS & Custom Domain** | Domain renewal (~$12/yr = ~$1/mo) + Route 53 hosted zone (~$0.50/mo) *(Free `is404.net` used during class grading only)* | ~$1.00 *(Est.)* | ~$1.50 *(Est.)* | **Estimate** — registrar + Route 53 hosted zone |
 | **Amazon SES (Email)** | <1,000 auto-replies & staff alerts/mo (optional; $0 while log-only) | $0.00 | ~$0.10 *(Est.)* | **Estimate** — verify SES `ap-southeast-2` outbound rate |
-| **Amazon Bedrock (AI Helper)** | **Ships OFF = $0.00/mo.** If switched ON: Nova Lite (`amazon.nova-lite-v1:0`, `ap-southeast-2`, $0.063/1M in, $0.252/1M out), 30–200 inquiries/mo = $0.005–$0.031/mo; 500 max-size cap ≈ $0.12/mo. | **$0.00** *(Off)* | **$0.12** *(On, capped)* | Verified in `docs/grading/SOL_AI_GUIDANCE.md:19` |
+| **Amazon Bedrock (AI Helper)** | **Ships OFF = $0.00/mo.** If switched ON: Nova Lite (`amazon.nova-lite-v1:0`, `ap-southeast-2`, $0.063/1M in, $0.252/1M out), 30–200 inquiries/mo = $0.005–$0.031/mo; 500 max-size cap ≈ $0.12/mo. | **$0.00** *(Off)* | **$0.12** *(On, capped)* | Verified in `docs/archive/grading/SOL_AI_GUIDANCE.md:19` |
 | **External Map Tiles & Fonts** | Leaflet + OpenStreetMap tiles (free w/ attribution) + Google Fonts (free) | $0.00 | $0.00 | Verified in `app/public/js/map.js`, `app/README.md` |
 | **TOTAL ESTIMATED MONTHLY** | **Post-Free-Tier steady state (AI Off → AI On w/ 2 instances)** | **~$45.40/mo** *(Est.)* | **~$103.52/mo** *(Est.)* | **Verify all `Est.` lines in AWS Calculator before Thu** |
 

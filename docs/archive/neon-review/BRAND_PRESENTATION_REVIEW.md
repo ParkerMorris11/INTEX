@@ -3,7 +3,7 @@
 **Reviewer area:** Brand kit (`CL-A01`–`CL-A05`, `BR-01`–`BR-15`) & Friday Final Presentation (`PRES-01`–`PRES-19`, `AI-01`–`AI-07`)  
 **Presentation slot:** **Fri Dec 4, 3:00–3:45 PM MST — TNRB 1216** *(recheck Friday morning on `intex.schuetzler.net/p/intex-f26/schedule`)*  
 **Hard submission cutoff:** **Thu Dec 3, 11:59 PM MST** (target 9:00 PM)  
-**Sources reviewed:** `docs/WEBSITE_BRIEF_ARCHIVE.md`, `docs/branding/**`, `docs/design/research/SRC_DESIGN_SPEC_V2.md`, `docs/rubric/R5_presentation_crosscutting.md`, `docs/PRESENTATION_DECKS_DIGEST.md`, `docs/KICKOFF_NOTES_AND_TRANSCRIPT.md`, `docs/BIG_PICTURE_DIRECTION.md`, `docs/WHOLE_PROJECT_ON_A_PAGE.md`, `docs/COMMAND_CENTER.md`, `docs/REQUIREMENTS_PROGRESS.md`, `app/BUILD_STATUS.md`, `app/public/css/tokens.css`, `app/src/views/layouts/public-top.ejs`, `docs/AWS_STATUS_AND_NEXT_STEPS.md`.
+**Sources reviewed:** `docs/context/WEBSITE_BRIEF_ARCHIVE.md`, `docs/branding/**`, `docs/design/research/SRC_DESIGN_SPEC_V2.md`, `docs/rubric/R5_presentation_crosscutting.md`, `docs/context/PRESENTATION_DECKS_DIGEST.md`, `docs/context/KICKOFF_NOTES_AND_TRANSCRIPT.md`, `docs/BIG_PICTURE_DIRECTION.md`, `docs/WHOLE_PROJECT_ON_A_PAGE.md`, `docs/COMMAND_CENTER.md`, `docs/REQUIREMENTS_PROGRESS.md`, `app/BUILD_STATUS.md`, `app/public/css/tokens.css`, `app/src/views/layouts/public-top.ejs`, `docs/AWS_STATUS_AND_NEXT_STEPS.md`.
 
 ---
 
@@ -18,7 +18,7 @@
 
 ## 2. Brand Deliverables vs. the Official Brief
 
-Reference: `docs/WEBSITE_BRIEF_ARCHIVE.md` ("Logo and Branding") and `docs/REQUIREMENTS_PROGRESS.md` (`CL-A01`–`CL-A05`, `BR-01`–`BR-15`).
+Reference: `docs/context/WEBSITE_BRIEF_ARCHIVE.md` ("Logo and Branding") and `docs/REQUIREMENTS_PROGRESS.md` (`CL-A01`–`CL-A05`, `BR-01`–`BR-15`).
 
 | Brief Requirement | Current Repo Status | Verdict | Exact Gap & Required Fix |
 |---|---|---|---|
@@ -133,7 +133,7 @@ Reference: `docs/WEBSITE_BRIEF_ARCHIVE.md` ("Logo and Branding") and `docs/REQUI
 
 ## 6. Outline for the AI Disclosure Statement (Due Thu Dec 3, 11:59 PM)
 
-Reference: `docs/WEBSITE_BRIEF_ARCHIVE.md` ("AI and Collaboration") & `docs/rubric/R5_presentation_crosscutting.md` (`AI-01`–`AI-07`).  
+Reference: `docs/context/WEBSITE_BRIEF_ARCHIVE.md` ("AI and Collaboration") & `docs/rubric/R5_presentation_crosscutting.md` (`AI-01`–`AI-07`).  
 **Critical rule (`AI-07`):** Keep this **team-level AI Disclosure Statement** completely separate from the **in-product AI Feature Documentation** (which documents AWS Bedrock, PII scrubbing, monthly cost, offline fallback, and the 30-inquiry triage test).
 
 ### Suggested 5-Section Structure (1–2 Pages, Clean Markdown → PDF / Portal Text)
@@ -146,7 +146,7 @@ Reference: `docs/WEBSITE_BRIEF_ARCHIVE.md` ("AI and Collaboration") & `docs/rubr
    - Table mapping each tool/model to where it was used:
      - **Claude (Opus / Fable / Claude Code):** architecture planning, Express/PostgreSQL scaffold & tests, SVG geometric drafts, design research (`SRC_DESIGN_SPEC_V2.md`), rubric/review passes.
      - **ChatGPT (Sol / GPT):** second-opinion critiques (`SOL_BRAND_REVIEW.md`, `SOL_STORY_REVIEW.md`, `SOL_AI_PLAN_REVIEW.md`), Round 1 logo concept (`Common Water`).
-     - **Gemini (Neon):** research synthesis, UI/UX direction, independent baseline review, Neon review squad audits (`docs/neon-review/`).
+     - **Gemini (Neon):** research synthesis, UI/UX direction, independent baseline review, Neon review squad audits (`docs/archive/neon-review/`).
      - **Design.com AI Logo Maker:** early visual mood exploration only (**excluded from deliverables** — see Provenance Note below).
      - **AI image generator:** adult fictional persona portraits for internal IS 401 FigJam board only (**excluded from live site**).
 

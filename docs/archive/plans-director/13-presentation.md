@@ -16,7 +16,7 @@
 - P-6 (15): judges are told to check that teams understand what AI helped build.
 
 ## Current state (verified)
-- Run of show and 12 likely judge questions exist as notes: `docs/MASTER_ACTION_PLAN.md`, `docs/neon-review/BRAND_PRESENTATION_REVIEW.md`; strategy §2 (thesis, audiences, 20-minute beats, "say / don't say" table) on branch `docs/strategy`.
+- Run of show and 12 likely judge questions exist as notes: `docs/MASTER_ACTION_PLAN.md`, `docs/archive/neon-review/BRAND_PRESENTATION_REVIEW.md`; strategy §2 (thesis, audiences, 20-minute beats, "say / don't say" table) on branch `docs/strategy`.
 - A brand-kit slide template exists on branch `docs/command-center-domains` (`docs/branding/brand-kit-v2/templates/slides/deck-template.html`); Google Slides is fine if faster.
 - No deck, no demo script, no backup video, no Q&A bank, no rehearsal yet. The D9 prompt (`docs/t3-prompts/d9-presentation.md` on `docs/command-center-domains`) covers drafting; this plan is the full prep.
 
@@ -25,7 +25,7 @@
 
 ## The story (P-1)
 - **Thesis:** *Every number has a receipt.* Field staff record a school-fee receipt or a finished water station on a cheap phone with no signal; office staff approve it with consent; every number a donor or partner sees on srca.life comes from those approved entries.
-- **SR&C's problems first:** most funding goes to water stations and school fees; field staff work on low-cost Android phones with patchy signal; partners want a website to vet SR&C; tracking this work is hard today (kickoff notes in `docs/KICKOFF_NOTES_AND_TRANSCRIPT.md`; paraphrase, don't quote beyond what's written there).
+- **SR&C's problems first:** most funding goes to water stations and school fees; field staff work on low-cost Android phones with patchy signal; partners want a website to vet SR&C; tracking this work is hard today (kickoff notes in `docs/context/KICKOFF_NOTES_AND_TRANSCRIPT.md`; paraphrase, don't quote beyond what's written there).
 - **Changed requirements and why** (one slide; verify each against plan 11's list on Thursday): a fourth submit-only field role; English only (client Q&A decision); no online payments (Give opens the donor form); AI built but off by default, rules + templates at $0; University Board scoring/milestones deferred (if plan 03 Phase B is cut); donor video layer and public stories deferred (consent first); single-AZ database with daily backups; Sydney region. Each: what was asked → what we did → why it serves SR&C.
 
 ## Run of show (target 18:30, hard stop 20:00)

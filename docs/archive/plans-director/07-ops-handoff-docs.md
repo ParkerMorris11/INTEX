@@ -15,7 +15,7 @@
 - The same content feeds the IS 404 PDF (plan 12) and the handoff and cost slides (plan 13). Write it once here.
 
 ## Current state (verified)
-- No `docs/ops/` folder. Threat-model, build-vs-buy and runbook text appear only as notes in `docs/grading/*`, `docs/MASTER_ACTION_PLAN.md`, `docs/WHOLE_PROJECT_ON_A_PAGE.md`.
+- No `docs/ops/` folder. Threat-model, build-vs-buy and runbook text appear only as notes in `docs/archive/grading/*`, `docs/MASTER_ACTION_PLAN.md`, `docs/WHOLE_PROJECT_ON_A_PAGE.md`.
 - `docs/is404/IS404_HANDOFF_DRAFT.md` has a cost section (draft range about $55–100/month per the strategy doc, not yet checked in the AWS Pricing Calculator), health/troubleshooting and roles/grants sections.
 - `app/README.md` covers local run, tests and the AWS deploy order (bootstrap, `srca_app`, two secrets).
 - `app/src/views/public/privacy.ejs` already covers what the form collects (including country, role, newsletter), cookies, maps/fonts, child consent and pin rounding. **Missing:** how long data is kept, who at SR&C is responsible, and a line about AI (off by default; what would be sent if on).

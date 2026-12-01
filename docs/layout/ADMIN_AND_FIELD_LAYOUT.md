@@ -18,7 +18,7 @@ _Last updated: 2026-11-30 (rev 2: coverage + design critiques applied) · Build 
 | `[SPEC2 §n]` | `docs/design/research/SRC_DESIGN_SPEC_V2.md` |
 | `[STUDY]` | `docs/design/research/NONPROFIT_SITE_STUDY.md` |
 | `[NEON §n]` | `docs/neon-ui/UI_DIRECTION.md` (component system) |
-| `[APPSTR]` | `docs/sol-plan/APP_STRUCTURE.md` (routes, permissions, flows) |
+| `[APPSTR]` | `docs/archive/sol-plan/APP_STRUCTURE.md` (routes, permissions, flows) |
 | `[RBAC §n]` / `[FIELD §n]` / `[AI §n]` | James's specs in `docs/specs/` |
 | `[RUBRIC]` | `docs/rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md` |
 | `[APP file:line]` | Copy or behavior that already exists in `app/` (keep it) |

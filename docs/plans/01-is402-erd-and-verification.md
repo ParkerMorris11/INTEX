@@ -11,16 +11,16 @@
 - **Weight / Demo Value:** 60+ of IS 402's 100 points come from three files that already exist (`IS402_Team4-07_Normalization.xlsx`, `SRCA_ERD.dbml`, `srca_init.sql`) — they need targeted defect fixes, an image render, and human review, not a rewrite. The ERD image is also required on **Tuesday's FigJam PNG (11:59 PM MT)**.
 - **Suggested Timing:** **Tue PM** (DBML fix + ERD PNG/SVG by 6:00 PM MT for FigJam), **Wed** (Excel review & SQL re-verification).
 
-## Current State (Verified on `feat/eb-runtime-config` / PR #2)
+## Current State (Verified on `feat/eb-runtime-config`, merged as PR #9; PR #2 merged; ERD items updated for merged PR #15)
 - `docs/is402/srca_init.sql` (1,961 lines): Already updated through migrations `001`–`011` (`009_totp_hardening.sql`, `010_consent_no_default.sql`, `011_credential_version.sql`), strips demo password, warns against running on production RDS.
-- `docs/is402/SRCA_ERD.dbml` (567 lines): Covers all 33 tables in 5 `TableGroup`s, including `009`–`011` columns, **but has 3 concrete defects**:
+- `docs/is402/SRCA_ERD.dbml` (580 lines): Covers all 33 tables in 5 `TableGroup`s, including `009`–`011` columns; the 3 defects listed below were fixed by merged PR #15:
   1. Line 3 header says `(migrations 001-010)` instead of `001-011`.
   2. Composite FK `field_entries(project_id, pillar_id) -> projects_businesses(id, pillar_id)` (`srca_init.sql:365-366`) is exported as 4 single-column `Ref:` lines (`SRCA_ERD.dbml:526-529`), producing 2 invalid cross-column relationships (`field_entries.pillar_id > projects_businesses.id` and `field_entries.project_id > projects_businesses.pillar_id`).
   3. Composite `UNIQUE` constraints are tagged as single-column `[unique]` on `cms_sections` (`page_slug`, `section_key`), `projects_businesses` (`pillar_id`), `triage_rules` (`inquiry_type`, `pillar_id`), and `university_applications` (`challenge_id`, `contact_id`).
 - `docs/is402/roles_grants.sql` (70 lines): Creates `srca_migrator` + `srca_app`, revokes `TRUNCATE` and `schema_migrations` privileges, includes `GRANT srca_migrator TO CURRENT_USER;` for managed PG/RDS.
 - `docs/is402/SQL_VERIFICATION.md` (59 lines): Logs clean runs through migration `009` only — **not yet re-verified after `010` and `011`** or the updated `roles_grants.sql` revocations.
 - `docs/is402/IS402_Team4-07_Normalization.xlsx`: Exists (18,445 bytes), **not yet human-reviewed** by Spencer.
-- **Missing:** Rendered ERD image (`SRCA_ERD.png` / `SRCA_ERD.svg`), `docs/is402/NORMALIZATION_REVIEW.md`, `docs/is402/SCHEMA_DELTA.md`, and `docs/is402/LIVE_CRUD_PROOF.sql`.
+- **Missing:** `docs/is402/NORMALIZATION_REVIEW.md`, `docs/is402/SCHEMA_DELTA.md`, and `docs/is402/LIVE_CRUD_PROOF.sql`.
 
 ## Files to Touch
 - `docs/is402/SRCA_ERD.dbml` (fix the 3 defects)
@@ -59,7 +59,7 @@
    - Zero `_id` surrogate columns on tabs 1–4.
    - Multi-selects/repeating groups split in 1NF (`inquiry_pillars`, `inquiry_support_types`, `field_entry_photos`, `consent_records`).
    - Explicit 3NF note on `field_entries.pillar_id` (composite FK to `projects_businesses(id, pillar_id)`).
-7. Write `docs/is402/SCHEMA_DELTA.md` documenting evolutions (`009` TOTP hardening, `010` consent CHECK, `011` credential_version, `012` `applied_migrations()` function, plus `013`–`016` from open PRs `#20` `013_crm_contacts_notes.sql` / `inquiry_contacts`, `#23` `014_email_outbox.sql`, `#25` `015_crm_followups.sql`, `#27` `016_consent_coverage.sql`, and optional `017_university_board.sql`), citing Prof. Hilton's verbal rule (`402-10`: do not redo initial Excel/ERD/SQL once locked).
+7. Write `docs/is402/SCHEMA_DELTA.md` documenting evolutions (`009` TOTP hardening, `010` consent CHECK, `011` credential_version, `012` `applied_migrations()` function, plus `013`–`015` merged to `main` (PR #20 `013_crm_contacts_notes.sql` / `inquiry_contacts`, PR #23 `014_email_outbox.sql`, PR #25 `015_crm_followups.sql`), `016_consent_coverage.sql` from open PR #27, and optional `017_university_board.sql`), citing Prof. Hilton's verbal rule (`402-10`: do not redo initial Excel/ERD/SQL once locked).
 8. Write `docs/is402/LIVE_CRUD_PROOF.sql` with read-only `SELECT` queries showing a synthetic persisted inquiry and approved field entry on the Neon test database. Capture sanitized evidence and label it separately from the deployed live URL.
 
 ## Tests
@@ -76,7 +76,7 @@
 ## Risks & Conflicts
 - **Schema evolution trap (`402-10`):** Do **not** regenerate the Excel workbook or ERD after `013+` migrations land; log `013+` changes in `SCHEMA_DELTA.md` instead.
 - **Human-only steps:** Spencer must personally review `IS402_Team4-07_Normalization.xlsx` so he can defend every 2NF→3NF split in Q&A, place `SRCA_ERD.png` on Tuesday's FigJam board, and confirm exact IS 402 upload slots (Excel + ERD + `.sql`) in `#intex`.
-- **Conflict avoidance:** Do not touch `app/src/db/migrations/` (`013`–`016` are reserved by open PRs `#20`/`#23`/`#25`/`#27`; `017` is reserved for optional `06.3`). Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
+- **Conflict avoidance:** Do not touch `app/src/db/migrations/` (`013`–`015` are on `main` (PRs #20/#23/#25) and `016` is reserved by open PR #27; `017` is reserved for optional `06.3`). Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
 
 ## Out of Scope
 - Editing live RDS or running `srca_init.sql` on production.

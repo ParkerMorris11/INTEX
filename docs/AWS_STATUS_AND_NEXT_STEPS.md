@@ -1,5 +1,7 @@
 # AWS: what's built and what's left (checked live, Mon Nov 30 ~10 PM MT)
 
+> **Snapshot from Mon Nov 30, about 10 PM.** Current AWS state and evidence: [`is404/IS404_PDF.md`](is404/IS404_PDF.md) and [`is404/evidence/`](is404/evidence/).
+
 **TL;DR**
 - ✅ **Done (Spencer):** `srca.life` DNS is on Route 53 and delegated. CloudFormation stack **`srca-network`** is `CREATE_COMPLETE` in Sydney: VPC `10.20.0.0/16`, 2 public + 2 DB subnets across 2 AZs, ALB/App/DB security groups, **no NAT** (matches our plan, counts toward the +1 IaC credit).
 - ⬜ **Not started:** SSL certificate, RDS database, Secrets Manager secret, Elastic Beanstalk app, S3 photo bucket, SES email, DNS records for the site.

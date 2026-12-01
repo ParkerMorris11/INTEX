@@ -267,7 +267,11 @@ router.get('/', async (req, res, next) => {
     } catch (err) { /* table not ready yet; leave asOf empty */ }
 
     if (hasPermission(user, 'crm:view_general') || hasPermission(user, 'crm:view_financials')) {
-      cards.followUps = await followUps.counts(user);
+      try {
+        cards.followUps = await followUps.counts(user);
+      } catch (err) {
+        cards.followUps = null;
+      }
       cards.openInquiries = await safeCount("SELECT COUNT(*) FROM inquiries WHERE status <> 'Closed'");
       // Overdue uses the same JS rule as the CRM list so the two always agree.
       try {

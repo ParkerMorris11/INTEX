@@ -32,6 +32,7 @@ test('tasks persist, duplicate submits do not duplicate, state changes audit wit
  let saved=(await h.db.query('SELECT * FROM crm_followups WHERE id=$1',[taskId])).rows[0];
  assert.equal(saved.state,'completed');assert.equal(saved.completed_by,master.user.id);assert.ok(saved.completed_at);
  assert.equal((await follow.counts({id:master.user.id,permissions:['crm:view_financials']})).open,0);
+ assert.equal((await master.client.postForm(path,{action:'cancel',version_number:2})).status,409);
  assert.equal((await master.client.postForm(path,{action:'reopen',version_number:1})).status,409);
  assert.equal((await master.client.postForm(path,{action:'reopen',version_number:2})).status,303);
  assert.equal((await master.client.postForm(path,{...task({assigned_to:editor.user.id}),action:'save',version_number:3})).status,303);
@@ -55,7 +56,7 @@ test('financial titles, private notes, counts and mutations stay hidden from gen
  assert.equal((await editor.client.postForm(url(),task({is_financial:'on'}))).status,403);
 });
 test('invalid dates, owners and cross-record IDs fail; viewer, field, preview and CSRF are enforced',async()=>{
- for(const fields of [task({due_date:'2026-02-30'}),task({assigned_to:field.user.id}),task({title:' '}),task({assigned_to:'1bad'})])
+ for(const fields of [task({due_date:'2026-02-30'}),task({assigned_to:field.user.id}),task({assigned_to:viewer.user.id}),task({title:' '}),task({assigned_to:'1bad'})])
    assert.equal((await master.client.postForm(url(),fields)).status,400);
  assert.equal((await master.client.postForm('/admin/crm/'+otherCase+'/tasks/'+taskId,{action:'reopen',version_number:5})).status,404);
  for(const c of [viewer.client,field.client]){

@@ -1,5 +1,5 @@
 -- IS 403 extra mile: follow-ups are private CRM work, not logged replies.
-CREATE TABLE crm_followups (
+CREATE TABLE IF NOT EXISTS crm_followups (
  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  inquiry_id INTEGER NOT NULL REFERENCES inquiries(id) ON DELETE CASCADE,
  title VARCHAR(160) NOT NULL CHECK(length(btrim(title))>0),
@@ -19,5 +19,9 @@ CREATE TABLE crm_followups (
  CHECK((state='completed' AND completed_at IS NOT NULL AND completed_by IS NOT NULL)
    OR (state<>'completed' AND completed_at IS NULL AND completed_by IS NULL))
 );
-CREATE INDEX idx_crm_followups_assignee_due ON crm_followups(assigned_to,state,due_date);
-CREATE INDEX idx_crm_followups_inquiry ON crm_followups(inquiry_id,id);
+CREATE INDEX IF NOT EXISTS idx_crm_followups_assignee_due ON crm_followups(assigned_to,state,due_date);
+CREATE INDEX IF NOT EXISTS idx_crm_followups_inquiry ON crm_followups(inquiry_id,id);
+DROP TRIGGER IF EXISTS trg_crm_followups_updated ON crm_followups;
+CREATE TRIGGER trg_crm_followups_updated
+  BEFORE UPDATE ON crm_followups
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();

@@ -101,7 +101,7 @@ module.exports=function followUps({canViewCrm,requireCrmEdit}) {
          updated_at=NOW(),version_number=version_number+1 WHERE id=$1`,[taskId,f.title,f.note,f.financial,f.assigned,f.date]);
      }else{
        state=action==='complete'?'completed':action==='reopen'?'open':'cancelled';
-       if(state===old.state||state==='completed'&&old.state!=='open')throw new Problem(409,'That action no longer applies. Reload.');
+       if(state===old.state||((state==='completed'||state==='cancelled')&&old.state!=='open'))throw new Problem(409,'That action no longer applies. Reload.');
        await client.query(`UPDATE crm_followups SET state=$2::varchar,completed_by=CASE WHEN $2::varchar='completed' THEN $3::int ELSE NULL END,
          completed_at=CASE WHEN $2::varchar='completed' THEN NOW() ELSE NULL END,updated_at=NOW(),version_number=version_number+1
          WHERE id=$1`,[taskId,state,req.user.id]);

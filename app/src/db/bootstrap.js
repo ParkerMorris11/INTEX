@@ -38,6 +38,7 @@ const BOOTSTRAP_LOCK_KEY = 4030403;
 const BCRYPT_ROUNDS = 12;
 const SEED_STATE_KEY = 'seed_password';
 const NEON_PLAINTEXT_ONLY = /only supports being given plaintext passwords/i;
+const SESSION_LIMITS_SQL = "SET lock_timeout = '30s'; SET statement_timeout = '120s'";
 
 // The five accounts created by seeds/02_demo_data.sql. Only these are touched.
 const SEED_ACCOUNTS = [
@@ -250,6 +251,11 @@ async function bootstrap({ env = process.env, clientFactory, log = console.log }
   }
 
   const pool = new Pool({ ...master, max: 4, connectionTimeoutMillis: 15000 });
+  // Bound every wait: a stuck lock or statement fails the deploy with a clear
+  // error instead of hanging it (statement_timeout also bounds pg_advisory_lock).
+  pool.on('connect', (c) => {
+    c.query(SESSION_LIMITS_SQL).catch(() => {});
+  });
   let client;
   try {
     client = await pool.connect();
@@ -262,7 +268,8 @@ async function bootstrap({ env = process.env, clientFactory, log = console.log }
     }
 
     const state = await stateStore(client);
-    const applied = await migrate({ pool, log });
+    // strict: a changed, already-applied migration stops the deploy.
+    const applied = await migrate({ pool, log, strict: true });
     let roleAction = await ensureAppRole(client, state, role, String(appPassword), { log });
     await applyGrants(client, role);
     // Prove the app will be able to sign in. If the fingerprint said "same" but
@@ -329,4 +336,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { bootstrap, SEED_ACCOUNTS };
+module.exports = { bootstrap, SEED_ACCOUNTS, SESSION_LIMITS_SQL };

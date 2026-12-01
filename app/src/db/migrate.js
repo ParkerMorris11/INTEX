@@ -59,7 +59,12 @@ function checksum(text) {
  * Apply all pending migrations. Exported so tests or server start-up code can
  * call it directly; returns the list of filenames it applied.
  */
-async function migrate({ pool, log = console.log, statusOnly = false } = {}) {
+/**
+ * @param {object}  opts
+ * @param {boolean} [opts.strict=false]  true (deploys: bootstrap.js) = an applied
+ *   migration whose file changed is an error, not a warning; nothing is applied.
+ */
+async function migrate({ pool, log = console.log, statusOnly = false, strict = false } = {}) {
   const client = await pool.connect();
   const applied = [];
   try {
@@ -82,7 +87,9 @@ async function migrate({ pool, log = console.log, statusOnly = false } = {}) {
 
       if (done.has(file)) {
         if (done.get(file) !== sum) {
-          log(`WARNING: ${file} changed after it was applied. Add a new migration instead of editing it.`);
+          const msg = `${file} changed after it was applied (checksum drift). Add a new migration instead of editing it.`;
+          if (strict && !statusOnly) throw new Error(`Refusing to migrate: ${msg}`);
+          log(`WARNING: ${msg}`);
         }
         if (statusOnly) log(`applied  ${file}`);
         continue;
@@ -121,7 +128,8 @@ async function migrate({ pool, log = console.log, statusOnly = false } = {}) {
 if (require.main === module) {
   const statusOnly = process.argv.includes('--status');
   getPool()
-    .then((pool) => migrate({ pool, statusOnly }).finally(() => pool.end()))
+    // In production a changed, already-applied migration is an error.
+    .then((pool) => migrate({ pool, statusOnly, strict: process.env.NODE_ENV === 'production' }).finally(() => pool.end()))
     .then(() => process.exit(0))
     .catch((err) => {
       console.error(err.message);

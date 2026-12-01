@@ -60,9 +60,15 @@ async function withTransaction(fn) {
 }
 
 /** Quick liveness check used by GET /health. Resolves to milliseconds taken. */
-async function ping() {
+/**
+ * Health-check ping, bounded on the client side: after timeoutMs pg gives up
+ * on the query and the pool throws that connection away, so a hung or
+ * black-holed database can't keep pool slots busy (the /health race alone
+ * would only stop waiting, not free the connection).
+ */
+async function ping({ timeoutMs = 2000 } = {}) {
   const started = Date.now();
-  await pool.query('SELECT 1');
+  await pool.query({ text: 'SELECT 1', query_timeout: timeoutMs });
   return Date.now() - started;
 }
 

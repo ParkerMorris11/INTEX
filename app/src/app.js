@@ -113,7 +113,7 @@ app.get('/health', async (req, res) => {
   const body = { status: 'ok', app: 'srca', env: env.NODE_ENV, uptimeSec: Math.round(process.uptime()), time: new Date().toISOString() };
   try {
     const ms = await Promise.race([
-      db.ping(),
+      db.ping({ timeoutMs: 2000 }),
       new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2000)),
     ]);
     body.db = { status: 'up', latencyMs: ms };

@@ -37,13 +37,9 @@ router.use(express.json({ limit: '20kb' }));
 // The hidden trap field on the public form is name="website".
 const HONEYPOT_FIELDS = ['website', 'company_website'];
 
-// Conditional form rules:
-//   - Organization is required for institutional/organizational inquiry types
-//     (not required for individual types: donor, volunteer_mentor, other).
-//   - Giving range is only accepted for donor and funder inquiries.
-//   - University program is only accepted for university inquiries.
-const ORG_REQUIRED_TYPES = ['funder', 'university', 'business'];
-const GIVING_ALLOWED_TYPES = ['donor', 'funder'];
+// Conditional form rules (organization / giving range / university program)
+// live in services/inquiryValidation.js, shared with staff intake in the CRM.
+const { conditionalRuleError } = require('../../services/inquiryValidation');
 
 function clean(value, max = 500) {
   return String(value == null ? '' : value).trim().slice(0, max);
@@ -106,34 +102,10 @@ router.post('/', async (req, res, next) => {
     return res.redirect(303, backTo(req, 'error=missing'));
   }
 
-  if (ORG_REQUIRED_TYPES.includes(inquiryType) && !organization) {
-    if (wantsJson(req)) {
-      return res.status(400).json({
-        error: 'organization_required',
-        message: 'Organization is required for funder, university, and business inquiries.',
-      });
-    }
-    return res.redirect(303, backTo(req, 'error=organization'));
-  }
-
-  if (givingRaw && !GIVING_ALLOWED_TYPES.includes(inquiryType)) {
-    if (wantsJson(req)) {
-      return res.status(400).json({
-        error: 'giving_range_not_allowed',
-        message: 'Giving range is only accepted for donor or funder inquiries.',
-      });
-    }
-    return res.redirect(303, backTo(req, 'error=giving_range'));
-  }
-
-  if (universityProgram && inquiryType !== 'university') {
-    if (wantsJson(req)) {
-      return res.status(400).json({
-        error: 'university_program_not_allowed',
-        message: 'University program is only accepted for university inquiries.',
-      });
-    }
-    return res.redirect(303, backTo(req, 'error=university_program'));
+  const ruleError = conditionalRuleError({ inquiryType, organization, givingRange: givingRaw, universityProgram });
+  if (ruleError) {
+    if (wantsJson(req)) return res.status(400).json({ error: ruleError.error, message: ruleError.message });
+    return res.redirect(303, backTo(req, `error=${ruleError.query}`));
   }
 
   try {

@@ -1,31 +1,33 @@
 # IS 404 Infrastructure Handoff Documentation — Solomon Rise & Care Association (SR&C)
 
 **Team 4-07** · Liam Tanaka, Spencer Warren, James Richardson, Parker Morris  
-**Live Custom DNS URL:** `https://srca.life` — ⏳ *planned: not live yet (no ACM cert, ALB or DNS record as of Mon Nov 30, 11:50 PM MT)*  
+**Live Custom DNS URL:** `https://srca.life` — ⏳ *not live yet: as of Tue Dec 1, 2026 the ACM certificate is issued and EB `srca-prod` is running the AWS sample app, but the SR&C app is NOT deployed*  
 **GitHub PR (`feature → main`):** `https://github.com/ParkerMorris11/INTEX/pull/1` — ⏳ *open, **not merged yet**; update to the merged PR URL once Parker merges*  
 **Status:** Draft — paste Spencer's live AWS outputs in the `[PASTE ...]` slots before exporting to PDF by **Thu Dec 3, 9:00 PM**.
 
 > **Truth-pass legend (remove before export once every item is ✅):** ✅ built and verified · 🔧 code done, not live on AWS yet · ⏳ planned / in progress. Every claim below must be ✅ with evidence pasted in §8 before this becomes the PDF; anything still ⏳ on Thursday moves to a "Known gaps" line instead of being stated as fact.
 >
-> | Item | Status (Mon Nov 30, 11:50 PM MT) |
+> | Item | Status (as of Tue Dec 1, 2026, from Parker's AWS console check; re-check before export) |
 > |---|---|
 > | Custom VPC `srca-network` 10.20.0.0/16, 2 AZs, public + private subnets | ✅ live (CloudFormation) |
 > | Route 53 hosted zone `srca.life` | ✅ live |
-> | ACM certificate, ALB 443 listener, 80→443 redirect, HSTS | ⏳ not created (443 block in `.ebextensions/01_node.config` is commented out) |
-> | Elastic Beanstalk env (ALB across 2 AZs, one instance) | ⏳ not created |
-> | RDS PostgreSQL 16 in private subnets, SG from app SG only | ⏳ not created |
+> | ACM certificate | ✅ issued (Tue Dec 1, 2026) |
+> | ALB 443 listener with that certificate, 80→443 redirect, HSTS | ⏳ not verified: the redirect and HSTS ship with the app deploy (`.ebextensions/01_node.config`); confirm the 443 listener exists BEFORE deploying, or port 80 will redirect to nothing |
+> | DNS `srca.life` → load balancer | ⏳ not verified |
+> | Elastic Beanstalk env `srca-prod` | 🔧 running the AWS sample app (Tue Dec 1, 2026); **SR&C app not deployed yet** |
+> | RDS PostgreSQL `srca-db` | 🔧 available (Tue Dec 1, 2026); private subnets / SG rule to be evidenced in §8; schema not created yet (bootstrap runs on first deploy) |
 > | DB credentials + `SESSION_SECRET` from Secrets Manager | 🔧 loader code done (overnight PR #4); secrets not created in AWS yet |
 > | `srca_app` runtime role | 🔧 created by `npm run db:bootstrap` (verified on a test database), not yet run on RDS |
 > | RDS TLS verified with CA bundle | 🔧 code done (overnight PR #8: bundle in `app/certs/`, verification on by default in production); not live |
 > | TOTP MFA | 🔧 works locally; encryption at rest (AES-256-GCM) + replay guard done in overnight PR #4, not live |
-> | Automated backups + restore test | ⏳ RDS not created; restore test not done |
+> | Automated backups + restore test | ⏳ RDS exists; backup retention to be evidenced; restore test not done (report measured restore time and data recency) |
 > | CloudWatch log streaming | 🔧 configured in `.ebextensions`, not live |
 > | GitHub PR merged to `main` | ⏳ PR #1 open |
 
 ---
 
 ## 1. Why SR&C Can Trust This Solution
-*(Target design — true once every row in the legend above is ✅.)* Our infrastructure is built on AWS industry-standard isolation and least-privilege controls: the Node.js application runs on one instance in AWS Sydney (`ap-southeast-2`), behind a two-Availability-Zone, HTTPS-enforcing Application Load Balancer, while PostgreSQL lives in private database subnets unreachable from the public internet. All database credentials are stored in AWS Secrets Manager (never in code or plaintext config files), and the running application connects using a restricted `srca_app` role that cannot modify tables or alter the append-only audit log. Automated daily RDS backups and a restore test (⏳ to be run and screenshotted Wed) ensure SR&C never loses field records or donor history.
+*(Target design — true once every row in the legend above is ✅.)* Our infrastructure is built on AWS industry-standard isolation and least-privilege controls: the Node.js application runs on one instance in AWS Sydney (`ap-southeast-2`), behind a two-Availability-Zone, HTTPS-enforcing Application Load Balancer, while PostgreSQL lives in private database subnets unreachable from the public internet. All database credentials are stored in AWS Secrets Manager (never in code or plaintext config files), and the running application connects using a restricted `srca_app` role that cannot modify tables or alter the append-only audit log. Automated daily RDS backups (point-in-time restore within the retention window) and a restore test (⏳ to be run and screenshotted Wed) limit how much data SR&C could lose; the restore test will report the measured restore time and how recent the restored data was. Backups reduce data loss; they cannot promise zero data loss.
 
 ---
 

@@ -1,0 +1,87 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <h1>Stories</h1>
+  <a class="btn btn-secondary" href="/admin/site">Back to site editor</a>
+</header>
+<details class="help-banner" open>
+  <summary>Story publishing rules</summary>
+  <p>Stories reuse approved story-type field entries. A story only appears on a public pillar page when its editorial draft is published, the source entry is approved, and active website consent is verified.</p>
+</details>
+<% if (!stories.length) { %>
+  <p class="empty">No story-type field entries exist yet.</p>
+<% } else { %>
+  <% stories.forEach(function (st) { %>
+    <section class="panel" aria-labelledby="st-<%= st.field_entry_id %>">
+      <h2 id="st-<%= st.field_entry_id %>">
+        Entry #<%= st.field_entry_id %> (<%= st.pillar_name %>)
+        <% if (st.edition_version) { %><span class="badge badge-grey">v<%= st.edition_version %></span><% } %>
+        <% if (st.review_status === 'approved') { %><span class="badge badge-green">Source approved</span><% } else { %><span class="badge badge-amber">Source: <%= st.review_status %></span><% } %>
+        <% if (st.consent_ok) { %><span class="badge badge-green">Consent ready</span><% } else { %><span class="badge badge-red">Needs consent</span><% } %>
+        <% if (st.published_at && st.published_is_public) { %><span class="badge badge-green">Published</span><% } else { %><span class="badge badge-grey">Not published</span><% } %>
+      </h2>
+      <% if (st.source_notes) { %><p class="muted">Source note: <%= st.source_notes %></p><% } %>
+      <div class="btn-row">
+        <a class="btn btn-small btn-ghost" href="/admin/consent/coverage/entry/<%= st.field_entry_id %>">Manage consent coverage</a>
+        <% if (st.edition_id) { %>
+          <a class="btn btn-small btn-secondary" href="/admin/stories/<%= st.field_entry_id %>/preview">Preview draft</a>
+          <a class="btn btn-small btn-ghost" href="/admin/stories/<%= st.field_entry_id %>/history">History</a>
+        <% } %>
+      </div>
+      <div class="two-col">
+        <form method="post" action="/admin/stories/<%= st.field_entry_id %>/draft" class="stack">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <% if (st.edition_version) { %><input type="hidden" name="version_number" value="<%= st.edition_version %>"><% } %>
+          <% const ro = can('cms:edit') ? '' : ' readonly'; %>
+          <label for="st-t-<%= st.field_entry_id %>">Title</label>
+          <input id="st-t-<%= st.field_entry_id %>" name="title" maxlength="200" required value="<%= st.draft_title || '' %>"<%= ro %>>
+          <label for="st-b-<%= st.field_entry_id %>">Story text</label>
+          <textarea id="st-b-<%= st.field_entry_id %>" name="body" rows="4" required<%= ro %>><%= st.draft_body || '' %></textarea>
+          <label for="st-p-<%= st.field_entry_id %>">Pillar</label>
+          <select id="st-p-<%= st.field_entry_id %>" name="pillar_id"<%= can('cms:edit') ? '' : ' disabled' %>>
+            <% pillars.forEach(function (p) { %>
+              <option value="<%= p.id %>"<%= p.id === st.source_pillar_id ? ' selected' : '' %>><%= p.name %></option>
+            <% }) %>
+          </select>
+          <label for="st-m-<%= st.field_entry_id %>">Approved image (optional)</label>
+          <select id="st-m-<%= st.field_entry_id %>" name="media_id"<%= can('cms:edit') ? '' : ' disabled' %>>
+            <option value="">None</option>
+            <% (mediaOptions || []).forEach(function (m) { %>
+              <option value="<%= m.id %>"<%= st.draft_media_id === m.id ? ' selected' : '' %>>#<%= m.id %> — <%= m.label %></option>
+            <% }) %>
+          </select>
+          <label class="checkbox-row" for="st-pub-<%= st.field_entry_id %>">
+            <input id="st-pub-<%= st.field_entry_id %>" type="checkbox" name="draft_is_public"<%= st.draft_is_public !== false ? ' checked' : '' %><%= can('cms:edit') ? '' : ' disabled' %>>
+            Show publicly when published
+          </label>
+          <% if (can('cms:edit')) { %><button type="submit" class="btn btn-secondary">Save story draft</button><% } %>
+        </form>
+        <div class="stack">
+          <div class="live-box">
+            <p class="muted">Live now</p>
+            <% if (st.published_at) { %>
+              <p><strong><%= st.published_title %></strong></p>
+              <p class="message-body"><%= st.published_body %></p>
+            <% } else { %>
+              <p class="muted">Not published yet.</p>
+            <% } %>
+          </div>
+          <% if (can('cms:publish') && st.edition_id) { %>
+            <form method="post" action="/admin/stories/<%= st.field_entry_id %>/publish">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="version_number" value="<%= st.edition_version %>">
+              <button type="submit" class="btn btn-primary">Publish story</button>
+            </form>
+            <% if (st.published_at) { %>
+              <form method="post" action="/admin/stories/<%= st.field_entry_id %>/unpublish">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="version_number" value="<%= st.edition_version %>">
+                <button type="submit" class="btn btn-secondary">Unpublish story</button>
+              </form>
+            <% } %>
+          <% } %>
+        </div>
+      </div>
+    </section>
+  <% }) %>
+<% } %>
+<%- include('../layouts/admin-bottom') %>

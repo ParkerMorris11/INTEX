@@ -1310,6 +1310,7 @@ router.post('/consent/:id/withdraw', requirePermission('consent:manage'), async 
 // ---------------------------------------------------------------------------
 router.use(require('./cmsSections')({ flash, notFound }));
 router.use(require('./cmsBusinesses')({ flash, notFound }));
+router.use(require('./storiesCorrections')({ flash, notFound }));
 
 // ---------------------------------------------------------------------------
 // Accountability documents: full CRUD (cms:edit; going public needs cms:publish)

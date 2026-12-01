@@ -63,4 +63,23 @@
   </div>
 </section>
 
+<% if (typeof stories !== 'undefined' && stories && stories.length) { %>
+<section class="section section-mist" aria-labelledby="stories-heading">
+  <div class="container">
+    <h2 id="stories-heading">Stories from the field</h2>
+    <div class="card-grid">
+      <% stories.forEach(function (st) { %>
+        <article class="card">
+          <h3><%= st.title %></h3>
+          <% if (st.media_id) { %>
+            <p><img src="/api/public/media/<%= st.media_id %>" alt="<%= st.media_alt || '' %>" style="max-width:100%;height:auto;border-radius:6px;"></p>
+          <% } %>
+          <p class="message-body"><%= st.body %></p>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
 <%- include('../layouts/public-bottom') %>

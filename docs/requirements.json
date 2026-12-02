@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "updated": "2026-12-01T08:35:00-07:00",
+ "updated": "2026-12-01T17:45:00-07:00",
  "source": "Generated from docs/CHECKLIST.md + TODO_ALL tasks; agents now edit this file directly",
  "classes": [
   "IS401",
@@ -37,9 +37,9 @@
    "deadline": "Mon Nov 30, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D9",
-   "evidence": "docs/figjam/*; Mon PNG assigned to Liam — confirm the INTEX portal shows it submitted",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
-   "next_due": ""
+   "evidence": "FigJam notes in docs/figjam/; REQUIREMENTS_PROGRESS 401-43 says the Monday PNG export is not done",
+   "next_step": "Export Monday section as PNG (with matrix) and submit on the portal",
+   "next_due": "Tue Dec 1, 11:30 PM"
   },
   {
    "id": "Sub-02",
@@ -50,9 +50,9 @@
    "deadline": "Mon Nov 30, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D9",
-   "evidence": "Board URL in docs/FIGJAM_BOARD_GUIDE.md; confirm portal submission (Liam)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
-   "next_due": ""
+   "evidence": "Board link exists; REQUIREMENTS_PROGRESS 401-44 says portal submission not confirmed",
+   "next_step": "Submit FigJam link on the INTEX portal",
+   "next_due": "Tue Dec 1, 11:30 PM"
   },
   {
    "id": "Sub-03",
@@ -63,21 +63,21 @@
    "deadline": "Mon Nov 30, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D9",
-   "evidence": "docs/COMMAND_CENTER.md; confirm portal submission (Liam)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
-   "next_due": ""
+   "evidence": "Trello board exists; REQUIREMENTS_PROGRESS 401-45 says portal submission not confirmed",
+   "next_step": "Submit Trello link on the INTEX portal",
+   "next_due": "Tue Dec 1, 11:30 PM"
   },
   {
    "id": "Sub-04",
    "cls": "IS401",
    "section": "Submissions and hard deadlines",
    "text": "Submit Tuesday's IS 401 FigJam section as a PNG.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Tue Dec 1, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D9",
-   "evidence": "",
-   "next_step": "Export and submit Tuesday FigJam PNG (due Tue Dec 1, 11:30 PM)",
+   "evidence": "Tuesday FigJam draft in docs/figjam/drafts (PR #12); ERD, architecture and data-flow images on main (PRs #14, #15)",
+   "next_step": "Paste diagrams into FigJam and export the Tuesday PNG",
    "next_due": "Tue Dec 1, 11:30 PM"
   },
   {
@@ -85,12 +85,12 @@
    "cls": "IS401",
    "section": "Submissions and hard deadlines",
    "text": "Submit Wednesday's IS 401 FigJam section as a PNG.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Wed Dec 2, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D9",
-   "evidence": "",
-   "next_step": "Export and submit Wednesday FigJam PNG (due Wed Dec 2, 11:30 PM)",
+   "evidence": "Wednesday FigJam draft and page-flow diagram on main (PR #12); screenshots and scores still to capture",
+   "next_step": "Fill the Wednesday section and export the PNG",
    "next_due": "Wed Dec 2, 11:30 PM"
   },
   {
@@ -98,12 +98,12 @@
    "cls": "IS401",
    "section": "Submissions and hard deadlines",
    "text": "Submit Thursday's IS 401 FigJam section as a PNG, including the completed problem/solution matrix (all columns).",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D9",
-   "evidence": "",
-   "next_step": "Export and submit Thursday FigJam PNG with full matrix (due Thu Dec 3, 11:00 PM)",
+   "evidence": "Thursday FigJam notes drafted on main (PR #12); matrix columns 3-5 not done",
+   "next_step": "Finish Thursday section and export the PNG",
    "next_due": "Thu Dec 3, 11:00 PM"
   },
   {
@@ -111,12 +111,12 @@
    "cls": "IS404",
    "section": "Submissions and hard deadlines",
    "text": "Submit the URL to the finished website (custom DNS, HTTPS).",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D9",
-   "evidence": "srca.life does not answer yet (CONTEXT_BRIEF / RUBRIC_MAP)",
-   "next_step": "Assemble and submit IS 404 PDF; submit site URL (due Thu Dec 3, 9:00 PM)",
+   "evidence": "srca.life is live on HTTPS with custom DNS (docs/is404/IS404_PDF.md; production Green)",
+   "next_step": "Submit the URL on the portal Thursday",
    "next_due": "Thu Dec 3, 9:00 PM"
   },
   {
@@ -128,8 +128,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D9",
-   "evidence": "docs/is402/IS402_Team4-07_Normalization.xlsx — untracked in git; not yet turned in",
-   "next_step": "Submit Excel workbook (+ ERD + SQL script where #intex says) (due Thu Dec 3, 9:00 PM)",
+   "evidence": "Workbook docs/is402/IS402_Team4-07_Normalization.xlsx on main with UNF, 1NF, 2NF, 3NF and Surrogate Keys tabs (PR #2); not yet reviewed",
+   "next_step": "Spencer reviews the workbook, then submit",
    "next_due": "Thu Dec 3, 9:00 PM"
   },
   {
@@ -141,8 +141,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D9",
-   "evidence": "docs/is402/SRCA_ERD.dbml (text only, untracked); upload location (verify)",
-   "next_step": "Submit Excel workbook (+ ERD + SQL script where #intex says) (due Thu Dec 3, 9:00 PM)",
+   "evidence": "ERD rendered on main: docs/is402/SRCA_ERD.png and .svg, 33 tables (PR #15)",
+   "next_step": "Upload the ERD to the portal slot",
    "next_due": "Thu Dec 3, 9:00 PM"
   },
   {
@@ -154,8 +154,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D9",
-   "evidence": "docs/is402/srca_init.sql (untracked); upload location (verify)",
-   "next_step": "Submit Excel workbook (+ ERD + SQL script where #intex says) (due Thu Dec 3, 9:00 PM)",
+   "evidence": "docs/is402/srca_init.sql runs clean on empty PostgreSQL 16 (docs/is402/SQL_VERIFICATION.md); migrations 012-015 not yet in it",
+   "next_step": "Fold 012-015 into the script and upload",
    "next_due": "Thu Dec 3, 9:00 PM"
   },
   {
@@ -163,12 +163,12 @@
    "cls": "IS403",
    "section": "Submissions and hard deadlines",
    "text": "Submit the IS 403 zipped project code (from main; exclude node_modules and local DB data).",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D9",
-   "evidence": "",
-   "next_step": "Zip code from main (no node_modules, .localpg, .env) and submit (due Thu Dec 3, 9:00 PM)",
+   "evidence": "All app code is on main (PR #1 and follow-ups); zip not built yet",
+   "next_step": "Zip from main without node_modules or local data",
    "next_due": "Thu Dec 3, 9:00 PM"
   },
   {
@@ -176,12 +176,12 @@
    "cls": "IS404",
    "section": "Submissions and hard deadlines",
    "text": "Submit the IS 404 infrastructure handoff PDF (all required parts listed in the IS 404 PDF section).",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D9",
-   "evidence": "docs/is404/IS404_HANDOFF_DRAFT.md exists but is a draft and overclaims",
-   "next_step": "Assemble and submit IS 404 PDF; submit site URL (due Thu Dec 3, 9:00 PM)",
+   "evidence": "PDF source docs/is404/IS404_PDF.md on main (PRs #32, #33, #61); console captures are placeholders",
+   "next_step": "Add the CloudShell captures, export the PDF and submit",
    "next_due": "Thu Dec 3, 9:00 PM"
   },
   {
@@ -193,8 +193,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D9",
-   "evidence": "docs/AI_DISCLOSURE_DRAFT.md",
-   "next_step": "Finalize AI disclosure (what AI did, what the team did) and submit (due Thu Dec 3, 9:00 PM)",
+   "evidence": "Draft in docs/AI_DISCLOSURE_DRAFT.md on main; needs a refresh for newer PRs",
+   "next_step": "Refresh the draft and submit",
    "next_due": "Thu Dec 3, 9:00 PM"
   },
   {
@@ -245,8 +245,8 @@
    "deadline": "All week (nightly / ongoing)",
    "owner": "Spencer",
    "domain": "D8",
-   "evidence": "docs/COMMAND_CENTER.md (48 cards, burndown 35/176)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Monday sprint ran and a Tuesday sprint list was built in Trello (worklog); Wed and Thu sprints still ahead",
+   "next_step": "Run Wednesday sprint planning",
    "next_due": ""
   },
   {
@@ -323,8 +323,8 @@
    "deadline": "All week (nightly / ongoing)",
    "owner": "Spencer",
    "domain": "D8",
-   "evidence": "docs/COMMAND_CENTER.md",
-   "next_step": "Everyone clocked in on exactly one Trello card whenever working; burndown covers every card (due Thu Dec 3, 11:59 PM)",
+   "evidence": "REQUIREMENTS_PROGRESS 401-09: 48 cards, all four classes on one board",
+   "next_step": "Keep every card on the one board through Thursday",
    "next_due": "Thu Dec 3, 11:59 PM"
   },
   {
@@ -336,8 +336,8 @@
    "deadline": "All week (nightly / ongoing)",
    "owner": "Spencer",
    "domain": "D8",
-   "evidence": "docs/COMMAND_CENTER.md (burndown 35/176)",
-   "next_step": "Everyone clocked in on exactly one Trello card whenever working; burndown covers every card (due Thu Dec 3, 11:59 PM)",
+   "evidence": "REQUIREMENTS_PROGRESS 401-10: sprint INTEX live; capacity needs raising to 176",
+   "next_step": "Raise capacity so the burndown covers every card",
    "next_due": "Thu Dec 3, 11:59 PM"
   },
   {
@@ -349,8 +349,8 @@
    "deadline": "All week (nightly / ongoing)",
    "owner": "Spencer",
    "domain": "D8",
-   "evidence": "docs/COMMAND_CENTER.md; habit is ongoing",
-   "next_step": "Everyone clocked in on exactly one Trello card whenever working; burndown covers every card (due Thu Dec 3, 11:59 PM)",
+   "evidence": "REQUIREMENTS_PROGRESS 401-14: Parker has logged hours; others to move cards honestly",
+   "next_step": "Everyone clocks in on one card at a time",
    "next_due": "Thu Dec 3, 11:59 PM"
   },
   {
@@ -358,12 +358,12 @@
    "cls": "IS401",
    "section": "IS 401 — Process and Trello (all week)",
    "text": "Monday: after sprint planning and before starting Monday's work, screenshot the Product and Sprint Backlog. Every card has Scrum Poker points; each Sprint Backlog card has exactly one teammate assigned.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Mon Nov 30, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D8",
-   "evidence": "docs/figjam/05_trello_wireframes_week.md — cannot be recreated; confirm the screenshot is on the board",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 401-41: Monday backlog screenshot docs/screenshots/trello_backlog_mon_2026-11-30.png on main",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -371,12 +371,12 @@
    "cls": "IS401",
    "section": "IS 401 — Process and Trello (all week)",
    "text": "Monday: after sprint planning and before finishing Monday's work, screenshot the burndown chart.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Mon Nov 30, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D8",
-   "evidence": "docs/figjam/05_trello_wireframes_week.md — confirm the screenshot is on the board",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 401-42: Monday burndown screenshot docs/screenshots/trello_burndown_mon_2026-11-30.png on main",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -384,12 +384,12 @@
    "cls": "IS401",
    "section": "IS 401 — Process and Trello (all week)",
    "text": "Fix the Team Number sticky on the FigJam board from 4-17 to 4-07 before exporting Monday's PNG. (verify)",
-   "status": "partial",
+   "status": "done",
    "deadline": "Mon Nov 30, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D8",
-   "evidence": "docs/FIGJAM_BOARD_GUIDE.md and GAME_PLAN.md flag this; confirm it was fixed",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS XCT-02: team number fixed to 4-07",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -397,12 +397,12 @@
    "cls": "IS401",
    "section": "IS 401 — Monday FigJam content",
    "text": "Start the problem/solution matrix: for each feature the client requested, write the feature and the problem he is actually trying to solve (Monday columns 1–2). Finish columns 3–5 on Thursday.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Mon Nov 30, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D8",
-   "evidence": "docs/figjam/01_problem_solution_matrix.md — Monday columns exist; Thursday columns 3–5 are still empty",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 401-16 and 401-17: matrix columns 1-2 done; docs/figjam/01_problem_solution_matrix.md",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -414,9 +414,9 @@
    "deadline": "Mon Nov 30, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D8",
-   "evidence": "Required by the official page and FigJam template; confirm the exported PNG includes it",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
-   "next_due": ""
+   "evidence": "Matrix exists; REQUIREMENTS_PROGRESS 401-43 says the Monday PNG export is not done",
+   "next_step": "Export Monday PNG including the matrix",
+   "next_due": "Tue Dec 1, 11:30 PM"
   },
   {
    "id": "Mon FJ-03",
@@ -540,12 +540,12 @@
    "cls": "IS401",
    "section": "IS 401 — Monday FigJam content",
    "text": "Put the Trello link and the Product Goal on the Monday FigJam section.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Mon Nov 30, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D8",
-   "evidence": "docs/figjam/05_trello_wireframes_week.md — confirm both are on the board export",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 401-39 and 401-40: Trello link and Product Goal are on the FigJam",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -553,13 +553,13 @@
    "cls": "IS401",
    "section": "IS 401 — Tuesday FigJam content",
    "text": "Before starting Tuesday's work, screenshot the Sprint Tuesday backlog: sprint goal, 8+ cards sized 1–8, exactly one owner per card. This screenshot cannot be recreated later.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Tue Dec 1, 11:59 PM MT",
    "owner": "Spencer (Parker backup)",
    "domain": "D8",
-   "evidence": "",
-   "next_step": "Move 8+ Tuesday cards into Sprint Backlog (one owner each, points 1–8), write the sprint goal, screenshot BEFORE work starts (due Tue Dec 1, 8:00 AM)",
-   "next_due": "Tue Dec 1, 8:00 AM"
+   "evidence": "Tuesday sprint list built in Trello (40 points, one owner per card, worklog); before-work screenshot is not on main",
+   "next_step": "Add the screenshot to docs/screenshots and the FigJam",
+   "next_due": ""
   },
   {
    "id": "Tue FJ-02",
@@ -570,8 +570,8 @@
    "deadline": "Tue Dec 1, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D8",
-   "evidence": "docs/design/ and docs/design/mockup-bf/ exist; not confirmed on the Tuesday FigJam section (RUBRIC_MAP 401-5)",
-   "next_step": "Tue FigJam: 3 AI-generated designs × 3 screens with evaluation comments (due Tue Dec 1, 9:00 PM)",
+   "evidence": "docs/figjam/drafts/tue-design-pick.md on main; REQUIREMENTS_PROGRESS 401-48 to 401-50 at risk, UI on hold for logo",
+   "next_step": "Finish three AI designs with evaluations",
    "next_due": "Tue Dec 1, 9:00 PM"
   },
   {
@@ -583,8 +583,8 @@
    "deadline": "Tue Dec 1, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D8",
-   "evidence": "docs/design/ — confirm the pick and justification are on FigJam",
-   "next_step": "Tue FigJam: final design pick (1, 2 or 3) + justification paragraph (due Tue Dec 1, 9:00 PM)",
+   "evidence": "docs/figjam/drafts/tue-design-pick.md on main; final choice not recorded",
+   "next_step": "Record the design choice and justification",
    "next_due": "Tue Dec 1, 9:00 PM"
   },
   {
@@ -596,8 +596,8 @@
    "deadline": "Tue Dec 1, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D8",
-   "evidence": "docs/is402/SRCA_ERD.dbml is text only; RUBRIC_MAP 401-5 / 402-4: render to an image and place on FigJam",
-   "next_step": "Tue FigJam: ERD image (crow's-foot, types, cardinality, optionality) (due Tue Dec 1, 6:00 PM)",
+   "evidence": "ERD built and rendered: docs/is402/SRCA_ERD.png (PR #15); REQUIREMENTS_PROGRESS 401-53",
+   "next_step": "Paste the ERD into the Tuesday FigJam",
    "next_due": "Tue Dec 1, 6:00 PM"
   },
   {
@@ -605,12 +605,12 @@
    "cls": "IS401",
    "section": "IS 401 — Tuesday FigJam content",
    "text": "Add a system architecture diagram to the Tuesday FigJam section.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Tue Dec 1, 11:59 PM MT",
    "owner": "Parker (Claude drafts)",
    "domain": "D8",
-   "evidence": "docs/design/ — not yet on FigJam (RUBRIC_MAP 401-5)",
-   "next_step": "Tue FigJam: labeled system architecture diagram (2 AZs, subnets, ALB, EC2, RDS); reuse in IS 404 PDF (due Tue Dec 1, 8:00 PM)",
+   "evidence": "docs/is404/diagrams/architecture.png with live AWS labels (PRs #14, #26)",
+   "next_step": "Paste into the Tuesday FigJam",
    "next_due": "Tue Dec 1, 8:00 PM"
   },
   {
@@ -618,12 +618,12 @@
    "cls": "IS401",
    "section": "IS 401 — Tuesday FigJam content",
    "text": "Add a data-flow diagram to the Tuesday FigJam section.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Tue Dec 1, 11:59 PM MT",
    "owner": "James",
    "domain": "D8",
-   "evidence": "docs/design/ — not yet on FigJam (RUBRIC_MAP 401-5)",
-   "next_step": "Tue FigJam: data-flow diagram (visitor/field phone → ALB → app → RDS → public numbers) (due Tue Dec 1, 8:00 PM)",
+   "evidence": "docs/is404/diagrams/data-flow.png (PR #14)",
+   "next_step": "Paste into the Tuesday FigJam",
    "next_due": "Tue Dec 1, 8:00 PM"
   },
   {
@@ -657,12 +657,12 @@
    "cls": "IS401",
    "section": "IS 401 — Wednesday FigJam content",
    "text": "Fill a page-review table for the five most important pages.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Wed Dec 2, 11:59 PM MT",
    "owner": "Liam + James",
    "domain": "D8",
-   "evidence": "— (RUBRIC_MAP 401-6)",
-   "next_step": "5-page review table: desktop (circle working / X broken), mobile, Lighthouse a11y score, error handling, heuristics (due Wed Dec 2, 6:00 PM)",
+   "evidence": "Page-review draft in docs/figjam/drafts/wed-page-review-and-user-test.md (PR #12)",
+   "next_step": "Fill with live-site results",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -709,12 +709,12 @@
    "cls": "IS401",
    "section": "IS 401 — Wednesday FigJam content",
    "text": "For each of those five pages, note error handling: what is caught and what is not.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Wed Dec 2, 11:59 PM MT",
    "owner": "Liam + James",
    "domain": "D8",
-   "evidence": "",
-   "next_step": "5-page review table: desktop (circle working / X broken), mobile, Lighthouse a11y score, error handling, heuristics (due Wed Dec 2, 6:00 PM)",
+   "evidence": "Caught and not-caught notes for all five pages drafted from route code (PR #12)",
+   "next_step": "Verify on the live site",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -735,12 +735,12 @@
    "cls": "IS401",
    "section": "IS 401 — Wednesday FigJam content",
    "text": "Show one deployed page that persists data in the database.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Wed Dec 2, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D8",
-   "evidence": "srca.life is not live (RUBRIC_MAP 401-7)",
-   "next_step": "Vertical slice on Wed FigJam: live URL + UI screenshot + RDS table screenshot of the changed row (due Wed Dec 2, 2:00 PM)",
+   "evidence": "srca.life live with the inquiry form writing to PostgreSQL (production Green, migrations 001-015)",
+   "next_step": "Pick the page and capture proof",
    "next_due": "Wed Dec 2, 2:00 PM"
   },
   {
@@ -748,12 +748,12 @@
    "cls": "IS401",
    "section": "IS 401 — Wednesday FigJam content",
    "text": "Put the live URL of that working page on the Wednesday FigJam section.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Wed Dec 2, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D8",
-   "evidence": "",
-   "next_step": "Vertical slice on Wed FigJam: live URL + UI screenshot + RDS table screenshot of the changed row (due Wed Dec 2, 2:00 PM)",
+   "evidence": "Live URL is https://srca.life; not yet on the Wednesday FigJam",
+   "next_step": "Put the URL on the Wednesday section",
    "next_due": "Wed Dec 2, 2:00 PM"
   },
   {
@@ -774,12 +774,12 @@
    "cls": "IS401",
    "section": "IS 401 — Wednesday FigJam content",
    "text": "Record real-user testing feedback: the person's name and a justification of why they were a good source.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Wed Dec 2, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D8",
-   "evidence": "— (RUBRIC_MAP 401-6)",
-   "next_step": "Real-user test: name + why they're a good source + 5 specific planned changes (due Wed Dec 2, 5:00 PM)",
+   "evidence": "Test script drafted in docs/figjam/drafts/wed-page-review-and-user-test.md (PR #12); tester not booked",
+   "next_step": "Book an outside tester and record why",
    "next_due": "Wed Dec 2, 5:00 PM"
   },
   {
@@ -787,12 +787,12 @@
    "cls": "IS401",
    "section": "IS 401 — Wednesday FigJam content",
    "text": "List five specific changes planned based on that real-user feedback.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Wed Dec 2, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D8",
-   "evidence": "",
-   "next_step": "Real-user test: name + why they're a good source + 5 specific planned changes (due Wed Dec 2, 5:00 PM)",
+   "evidence": "Changes tracker template in the same draft (PR #12); no feedback yet",
+   "next_step": "List five changes after the test",
    "next_due": "Wed Dec 2, 5:00 PM"
   },
   {
@@ -904,12 +904,12 @@
    "cls": "IS401",
    "section": "IS 401 — Thursday FigJam content",
    "text": "Write a plan for making the Friday presentation stand out.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D8",
-   "evidence": "",
-   "next_step": "Future plans, client handoff note, plan to stand out Friday (due Thu Dec 3, 5:00 PM)",
+   "evidence": "REQUIREMENTS_PROGRESS 401-83: airplane-mode demo idea in the direction memo",
+   "next_step": "Write the stand-out plan",
    "next_due": "Thu Dec 3, 5:00 PM"
   },
   {
@@ -969,12 +969,12 @@
    "cls": "IS402",
    "section": "IS 402 — Database",
    "text": "Determine, from the case, client information, and questions, which data needs to be stored.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "app/src/db/migrations/001–008 (33 tables). Still missing additional_contacts and some official inquiry fields (RUBRIC_MAP 402-1)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 402-01: entities in the workbook UNF tab and the 33-table schema (PR #2)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -986,8 +986,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "docs/is402/IS402_Team4-07_Normalization.xlsx (untracked) — Spencer still needs to review each tab against the rubric (RUBRIC_MAP 402-2)",
-   "next_step": "Review every Excel tab (UNF→1NF→2NF→3NF, one step per tab, no IDs before the Surrogate Keys tab) (due Tue Dec 1, 6:00 PM)",
+   "evidence": "UNF tab in docs/is402/IS402_Team4-07_Normalization.xlsx on main (PR #2); Spencer review pending (REQUIREMENTS_PROGRESS 402-02)",
+   "next_step": "Spencer reviews the tab",
    "next_due": "Tue Dec 1, 6:00 PM"
   },
   {
@@ -999,8 +999,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "docs/is402/IS402_Team4-07_Normalization.xlsx (untracked)",
-   "next_step": "Review every Excel tab (UNF→1NF→2NF→3NF, one step per tab, no IDs before the Surrogate Keys tab) (due Tue Dec 1, 6:00 PM)",
+   "evidence": "1NF tab on main in the same workbook; review pending",
+   "next_step": "Spencer reviews the tab",
    "next_due": "Tue Dec 1, 6:00 PM"
   },
   {
@@ -1012,8 +1012,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "docs/is402/IS402_Team4-07_Normalization.xlsx (untracked)",
-   "next_step": "Review every Excel tab (UNF→1NF→2NF→3NF, one step per tab, no IDs before the Surrogate Keys tab) (due Tue Dec 1, 6:00 PM)",
+   "evidence": "2NF tab on main in the same workbook; review pending",
+   "next_step": "Spencer reviews the tab",
    "next_due": "Tue Dec 1, 6:00 PM"
   },
   {
@@ -1025,8 +1025,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "docs/is402/IS402_Team4-07_Normalization.xlsx (untracked)",
-   "next_step": "Review every Excel tab (UNF→1NF→2NF→3NF, one step per tab, no IDs before the Surrogate Keys tab) (due Tue Dec 1, 6:00 PM)",
+   "evidence": "3NF tab on main in the same workbook; review pending",
+   "next_step": "Spencer reviews the tab",
    "next_due": "Tue Dec 1, 6:00 PM"
   },
   {
@@ -1047,77 +1047,77 @@
    "cls": "IS402",
    "section": "IS 402 — Database",
    "text": "Build an ERD that shows all fields in each table.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "docs/is402/SRCA_ERD.dbml (text only)",
-   "next_step": "Render ERD image (all fields, types, relationships, cardinality, optionality) matching the live schema (due Tue Dec 1, 6:00 PM)",
-   "next_due": "Tue Dec 1, 6:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 402-04 and 402-05: ERD shows fields; docs/is402/SRCA_ERD.png and .dbml, parity check 0 mismatches (PR #15)",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "IS402-08",
    "cls": "IS402",
    "section": "IS 402 — Database",
    "text": "Show a data type for every field on the ERD.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "docs/is402/SRCA_ERD.dbml",
-   "next_step": "Render ERD image (all fields, types, relationships, cardinality, optionality) matching the live schema (due Tue Dec 1, 6:00 PM)",
-   "next_due": "Tue Dec 1, 6:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 402-04 and 402-05: ERD shows data types; docs/is402/SRCA_ERD.png and .dbml, parity check 0 mismatches (PR #15)",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "IS402-09",
    "cls": "IS402",
    "section": "IS 402 — Database",
    "text": "Show the relationships that exist between the tables on the ERD.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "docs/is402/SRCA_ERD.dbml",
-   "next_step": "Render ERD image (all fields, types, relationships, cardinality, optionality) matching the live schema (due Tue Dec 1, 6:00 PM)",
-   "next_due": "Tue Dec 1, 6:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 402-04 and 402-05: ERD shows relationships; docs/is402/SRCA_ERD.png and .dbml, parity check 0 mismatches (PR #15)",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "IS402-10",
    "cls": "IS402",
    "section": "IS 402 — Database",
    "text": "Show cardinality on the ERD.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "Need a rendered image with crow's-foot cardinality (RUBRIC_MAP 402-4)",
-   "next_step": "Render ERD image (all fields, types, relationships, cardinality, optionality) matching the live schema (due Tue Dec 1, 6:00 PM)",
-   "next_due": "Tue Dec 1, 6:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 402-04 and 402-05: ERD shows cardinality; docs/is402/SRCA_ERD.png and .dbml, parity check 0 mismatches (PR #15)",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "IS402-11",
    "cls": "IS402",
    "section": "IS 402 — Database",
    "text": "Show optionality on the ERD.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "Need a rendered image with optionality (RUBRIC_MAP 402-4)",
-   "next_step": "Render ERD image (all fields, types, relationships, cardinality, optionality) matching the live schema (due Tue Dec 1, 6:00 PM)",
-   "next_due": "Tue Dec 1, 6:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 402-04 and 402-05: ERD shows optionality; docs/is402/SRCA_ERD.png and .dbml, parity check 0 mismatches (PR #15)",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "IS402-12",
    "cls": "IS402",
    "section": "IS 402 — Database",
    "text": "Build a SQL script that creates the database in PostgreSQL.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "docs/is402/srca_init.sql (33 tables, untracked)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 402-06: docs/is402/srca_init.sql runs clean on empty PostgreSQL 16 (SQL_VERIFICATION.md)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1125,12 +1125,12 @@
    "cls": "IS402",
    "section": "IS 402 — Database",
    "text": "The same SQL script (or a clearly paired script) populates the database.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "docs/is402/srca_init.sql (35 INSERTs)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 402-07: seeds in app/src/db/seeds and inlined in docs/is402/srca_init.sql",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1138,26 +1138,26 @@
    "cls": "IS402",
    "section": "IS 402 — Database",
    "text": "The script runs cleanly on an empty PostgreSQL database, and that run is recorded.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "Not yet run on empty PG 16 with output saved (RUBRIC_MAP 402-5)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
-   "next_due": ""
+   "evidence": "Clean run recorded in docs/is402/SQL_VERIFICATION.md; script stops at migration 011 so 012-015 are not covered",
+   "next_step": "Re-run after adding 012-015 and record it",
+   "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
    "id": "IS402-15",
    "cls": "IS402",
    "section": "IS 402 — Database",
    "text": "The app reads the database using SQL where appropriate.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D1",
-   "evidence": "app/src/routes/* — works locally; not yet proven on RDS (RUBRIC_MAP 402-6)",
-   "next_step": "Prove the live app reads and writes RDS with SQL (screenshot a create + update) (due Wed Dec 2, 2:00 PM)",
-   "next_due": "Wed Dec 2, 2:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 402-08: app/src/services/stats.js reads approved-only DB views; app/tests/live-stats.test.js",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "IS402-16",
@@ -1168,8 +1168,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D1",
-   "evidence": "app/src/routes/* — works locally; not yet proven on RDS",
-   "next_step": "Prove the live app reads and writes RDS with SQL (screenshot a create + update) (due Wed Dec 2, 2:00 PM)",
+   "evidence": "Create/update/delete routes exist for field entries, CRM, CMS, users, documents; live CRUD proof not captured (REQUIREMENTS_PROGRESS 402-09)",
+   "next_step": "Capture a live create/update screenshot",
    "next_due": "Wed Dec 2, 2:00 PM"
   },
   {
@@ -1181,9 +1181,9 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D1",
-   "evidence": "docs/is402/roles_grants.sql — not yet applied on RDS (RUBRIC_MAP 402-8, 404-6)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
-   "next_due": ""
+   "evidence": "Grants verified and production runs as srca_app (PR #13, PR #48); backup restore test not done (REQUIREMENTS_PROGRESS 402-22)",
+   "next_step": "Finish grants evidence and restore test",
+   "next_due": "Thu Dec 3, 12:00 PM"
   },
   {
    "id": "IS403-01",
@@ -1194,8 +1194,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "app/src/views/public/home.ejs — exists locally; brand kit not applied and site is not live (RUBRIC_MAP 403-2)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Home page built and live at srca.life; final logo not yet in app/public/img/brand (REQUIREMENTS_PROGRESS 403-02)",
+   "next_step": "Add final logo and favicon",
    "next_due": ""
   },
   {
@@ -1203,12 +1203,12 @@
    "cls": "IS403",
    "section": "IS 403 — Class programming minimums",
    "text": "Build a login that controls access to staff features.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "app/src/routes/auth/index.js — works locally; TOTP hardening still open (RUBRIC_MAP 403-4)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 403-03: requireLogin and requireAnyAdmin on /admin routes; app/tests/rbac.test.js, auth-mfa.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1216,12 +1216,12 @@
    "cls": "IS403",
    "section": "IS 403 — Class programming minimums",
    "text": "Logged-in users see at least one meaningful metric.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "app/src/views/admin/dashboard.ejs — works locally, not live",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 403-04: admin dashboard shows live DB counts (app/src/views/admin/dashboard.ejs)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1229,12 +1229,12 @@
    "cls": "IS403",
    "section": "IS 403 — Class programming minimums",
    "text": "The app uses cookies.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "app/src/routes/auth/index.js — works locally, not live",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 403-05: srca.sid session cookie plus mode and trusted-device cookies",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1242,12 +1242,12 @@
    "cls": "IS403",
    "section": "IS 403 — Class programming minimums",
    "text": "The app calls at least one external API.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "app/public/js/map.js (Leaflet + OpenStreetMap) — works locally; verify CSP when live (RUBRIC_MAP 403-3)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 403-06: /map uses Leaflet and OpenStreetMap tiles (app/public/js/map.js)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1259,8 +1259,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "app/ is well commented (RUBRIC_MAP 403-1); zip turn-in still outstanding",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Decision comments in app.js, middleware, routes and sw.js; full pass not done (REQUIREMENTS_PROGRESS 403-12)",
+   "next_step": "Comment pass on PWA sync and AI code",
    "next_due": ""
   },
   {
@@ -1285,8 +1285,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "docs/branding/brand-guide-v1/svg/ (full and icon SVGs exist); GAME_PLAN: brand kit not applied to the app, and a remake is planned",
-   "next_step": "Owned logo remake + human Figma pass; export color/black/white, SVG/PNG/PDF, favicon (due Wed Dec 2, 6:00 PM)",
+   "evidence": "Logo kit files in docs/branding/brand-guide-v1/kit; REQUIREMENTS_PROGRESS CL-A01: hand redraw in progress",
+   "next_step": "Finish the redraw",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1298,8 +1298,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "docs/branding/brand-guide-v1/svg/ includes color, black, and white variants",
-   "next_step": "Owned logo remake + human Figma pass; export color/black/white, SVG/PNG/PDF, favicon (due Wed Dec 2, 6:00 PM)",
+   "evidence": "Color, black and white exports in docs/branding/brand-guide-v1/kit; final lockups follow the redraw (CL-A02)",
+   "next_step": "Re-export after redraw",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1311,8 +1311,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "docs/branding/brand-guide-v1/svg/srca-app-icon-*.svg — confirm 16 px favicon proof",
-   "next_step": "Owned logo remake + human Figma pass; export color/black/white, SVG/PNG/PDF, favicon (due Wed Dec 2, 6:00 PM)",
+   "evidence": "Favicon set in docs/branding/brand-guide-v1/kit/favicon; small-size check not recorded",
+   "next_step": "Check at 16 px and as app icon",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1324,8 +1324,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "One-color SVGs exist; a print proof is not recorded",
-   "next_step": "Owned logo remake + human Figma pass; export color/black/white, SVG/PNG/PDF, favicon (due Wed Dec 2, 6:00 PM)",
+   "evidence": "Black one-color versions exist in the kit; no printer proof yet (BR-14)",
+   "next_step": "Print a one-color proof",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1337,8 +1337,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam + Claude",
    "domain": "D4",
-   "evidence": "docs/branding/brand-guide-v1/ — not yet applied to app CSS (RUBRIC_MAP 403-2)",
-   "next_step": "Apply brand kit v2 tokens + font pairing B (Fraunces/Montserrat) to the app (due Wed Dec 2, 12:00 PM)",
+   "evidence": "Palette locked to flag colors (REQUIREMENTS_PROGRESS BR-05); contrast pairs still in the guide draft (CL-A03)",
+   "next_step": "Document contrast pairs",
    "next_due": "Wed Dec 2, 12:00 PM"
   },
   {
@@ -1350,8 +1350,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam + Claude",
    "domain": "D4",
-   "evidence": "docs/branding/brand-guide-v1/",
-   "next_step": "Apply brand kit v2 tokens + font pairing B (Fraunces/Montserrat) to the app (due Wed Dec 2, 12:00 PM)",
+   "evidence": "Fonts in the brand guide draft (CL-A03, BR-07)",
+   "next_step": "Finalize fonts and fallback",
    "next_due": "Wed Dec 2, 12:00 PM"
   },
   {
@@ -1363,8 +1363,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "docs/branding/brand-guide-v1/; docs/branding/SOLOMON_CULTURE_INSPIRATION.md",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Photo style in the brand guide draft (CL-A04, BR-08)",
+   "next_step": "Finalize the consent-first photo guide",
    "next_due": ""
   },
   {
@@ -1376,8 +1376,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "docs/branding/SOLOMON_CULTURE_INSPIRATION.md, NAME_MEANING_RESEARCH.md",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Name and Solomon story research done (BR-04); guide in draft (CL-A04)",
+   "next_step": "Client check on flag colors",
    "next_due": ""
   },
   {
@@ -1389,8 +1389,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "SVG kit in docs/branding/brand-guide-v1/; confirm PNG and PDF export sets and editable source",
-   "next_step": "Owned logo remake + human Figma pass; export color/black/white, SVG/PNG/PDF, favicon (due Wed Dec 2, 6:00 PM)",
+   "evidence": "SVG, PNG and PDF kit on main under docs/branding/brand-guide-v1/kit; final exports wait on redraw (BR-13)",
+   "next_step": "Re-export final set",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1402,8 +1402,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "GAME_PLAN / COMMAND_CENTER CL-A05: current mark is derived from a Design.com AI logo — ownership risk; remake planned (docs/branding/LOGO_REMAKE_PLAN.md)",
-   "next_step": "Owned logo remake + human Figma pass; export color/black/white, SVG/PNG/PDF, favicon (due Wed Dec 2, 6:00 PM)",
+   "evidence": "REQUIREMENTS_PROGRESS CL-A05 at risk: current icon came from an AI logo tool",
+   "next_step": "Replace with the redrawn logo and confirm rights",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1415,8 +1415,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "All three exist locally (views/public, views/admin, app/field-app/); none are live",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Public site, admin site and field PWA all built on main (PR #1)",
+   "next_step": "Confirm all three are demo-ready",
    "next_due": ""
   },
   {
@@ -1424,12 +1424,12 @@
    "cls": "IS403",
    "section": "Public site",
    "text": "Results shown on the public site come from data staff record, not from text typed into a page, and each headline result has an as-of date.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/services/stats.js — local only; faculty will test this on the live site",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-B02: app/src/services/stats.js reads approved entries only; app/tests/live-stats.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1437,12 +1437,12 @@
    "cls": "IS403",
    "section": "Public site",
    "text": "Home page includes the mission.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/home.ejs — brand and live copy still open",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-B03: GET / renders public/home with CMS sections (app/src/views/public/home.ejs)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1450,12 +1450,12 @@
    "cls": "IS403",
    "section": "Public site",
    "text": "Home page includes the pillars of focus.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/home.ejs",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-B03: home page has a What we do section per pillar (home.ejs)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1463,12 +1463,12 @@
    "cls": "IS403",
    "section": "Public site",
    "text": "Home page includes headline results.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/home.ejs + services/stats.js",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-B03: home shows live headline numbers with an as-of date",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1480,8 +1480,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/home.ejs",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Home page built (home.ejs); no final photos or logo yet",
+   "next_step": "Add leading photos with consent",
    "next_due": ""
   },
   {
@@ -1493,8 +1493,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/about.ejs — GAME_PLAN: placeholder copy",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
+   "evidence": "/about is live with CMS slots but shows a placeholder until SR&C supplies content (REQUIREMENTS_PROGRESS CL-B04)",
+   "next_step": "Load real content in the site editor",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1506,8 +1506,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/about.ejs — placeholder copy",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
+   "evidence": "/about is live with CMS slots but shows a placeholder until SR&C supplies content (REQUIREMENTS_PROGRESS CL-B04)",
+   "next_step": "Load real content in the site editor",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1519,8 +1519,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/about.ejs — placeholder copy",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
+   "evidence": "/about is live with CMS slots but shows a placeholder until SR&C supplies content (REQUIREMENTS_PROGRESS CL-B04)",
+   "next_step": "Load real content in the site editor",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1532,8 +1532,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/about.ejs — placeholder copy",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
+   "evidence": "/about is live with CMS slots but shows a placeholder until SR&C supplies content (REQUIREMENTS_PROGRESS CL-B04)",
+   "next_step": "Load real content in the site editor",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1541,26 +1541,26 @@
    "cls": "IS403",
    "section": "Public site",
    "text": "Our work: one page per pillar with goals, projects, photos, success stories, and results.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/pillar.ejs",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
-   "next_due": "Wed Dec 2, 6:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS CL-B05: GET /our-work/:pillar for education, water-shelter and jobs with live stats",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "Public-12",
    "cls": "IS403",
    "section": "Public site",
    "text": "Impact map: a map of the Solomon Islands showing projects and businesses.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/map.ejs, app/public/js/map.js — local only (RUBRIC_MAP 403-3)",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
-   "next_due": "Wed Dec 2, 6:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS CL-B06: /map live with Leaflet and OpenStreetMap, fed by /api/public/map",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "Public-13",
@@ -1571,8 +1571,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/public/js/map.js — confirm photo detail on live data",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
+   "evidence": "Map pins rounded and listed on /map; photo detail per pin not shown",
+   "next_step": "Add details and consented photos",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1584,8 +1584,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "Review-gating exists locally; not live. GAME_PLAN notes a privacy decision still open for visit/food_support pins",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
+   "evidence": "/api/public/map serves approved entries and public businesses (app/src/routes/api/public.js)",
+   "next_step": "Check on live site after approval",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1597,8 +1597,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/businesses.ejs",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
+   "evidence": "GET /businesses lists businesses from the database (CL-B07); richer profiles in open PR #56",
+   "next_step": "Merge profile details",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1610,8 +1610,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/accountability.ejs — GAME_PLAN: placeholder copy",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
+   "evidence": "GET /accountability shows documents and live numbers, placeholder until files are uploaded (CL-B08)",
+   "next_step": "Upload real documents",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1623,8 +1623,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/accountability.ejs — placeholder copy",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
+   "evidence": "GET /accountability shows documents and live numbers, placeholder until files are uploaded (CL-B08)",
+   "next_step": "Upload real documents",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1636,8 +1636,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/accountability.ejs — placeholder copy",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
+   "evidence": "GET /accountability shows documents and live numbers, placeholder until files are uploaded (CL-B08)",
+   "next_step": "Upload real documents",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -1645,12 +1645,12 @@
    "cls": "IS403",
    "section": "Public site",
    "text": "Get involved: a donor path that ends at the inquiry form with the inquiry type already filled in.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/get-involved.ejs, involve-form.ejs — form is incomplete (see inquiry fields)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-B09: /get-involved with pre-filled donor, university and business paths",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1658,12 +1658,12 @@
    "cls": "IS403",
    "section": "Public site",
    "text": "Get involved: a university path that ends at the inquiry form with the inquiry type already filled in.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/get-involved.ejs, involve-form.ejs",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-B09: /get-involved with pre-filled donor, university and business paths",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1671,12 +1671,12 @@
    "cls": "IS403",
    "section": "Public site",
    "text": "Get involved: a business path that ends at the inquiry form with the inquiry type already filled in.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/get-involved.ejs, involve-form.ejs",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-B09: /get-involved with pre-filled donor, university and business paths",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1684,12 +1684,12 @@
    "cls": "IS403",
    "section": "Public site",
    "text": "University project board: publish open problems for university student teams.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James + Claude",
    "domain": "D4",
-   "evidence": "Tables university_challenges and university_applications only — no public board UI (RUBRIC_MAP 403-C)",
-   "next_step": "University project board: public list, apply, admin rubric scoring, milestones + progress reports (due Wed Dec 2, 9:00 PM)",
+   "evidence": "Tables exist (migration 005); no /university route on main (CL-B10 at risk); open PR #58 touches it",
+   "next_step": "Decide build or defer by Thursday noon",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -1697,12 +1697,12 @@
    "cls": "IS403",
    "section": "Public site",
    "text": "University teams can apply on the board.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James + Claude",
    "domain": "D4",
-   "evidence": "",
-   "next_step": "University project board: public list, apply, admin rubric scoring, milestones + progress reports (due Wed Dec 2, 9:00 PM)",
+   "evidence": "university_applications table exists (migration 005); no apply form yet",
+   "next_step": "Build or defer, and say so",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -1749,25 +1749,25 @@
    "cls": "IS403",
    "section": "Public site",
    "text": "Contact page names the contact person or people.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/contact.ejs — confirm named persons are real and current",
-   "next_step": "Real content: named contact person, About (board, legal, partners), Accountability (money, reports, governance), business profiles (employees, start date, progress) (due Wed Dec 2, 6:00 PM)",
-   "next_due": "Wed Dec 2, 6:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS CL-B11: GET /contact with named contact and the shared inquiry form",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "Public-28",
    "cls": "IS403",
    "section": "Public site",
    "text": "Contact page includes the inquiry form.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "app/src/views/public/contact.ejs + _inquiry-form.ejs",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-B11: /contact renders the shared inquiry form (app/src/views/public/contact.ejs)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1779,8 +1779,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "Official users table; About/partners content is still placeholder",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Partners table (migration 004); public list not confirmed on main",
+   "next_step": "Confirm or add partner list",
    "next_due": ""
   },
   {
@@ -1792,8 +1792,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D4",
-   "evidence": "Accountability + inquiry type 'funder' exist locally; governance copy is placeholder",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Get Involved and accountability pages on main; funder proposal path not confirmed",
+   "next_step": "Add funder path or note defer",
    "next_due": ""
   },
   {
@@ -1853,12 +1853,12 @@
    "cls": "IS403",
    "section": "Inquiry form fields",
    "text": "Organization and role is collected, and is required if the submitter is not an individual.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "Organization field exists and is optional for everyone; role is not collected or sent (GAME_PLAN)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-B12: organization required for funder, university and business; role field added (PR #5, app/src/services/inquiryValidation.js)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1866,12 +1866,12 @@
    "cls": "IS403",
    "section": "Inquiry form fields",
    "text": "Country / state is a required dropdown.",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "Not in _inquiry-form.ejs (GAME_PLAN / RUBRIC_MAP 402-1)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-B12: country_state is required and validated (PRs #5, #29, #51)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1883,8 +1883,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "Checkboxes exist in _inquiry-form.ejs but are not marked required ('pick any')",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Pillar checkboxes exist in _inquiry-form.ejs but are optional (0 or more)",
+   "next_step": "Make at least one required or document the choice",
    "next_due": ""
   },
   {
@@ -1892,12 +1892,12 @@
    "cls": "IS403",
    "section": "Inquiry form fields",
    "text": "Type of support is a required multi-select: funding, student projects, mentoring, expertise, in-kind.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "Not in _inquiry-form.ejs (GAME_PLAN)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Support-type checkboxes exist (PR #5) but are optional",
+   "next_step": "Make at least one required or document the choice",
    "next_due": ""
   },
   {
@@ -1944,12 +1944,12 @@
    "cls": "IS403",
    "section": "Inquiry form fields",
    "text": "Newsletter opt-in is an optional checkbox.",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "Not in _inquiry-form.ejs (GAME_PLAN)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-B12: newsletter opt-in on the form (PR #5); app/tests/inquiry-form.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1983,12 +1983,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Provide a secure staff login.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "app/src/routes/auth/index.js — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C01 and 403-03: login with MFA, tests in app/tests/auth-mfa.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -1996,12 +1996,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Require multi-factor authentication for staff. The official page says to use AI to help implement this.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "MFA exists locally; TOTP secrets are still plaintext and need encryption plus a replay guard (RUBRIC_MAP 403-4, GAME_PLAN)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C01: TOTP setup and verify, trusted device, admin reset; app/tests/auth-mfa.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2009,12 +2009,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Support three roles: admin, editor, and viewer.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "Auth/RBAC tests exist; RUBRIC_MAP 403-4: map roles to admin/editor/viewer in the UI",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C02: admin, editor and viewer roles; app/tests/rbac.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2022,12 +2022,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Lite CRM: a database of partners, donors, and anyone who submits the inquiry form.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "app/src/views/admin/crm.ejs, crm-detail.ejs — local only (RUBRIC_MAP 403-5)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C03: CRM tables (migration 005) and /admin/crm views",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2035,12 +2035,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Staff can add notes to each CRM record.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "admin CRM views — confirm on a live record",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C05: notes with edit and delete (PR #20)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2048,25 +2048,25 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Staff can add additional contacts to each CRM record.",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Claude (new branch)",
    "domain": "D3",
-   "evidence": "No additional_contacts table or UI (RUBRIC_MAP 403-5, GAME_PLAN)",
-   "next_step": "Additional contacts per CRM record (table + CRM detail UI) (due Tue Dec 1, 10:00 PM)",
-   "next_due": "Tue Dec 1, 10:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS CL-C05: extra contacts (PR #20, migration 013); app/tests/crm-contacts.test.js",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "Admin-07",
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Staff can assign an owner to each record.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "admin CRM — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C05: owner assignment with validation (PR #20)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2074,12 +2074,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Staff can move a record through statuses: New, Contacted, In conversation, Partner/Donor, Closed.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "admin CRM — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C04: status workflow via POST /admin/crm/:id/status",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2087,12 +2087,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Staff can filter CRM records by type, status, pillar, and owner.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "RUBRIC_MAP 403-5: verify filters by pillar and owner",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C06: CRM list filters by type, status, pillar, owner and overdue",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2100,12 +2100,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Admins can export the CRM to CSV; non-admins cannot.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "admin CRM — local only; faculty will try a viewer export",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C07: export.csv gated by permission; app/tests/rbac.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2117,8 +2117,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D3",
-   "evidence": "Code may exist; SES is not set up (CONTEXT_BRIEF: no SES)",
-   "next_step": "SES on srca.life: SPF, DKIM, DMARC, auto-reply + owner notification email (due Wed Dec 2, 9:00 PM)",
+   "evidence": "Receipt queued in a durable outbox (PR #23, migration 014); real send needs SES verified",
+   "next_step": "Verify SES domain and send a test",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -2130,8 +2130,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D3",
-   "evidence": "SES is not set up (CONTEXT_BRIEF)",
-   "next_step": "SES on srca.life: SPF, DKIM, DMARC, auto-reply + owner notification email (due Wed Dec 2, 9:00 PM)",
+   "evidence": "Owner alert queued with the receipt (PR #23); logs only until SES works",
+   "next_step": "Verify SES and test an alert",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -2139,12 +2139,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Protect the form with spam protection and rate limiting.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "Honeypot in _inquiry-form.ejs; tests mentioned in RUBRIC_MAP 402-7 — prove on the live site",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C10: honeypot, publicFormLimiter and CSRF; app/tests/triage.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2152,12 +2152,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Match repeat submitters to one contact by email (dedupe).",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "tests in consent/triage/rbac suite (RUBRIC_MAP 402-7) — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C11: contacts upserted by lower-cased email; app/tests/triage.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2165,12 +2165,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Flag inquiries with no staff response after five business days.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "admin dashboard / CRM (RUBRIC_MAP 403-5) — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C12: 5-business-day overdue badge, filter and dashboard count",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2182,8 +2182,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "README claims full CRUD; still missing additional_contacts and university-board records (RUBRIC_MAP 402-6, 403-5)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "CRUD on CRM, CMS, users, documents and field entries (PRs #20, #25); full table coverage in open PR #58",
+   "next_step": "Merge or finish table coverage",
    "next_due": ""
   },
   {
@@ -2195,8 +2195,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "app/src/views/admin/site.ejs — local only (RUBRIC_MAP 403-6)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Site editor at /admin/site with draft and publish (CL-C13); sections, businesses and stories in open PRs #55-#57",
+   "next_step": "Merge the CMS PRs",
    "next_due": ""
   },
   {
@@ -2204,12 +2204,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "CMS changes are saved as drafts.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "admin/site.ejs — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C13: drafts at /admin/site; app/tests/cms.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2221,8 +2221,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "admin/site.ejs — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Publish route exists (cms.test.js); role limit on publishing not separately confirmed",
+   "next_step": "Confirm viewer cannot publish",
    "next_due": ""
   },
   {
@@ -2230,12 +2230,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "CMS changes have version history.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "RUBRIC_MAP 403-6 marks CMS done locally — confirm version history is visible in the UI",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C14: revision history with rollback; app/tests/cms.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2243,12 +2243,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Each story and photo records who gave consent and when.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "app/src/views/admin/consent.ejs and tests — local only; story-level consent path still called out in RUBRIC_MAP 403-6",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C15: consent_records saved with entries; /admin/consent lists them",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2256,12 +2256,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Staff can withdraw an item and it comes off the public site.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "admin/consent.ejs — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C17: one-click withdraw unpublishes in one transaction; app/tests/consent.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2269,12 +2269,12 @@
    "cls": "IS403",
    "section": "Admin site, CRM, CMS, and consent",
    "text": "Photos of children require a guardian's consent.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D3",
-   "evidence": "admin/consent.ejs and tests — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C16: child photo refused without guardian details; app/tests/consent.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2286,8 +2286,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "docs/branding/SOLOMON_CULTURE_INSPIRATION.md and related research docs — confirm connectivity findings are written down and reflected in design",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Slow-3G and size results in docs/field/PERF_RESULTS.md (PR #28); no on-the-ground research recorded",
+   "next_step": "Note connectivity assumptions in the handoff",
    "next_due": ""
   },
   {
@@ -2299,8 +2299,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/ exists; no Lighthouse/mobile review yet (RUBRIC_MAP 401-6, 403-9)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Mobile-first CSS, 48 px tap targets, installable PWA (CL-D01); no real-phone result recorded",
+   "next_step": "Run on a low-cost Android",
    "next_due": ""
   },
   {
@@ -2312,8 +2312,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "Field PWA is 81 KB (RUBRIC_MAP 403-7); first-load bytes are not measured on the live site",
-   "next_step": "Measure first load <1 MB and slow-3G readable <5 s; save recordings (due Wed Dec 2, 6:00 PM)",
+   "evidence": "docs/field/PERF_RESULTS.md: /field 37.6 KB, / 98.7 KB, /map 181.9 KB, /contact 96.2 KB; 4 of 9 routes measured",
+   "next_step": "Measure remaining routes",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -2321,12 +2321,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Images are compressed and resized automatically on upload. (verify)",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "Confirm the upload pipeline actually compresses and resizes",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D03: phone resizes photos to 1280 px and about 300 KB (app/field-app/js/photos.js)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2334,12 +2334,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Pages used in-country are usable on a throttled slow 3G connection: main content readable within 5 seconds.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "No slow-3G measurement recorded (RUBRIC_MAP 403-7)",
-   "next_step": "Measure first load <1 MB and slow-3G readable <5 s; save recordings (due Wed Dec 2, 6:00 PM)",
+   "evidence": "docs/field/PERF_RESULTS.md: public pages pass slow 3G; /field first paint 6.2 s misses 5 s (CL-D04)",
+   "next_step": "Fix /field first paint and re-measure",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -2347,12 +2347,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "No feature used in-country depends on video or large downloads.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "Field app has no video dependence in the current PWA; confirm no in-country page requires large downloads",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D05: no video, iframe or large media in views or field-app",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2360,12 +2360,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Ship a mobile web app, installable as a progressive web app, that lets field staff record results with no signal and sync later.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/ (manifest, service worker) — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D06: manifest, icons and service worker at /field/sw.js (app/field-app)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2373,12 +2373,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Record project visits.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/ — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07: field form and /api/field/entries record visits (app/field-app/js/form.js; app/tests/field-sync.test.js)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2386,12 +2386,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Record people served.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/ — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07: field form and /api/field/entries record people served (app/field-app/js/form.js; app/tests/field-sync.test.js)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2399,12 +2399,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Record business metrics: employees, hours, and monthly revenue.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/ — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07: field form and /api/field/entries record business metrics (app/field-app/js/form.js; app/tests/field-sync.test.js)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2412,12 +2412,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Record photos with consent.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/ — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07: field form and /api/field/entries record photos with consent (app/field-app/js/form.js; app/tests/field-sync.test.js)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2425,12 +2425,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Record GPS location.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/ — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07: field form and /api/field/entries record GPS (app/field-app/js/form.js; app/tests/field-sync.test.js)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2438,12 +2438,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Record a short note.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/ — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07: field form and /api/field/entries record notes (app/field-app/js/form.js; app/tests/field-sync.test.js)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2451,12 +2451,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Work offline: entries save on the phone and sync automatically when a connection returns.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "tests/field-sync.test.js — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D08: IndexedDB outbox with sync and backoff; app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2468,8 +2468,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "Field app code — confirm resumable upload with a real interruption test",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Photos queue and retry one at a time (CL-D09); not mid-file resumable; fixes in open PRs #41 and #43",
+   "next_step": "Merge fixes and test with real storage",
    "next_due": ""
   },
   {
@@ -2477,12 +2477,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Handle conflicts: if two people edit the same record before syncing, nothing is lost silently; staff see both versions and choose.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "tests/field-sync.test.js — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D10: stale edit gets 409, both versions saved; app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2490,12 +2490,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Field entries land in the admin site for review. Only approved entries feed the public results, pillar pages, and impact map.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/src/views/admin/review.ejs — local only (RUBRIC_MAP 403-6)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C18: /admin/review queue with approve and return; public numbers use approved entries only",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2503,12 +2503,12 @@
    "cls": "IS403",
    "section": "Solomon Islands design and field app",
    "text": "Acceptance test: a staff member can record 10 entries with photos in airplane mode, reconnect, and see all of them in the admin site with nothing lost or duplicated.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "Needs a real Android test on the live site, plus a backup video (RUBRIC_MAP 403-7, P-3)",
-   "next_step": "Real Android 10-entry airplane-mode test with photos on the live site + video (due Wed Dec 2, 4:00 PM)",
+   "evidence": "Not run yet (CL-D11 at risk); acceptance test doc in open PR #45",
+   "next_step": "Run the 10-entry airplane-mode test on a phone",
    "next_due": "Wed Dec 2, 4:00 PM"
   },
   {
@@ -2516,12 +2516,12 @@
    "cls": "IS403",
    "section": "Field-entry data fields",
    "text": "Project or business is a required dropdown.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/ — confirm the live form matches the official draft field list",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07 and 402-13: project or business dropdown in app/field-app/js/form.js and field_entries (migrations 002-003); app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2529,12 +2529,12 @@
    "cls": "IS403",
    "section": "Field-entry data fields",
    "text": "Pillar is a required dropdown.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07 and 402-13: pillar in app/field-app/js/form.js and field_entries (migrations 002-003); app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2542,12 +2542,12 @@
    "cls": "IS403",
    "section": "Field-entry data fields",
    "text": "Entry type is a required dropdown: visit, people served, business metrics, story.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07 and 402-13: entry type in app/field-app/js/form.js and field_entries (migrations 002-003); app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2555,12 +2555,12 @@
    "cls": "IS403",
    "section": "Field-entry data fields",
    "text": "Date is required.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07 and 402-13: date in app/field-app/js/form.js and field_entries (migrations 002-003); app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2568,12 +2568,12 @@
    "cls": "IS403",
    "section": "Field-entry data fields",
    "text": "Location (GPS) is required and captured automatically.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07 and 402-13: automatic GPS in app/field-app/js/form.js and field_entries (migrations 002-003); app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2581,12 +2581,12 @@
    "cls": "IS403",
    "section": "Field-entry data fields",
    "text": "Metrics (people served, employees, hours, monthly revenue) are collected as numbers, depending on entry type.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07 and 402-13: numeric metrics per type in app/field-app/js/form.js and field_entries (migrations 002-003); app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2594,12 +2594,12 @@
    "cls": "IS403",
    "section": "Field-entry data fields",
    "text": "Photos are an optional image upload.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07 and 402-13: optional photos in app/field-app/js/form.js and field_entries (migrations 002-003); app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2607,12 +2607,12 @@
    "cls": "IS403",
    "section": "Field-entry data fields",
    "text": "If there are photos or a story, consent is recorded for each person shown (checkbox and name).",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/ and admin/consent.ejs",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07 and 402-13: per-person photo consent in app/field-app/js/form.js and field_entries (migrations 002-003); app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2620,12 +2620,12 @@
    "cls": "IS403",
    "section": "Field-entry data fields",
    "text": "Note is optional long text.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07 and 402-13: optional note in app/field-app/js/form.js and field_entries (migrations 002-003); app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2633,12 +2633,12 @@
    "cls": "IS403",
    "section": "Field-entry data fields",
    "text": "Recorded-by is the staff user and is captured automatically.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "app/field-app/",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07 and 402-13: recorded-by user in app/field-app/js/form.js and field_entries (migrations 002-003); app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2646,12 +2646,12 @@
    "cls": "IS403",
    "section": "Field-entry data fields",
    "text": "Review status is required and is one of pending, approved, or rejected.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D5",
-   "evidence": "admin/review.ejs",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-D07 and 402-13: review status in app/field-app/js/form.js and field_entries (migrations 002-003); app/tests/field-sync.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2659,12 +2659,12 @@
    "cls": "IS403",
    "section": "AI-assisted features",
    "text": "Inquiry triage: classify each new inquiry by type, pillar, and likely value, flag spam, and suggest an owner.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D6",
-   "evidence": "app/src/services/ai/bedrock.js, rules triage — AI is off (RUBRIC_MAP 403-8)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-E01: rules triage saves type, pillar, value, spam and owner (app/src/services/triageRules.js)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2676,8 +2676,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D6",
-   "evidence": "Triage routes/tests exist; confirm override logging is complete",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Overrides write TRIAGE_OVERRIDE audit rows (CL-E02); spam override and summary still missing",
+   "next_step": "Add spam override and a test",
    "next_due": ""
   },
   {
@@ -2685,12 +2685,12 @@
    "cls": "IS403",
    "section": "AI-assisted features",
    "text": "Draft a first reply to each inquiry for staff to edit and send. Nothing is sent automatically.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James + Claude",
    "domain": "D6",
-   "evidence": "No draft-reply screen yet; template fallback is planned (RUBRIC_MAP 403-8)",
-   "next_step": "AI draft-reply screen (staff edit, never auto-sent) (due Wed Dec 2, 9:00 PM)",
+   "evidence": "Draft columns exist (migration 006); only a static template box in crm-detail.ejs",
+   "next_step": "Build generate, edit and approve flow",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -2702,9 +2702,9 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James + Claude",
    "domain": "D6",
-   "evidence": "No donor-update draft screen (RUBRIC_MAP 403-8)",
-   "next_step": "Donor-update draft from approved entries, every figure linked to its source entry (due Thu Dec 3, 12:00 PM)",
-   "next_due": "Thu Dec 3, 12:00 PM"
+   "evidence": "No donor-update route or service on main (CL-E04 at risk)",
+   "next_step": "Decide defer or build a fact-sheet fallback",
+   "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
    "id": "AI-05",
@@ -2715,8 +2715,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James + Claude",
    "domain": "D6",
-   "evidence": "",
-   "next_step": "Donor-update draft from approved entries, every figure linked to its source entry (due Thu Dec 3, 12:00 PM)",
+   "evidence": "No donor-update feature on main yet",
+   "next_step": "Link each figure to its entry if built",
    "next_due": "Thu Dec 3, 12:00 PM"
   },
   {
@@ -2728,8 +2728,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D6",
-   "evidence": "Policy is understood and auto-send is not built; the draft-reply and donor-update flows are not built yet",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "No AI output leaves SR&C today; no approve step recorded yet (CL-E05)",
+   "next_step": "Add approver and time to any AI draft",
    "next_due": ""
   },
   {
@@ -2737,12 +2737,12 @@
    "cls": "IS403",
    "section": "AI-assisted features",
    "text": "No beneficiary personal information is sent to an AI service.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D6",
-   "evidence": "app/src/services/ai/piiScrubber.js — AI is off; document and test this when a service is enabled",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-E06: app/src/services/ai/piiScrubber.js sends categories and counts only; app/tests/pii-scrubber.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2750,12 +2750,12 @@
    "cls": "IS403",
    "section": "AI-assisted features",
    "text": "No photos without consent are sent to an AI service.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D6",
-   "evidence": "Guardrail is required; confirm it is enforced in code and in the AI feature doc",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-E06: final gate in app/src/services/ai/bedrock.js; app/tests/ai-payload.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2763,12 +2763,12 @@
    "cls": "IS403",
    "section": "AI-assisted features",
    "text": "Document which AI service is used.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D6",
-   "evidence": "Need docs/ai/AI_FEATURES.md (this is separate from the team AI disclosure statement)",
-   "next_step": "AI doc: service, data sent, monthly cost, fallback, 30-inquiry results (due Wed Dec 2, 9:00 PM)",
+   "evidence": "Provider shown on the admin AI settings page and docs/guidelines/EVALS.md (CL-E07)",
+   "next_step": "Write docs/ai/AI_PRODUCT_SPEC.md",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -2776,12 +2776,12 @@
    "cls": "IS403",
    "section": "AI-assisted features",
    "text": "Document what data the AI service receives.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D6",
-   "evidence": "",
-   "next_step": "AI doc: service, data sent, monthly cost, fallback, 30-inquiry results (due Wed Dec 2, 9:00 PM)",
+   "evidence": "Data sent is described in the PII scrubber and EVALS.md (CL-E07)",
+   "next_step": "Write it up in the AI spec",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -2793,8 +2793,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D6",
-   "evidence": "",
-   "next_step": "AI doc: service, data sent, monthly cost, fallback, 30-inquiry results (due Wed Dec 2, 9:00 PM)",
+   "evidence": "Monthly cost not stated yet (REQUIREMENTS_PROGRESS AI-07)",
+   "next_step": "State the monthly cost in the AI spec",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -2806,8 +2806,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D6",
-   "evidence": "Rules/template fallback exists in code plans; not documented as a complete AI feature write-up",
-   "next_step": "AI doc: service, data sent, monthly cost, fallback, 30-inquiry results (due Wed Dec 2, 9:00 PM)",
+   "evidence": "Rules triage works with Bedrock off (CL-E01); fallback not yet written up",
+   "next_step": "Document the fallback",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -2815,13 +2815,13 @@
    "cls": "IS403",
    "section": "AI-assisted features",
    "text": "Test accuracy on a sample of at least 30 real or realistic inquiries and report the results.",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "James",
    "domain": "D6",
-   "evidence": "No labeled set, eval script, or report (RUBRIC_MAP 403-8)",
-   "next_step": "AI doc: service, data sent, monthly cost, fallback, 30-inquiry results (due Wed Dec 2, 9:00 PM)",
-   "next_due": "Wed Dec 2, 9:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS CL-E08: docs/ai/AI_ACCURACY_REPORT.md, 30 labeled inquiries, rules right on 19 of 30 (PR #6)",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "Sec-01",
@@ -2832,8 +2832,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D7",
-   "evidence": "— (RUBRIC_MAP 403-10)",
-   "next_step": "Threat model, build-vs-buy (CRM/CMS/email), admin guide, runbook, running-cost list (due Thu Dec 3, 12:00 PM)",
+   "evidence": "Not started: docs/ops does not exist on main (REQUIREMENTS_PROGRESS CL-F01)",
+   "next_step": "Write docs/ops/BUILD_VS_BUY.md",
    "next_due": "Thu Dec 3, 12:00 PM"
   },
   {
@@ -2845,8 +2845,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D7",
-   "evidence": "docs/is404/IS404_HANDOFF_DRAFT.md §7 ($55–100) — needs a pricing-calculator export (RUBRIC_MAP 404-9)",
-   "next_step": "Threat model, build-vs-buy (CRM/CMS/email), admin guide, runbook, running-cost list (due Thu Dec 3, 12:00 PM)",
+   "evidence": "AWS cost table in docs/is404/IS404_PDF.md section 6; no COSTS.md for domain, SES, S3 and AI yet (CL-F02)",
+   "next_step": "Write COSTS.md",
    "next_due": "Thu Dec 3, 12:00 PM"
   },
   {
@@ -2858,8 +2858,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D7",
-   "evidence": "Budget amount is not in the public brief (verify); cost draft exists",
-   "next_step": "Threat model, build-vs-buy (CRM/CMS/email), admin guide, runbook, running-cost list (due Thu Dec 3, 12:00 PM)",
+   "evidence": "About $65-75 per month estimated in docs/is404/IS404_PDF.md; budget not stated by client",
+   "next_step": "Compare to the client budget",
    "next_due": "Thu Dec 3, 12:00 PM"
   },
   {
@@ -2871,8 +2871,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D7",
-   "evidence": "srca.life is in the team's AWS account; transfer/ownership handoff is not done",
-   "next_step": "Threat model, build-vs-buy (CRM/CMS/email), admin guide, runbook, running-cost list (due Thu Dec 3, 12:00 PM)",
+   "evidence": "Hand-over plan in the IS 404 handoff draft; not executed",
+   "next_step": "Write the account hand-over steps",
    "next_due": "Thu Dec 3, 12:00 PM"
   },
   {
@@ -2880,12 +2880,12 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Security: serve the site over HTTPS.",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D7",
-   "evidence": "Route 53 zone only; ACM cert and 443 listener were not in place at the RUBRIC_MAP snapshot (RUBRIC_MAP 404-4)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 404-10 and 404-11: ACM cert on ALB 443 with HTTP redirect (docs/is404/evidence/lb-listeners.txt; PR #40)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2893,12 +2893,12 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Security: role-based access control.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D7",
-   "evidence": "RBAC tests exist locally (RUBRIC_MAP 402-7, 403-4)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS CL-C02: three-role RBAC; app/tests/rbac.test.js",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -2910,8 +2910,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D7",
-   "evidence": "logAudit usage and tests (RUBRIC_MAP 402-7) — local only",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "audit_logs written on approve, export, consent and roles; no screen to read it yet (CL-F03)",
+   "next_step": "Add an audit log view and tests",
    "next_due": ""
   },
   {
@@ -2923,8 +2923,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D7",
-   "evidence": "— (RUBRIC_MAP 403-10)",
-   "next_step": "Threat model, build-vs-buy (CRM/CMS/email), admin guide, runbook, running-cost list (due Thu Dec 3, 12:00 PM)",
+   "evidence": "Not started: THREAT_MODEL.md not written (CL-F04)",
+   "next_step": "Write docs/ops/THREAT_MODEL.md",
    "next_due": "Thu Dec 3, 12:00 PM"
   },
   {
@@ -2932,12 +2932,12 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Backups: automated daily backups.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D7",
-   "evidence": "RDS is not created yet; admin dashboard has only a backup note (RUBRIC_MAP 403-10, 404-5)",
-   "next_step": "Tested RDS backup restore with screenshot evidence; confirm daily backups (due Wed Dec 2, 6:00 PM)",
+   "evidence": "Backup settings documented in the IS 404 docs (CL-F05); no evidence file yet",
+   "next_step": "Capture RDS backup setting evidence",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -2949,8 +2949,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D7",
-   "evidence": "IS404 handoff draft claims a tested restore; that is not true yet (GAME_PLAN)",
-   "next_step": "Tested RDS backup restore with screenshot evidence; confirm daily backups (due Wed Dec 2, 6:00 PM)",
+   "evidence": "No restore-test write-up yet (CL-F05)",
+   "next_step": "Restore a snapshot to a throwaway instance and record it",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -2958,13 +2958,13 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Privacy: publish a privacy policy.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Claude",
    "domain": "D7",
-   "evidence": "app/src/views/public/privacy.ejs — not live",
-   "next_step": "Privacy policy update (newsletter, country, role, retention); fix 'unsubscribe' copy (due Wed Dec 2, 9:00 PM)",
-   "next_due": "Wed Dec 2, 9:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS CL-F06: /privacy live (app/src/views/public/privacy.ejs); retention and AI wording added in PR #34",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "Sec-12",
@@ -2975,8 +2975,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Claude",
    "domain": "D7",
-   "evidence": "Inquiry form has contact consent; confirm every other public and field form",
-   "next_step": "Privacy policy update (newsletter, country, role, retention); fix 'unsubscribe' copy (due Wed Dec 2, 9:00 PM)",
+   "evidence": "Consent required on the inquiry form (app/src/routes/api/inquiries.js); data-minimization table still to write (CL-F07)",
+   "next_step": "Write the data-minimization table",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -2988,8 +2988,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Claude",
    "domain": "D7",
-   "evidence": "Intent is in the brief; confirm the schema and forms stay minimized",
-   "next_step": "Privacy policy update (newsletter, country, role, retention); fix 'unsubscribe' copy (due Wed Dec 2, 9:00 PM)",
+   "evidence": "Form fields reviewed in PRs #29 and #51; data-minimization table not written",
+   "next_step": "Write the table",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -2997,12 +2997,12 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Accessibility: WCAG 2.2 AA alt text.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam + Claude",
    "domain": "D7",
-   "evidence": "docs/design/ACCESSIBILITY_STANDARD.md only — no axe/Lighthouse pass (RUBRIC_MAP 403-9)",
-   "next_step": "Lighthouse + axe on live public, admin and field pages; fix to 95+ / 0 serious (due Wed Dec 2, 6:00 PM)",
+   "evidence": "Public pages and /field shell: 0 axe violations (docs/design/ACCESSIBILITY_AUDIT.md, PR #7); admin not checked",
+   "next_step": "Check alt text on admin pages",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -3010,12 +3010,12 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Accessibility: WCAG 2.2 AA color contrast.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam + Claude",
    "domain": "D7",
-   "evidence": "docs/design/ACCESSIBILITY_STANDARD.md only",
-   "next_step": "Lighthouse + axe on live public, admin and field pages; fix to 95+ / 0 serious (due Wed Dec 2, 6:00 PM)",
+   "evidence": "Public pages: 0 axe violations including contrast (ACCESSIBILITY_AUDIT.md); admin not checked",
+   "next_step": "Check admin contrast",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -3027,8 +3027,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam + Claude",
    "domain": "D7",
-   "evidence": "docs/design/ACCESSIBILITY_STANDARD.md only",
-   "next_step": "Lighthouse + axe on live public, admin and field pages; fix to 95+ / 0 serious (due Wed Dec 2, 6:00 PM)",
+   "evidence": "Keyboard-only pass not recorded (CL-F08)",
+   "next_step": "Do a keyboard-only pass",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -3040,8 +3040,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam + Claude",
    "domain": "D7",
-   "evidence": "Inquiry and other forms have labels; no formal WCAG pass yet",
-   "next_step": "Lighthouse + axe on live public, admin and field pages; fix to 95+ / 0 serious (due Wed Dec 2, 6:00 PM)",
+   "evidence": "Public forms labeled, 0 axe violations (ACCESSIBILITY_AUDIT.md); admin forms not checked",
+   "next_step": "Check admin forms",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -3049,12 +3049,12 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Email delivery: auto-replies and notifications are sent from SRCA's domain.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D7",
-   "evidence": "No SES (CONTEXT_BRIEF)",
-   "next_step": "SES on srca.life: SPF, DKIM, DMARC, auto-reply + owner notification email (due Wed Dec 2, 9:00 PM)",
+   "evidence": "Durable email outbox on main (PR #23, migration 014); sending domain not verified yet (CL-F09)",
+   "next_step": "Verify SES sending domain",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -3062,12 +3062,12 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Set up SPF so SRCA mail does not land in spam.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D7",
-   "evidence": "",
-   "next_step": "SES on srca.life: SPF, DKIM, DMARC, auto-reply + owner notification email (due Wed Dec 2, 9:00 PM)",
+   "evidence": "REQUIREMENTS_PROGRESS CL-F09: srca.life DNS moving to Route 53, SES next; SPF not set yet",
+   "next_step": "Add SPF record after SES verification",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -3075,12 +3075,12 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Set up DKIM so SRCA mail does not land in spam.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D7",
-   "evidence": "",
-   "next_step": "SES on srca.life: SPF, DKIM, DMARC, auto-reply + owner notification email (due Wed Dec 2, 9:00 PM)",
+   "evidence": "REQUIREMENTS_PROGRESS CL-F09: srca.life DNS moving to Route 53, SES next; DKIM not set yet",
+   "next_step": "Add DKIM record after SES verification",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -3088,12 +3088,12 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Set up DMARC so SRCA mail does not land in spam.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D7",
-   "evidence": "",
-   "next_step": "SES on srca.life: SPF, DKIM, DMARC, auto-reply + owner notification email (due Wed Dec 2, 9:00 PM)",
+   "evidence": "REQUIREMENTS_PROGRESS CL-F09: srca.life DNS moving to Route 53, SES next; DMARC not set yet",
+   "next_step": "Add DMARC record after SES verification",
    "next_due": "Wed Dec 2, 9:00 PM"
   },
   {
@@ -3101,12 +3101,12 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Handoff: write an admin guide.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D7",
-   "evidence": "— (RUBRIC_MAP 403-10)",
-   "next_step": "Threat model, build-vs-buy (CRM/CMS/email), admin guide, runbook, running-cost list (due Thu Dec 3, 12:00 PM)",
+   "evidence": "How-tos in docs/admin/ (PR #25 and related); full admin guide in open draft PR #59",
+   "next_step": "Merge the admin guide",
    "next_due": "Thu Dec 3, 12:00 PM"
   },
   {
@@ -3118,8 +3118,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D7",
-   "evidence": "app/README.md exists; deploy steps still mention plaintext PGPASSWORD (GAME_PLAN)",
-   "next_step": "Threat model, build-vs-buy (CRM/CMS/email), admin guide, runbook, running-cost list (due Thu Dec 3, 12:00 PM)",
+   "evidence": "app/README.md and docs/is404/IS404_HANDOFF_DRAFT.md on main (REQUIREMENTS_PROGRESS CL-F10)",
+   "next_step": "Refresh README for production",
    "next_due": "Thu Dec 3, 12:00 PM"
   },
   {
@@ -3127,12 +3127,12 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Handoff: write a runbook for common tasks.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker + Claude",
    "domain": "D7",
-   "evidence": "",
-   "next_step": "Threat model, build-vs-buy (CRM/CMS/email), admin guide, runbook, running-cost list (due Thu Dec 3, 12:00 PM)",
+   "evidence": "Deploy runbooks docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md (PRs #18, #39); full runbook in open PR #59",
+   "next_step": "Merge the runbook",
    "next_due": "Thu Dec 3, 12:00 PM"
   },
   {
@@ -3140,12 +3140,12 @@
    "cls": "IS403",
    "section": "Security, privacy, accessibility, email, backups, and product handoff",
    "text": "Before sign-off, an SRCA staff member with no developer help publishes an update, approves a field entry, and exports the CRM.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Liam",
    "domain": "D7",
-   "evidence": "— (official product-handoff acceptance test)",
-   "next_step": "Staff sign-off test by a non-developer on video (publish update, approve entry, export CRM) (due Thu Dec 3, 12:00 PM)",
+   "evidence": "Publish, approve and export all exist; no non-developer has tried them (CL-F11)",
+   "next_step": "Run the test after the admin guide",
    "next_due": "Thu Dec 3, 12:00 PM"
   },
   {
@@ -3153,12 +3153,12 @@
    "cls": "IS404",
    "section": "IS 404 — Infrastructure",
    "text": "Deploy the solution to AWS Elastic Beanstalk.",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "Only .ebextensions/01_node.config exists — no environment yet (RUBRIC_MAP 404-3)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 404-07: srca-prod Ready and Green on srca.life (docs/is404/evidence/eb-environment.txt); deploy 4 at 4:47 PM",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -3183,8 +3183,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "docs/is402/roles_grants.sql and handoff draft §6; not applied on RDS; instance role not yet scoped (RUBRIC_MAP 404-6)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Least-privilege evidence in docs/is404/evidence (eb-instance-role.txt, rds-sg-ingress.txt); PRs #13, #48; demo password and MFA check queued Thursday",
+   "next_step": "Finish Thursday hardening checks",
    "next_due": ""
   },
   {
@@ -3205,12 +3205,12 @@
    "cls": "IS404",
    "section": "IS 404 — Infrastructure",
    "text": "Elastic Beanstalk is load-balanced across more than one Availability Zone. The environment must support multiple AZs as the app scales; minimum capacity may be set to 1.",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "— (RUBRIC_MAP 404-3)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 404-08: load balancer in two Availability Zones, min 1 and max 2 (docs/is404/evidence/lb-listeners.txt); PR #30 aligned config",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -3222,8 +3222,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "Route 53 zone for srca.life exists; it is not yet aliased to a Beanstalk environment (RUBRIC_MAP 404-4)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "srca.life serves the app (ACM cert for apex and www; PR #40); Route 53 record list not in evidence yet (404-09)",
+   "next_step": "Add a sanitized record-set list",
    "next_due": ""
   },
   {
@@ -3231,12 +3231,12 @@
    "cls": "IS404",
    "section": "IS 404 — Infrastructure",
    "text": "Implement HTTPS with HTTP-to-HTTPS redirection.",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "HTTPS listener in .ebextensions/01_node.config is commented out pending an ACM ARN (GAME_PLAN)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 404-10 and 404-11: ACM cert, TLS on ALB 443, 80 redirects to HTTPS (lb-listeners.txt; PR #40)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -3244,12 +3244,12 @@
    "cls": "IS404",
    "section": "IS 404 — Infrastructure",
    "text": "Provide a GitHub link showing a merged pull request from a feature branch into the main branch.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "PR #1 (feature/app-scaffold → main) is open, not merged (RUBRIC_MAP 404-7)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 404-15: PR #1 feature/app-scaffold merged into main",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -3257,12 +3257,12 @@
    "cls": "IS404",
    "section": "IS 404 — Infrastructure",
    "text": "Use a PostgreSQL-compatible database on RDS or Aurora.",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "No RDS instance at the RUBRIC_MAP snapshot (RUBRIC_MAP 404-5)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 404-12: srca-db PostgreSQL 16 on RDS, private and encrypted (docs/is404/evidence/rds-srca-db.txt)",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -3270,12 +3270,12 @@
    "cls": "IS404",
    "section": "IS 404 — Infrastructure",
    "text": "Configure the database username and password as Beanstalk environment properties whose actual values are stored in and retrieved from AWS Secrets Manager.",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "Not built. app/README.md and AWS_STATUS still mention plaintext PGPASSWORD, which would violate this (GAME_PLAN, RUBRIC_MAP 404-5)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 404-13 and 404-14: app reads secret via APP_SECRET_ARN (app/src/config/loadSecrets.js; PRs #4, #13); DB_SECRET_ARN removed",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -3283,12 +3283,12 @@
    "cls": "IS404",
    "section": "IS 404 — Infrastructure",
    "text": "Justify the AWS region and Availability Zone choice in the handoff PDF. This was stated verbally in kickoff Q&A and is not written on the public page. (verify)",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D0",
-   "evidence": "docs/is404/IS404_HANDOFF_DRAFT.md §2 (ap-southeast-2) — (verify) keep this in the final PDF",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 404-03 and 404-04: region and AZ justification written in docs/is404/IS404_PDF.md; PDF export pending",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -3309,12 +3309,12 @@
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "The PDF includes the URL to the web page (the custom DNS hostname).",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D2",
-   "evidence": "",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "REQUIREMENTS_PROGRESS 404-16: live URL in docs/is404/IS404_PDF.md; PDF export pending",
+   "next_step": "",
    "next_due": ""
   },
   {
@@ -3322,195 +3322,195 @@
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "The PDF includes the full text of the Beanstalk Saved Configuration file. Do not paste secrets into this file or into screenshots.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D2",
-   "evidence": "",
-   "next_step": "Capture PDF evidence: saved EB config text (no secrets), describe-subnets table, describe-vpcs JSON, RDS console screenshot (due Tue Dec 1, 10:00 PM)",
-   "next_due": "Tue Dec 1, 10:00 PM"
+   "evidence": "Placeholder in docs/is404/IS404_PDF.md section 1.1 (404-17); file to be masked and pasted",
+   "next_step": "Run eb config save and paste, masked",
+   "next_due": "Wed Dec 2, 12:00 PM"
   },
   {
    "id": "PDF-03",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "The PDF includes the complete AWS CloudShell output of describe-subnets for the VPC, in table form, as specified on the official page.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D2",
-   "evidence": "Official command block on https://intex.schuetzler.net/projects/intex-f26",
-   "next_step": "Capture PDF evidence: saved EB config text (no secrets), describe-subnets table, describe-vpcs JSON, RDS console screenshot (due Tue Dec 1, 10:00 PM)",
-   "next_due": "Tue Dec 1, 10:00 PM"
+   "evidence": "Placeholder in IS404_PDF.md section 1.2 (404-18); baseline in docs/is404/evidence/vpc-subnets.txt",
+   "next_step": "Run describe-subnets in CloudShell and paste",
+   "next_due": "Wed Dec 2, 12:00 PM"
   },
   {
    "id": "PDF-04",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "The PDF includes the complete AWS CloudShell output of describe-vpcs for the VPC, in JSON, as specified on the official page.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D2",
-   "evidence": "Official command block on the same page",
-   "next_step": "Capture PDF evidence: saved EB config text (no secrets), describe-subnets table, describe-vpcs JSON, RDS console screenshot (due Tue Dec 1, 10:00 PM)",
-   "next_due": "Tue Dec 1, 10:00 PM"
+   "evidence": "Placeholder in IS404_PDF.md section 1.2 (404-19); baseline in vpc-subnets.txt",
+   "next_step": "Run describe-vpcs in CloudShell and paste",
+   "next_due": "Wed Dec 2, 12:00 PM"
   },
   {
    "id": "PDF-05",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "The PDF includes a screenshot of the AWS Aurora & RDS database page showing a table with columns: DB identifier, status, role, engine, and Region & AZ.",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D2",
-   "evidence": "",
-   "next_step": "Capture PDF evidence: saved EB config text (no secrets), describe-subnets table, describe-vpcs JSON, RDS console screenshot (due Tue Dec 1, 10:00 PM)",
-   "next_due": "Tue Dec 1, 10:00 PM"
+   "evidence": "Screenshot placeholder in IS404_PDF.md section 1.3 (404-20); text proof in docs/is404/evidence/rds-srca-db.txt",
+   "next_step": "Take the uncropped RDS table screenshot",
+   "next_due": "Wed Dec 2, 12:00 PM"
   },
   {
    "id": "PDF-06",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "The PDF includes the GitHub URL of the merged pull request from a feature branch into main.",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Claude (automated)",
    "domain": "D2",
-   "evidence": "PR #1 is not merged",
-   "next_step": "Live smoke test, then merge PR #1 into main; save the PR URL (due Tue Dec 1, 3:00 PM)",
-   "next_due": "Tue Dec 1, 3:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 404-21: PR #1 URL in docs/is404/IS404_PDF.md; PR #1 merged",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "PDF-07",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "Handoff docs: 2–4 sentences summarizing why the customer can trust the solution.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D2",
-   "evidence": "docs/is404/IS404_HANDOFF_DRAFT.md — currently overclaims (GAME_PLAN)",
-   "next_step": "Handoff text: trust summary, security/reliability/scalability bullets, traffic flow, health + troubleshooting, all DB roles and grants (due Thu Dec 3, 12:00 PM)",
-   "next_due": "Thu Dec 3, 12:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 404-22: trust summary in docs/is404/IS404_PDF.md",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "PDF-08",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "Handoff docs: a bulleted list of security features.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D2",
-   "evidence": "docs/is404/IS404_HANDOFF_DRAFT.md — correct claims to match what is actually live",
-   "next_step": "Handoff text: trust summary, security/reliability/scalability bullets, traffic flow, health + troubleshooting, all DB roles and grants (due Thu Dec 3, 12:00 PM)",
-   "next_due": "Thu Dec 3, 12:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 404-23: security list in docs/is404/IS404_PDF.md backed by evidence files",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "PDF-09",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "Handoff docs: a bulleted list of reliability features.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D2",
-   "evidence": "docs/is404/IS404_HANDOFF_DRAFT.md",
-   "next_step": "Handoff text: trust summary, security/reliability/scalability bullets, traffic flow, health + troubleshooting, all DB roles and grants (due Thu Dec 3, 12:00 PM)",
-   "next_due": "Thu Dec 3, 12:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 404-24: reliability list in docs/is404/IS404_PDF.md",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "PDF-10",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "Handoff docs: a bulleted list of scalability features.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D2",
-   "evidence": "docs/is404/IS404_HANDOFF_DRAFT.md",
-   "next_step": "Handoff text: trust summary, security/reliability/scalability bullets, traffic flow, health + troubleshooting, all DB roles and grants (due Thu Dec 3, 12:00 PM)",
-   "next_due": "Thu Dec 3, 12:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 404-25: scalability list in docs/is404/IS404_PDF.md",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "PDF-11",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "Handoff docs: a labeled architecture diagram showing Availability Zones, subnets, Beanstalk components (EC2, ALB), and DB instance(s).",
-   "status": "missing",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker (Claude drafts)",
    "domain": "D2",
-   "evidence": "Diagram not yet created (RUBRIC_MAP 404-8)",
-   "next_step": "Labeled architecture diagram for the PDF (same file as Tue FigJam) (due Tue Dec 1, 8:00 PM)",
-   "next_due": "Tue Dec 1, 8:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 404-26: docs/is404/diagrams/architecture.png with AZs, subnets, CIDR (PRs #14, #26)",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "PDF-12",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "Handoff docs: an explanation of the flow of traffic from clients on the public internet all the way through to the back-end database.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D2",
-   "evidence": "docs/is404/IS404_HANDOFF_DRAFT.md",
-   "next_step": "Handoff text: trust summary, security/reliability/scalability bullets, traffic flow, health + troubleshooting, all DB roles and grants (due Thu Dec 3, 12:00 PM)",
-   "next_due": "Thu Dec 3, 12:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 404-27: traffic flow in docs/is404/IS404_PDF.md and diagrams/data-flow.png",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "PDF-13",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "Handoff docs: instructions for the customer about checking application health and troubleshooting.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Claude",
    "domain": "D2",
-   "evidence": "docs/is404/IS404_HANDOFF_DRAFT.md",
-   "next_step": "/health returns 503 when the DB is down (or stop calling it a liveness check) (due Wed Dec 2, 6:00 PM)",
-   "next_due": "Wed Dec 2, 6:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 404-28: health and troubleshooting in IS404_PDF.md; /health route in app/src/app.js",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "PDF-14",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "Handoff docs: a bulleted list of all database roles and all grants to each role.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D2",
-   "evidence": "docs/is402/roles_grants.sql and handoff draft — apply on RDS, then paste evidence",
-   "next_step": "Handoff text: trust summary, security/reliability/scalability bullets, traffic flow, health + troubleshooting, all DB roles and grants (due Thu Dec 3, 12:00 PM)",
-   "next_due": "Thu Dec 3, 12:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 404-29: roles and grants table in IS404_PDF.md; PR #61 added CRM grants",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "PDF-15",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "Handoff docs: a monthly cost estimate as a range for running the complete solution in AWS.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D2",
-   "evidence": "docs/is404/IS404_HANDOFF_DRAFT.md §7 ($55–100)",
-   "next_step": "AWS pricing calculator: monthly cost range + assumptions (due Wed Dec 2, 6:00 PM)",
-   "next_due": "Wed Dec 2, 6:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 404-30: cost range in docs/is404/IS404_PDF.md section 6",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "PDF-16",
    "cls": "IS404",
    "section": "IS 404 — PDF deliverable",
    "text": "Handoff docs: document the assumptions that informed the cost estimates.",
-   "status": "partial",
+   "status": "done",
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Spencer",
    "domain": "D2",
-   "evidence": "docs/is404/IS404_HANDOFF_DRAFT.md §7 — add a pricing-calculator export",
-   "next_step": "AWS pricing calculator: monthly cost range + assumptions (due Wed Dec 2, 6:00 PM)",
-   "next_due": "Wed Dec 2, 6:00 PM"
+   "evidence": "REQUIREMENTS_PROGRESS 404-30: assumptions listed in IS404_PDF.md section 6",
+   "next_step": "",
+   "next_due": ""
   },
   {
    "id": "PDF-17",
@@ -3521,8 +3521,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D2",
-   "evidence": "app/infra/cloudformation/srca-vpc.yaml — add validate-template output",
-   "next_step": "CloudFormation validate-template output for the extra-credit point (due Wed Dec 2, 6:00 PM)",
+   "evidence": "app/infra/cloudformation/srca-vpc.yaml deployed and IN_SYNC (PR #21); template text not yet in the PDF appendix (404-31)",
+   "next_step": "Paste the template into the PDF appendix",
    "next_due": "Wed Dec 2, 6:00 PM"
   },
   {
@@ -3534,8 +3534,8 @@
    "deadline": "Fri Dec 4, 3:00–3:45 PM MT",
    "owner": "Liam",
    "domain": "D9",
-   "evidence": "docs/BIG_PICTURE_DIRECTION.md and the problem/solution matrix (RUBRIC_MAP P-1) — deck not built",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Story drafted in the direction memo (REQUIREMENTS_PROGRESS PRES-05)",
+   "next_step": "Rehearse the story",
    "next_due": ""
   },
   {
@@ -3543,12 +3543,12 @@
    "cls": "Presentation",
    "section": "Presentation",
    "text": "Pitch: show the site working for each kind of visitor (individual donors, institutional funders, and partners).",
-   "status": "missing",
+   "status": "partial",
    "deadline": "Fri Dec 4, 3:00–3:45 PM MT",
    "owner": "Liam",
    "domain": "D9",
-   "evidence": "Site is not deployed (RUBRIC_MAP P-2)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Public site live at srca.life (PRES-06); no demo script or rehearsal in the repo",
+   "next_step": "Write the demo script",
    "next_due": ""
   },
   {
@@ -3560,8 +3560,8 @@
    "deadline": "Fri Dec 4, 3:00–3:45 PM MT",
    "owner": "Liam",
    "domain": "D9",
-   "evidence": "Flow works locally; needs a live rehearsal and a real-phone airplane demo (RUBRIC_MAP P-3)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Admin site and field PWA built and live (PRES-07, PRES-08); no demo script yet",
+   "next_step": "Write the demo script",
    "next_due": ""
   },
   {
@@ -3586,8 +3586,8 @@
    "deadline": "Fri Dec 4, 3:00–3:45 PM MT",
    "owner": "Liam",
    "domain": "D9",
-   "evidence": "READMEs and handoff draft (RUBRIC_MAP P-4) — need 3 slides",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "docs/is404/diagrams/architecture.png on main (PRES-11); slide not built",
+   "next_step": "Build the architecture slide",
    "next_due": ""
   },
   {
@@ -3599,8 +3599,8 @@
    "deadline": "Fri Dec 4, 3:00–3:45 PM MT",
    "owner": "Liam",
    "domain": "D9",
-   "evidence": "READMEs — data-flow diagram and slides still needed",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "docs/is404/diagrams/data-flow.png on main (PRES-12); slide not built",
+   "next_step": "Build the data-flow slide",
    "next_due": ""
   },
   {
@@ -3638,8 +3638,8 @@
    "deadline": "Fri Dec 4, 3:00–3:45 PM MT",
    "owner": "Liam",
    "domain": "D9",
-   "evidence": "docs/is404/IS404_HANDOFF_DRAFT.md (RUBRIC_MAP P-5)",
-   "next_step": "Not in the task list yet: owner to plan it and add a dated next step",
+   "evidence": "Cost table in docs/is404/IS404_PDF.md section 6 (PRES-15); not on a slide",
+   "next_step": "Add a costs and accounts slide",
    "next_due": ""
   },
   {
@@ -3729,8 +3729,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D9",
-   "evidence": "docs/AI_DISCLOSURE_DRAFT.md (RUBRIC_MAP P-8)",
-   "next_step": "Finalize AI disclosure (what AI did, what the team did) and submit (due Thu Dec 3, 9:00 PM)",
+   "evidence": "Draft in docs/AI_DISCLOSURE_DRAFT.md on main (tools, outputs); stale in places",
+   "next_step": "Refresh and submit Thursday",
    "next_due": "Thu Dec 3, 9:00 PM"
   },
   {
@@ -3742,8 +3742,8 @@
    "deadline": "Thu Dec 3, 11:59 PM MT",
    "owner": "Parker",
    "domain": "D9",
-   "evidence": "docs/AI_DISCLOSURE_DRAFT.md",
-   "next_step": "Finalize AI disclosure (what AI did, what the team did) and submit (due Thu Dec 3, 9:00 PM)",
+   "evidence": "Draft section on what the team did without AI in docs/AI_DISCLOSURE_DRAFT.md",
+   "next_step": "Refresh and submit Thursday",
    "next_due": "Thu Dec 3, 9:00 PM"
   },
   {

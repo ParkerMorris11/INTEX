@@ -191,8 +191,11 @@ describe('lib/render renderPage', () => {
     const html = renderPage(state);
     const matches = html.match(/<tr data-status=/g) || [];
     assert.equal(matches.length, 289, `expected 289 <tr data-status rows, got ${matches.length}`);
-    assert.ok(html.includes('30 done · 169 partial · 90 missing of 289'));
-    assert.ok(html.includes('aria-label="IS 403: 10 done, 107 partial, 35 missing of 152"'));
+    // Totals come from the live docs/requirements.json, so derive them instead of pinning a snapshot.
+    const reqs = state.panels.requirements;
+    assert.ok(html.includes(`${reqs.done} done · ${reqs.partial} partial · ${reqs.missing} missing of 289`));
+    const is403 = reqs.classes.find((c) => c.key === 'IS403');
+    assert.ok(html.includes(`aria-label="IS 403: ${is403.done} done, ${is403.partial} partial, ${is403.missing} missing of ${is403.total}"`));
     assert.ok(html.includes('Due today · Tue Dec 1'));
     assert.ok(html.includes('Due in the next 48 h'));
     assert.ok(

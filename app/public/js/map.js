@@ -12,7 +12,8 @@
        businesses, ~10 km for visits to families), with no names or notes.
     3. A popup shows the details. A photo only loads when the visitor clicks
        "Show photo", and only if the server gave a photo_url (consent on file).
-    4. If Leaflet or the tiles fail, we still show a plain list of places.
+    4. The table twin under the map always lists the same places (WCAG 1.1.1 / 1.3.1);
+       if Leaflet or the tiles fail, it is still there.
 
   No build step and no framework: plain browser JavaScript.
 */
@@ -21,7 +22,6 @@
 
   var mapEl = document.getElementById('impact-map');
   if (!mapEl) return;
-  var listEl = document.getElementById('map-list');
   var statusEl = document.getElementById('map-status');
   var apiUrl = mapEl.getAttribute('data-api') || '/api/public/map';
 
@@ -82,24 +82,60 @@
     return bits;
   }
 
-  // Plain list version. Always filled, so screen-reader and no-map users get
-  // the same information as the map.
-  function renderList(pins) {
-    if (!listEl) return;
-    listEl.innerHTML = '';
-    if (!pins.length) {
-      var li = document.createElement('li');
-      li.textContent = 'No approved places to show yet.';
-      listEl.appendChild(li);
-      return;
-    }
+  // The map's table twin. Always filled, so screen-reader, keyboard and
+  // no-map visitors get the same places and details as the map.
+  var tableBody = document.getElementById('map-table-body');
+
+  function cell(tag, text, className) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    el.textContent = text == null || text === '' ? '\u2014' : String(text); // em dash = no value
+    return el;
+  }
+
+  function formatDate(iso) {
+    if (!iso) return null;
+    var d = new Date(iso + 'T00:00:00Z');
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
+
+  function messageRow(text) {
+    if (!tableBody) return;
+    tableBody.innerHTML = '';
+    var tr = document.createElement('tr');
+    var td = document.createElement('td');
+    td.colSpan = 7;
+    td.textContent = text;
+    tr.appendChild(td);
+    tableBody.appendChild(tr);
+  }
+
+  function renderTable(pins) {
+    if (!tableBody) return;
+    if (!pins.length) { messageRow('No approved places to show yet.'); return; }
+    tableBody.innerHTML = '';
     pins.forEach(function (p) {
-      var item = document.createElement('li');
-      var strong = document.createElement('strong');
-      strong.textContent = pinTitle(p);
-      item.appendChild(strong);
-      item.appendChild(document.createTextNode(' — ' + pinDetails(p).join(' · ')));
-      listEl.appendChild(item);
+      var tr = document.createElement('tr');
+      var th = cell('th', pinTitle(p));
+      th.scope = 'row';
+      tr.appendChild(th);
+      tr.appendChild(cell('td', p.kind === 'business' ? 'Local business' : p.pillar_name));
+      tr.appendChild(cell('td', p.area));
+      var units = p.entry_type === 'wash_station' && p.units_count != null ? Number(p.units_count).toLocaleString('en-US') : null;
+      tr.appendChild(cell('td', units, 'num'));
+      tr.appendChild(cell('td', p.people_served != null ? Number(p.people_served).toLocaleString('en-US') : null, 'num'));
+      tr.appendChild(cell('td', p.status));
+      var when = cell('td', '');
+      if (p.date) {
+        when.textContent = '';
+        var t = document.createElement('time');
+        t.dateTime = p.date;
+        t.textContent = formatDate(p.date);
+        when.appendChild(t);
+      }
+      tr.appendChild(when);
+      tableBody.appendChild(tr);
     });
   }
 
@@ -156,7 +192,7 @@
     var tileErrors = 0;
     tiles.on('tileerror', function () {
       tileErrors += 1;
-      if (tileErrors === 5) setStatus('Map pictures are slow to load. The list below shows every place.');
+      if (tileErrors === 5) setStatus('Map pictures are slow to load. The table below lists every place.');
     });
 
     // Province labels: small grey dots with a tooltip.
@@ -194,6 +230,8 @@
     return map;
   }
 
+  setStatus('Loading the map...');
+
   // Leaflet loads with `defer` from the CDN; if it's blocked, L is undefined.
   var leafletOk = typeof window.L !== 'undefined';
   if (!leafletOk) {
@@ -202,22 +240,23 @@
 
   loadPins()
     .then(function (pins) {
-      renderList(pins);
+      renderTable(pins);
       if (leafletOk) {
         try {
           drawMap(pins);
           setStatus(pins.length + ' approved places shown. Pins are placed near each spot, not on it.');
         } catch (err) {
           mapEl.style.display = 'none';
-          setStatus('The map could not load, so here is a list of places.');
+          setStatus('The map could not load, so the table below lists every place.');
         }
       } else {
-        setStatus('The map could not load, so here is a list of places.');
+        setStatus('The map could not load, so the table below lists every place.');
       }
     })
     .catch(function () {
       // Still draw an empty map so visitors see where the islands are.
       if (leafletOk) { try { drawMap([]); } catch (e) { mapEl.style.display = 'none'; } }
+      messageRow('We could not load the places right now. Please try again soon.');
       setStatus('We could not load the places right now. Please try again soon.');
     });
 })();

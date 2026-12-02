@@ -151,7 +151,7 @@ test('after real use, remove clears their entries and photos, keeps audited acco
   // The test-copy field worker signs in for real: enrols MFA, then records an entry with a photo.
   const worker = h.client();
   const landing = await h.login(worker, { id: fw.id, email: fw.email, password: fw.password }, { entry: 'field' });
-  assert.equal(landing, '/field');
+  assert.equal(landing, '/field/');
   assert.equal((await db.query('SELECT mfa_enabled FROM users WHERE id = $1', [fw.id])).rows[0].mfa_enabled, true);
 
   const entry = await worker.postJson('/api/field/entries', {

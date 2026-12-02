@@ -1,10 +1,13 @@
 # Cold-cache Slow 3G results (08.1)
 
-All four pages transferred less than 1 MB. The public pages first painted content
-in under 5 seconds; the field shell missed that target at **6.244 s**. Timing is
-first contentful paint (FCP), an initial-readability proxy, not time to full use.
+All four pages transferred less than 1 MB, both in the first run and in the
+re-measure below. `/field` misses the 5 s target on first paint (about 6.3 s).
+`/`, `/contact` and the first paint of `/map` come in under 5 s, but with
+little margin (4.4–4.9 s). The re-measure adds largest contentful paint (LCP):
+`/map` misses at about **11.0 s** because its largest element is an
+OpenStreetMap tile.
 
-## Measured on December 1, 2026
+## First run: December 1, 2026 (`30efa09`, FCP only)
 
 - App: `30efa09`, local development server bound to loopback, connected only to
   the approved disposable Neon test database. No login, writes, or production traffic.
@@ -33,22 +36,55 @@ or the first paint of a specific heading.
 full ≥ 2.0 s round trip under Slow 3G latency (follow-up: link `/field/` directly
 or serve `/field` without a redirect; not fixed in this evidence PR).
 
-## Pending Network-tab screenshots (`CL-D02`)
+## Re-measured with LCP on December 1, 2026 (evening)
 
-**Status: PENDING (Parker/James capture).** No Network-tab screenshots, HARs, or
-traces are committed yet. Capture one screenshot per route (`/field`, `/`, `/map`,
-`/contact`) in a headed Chrome window:
+- App: `main` at `0c0e2a6`, local development server on port 3000, reached only at
+  `127.0.0.1`. It was connected to a freshly migrated and seeded disposable
+  Neon test database (synthetic seed data). No login, no writes from the
+  browser, and no production traffic. `/map` also loads public OpenStreetMap tiles.
+- Browser, viewport and network: the same as the first run (Chrome 157 headless,
+  390 × 844, DevTools Slow 3G = 2,000 ms latency, 50,000 B/s), using the CDP
+  snippet below.
+- Three cold runs per route, each in a fresh browser profile. The table shows
+  the median, with the range of the three runs in brackets.
 
-1. Start the local Neon-backed test app (step 1 below; never capture with
-   production credentials or cookies).
-2. Open a fresh Incognito window at **390 × 844** mobile emulation, open DevTools
-   → **Network**, check **Disable cache**, set throttling to **Slow 3G**, and in
-   **Application → Service Workers** check **Bypass for network**.
-3. For each route (`/field`, `/`, `/map`, `/contact`), clear the Network log,
-   navigate from `about:blank` to `http://127.0.0.1:<port><route>`, wait for
-   load plus five quiet seconds, and screenshot the DevTools Network footer
-   showing the **transferred** total and request list (omit any headers with
-   cookies or tokens). Use a fresh Incognito window per route.
+| Page | Transferred bytes (CDP) | < 1,000,000 B | FCP | LCP | LCP < 5.000 s |
+| --- | ---: | --- | ---: | ---: | --- |
+| `/field` (ends at `/field/`) | 40,861 | Pass | 6.276 s (6.268–6.304) | 6.276 s (6.268–6.304) | **Miss** |
+| `/` | 98,405 (96,687–98,409) | Pass | 4.748 s (4.744–4.824) | 4.748 s (4.744–4.824) | Pass |
+| `/map` | 184,157 (184,149–184,163) | Pass | 4.828 s (4.600–4.908) | 11.000 s (10.812–11.144) | **Miss** |
+| `/contact` | 101,056 (101,051–101,059) | Pass | 4.752 s (4.452–4.796) | 4.752 s (4.452–4.796) | Pass |
+
+- On `/`, `/contact` and `/field`, the LCP element painted in the same frame as FCP.
+- On `/map`, the LCP element is an OpenStreetMap tile image
+  (`img.leaflet-tile`, ~11.1 s in a separate run). The page heading and intro
+  text paint at FCP. The map tiles arrive later, after Leaflet and the map data load.
+- The snippet marked every `/field` run `valid: false` for one reason: the
+  field shell's signed-out session check, `/api/field/me`, returns **401**. This is the
+  expected answer with no login, and every other request succeeded. All `/`,
+  `/map` and `/contact` runs were `valid: true`.
+
+## Network-tab screenshots (`CL-D02`)
+
+These were captured with the same build, database and settings as the
+re-measure. Each one is Chrome's own DevTools frontend, served from the
+browser's debugging port and attached to the page under test. **Disable cache**
+is checked and the **3G** preset is selected (Chrome's newer name for Slow 3G,
+2,000 ms / 50,000 B/s). The page used a 390 × 844 mobile viewport, and service
+worker interception was bypassed for the page. The footer shows the
+**transferred** total.
+
+| Route | DevTools footer | Screenshot |
+| --- | --- | --- |
+| `/field` | 26 requests · 69.1 kB transferred | [network-slow3g-field.png](screenshots/network-slow3g-field.png) |
+| `/` | 8 requests · 98.4 kB transferred | [network-slow3g-home.png](screenshots/network-slow3g-home.png) |
+| `/map` | 21 requests · 184 kB transferred | [network-slow3g-map.png](screenshots/network-slow3g-map.png) |
+| `/contact` | 9 requests · 101 kB transferred | [network-slow3g-contact.png](screenshots/network-slow3g-contact.png) |
+
+On `/field`, the DevTools total (69.1 kB) is higher than the CDP sum (40,861 B).
+DevTools also lists the service worker's background precache requests (the
+gear-icon rows), which the CDP page sum leaves out. Each list also includes the
+browser's automatic `favicon.ico` request, which returns 404.
 
 ## Repeat in Chrome DevTools
 
@@ -149,10 +185,12 @@ if (!valid) process.exitCode = 1; // a non-200 page, failed request or no quiet 
 ws.close();
 ```
 
-**Handoff:** Report the `/field` miss as a known issue (suspected cause:
-`/field` → `/field/` redirect). These results cover the byte-budget measurements
-for `CL-D02` (**Network-tab screenshots pending — Parker/James capture**), the
-**FCP portion of `CL-D04` (LCP pending)**, and the performance portion of the
-IS 403 Offline PWA rubric and `PRES-08`. They support the `401-82` handoff, but
-do not replace the separate 10-entry airplane-mode test or show that the app
-works on a real phone.
+**Handoff:** Report two known issues. First, `/field` misses 5 s on FCP and
+LCP (suspected cause: the `/field` → `/field/` redirect; see `08.5`). Second,
+`/map` misses 5 s on LCP because of its OpenStreetMap tiles. `/map` FCP passes,
+but only just. These results and screenshots cover `CL-D02` (all routes under
+1 MB) and `CL-D04` (FCP and LCP measured; `/` and `/contact` pass, `/field` and
+`/map` LCP miss). They also cover the performance portion of the IS 403 Offline
+PWA rubric and `PRES-08`. They support the `401-82` handoff, but do not replace
+the separate 10-entry airplane-mode test or show that the app works on a real
+phone.

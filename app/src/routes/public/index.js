@@ -116,8 +116,8 @@ async function formPillars() {
 // "How would you like to help?" checkboxes. Values are support_types.support_key,
 // which the inquiry route links via inquiry_support_types. Fallback = the seed list.
 const FALLBACK_SUPPORT_TYPES = [
-  { key: 'one_time_gift', label: 'One-time gift' },
-  { key: 'recurring_gift', label: 'Recurring gift' },
+  { key: 'one_time_gift', label: 'Interested in a one-time gift' },
+  { key: 'recurring_gift', label: 'Interested in giving regularly' },
   { key: 'grant_funding', label: 'Grant or foundation funding' },
   { key: 'business_partnership', label: 'Business partnership' },
   { key: 'student_project', label: 'University student project' },

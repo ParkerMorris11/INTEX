@@ -732,6 +732,20 @@ label.check {
 .footer-staff a { color: var(--text-on-dark-muted); }
 .footer-staff a:hover { color: var(--text-on-dark); }
 
+/* ===== AD2: Lite / Full version links (layouts/_mode-links.ejs) ===== */
+.mode-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+  margin: 0;
+  font-size: var(--text-caption);
+  color: var(--text-on-dark-muted);
+}
+.mode-links .mode-link { color: var(--text-on-dark-muted); text-decoration: underline; }
+.mode-links .mode-link:hover { color: var(--text-on-dark); }
+.mode-links .mode-link[aria-current="true"] { color: var(--text-on-dark); font-weight: 600; text-decoration: none; }
+/* ===== end AD2 ===== */
+
 /* ---------- Bigger screens ---------- */
 @media (min-width: 640px) {
   h1 { font-size: 2.5rem; }

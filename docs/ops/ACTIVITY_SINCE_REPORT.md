@@ -3,12 +3,12 @@
 **TL;DR**
 - One command lists what was added or approved since a time you pick, who did it, and whether each row is original seeded demo data (`SEEDED`) or made later (`NEW`).
 - It only reads. It cannot change anything, and Postgres itself refuses a write from it.
-- Use it on Friday morning to explain the public numbers after graders have tested. To take an entry back out, return it on the review screen. Never delete rows by hand.
+- Use it to explain the public numbers after graders or testers have signed in. To take an entry back out, return it on the review screen. Never delete rows by hand.
 - Nothing here was run against the live database.
 
 ## What it is for
 
-On Thursday night graders sign in and may create or approve field entries, inquiries or site edits. Approving an entry changes the public totals. On Friday the team needs to say which rows came from graders or testers, which are the original seeded rows, and why the numbers moved.
+When graders or testers sign in they may create or approve field entries, inquiries or site edits. Approving an entry changes the public totals. Afterwards the team needs to say which rows came from graders or testers, which are the original seeded rows, and why the numbers moved.
 
 ## The command
 
@@ -23,7 +23,7 @@ node scripts/activity-since.js --since "2026-12-03T18:00:00-07:00"
 - `npm run activity:since -- --since "..."` does the same thing.
 - Times in the output are UTC.
 
-It shows the database name and host only. It never shows email addresses, phone numbers, inquiry message text or connection passwords. People appear by display name and role.
+It shows the database name and host only. It never shows email addresses, phone numbers, inquiry message text or connection passwords. People appear by display name and role. A display name is whatever was typed when the account was made, so an account a grader or tester created may show a real name: do not paste the report anywhere public.
 
 ## How to read each section
 
@@ -40,7 +40,7 @@ Every row has a mark. `NEW` means it was not in the original seed. `SEEDED` mean
 
 Each section ends with a plain sentence that sums it up. A section may show only the first 200 rows; it says so if it does.
 
-Seeded rows are found by their real markers: the fixed entry ids that start `00000000-0000-4000-8000-`, the five demo sign-in accounts, the three example contacts, and the "(seed)" note on the first site revisions. If you pick a time before 2026-11-25, the seeded baseline entries (105 stations, 450 people, 977 children, 65 widows, about 110 staff) will show as approved `SEEDED` rows. That is expected.
+Seeded rows are found by their real markers: the fixed entry ids that start `00000000-0000-4000-8000-`, the five demo sign-in accounts, the three example contacts, and the "(seed)" note on the first site revisions. If you pick a time before 2026-11-24 23:00 UTC, the seeded baseline entries (105 stations, 450 people, 977 children, 65 widows, about 110 staff) will show as approved `SEEDED` rows, and for a time before 2026-11-27 the one seeded returned entry shows too. That is expected.
 
 ## The same check in the browser, with no script
 

@@ -134,6 +134,7 @@ async function buildReport(client, since) {
        LEFT JOIN field_entries fe ON fe.id = fp.entry_id
        LEFT JOIN users u ON u.id = a.actor_user_id
       WHERE a.created_at >= $1 AND a.action_type IN ('PHOTO_PUBLISHED', 'PHOTO_UNPUBLISHED')
+        AND a.target_table = 'media_assets'
       ORDER BY a.created_at, a.id LIMIT ${ROW_CAP + 1}`,
     [since, SEED_UUID_LIKE]));
 
@@ -168,7 +169,7 @@ async function buildReport(client, since) {
        LEFT JOIN users u ON u.id = a.actor_user_id
       WHERE a.created_at >= $1
         AND a.action_type IN ('USER_CREATED', 'USER_DEACTIVATED', 'USER_REACTIVATED', 'ROLE_ASSIGNED', 'ROLE_REMOVED',
-                              'PASSWORD_RESET', 'MFA_ENROLLED', 'TRUSTED_DEVICE_REVOKED')
+                              'PASSWORD_RESET', 'MFA_ENROLLED')
       ORDER BY a.created_at, a.id LIMIT ${ROW_CAP + 1}`,
     [since, SEED_USER_EMAILS]));
 
@@ -242,7 +243,7 @@ function render(report, conn) {
   o.push(`  Public totals right now: ${pn.wash_stations} stations, ${pn.wash_people_served} people served, ${pn.children_in_school} children in school, ${pn.widows_supported} widows supported, ${pn.local_staff} local staff.`);
   const newN = ef.entries - ef.approved_seed_rows;
   o.push(`  In plain words: ${plural(ef.entries, 'entry was', 'entries were')} approved since this time and still ${ef.entries === 1 ? 'counts' : 'count'} on the public site (${newN} new, ${ef.approved_seed_rows} seeded). The totals are ${ef.wash_stations} stations, ${ef.wash_people_served} WASH people, ${ef.children_in_school} children and ${ef.widows_supported} widows higher because of them. ${plural(ef.returned_since, 'entry was', 'entries were')} returned since, and its numbers are out.`);
-  o.push('  Note: if the time is before 2026-11-25, the seeded baseline rows count here too. They are the original 105 / 450 / 977 / 65 figures.');
+  o.push('  Note: if the time is before 2026-11-24 23:00 UTC, the seeded baseline rows count here too. They are the original 105 / 450 / 977 / 65 figures.');
 
   const ph = report.photos;
   h('4. Photos published or withdrawn');
@@ -296,10 +297,13 @@ async function main(argv) {
   let args;
   try { args = parseArgs(argv); } catch (err) { console.error(`activity-since: ${err.message}`); return 2; }
   require('dotenv').config({ path: path.join(__dirname, '../.env') });
-  await require('../src/config/loadSecrets').loadSecrets();
-  const db = require('../src/config/db');
+  let db;
   let client;
   try {
+    // Inside the try: a failure to load settings must print the short message
+    // below, never a stack trace.
+    await require('../src/config/loadSecrets').loadSecrets();
+    db = require('../src/config/db');
     client = await openReadOnly(db.pool);
     const report = await buildReport(client, args.since);
     await client.query('ROLLBACK'); // nothing to keep: this ends the read-only transaction
@@ -308,10 +312,11 @@ async function main(argv) {
     return 0;
   } catch (err) {
     console.error('activity-since: the report failed (' + (err && err.code ? err.code : 'error') + '). Nothing was changed.');
+    if (client) await client.query('ROLLBACK').catch(() => {});
     return 1;
   } finally {
     if (client) client.release();
-    await db.pool.end().catch(() => {});
+    if (db) await db.pool.end().catch(() => {});
   }
 }
 

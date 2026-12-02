@@ -163,6 +163,9 @@ test('output (text and JSON) holds no full email address, no message text and no
   assert.doesNotMatch(json.stdout, EMAIL_RE);
   const parsed = JSON.parse(json.stdout);
   assert.ok(Array.isArray(parsed.field_entries_created.rows));
-  assert.ok(!/message/i.test(Object.keys(parsed.inquiries.rows[0] || {}).join(',')), 'no message column');
+  assert.ok(parsed.inquiries.rows.length > 0, 'the seeded inquiries are listed, so the next check is not empty');
+  for (const row of parsed.inquiries.rows) {
+    assert.ok(!/message|email|phone|name/i.test(Object.keys(row).join(',')), 'no message or contact column');
+  }
   assert.doesNotMatch(json.stdout, /postgres:\/\//);
 });

@@ -1,7 +1,9 @@
 <%- include('../layouts/admin-top') %>
 <h1>First reply draft</h1>
 <p><a href="/admin/crm/<%= draft.id %>">Back to inquiry</a></p>
-<p>Local template. Never auto-sent. Approval allows manual use; it does not confirm email delivery.</p>
+<p><%= aiOn ? 'Standard template, or AI wording based on it.' : 'Local template.' %> Never auto-sent. Approval allows manual use; it does not confirm email delivery.</p>
+<% if (aiNote === 'suggestion') { %><p class="note-box"><strong>AI suggestion. Check every word before you use it.</strong> A model worded this from the standard template. It was not given the person's name, contact details or message.</p><% } %>
+<% if (aiNote === 'fallback') { %><p class="note-box">AI was not available, so this is the standard template.</p><% } %>
 <% if (error) { %><p role="alert"><%= error %></p><p><a href="/admin/crm/<%= draft.id %>/draft-reply">Reload current draft</a> after saving your edit elsewhere.</p><% } %>
 <p>State: <%= draft.ai_draft_status === 'approved_sent' ? 'Approved for manual use (not sent)' : draft.ai_draft_status %>. Version: <%= draft.ai_draft_version %>.</p>
 <% if (draft.ai_draft_approved_at) { %><p>Approved by staff #<%= draft.ai_draft_approved_by %> at <%= draft.ai_draft_approved_at.toISOString() %> for version <%= draft.ai_draft_approved_version %>.</p><% } %>
@@ -11,6 +13,7 @@
   <label for="draft-text">Reply text (save edits before approval)</label>
   <textarea id="draft-text" name="text" rows="14" maxlength="8000"><%= edit %></textarea>
   <button name="action" value="generate" class="btn">Generate / replace from template</button>
+  <% if (aiOn) { %><button name="action" value="generate_ai" class="btn">Suggest wording with AI (replaces the text)</button><% } %>
   <button name="action" value="save" class="btn">Save draft</button>
   <button name="action" value="approve" class="btn">Approve saved version for manual use</button>
   <button name="action" value="discard" class="btn">Discard</button>

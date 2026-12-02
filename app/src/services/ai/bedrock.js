@@ -1,5 +1,6 @@
 // bedrock.js
-// Optional AI helper for inquiry sorting, via Amazon Bedrock.
+// Optional AI helper for inquiry sorting, via Amazon Bedrock. The optional
+// reply-draft suggestion (replyDraftModel.js) shares invokeModel() below.
 //
 // Team decision D8: SR&C never NEEDS AI. This file is built but SHIPS OFF.
 //   - When ai_settings.ai_enabled is false (the default), suggestTriage()
@@ -28,6 +29,8 @@ const DEFAULTS = {
   aws_region: process.env.BEDROCK_REGION || process.env.AWS_REGION || 'ap-southeast-2',
   monthly_call_limit: 500,
   triage_timeout_ms: 3000,
+  reply_drafts_enabled: false,
+  draft_timeout_ms: 8000,
 };
 
 const ALLOWED_TYPES = ['donor', 'funder', 'university', 'business', 'volunteer_mentor', 'other'];
@@ -101,7 +104,7 @@ async function getStatus() {
 // transaction-level advisory lock means two inquiries arriving at the same
 // moment can't both squeeze past the limit. Returns the new log row id, or
 // null when the limit is reached (a 'limit_reached' row is logged instead).
-async function reserveCall(settings, inquiryId, fieldNames) {
+async function reserveCall(settings, { workflowType, inquiryId, fieldNames, triggeredBy }) {
   return db.withTransaction(async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(4030)'); // 4030: fixed lock id for the AI budget
     const used = await callsThisMonth(client);
@@ -109,9 +112,10 @@ async function reserveCall(settings, inquiryId, fieldNames) {
     // The row starts as 'error' (pessimistic) and is flipped to 'success' only
     // if the call works, so a crash mid-call still counts against the limit.
     const ins = await client.query(
-      `INSERT INTO ai_call_logs (workflow_type, inquiry_id, model_id, status, payload_field_names)
-       VALUES ('inquiry_triage', $1, $2, $3, $4) RETURNING id`,
-      [inquiryId || null, settings.model_id, overLimit ? 'limit_reached' : 'error', JSON.stringify(fieldNames)]
+      `INSERT INTO ai_call_logs (workflow_type, inquiry_id, model_id, status, payload_field_names, triggered_by)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      [workflowType, inquiryId || null, settings.model_id, overLimit ? 'limit_reached' : 'error',
+        JSON.stringify(fieldNames), triggeredBy || null]
     );
     return overLimit ? null : ins.rows[0].id;
   });
@@ -141,6 +145,79 @@ function withTimeout(promise, ms) {
   ]).finally(() => clearTimeout(timer));
 }
 
+// The one place a model is called. Shared by every workflow: reserve a call
+// against the monthly limit, call the model with a timeout, finish the log row.
+// `parse(text)` turns the model's text into the value the caller wants; if it
+// throws, the call is logged as an error. Never throws. Returns
+//   { status: 'unavailable' }                    no client, or the limit check failed
+//   { status: 'limit_reached' }                  logged as 'limit_reached', no model call
+//   { status: 'unavailable', failed, logId }     failed is 'timeout' or 'error' (as logged)
+//   { status: 'completed', value, logId }
+async function invokeModel(settings, { workflowType, inquiryId = null, triggeredBy = null, fieldNames, prompt,
+  maxTokens, temperature = 0, timeoutMs }, parse) {
+  const client = getClient(settings.aws_region);
+  if (!client) return { status: 'unavailable' };
+
+  let logId;
+  try {
+    logId = await reserveCall(settings, { workflowType, inquiryId, fieldNames, triggeredBy });
+  } catch (err) {
+    console.error('[ai] could not reserve a call:', err.message);
+    return { status: 'unavailable' };
+  }
+  if (!logId) return { status: 'limit_reached' };
+
+  const started = Date.now();
+  try {
+    const res = await withTimeout(client.send(new sdk.ConverseCommand({
+      modelId: settings.model_id,
+      messages: [{ role: 'user', content: [{ text: prompt }] }],
+      inferenceConfig: { maxTokens, temperature },
+    })), timeoutMs);
+
+    // Bedrock's Converse API returns output.message.content as an array of blocks.
+    const blocks = (res.output && res.output.message && res.output.message.content) || [];
+    const value = parse(blocks.map((b) => b.text || '').join(''));
+    const usage = res.usage || {};
+    await finishCall(logId, {
+      status: 'success', latencyMs: Date.now() - started,
+      inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
+    });
+    return { status: 'completed', value, logId };
+  } catch (err) {
+    const failed = err.message === 'AI timeout' ? 'timeout' : 'error';
+    await finishCall(logId, { status: failed, latencyMs: Date.now() - started, errorMessage: err.message });
+    return { status: 'unavailable', failed, logId };
+  }
+}
+
+// The model answered, but the caller's own checks refused the answer. The row
+// keeps its token counts (the call was paid for) and is marked 'error'. Only a
+// short reason code is stored, never the model's text.
+async function rejectCall(logId, reason) {
+  try {
+    await db.query("UPDATE ai_call_logs SET status = 'error', error_message = $2 WHERE id = $1",
+      [logId, String(reason).slice(0, 500)]);
+  } catch (err) {
+    console.error('[ai] could not update ai_call_logs:', err.message);
+  }
+}
+
+// AI was on but no model call was made (no client, or the request was blocked
+// before sending). Logged as 'fallback_rules', which does not count against
+// the monthly limit.
+async function logFallback(settings, { workflowType, inquiryId = null, triggeredBy = null, fieldNames }, reason) {
+  try {
+    await db.query(
+      `INSERT INTO ai_call_logs (workflow_type, inquiry_id, model_id, status, payload_field_names, error_message, triggered_by)
+       VALUES ($1, $2, $3, 'fallback_rules', $4, $5, $6)`,
+      [workflowType, inquiryId, settings.model_id, JSON.stringify(fieldNames), String(reason).slice(0, 500), triggeredBy]
+    );
+  } catch (err) {
+    console.error('[ai] could not write ai_call_logs:', err.message);
+  }
+}
+
 // Ask the model for sorting suggestions. Never throws. Returns
 //   { status: 'off' | 'skipped_spam' | 'unavailable' | 'limit_reached' | 'completed',
 //     suggestion?: { source: 'ai', inquiry_type, pillar_slug, is_spam, model } }
@@ -150,9 +227,6 @@ async function suggestTriage(inquiry, { inquiryId = null, isSpam = false } = {})
   if (!settings.ai_enabled || !settings.triage_enabled) return { status: 'off' }; // OFF: no call, $0
   if (isSpam) return { status: 'skipped_spam' }; // don't spend calls on bots
 
-  const client = getClient(settings.aws_region);
-  if (!client) return { status: 'unavailable' };
-
   const payload = sanitizeInquiryForAI(inquiry); // categories and counts only
   const payloadText = JSON.stringify(payload);
   if (containsPII(payloadText)) {
@@ -161,56 +235,30 @@ async function suggestTriage(inquiry, { inquiryId = null, isSpam = false } = {})
     return { status: 'unavailable' };
   }
 
-  let logId;
-  try {
-    logId = await reserveCall(settings, inquiryId, Object.keys(payload));
-  } catch (err) {
-    console.error('[ai] could not reserve a call:', err.message);
-    return { status: 'unavailable' };
-  }
-  if (!logId) return { status: 'limit_reached' };
-
-  const started = Date.now();
   const prompt =
     'You sort inquiries for a small nonprofit. Reply with JSON only, no prose: ' +
     '{"suggested_inquiry_type": one of ' + JSON.stringify(ALLOWED_TYPES) +
     ', "suggested_pillar_slug": one of ' + JSON.stringify(ALLOWED_PILLARS) +
     ', "is_spam_suspected": true or false}. Inquiry facts: ' + payloadText;
 
-  try {
-    const res = await withTimeout(client.send(new sdk.ConverseCommand({
-      modelId: settings.model_id,
-      messages: [{ role: 'user', content: [{ text: prompt }] }],
-      inferenceConfig: { maxTokens: 120, temperature: 0 },
-    })), settings.triage_timeout_ms);
-
-    // Bedrock's Converse API returns output.message.content as an array of blocks.
-    const blocks = (res.output && res.output.message && res.output.message.content) || [];
-    const text = blocks.map((b) => b.text || '').join('');
+  const result = await invokeModel(settings, {
+    workflowType: 'inquiry_triage', inquiryId, fieldNames: Object.keys(payload), prompt,
+    maxTokens: 120, temperature: 0, timeoutMs: settings.triage_timeout_ms,
+  }, (text) => {
     const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
-
     // Validate against our fixed lists; anything off-list becomes null.
-    const suggestion = {
+    return {
       source: 'ai',
       inquiry_type: ALLOWED_TYPES.includes(json.suggested_inquiry_type) ? json.suggested_inquiry_type : null,
       pillar_slug: ALLOWED_PILLARS.includes(json.suggested_pillar_slug) ? json.suggested_pillar_slug : null,
       is_spam: json.is_spam_suspected === true,
       model: settings.model_id,
     };
-    const usage = res.usage || {};
-    await finishCall(logId, {
-      status: 'success', latencyMs: Date.now() - started,
-      inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
-    });
-    return { status: 'completed', suggestion };
-  } catch (err) {
-    await finishCall(logId, {
-      status: err.message === 'AI timeout' ? 'timeout' : 'error',
-      latencyMs: Date.now() - started,
-      errorMessage: err.message,
-    });
-    return { status: 'unavailable' }; // caller keeps the rules result
-  }
+  });
+  if (result.status === 'completed') return { status: 'completed', suggestion: result.value };
+  return { status: result.status }; // 'unavailable' or 'limit_reached': caller keeps the rules result
 }
 
-module.exports = { getSettings, isEnabled, getStatus, suggestTriage, ALLOWED_PILLARS, _setTestClient };
+module.exports = {
+  getSettings, isEnabled, getStatus, suggestTriage, invokeModel, rejectCall, logFallback, ALLOWED_PILLARS, _setTestClient,
+};

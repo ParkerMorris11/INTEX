@@ -22,6 +22,7 @@
     <li>It gives up after <%= Math.round(settings.triage_timeout_ms / 100) / 10 %> seconds and stops at <%= settings.monthly_call_limit %> calls a month ("Monthly limit reached"). Paid usage depends on the configured model and volume; no paid cost estimate is asserted here.</li>
   </ul>
   <% if (status.used !== undefined) { %><p class="muted">Calls this month: <%= status.used %> of <%= settings.monthly_call_limit %>.</p><% } %>
+  <p class="muted">AI reply suggestions: <%= settings.reply_drafts_enabled ? 'on' : 'off' %>. When on (and the helper is on), staff can ask for suggested wording on a reply draft. The model is given the reply template and categories only. A person approves every draft and nothing is sent. This is a separate database setting; the button below does not change it.</p>
 
   <form method="post" action="/admin/settings/ai">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">

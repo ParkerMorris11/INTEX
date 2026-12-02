@@ -1,0 +1,64 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <h1>Governance &amp; logs</h1>
+  <a class="btn btn-secondary" href="/admin/users">Back to users &amp; roles</a>
+</header>
+
+<section class="panel">
+  <h2>Active sessions &amp; trusted devices</h2>
+  <p>Active sessions in store: <strong><%= activeSessions %></strong> (session payloads are never displayed).</p>
+  <form method="post" action="/admin/governance/sessions/purge-expired">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button type="submit" class="btn btn-small btn-secondary">Purge expired sessions</button>
+  </form>
+  <h3>Trusted devices</h3>
+  <% if (!devices.length) { %><p class="empty">No active trusted devices.</p><% } else { %>
+    <ul class="note-list">
+      <% devices.forEach(function (d) { %>
+        <li>
+          <span><%= d.email %> (expires <%= new Date(d.expires_at).toISOString().slice(0, 10) %>)</span>
+          <form method="post" action="/admin/governance/trusted-devices/<%= d.id %>/revoke" class="inline-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-small btn-ghost">Revoke</button>
+          </form>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<section class="panel">
+  <h2>Audit log (append-only, page <%= page %>)</h2>
+  <table>
+    <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead>
+    <tbody>
+      <% auditLogs.forEach(function (a) { %>
+        <tr>
+          <td><%= new Date(a.created_at).toISOString() %></td>
+          <td><%= a.actor_email || 'system' %></td>
+          <td><%= a.action_type %></td>
+          <td><%= a.target_table %>#<%= a.target_id %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <div class="btn-row">
+    <% if (page > 1) { %><a class="btn btn-secondary" href="/admin/governance?page=<%= page - 1 %>">Previous</a><% } %>
+    <% if (hasMoreAudit) { %><a class="btn btn-secondary" href="/admin/governance?page=<%= page + 1 %>">Next</a><% } %>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>AI call logs (read-only)</h2>
+  <% if (!aiLogs.length) { %><p class="empty">No AI calls recorded.</p><% } else { %>
+    <table>
+      <thead><tr><th>Time</th><th>Workflow</th><th>Status</th><th>Latency</th></tr></thead>
+      <tbody>
+        <% aiLogs.forEach(function (l) { %>
+          <tr><td><%= new Date(l.created_at).toISOString() %></td><td><%= l.workflow_type %></td><td><%= l.status %></td><td><%= l.latency_ms %> ms</td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+<%- include('../layouts/admin-bottom') %>

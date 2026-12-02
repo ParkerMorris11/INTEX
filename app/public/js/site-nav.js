@@ -76,6 +76,12 @@
   }
 
   function setBackgroundInert(isInert) {
+    /* The skip link sits before the header: keep it out of the Tab order while the menu is open. */
+    var skip = document.querySelector('.skip-link');
+    if (skip) {
+      if (isInert) skip.setAttribute('inert', '');
+      else skip.removeAttribute('inert');
+    }
     if (mainEl) {
       if (isInert) mainEl.setAttribute('inert', '');
       else mainEl.removeAttribute('inert');

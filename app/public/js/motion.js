@@ -176,6 +176,7 @@
   /* Full mode: swap the small local poster for the sharp one. If it fails, nothing changes. */
   function loadPoster() {
     if (posterDone || !hero || !mediaHost) return;
+    if (window.innerWidth < VIDEO_MIN_WIDTH) return; /* phones keep the small local poster */
     posterDone = true;
     var box = hero.querySelector('.hero__media');
     if (!box) return;
@@ -210,7 +211,7 @@
     video.setAttribute('playsinline', '');
     video.setAttribute('aria-hidden', 'true');
     video.tabIndex = -1;
-    video.preload = 'auto';
+    video.preload = 'metadata';
     video.poster = mediaUrl('hero-poster.v1.jpg');
 
     var button = document.createElement('button');

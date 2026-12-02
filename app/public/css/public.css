@@ -982,12 +982,15 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
 
 /* ---------- Inner page heroes (Our Work, About, Get Involved, Contact) ----------
    Same hero as home, no video: a calm navy block. No picture, so nothing to load. */
-.hero--page .hero__inner { min-height: 18rem; padding-block: var(--space-48); }
+.hero--page .hero__inner { min-height: 14rem; padding-block: var(--space-40); }
 .hero--page .hero__title { max-width: 20ch; font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4rem); margin-bottom: var(--space-16); }
 .hero--page .hero__lead { margin-bottom: 0; }
 .hero--page .kicker a { color: inherit; }
 .hero--page .kicker a:hover { text-decoration: none; }
 .hero--page .hero__scrim { background: transparent; }
+
+/* Anchored headings clear the sticky header. */
+[id] { scroll-margin-top: 5rem; }
 
 /* ---------- Inner pages: shared bits ---------- */
 .band__cta { margin: var(--space-40) 0 0; }
@@ -1289,7 +1292,7 @@ label.check {
   font-size: var(--text-caption);
   color: var(--text-on-dark-muted);
 }
-.mode-links .mode-link { color: var(--text-on-dark-muted); text-decoration: underline; }
+.mode-links .mode-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-on-dark-muted); text-decoration: underline; }
 .mode-links .mode-link:hover { color: var(--text-on-dark); }
 .mode-links .mode-link[aria-current="true"] { color: var(--text-on-dark); font-weight: 600; text-decoration: none; }
 /* ===== end AD2 ===== */

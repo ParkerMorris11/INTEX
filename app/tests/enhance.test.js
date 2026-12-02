@@ -63,7 +63,7 @@ test('decide: explicit full stays full; video only at 900 px or wider', () => {
   assert.deepEqual(decide({ mode: 'full', viewportWidth: 375 }), { mode: 'full', video: false });
   assert.deepEqual(decide({ mode: 'full' }), { mode: 'full', video: false }, 'width unknown: no video');
   // Explicit Full needs no connection evidence at all, and a poor connection does not change it.
-  assert.deepEqual(decide({ mode: 'full', effectiveType: '2g', viewportWidth: 1200 }), { mode: 'full', video: true });
+  assert.deepEqual(decide({ mode: 'full', effectiveType: '4g', viewportWidth: 1200 }), { mode: 'full', video: true });
 });
 
 // ---------- decide(): auto with the connection API ----------
@@ -137,12 +137,15 @@ test('decide: video after auto upgrade needs stronger evidence (connection API)'
   assert.deepEqual(decide({ ...STRONG, viewportWidth: undefined }), { mode: 'full', video: false });
 });
 
-test('decide: video after auto upgrade needs a "very fast" timing check (no connection API)', () => {
-  assert.deepEqual(decide({ mode: 'auto', navMs: 120, cssMs: 100, viewportWidth: 1200 }), { mode: 'full', video: true });
-  assert.deepEqual(decide({ mode: 'auto', navMs: 150, cssMs: 150, viewportWidth: 1200 }), { mode: 'full', video: true });
-  assert.deepEqual(decide({ mode: 'auto', navMs: 151, cssMs: 100, viewportWidth: 1200 }), { mode: 'full', video: false });
-  assert.deepEqual(decide({ mode: 'auto', navMs: 100, cssMs: 200, viewportWidth: 1200 }), { mode: 'full', video: false });
-  assert.deepEqual(decide({ mode: 'auto', navMs: 100, cssMs: 100, viewportWidth: 600 }), { mode: 'full', video: false });
+test('decide: the timing check alone never allows video (it measures latency, not bandwidth)', () => {
+  assert.deepEqual(decide({ mode: 'auto', navMs: 50, cssMs: 50, viewportWidth: 1200 }), { mode: 'full', video: false });
+  assert.deepEqual(decide({ mode: 'auto', navMs: 120, cssMs: 100, viewportWidth: 1200 }), { mode: 'full', video: false });
+});
+
+test('decide: explicit Full skips the video on a 2g or 3g connection', () => {
+  for (const effectiveType of ['slow-2g', '2g', '3g']) {
+    assert.deepEqual(decide({ mode: 'full', effectiveType, viewportWidth: 1440 }), { mode: 'full', video: false }, effectiveType);
+  }
 });
 
 test('decide: VIDEO_IN_AUTO = false means video only on an explicit Full choice', () => {

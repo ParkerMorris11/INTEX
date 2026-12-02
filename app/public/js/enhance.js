@@ -16,7 +16,9 @@
  *      no connection API: a timing check on data the page already has (no extra request):
  *                         the HTML and any network-loaded CSS arrived within 400 ms.
  *                         Cached files are ignored. If the HTML was not measured, no upgrade.
- *   video after upgrade:  VIDEO_IN_AUTO only, on STRONGER evidence (see below).
+ *   video after upgrade:  VIDEO_IN_AUTO only, and only when the connection API reports a strong link
+ *                         (the timing check measures latency, not bandwidth, so it never allows video).
+ *   explicit full:        video skipped when the connection API says 2g or 3g.
  */
 (function (root) {
   'use strict';
@@ -29,8 +31,7 @@
 
   var MIN_VIDEO_WIDTH = 900;
   var TIMING_OK_MS = 400; // HTML and CSS this fast: good enough for "full"
-  var TIMING_FAST_MS = 150; // stricter: fast enough that the video may load too
-
+  
   function num(v) {
     return typeof v === 'number' && isFinite(v) ? v : null;
   }
@@ -53,7 +54,9 @@
     if (s.reducedMotion === true || s.saveData === true) return { mode: mode, video: false };
 
     var wide = num(s.viewportWidth) !== null && s.viewportWidth >= MIN_VIDEO_WIDTH;
-    if (mode === 'full') return { mode: 'full', video: wide };
+    // Explicit Full: the visitor chose the full site, but a 4.7 MB video is still skipped on a slow link.
+    var slow = s.effectiveType === 'slow-2g' || s.effectiveType === '2g' || s.effectiveType === '3g';
+    if (mode === 'full') return { mode: 'full', video: wide && !slow };
 
     var hasApi = typeof s.effectiveType === 'string' && s.effectiveType !== '';
     var down = num(s.downlink);
@@ -65,7 +68,8 @@
       strong = ok && down !== null && down >= 5 && (mem === null || mem >= 4);
     } else {
       ok = timingPasses(s.navMs, s.cssMs, TIMING_OK_MS);
-      strong = ok && timingPasses(s.navMs, s.cssMs, TIMING_FAST_MS);
+      // Timing measures latency, not bandwidth: it can never allow the video on its own.
+      strong = false;
     }
     if (!ok) return { mode: 'auto', video: false };
     return { mode: 'full', video: VIDEO_IN_AUTO && wide && strong };

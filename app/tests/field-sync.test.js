@@ -234,6 +234,163 @@ async function postDirectPhoto(c, entryId, photoUuid) {
   });
 }
 
+/** Build 10 varied synthetic offline field entries with unique client_submission_ids. */
+function makeBatch10() {
+  const templates = [
+    (i) => ({ entry_type: 'visit', people_served: 3 + i }),
+    (i) => ({ entry_type: 'wash_station', people_served: 12 + i, details: { units_count: 1 } }),
+    (i) => ({ entry_type: 'school_fees', people_served: 2 + i, details: { receipt_amount: 150, currency_code: 'SBD' } }),
+    (i) => ({ entry_type: 'food_support', people_served: 5 + i }),
+    (i) => ({ entry_type: 'business_metrics', people_served: null, details: { active_employees: 4, hours_worked: 32, monthly_revenue: 600, currency_code: 'SBD' } }),
+  ];
+  return Array.from({ length: 10 }, (_, i) => {
+    const csid = h.uuid();
+    return visit(csid, {
+      ...templates[i % templates.length](i),
+      location_note: `TEST batch site ${i + 1}`,
+      notes: `TEST batch entry ${i + 1}/10 (${h.RUN})`,
+    });
+  });
+}
+
+async function postPhoto(client, entryId, photoUuid, consent) {
+  const form = new FormData();
+  form.append('photo_uuid', photoUuid);
+  form.append('content_type', 'image/jpeg');
+  form.append('width', '1');
+  form.append('height', '1');
+  form.append('caption', 'TEST batch photo');
+  form.append('consent', JSON.stringify(consent));
+  form.append('photo', new Blob([TINY_JPEG], { type: 'image/jpeg' }), 'photo.jpg');
+  return client.request('POST', `/api/field/entries/${entryId}/photos`, {
+    body: form,
+    headers: { 'x-csrf-token': client.csrfToken, accept: 'application/json' },
+  });
+}
+
+test('10-entry batch sync: partial retry, full replay, and concurrent replay persist exactly 10 rows', async () => {
+  const batch = makeBatch10();
+  const idByCsid = new Map();
+
+  // Pass 1: simulate a connection drop after the first 5 entries land.
+  for (const payload of batch.slice(0, 5)) {
+    const res = await worker.client.postJson('/api/field/entries', payload);
+    assert.equal(res.status, 201, res.text);
+    const { entry, duplicate } = res.json();
+    assert.ok(!duplicate);
+    h.trackEntry(entry.id);
+    idByCsid.set(payload.client_submission_id, entry.id);
+  }
+
+  // Pass 2: reconnect retries the entire 10-entry outbox from the start.
+  for (let i = 0; i < batch.length; i += 1) {
+    const payload = batch[i];
+    const res = await worker.client.postJson('/api/field/entries', payload);
+    const body = res.json();
+    if (i < 5) {
+      assert.equal(res.status, 200, res.text);
+      assert.equal(body.duplicate, true);
+      assert.equal(body.entry.id, idByCsid.get(payload.client_submission_id));
+    } else {
+      assert.equal(res.status, 201, res.text);
+      assert.ok(!body.duplicate);
+      h.trackEntry(body.entry.id);
+      idByCsid.set(payload.client_submission_id, body.entry.id);
+    }
+  }
+
+  // Pass 3: full concurrent replay of all 10 entries must stay idempotent.
+  const replayed = await Promise.all(
+    batch.map((payload) => worker.client.postJson('/api/field/entries', payload))
+  );
+  for (let i = 0; i < batch.length; i += 1) {
+    assert.equal(replayed[i].status, 200, replayed[i].text);
+    assert.equal(replayed[i].json().duplicate, true);
+    assert.equal(replayed[i].json().entry.id, idByCsid.get(batch[i].client_submission_id));
+  }
+
+  const csids = batch.map((p) => p.client_submission_id);
+  const { rows } = await h.db.query(
+    `SELECT id, client_submission_id, recorded_by, review_status, sync_status, version_number
+       FROM field_entries
+      WHERE client_submission_id = ANY($1::uuid[])`,
+    [csids]
+  );
+  assert.equal(rows.length, 10, 'exactly 10 rows persist after partial retry and full replay');
+  assert.equal(new Set(rows.map((r) => r.id)).size, 10);
+  for (const row of rows) {
+    assert.equal(row.id, idByCsid.get(row.client_submission_id));
+    assert.equal(Number(row.recorded_by), worker.user.id);
+    assert.equal(row.review_status, 'pending');
+    assert.equal(row.sync_status, 'synced');
+    assert.equal(row.version_number, 1);
+  }
+
+  const list = await worker.client.get('/api/field/entries?mine=1');
+  assert.equal(list.status, 200);
+  const returned = list.json().entries.filter((e) => idByCsid.has(e.client_submission_id));
+  assert.equal(returned.length, 10, 'GET /api/field/entries?mine=1 returns all 10 without duplicates');
+});
+
+test('10-entry batch photos: upload, presign resume, and direct replay persist exactly 10 photos', async () => {
+  const entries = [];
+  for (let i = 0; i < 10; i += 1) {
+    entries.push(await createEntry(worker.client, h.uuid(), { location_note: `TEST photo batch ${i + 1}` }));
+  }
+
+  const photoUuids = entries.map(() => h.uuid());
+  const consents = entries.map((_, i) => (
+    i % 2 === 0
+      ? { no_people: true, kind: 'site' }
+      : { consent_given: true, person_name: `TEST Person ${i + 1}`, is_minor: false, permitted_uses: 'internal_only' }
+  ));
+
+  // Initial upload of 10 photos (1 per entry).
+  for (let i = 0; i < 10; i += 1) {
+    const res = await postPhoto(worker.client, entries[i].id, photoUuids[i], consents[i]);
+    assert.equal(res.status, 201, res.text);
+    assert.equal(res.json().ok, true);
+    assert.equal(res.json().duplicate, false);
+  }
+
+  // Resumed sync checks presign first: server tells the phone each photo is already done.
+  for (let i = 0; i < 10; i += 1) {
+    const pre = await worker.client.postJson(`/api/field/entries/${entries[i].id}/photos/presign`, {
+      photo_uuid: photoUuids[i],
+      content_type: 'image/jpeg',
+      size: TINY_JPEG.length,
+    });
+    assert.equal(pre.status, 200, pre.text);
+    assert.equal(pre.json().mode, 'done');
+  }
+
+  // Replaying direct photo uploads with the same photo_uuids returns 200 duplicate.
+  for (let i = 0; i < 10; i += 1) {
+    const again = await postPhoto(worker.client, entries[i].id, photoUuids[i], consents[i]);
+    assert.equal(again.status, 200, again.text);
+    assert.equal(again.json().ok, true);
+    assert.equal(again.json().duplicate, true);
+  }
+
+  const entryIds = entries.map((e) => e.id);
+  const { rows: photoRows } = await h.db.query(
+    `SELECT fep.photo_uuid, fep.entry_id, m.id AS media_id, m.is_public
+       FROM field_entry_photos fep
+       JOIN media_assets m ON m.id = fep.media_id
+      WHERE fep.entry_id = ANY($1::int[])`,
+    [entryIds]
+  );
+  assert.equal(photoRows.length, 10, 'exactly 10 photo rows persist after replay');
+  assert.equal(new Set(photoRows.map((r) => r.media_id)).size, 10);
+  for (const row of photoRows) assert.equal(row.is_public, false, 'uploaded batch photos arrive private');
+
+  const { rows: consentRows } = await h.db.query(
+    'SELECT COUNT(*)::int AS n FROM consent_records WHERE field_entry_id = ANY($1::int[])',
+    [entryIds]
+  );
+  assert.equal(consentRows[0].n, 5, 'only the 5 person photos have consent rows, with no duplicates');
+});
+
 test('photo_uuid is idempotent on the same entry and rejected across different entries/owners', async () => {
   const entryA = await createEntry(worker.client);
   const entryB = await createEntry(worker.client);

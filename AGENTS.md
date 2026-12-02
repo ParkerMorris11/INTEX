@@ -66,6 +66,7 @@ docs/
   guidelines/                 DEFINITION_OF_DONE, TESTING, EVALS, rubric_scorecard.json
   ai/                         AI accuracy report (generated)
   plans/                      one file per plan (written on docs/* branches)
+  worklog/                    one file per day: what was done (PRs, deploys, open items)
 ```
 
 New route? Put it in the matching `src/routes/<surface>/`, its view in `src/views/<surface>/`, its logic in `src/services/`, its test in `app/tests/`.
@@ -153,6 +154,12 @@ TEST_DATABASE_URL=postgres://postgres@127.0.0.1:54329/srca_test npm run check
 - The shared git stash belongs to everyone: no bare `git stash` / `git stash pop`.
 - Don't message teammates or professors on anyone's behalf.
 - If two plans touch the same file, the later one rebases onto the merged one *in its own branch*, after the first PR merges.
+
+**Three habits, every thread (Parker, Dec 1).** On Dec 1 the same work was built two or three times, and finished work sat unpushed when a model ran out of quota.
+
+- **Claim before you start.** Look first: `gh pr list --state all --search "<slice ID or keyword>"` and `git ls-remote --heads origin | grep <keyword>`. If a branch or PR already covers it, stop and ask. If not, push your branch after the first commit and open a **draft PR** with the slice ID in the title. The draft PR is the claim. A draft may be opened before `npm run check` passes (the one exception to TL;DR rule 4); mark it ready only after `check: PASS`.
+- **Push before you stop.** Commit and push every time you end a turn, hand off, or get close to a usage limit, even if the work is not finished. Nothing lives only in one worktree.
+- **Leave a stop note.** When you stop for any reason, comment on your PR with one of `DONE`, `BLOCKED` or `STOPPED`, then why, what is left, and where it is. No PR (ops work, a review)? Put the same note in your last message and in the day's file under `docs/worklog/`.
 
 ## 9. Writing style for docs and UI copy
 

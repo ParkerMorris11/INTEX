@@ -483,16 +483,22 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
   router.get('/governance', requirePermission('roles:manage'), async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
-      const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+      const page = Math.min(10000, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
+      const actionFilter = String(req.query.action_type || '').trim().slice(0, 80);
       const offset = (page - 1) * 50;
-      const [{ rows: auditLogs }, { rows: aiLogs }, { rows: devices }, { rows: sessionCount }] = await Promise.all([
+      const auditParams = actionFilter ? [actionFilter, offset] : [offset];
+      const auditWhere = actionFilter ? 'WHERE a.action_type = $1' : '';
+      const limitOffset = actionFilter ? 'LIMIT 51 OFFSET $2' : 'LIMIT 51 OFFSET $1';
+      const [{ rows: auditLogs }, { rows: actionTypes }, { rows: aiLogs }, { rows: devices }, { rows: sessionCount }] = await Promise.all([
         db.query(
-          `SELECT a.id, a.action_type, a.target_table, a.target_id, a.metadata_json, a.created_at,
+          `SELECT a.id, a.action_type, a.target_table, a.target_id, a.created_at,
                   u.email AS actor_email
              FROM audit_logs a LEFT JOIN users u ON u.id = a.actor_user_id
-            ORDER BY a.created_at DESC, a.id DESC LIMIT 51 OFFSET $1`,
-          [offset]
+            ${auditWhere}
+            ORDER BY a.created_at DESC, a.id DESC ${limitOffset}`,
+          auditParams
         ),
+        db.query('SELECT DISTINCT action_type FROM audit_logs ORDER BY action_type LIMIT 200'),
         db.query(
           `SELECT id, workflow_type, model_id, status, latency_ms, input_tokens, output_tokens, created_at
              FROM ai_call_logs ORDER BY created_at DESC LIMIT 50`
@@ -509,6 +515,8 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
         title: 'Governance & logs',
         auditLogs: auditLogs.slice(0, 50),
         hasMoreAudit: auditLogs.length > 50,
+        actionTypes: actionTypes.map((r) => r.action_type),
+        actionFilter,
         page,
         aiLogs,
         devices,

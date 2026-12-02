@@ -166,14 +166,14 @@ test('database TLS: verified against the bundled RDS CA in production, encrypt-o
   assert.throws(() => buildSslConfig({ PGSSL: 'true', PGSSL_REJECT_UNAUTHORIZED: 'true', PGSSL_CA_PATH: '/nope.pem' }), /CA bundle is missing/);
 });
 
-test('Elastic Beanstalk can start the app: Procfile + npm start, Node 22+', () => {
+test('Elastic Beanstalk can start the app: Procfile + npm start, Node 22.x', () => {
   const fs = require('fs');
   const path = require('path');
   const root = path.join(__dirname, '..');
   assert.match(fs.readFileSync(path.join(root, 'Procfile'), 'utf8'), /^web: node server\.js\s*$/);
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts.start, 'node server.js');
-  assert.equal(pkg.engines.node, '>=22');
+  assert.equal(pkg.engines.node, '22.x'); // AWS-13: pinned to the EB Node 22 major
   const cfg = fs.readFileSync(path.join(root, '.ebextensions', '01_node.config'), 'utf8');
   assert.match(cfg, /HealthCheckPath: \/health/);
   assert.match(cfg, /Type: redirect[\s\S]*Protocol: HTTPS[\s\S]*StatusCode: HTTP_301/, 'port 80 listener redirects to HTTPS');

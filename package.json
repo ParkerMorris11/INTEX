@@ -1,0 +1,8 @@
+{
+  "name": "intex-repo-tools",
+  "private": true,
+  "scripts": {
+    "dashboard": "node tools/dashboard/server.js",
+    "test:dashboard": "node --test tools/dashboard/test"
+  }
+}

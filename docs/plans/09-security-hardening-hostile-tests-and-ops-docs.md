@@ -11,7 +11,7 @@
 - **Weight / Demo Value:** Faculty actively probe the live site overnight Thursday (`403-14`, `AI-02`) with SQLi, XSS, duplicate emails, viewer-role writes, CSRF-less POSTs, and consent withdrawal. Meanwhile, **zero standalone ops docs currently exist** (`SECURITY.md`, `THREAT_MODEL.md`, `BUILD_VS_BUY.md`, `ADMIN_GUIDE.md`, `RUNBOOK.md`, `COSTS.md` are all missing), and PR #7 only audited public pages with axe (admin pages are untested).
 - **Suggested Timing:** **Wed PM / Thu AM**. Follow [BUILD_ORDER.md](BUILD_ORDER.md).
 
-## Current State (Verified on `feat/eb-runtime-config`)
+## Current State (Verified on `feat/eb-runtime-config`, merged as PR #9)
 - **Already shipped in PRs #4, #7, #8, #9:**
   - Encrypted TOTP + replay guard (`009`), `credential_version` session revocation (`011`), Secrets Manager boot loader (`loadSecrets.js`), RDS TLS CA verification (`ssl.js`), **`/health` returning 200 up / 503 down (`app/src/app.js:112-127` — already fixed; verify live only!)**, Helmet CSP with nonces + stricter `/field` CSP, CSRF middleware, rate limits, and axe-clean public pages (`docs/design/ACCESSIBILITY_AUDIT.md`).
 - **Verified Gaps:**
@@ -74,7 +74,7 @@
    - MFA bypass attempts (hitting `/admin` directly before `/mfa/verify`).
    - `/health` returns `503` when DB ping fails (unit/integration verification confirming PR #9's fix).
 6. Run the admin axe audit in Slice 4; record defects without bundling redesign or fixes.
-7. Author `docs/SECURITY.md` and the complete `docs/ops/` suite (`THREAT_MODEL.md`, `BUILD_VS_BUY.md`, `ADMIN_GUIDE.md`, `RUNBOOK.md`, `COSTS.md`, `SES_SETUP.md`, `BACKUP_RESTORE_TEST.md`, `IAM_INSTANCE_POLICY.json`), pulling verified facts from `app/` and `docs/neon-review/CLIENT_AI_SECURITY_REVIEW.md` without inventing any SR&C details.
+7. Author `docs/SECURITY.md` and the complete `docs/ops/` suite (`THREAT_MODEL.md`, `BUILD_VS_BUY.md`, `ADMIN_GUIDE.md`, `RUNBOOK.md`, `COSTS.md`, `SES_SETUP.md`, `BACKUP_RESTORE_TEST.md`, `IAM_INSTANCE_POLICY.json`), pulling verified facts from `app/` and `docs/archive/neon-review/CLIENT_AI_SECURITY_REVIEW.md` without inventing any SR&C details.
 
 ## Tests
 - Run `npm run check` (including `hostile.test.js` and `security-roles.test.js`) on **Neon test DB** (never RDS/production).

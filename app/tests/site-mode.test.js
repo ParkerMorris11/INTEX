@@ -166,3 +166,21 @@ test('a //host path cannot turn the redirect into an off-site link', async () =>
   // Only the toggle is removed; unrelated empty segments stay.
   assert.equal(siteMode.urlWithout('/p', '/p?a=1&&lite=1&b=2', 'lite'), '/p?a=1&&b=2');
 });
+
+test('bracketed keys (?[lite]=1, ?%5Bfull%5D=1) are ignored: 200, no cookie, no redirect loop', async () => {
+  for (const qs of ['[lite]=1', '%5Blite%5D=1', '[full]=1', '%5Bfull%5D=1', 'a=1&[lite]=1']) {
+    const res = await h.client().get(`/privacy?${qs}`);
+    assert.equal(res.status, 200, qs);
+    assert.equal(res.location, null, qs);
+    assert.equal(modeCookie(res), undefined, qs);
+    assert.equal(dataMode(res.text), 'auto', qs);
+    assert.deepEqual(await decide(`/x?${qs}`), { status: 200, mode: 'auto', reason: 'default' }, qs);
+  }
+  // The plain toggles still work, including a percent-encoded literal key.
+  for (const [qs, mode] of [['lite=1', 'lite'], ['full=1', 'full'], ['%6Cite=1', 'lite']]) {
+    const res = await h.client().get(`/privacy?${qs}`);
+    assert.equal(res.status, 303, qs);
+    assert.equal(res.location, '/privacy', qs);
+    assert.match(modeCookie(res), new RegExp(`^srca_mode=${mode};`), qs);
+  }
+});

@@ -45,6 +45,7 @@ test('footer renders with its nav, legal row and the mode-link marker is only a 
   assert.match(page.text, /id="footer-nav"/);
   assert.match(page.text, /Staff sign in/);
   assert.match(page.text, /All money amounts on this site are in US dollars/);
+  assert.doesNotMatch(page.text, /footer-wordmark/, 'decorative oversized wordmark is removed');
   assert.doesNotMatch(page.text, /MODE LINKS GO HERE/, 'EJS comments never reach the page');
 });
 

@@ -63,7 +63,7 @@ async function main() {
   await fill('[name="start"]','2095-01-01');
   await fill('[name="end"]','2095-01-31');
   await page.select('[name="pillar_id"]',String(pillar));
-  await click('button');
+  await click('main form[action$="/generate"] button');
   const reportPath=new URL(page.url()).pathname;
   assert.match(await text(),/WASH stations built: 2/);
   assert.ok(await page.$(`a[href="/admin/donor-updates/source/${entry.id}"]`));

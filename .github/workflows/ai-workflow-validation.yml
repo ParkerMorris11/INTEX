@@ -59,3 +59,13 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/srca_test
           NODE_OPTIONS: --test-reporter=spec
+      - name: Install ephemeral browser driver
+        if: matrix.slice == 'product-documentation'
+        run: npm install --no-save --package-lock=false puppeteer-core
+        working-directory: app
+      - name: Synthetic browser acceptance and local smoke
+        if: matrix.slice == 'product-documentation'
+        run: node scripts/verify-ai-workflows.js
+        working-directory: app
+        env:
+          TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/srca_test

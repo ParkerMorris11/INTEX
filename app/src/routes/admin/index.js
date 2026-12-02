@@ -731,6 +731,7 @@ async function allPillars() {
 
 router.use(require('./crmContacts')({ canViewCrm, requireCrmEdit }));
 router.use(require('./crmEmail')({ canViewCrm, requireCrmEdit }));
+router.use(require('./draftReplies')({ canViewCrm, requireCrmEdit }));
 router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
 
 router.get('/crm', canViewCrm, async (req, res, next) => {

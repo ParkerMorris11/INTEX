@@ -7,7 +7,7 @@
 - Spencer wrote a stricter 3NF design (44 tables) in a separate workbook and **tested it** on a scratch database: it builds cleanly and passes 8 rule checks.
 - We compared it, table by table, with the live schema the app used at the time (Dec 1: 38 tables, migrations `001`–`015`).
 - We kept the live schema and **added only what it was missing** in one additive migration, `016_hybrid_design_additions.sql`. It was **applied to the production database** on Dec 2, ~01:09 UTC (6:09 PM MT Dec 1), and PR #87 merged it into `main`.
-- Right after `016`, the live database had **50 tables and 13 views**. Nothing the app uses was changed, and srca.life stayed up. Later, `020` and `021` were applied (11:47 PM MT Dec 1; `021` adds `donor_update_drafts`), so production now has migrations `001`–`016`, `020`, `021`: **51 tables and 13 views**, running commit `7baee16` (see [`SCHEMA_DELTA.md`](SCHEMA_DELTA.md)).
+- Right after `016`, the live database had **50 tables and 13 views**. Nothing the app uses was changed, and srca.life stayed up. Later, `020` and `021` were applied (11:47 PM MT Dec 1; `021` adds `donor_update_drafts`), and on Dec 2 `017`, `018`, `019` and `022` went live with commit `b344ab7`, so production now has all of `001`–`022`: **58 tables and 13 views** (see [`SCHEMA_DELTA.md`](SCHEMA_DELTA.md)).
 - The graded IS 402 baseline in this folder (workbook, ERD, `srca_init.sql`, frozen at `001`–`011`) is **not changed**, per `402-10`. This file is the schema-change note for that rule.
 
 ---
@@ -147,7 +147,7 @@ Use this for judge Q&A.
 - The 44-table design scripts and smoke test.
 - `016_test.sql` and `016_rollback.sql`.
 - The live-vs-design comparison.
-- A hybrid version of Spencer's workbook, with tabs 6–9 regenerated from the live database. Use it as change notes only; the baseline stays the graded workbook.
+- ~~A hybrid version of Spencer's workbook~~ Now in the repo: [`IS402_Team4-07_Normalization_Hybrid.xlsx`](IS402_Team4-07_Normalization_Hybrid.xlsx). Parker's thread refreshed tabs 6, 7 and 9 on Dec 2 from a database built from migrations `001`–`022` (58 tables). Spencer's original (as of `016`) is unchanged on his laptop. Use it as change notes only; the baseline stays the graded workbook.
 - The AWS change log with every step.
 
 Ask Spencer if you need any of these committed.

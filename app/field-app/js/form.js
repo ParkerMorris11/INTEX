@@ -256,7 +256,7 @@ export function renderForm(root, opts) {
     for (const p of all) {
       const who = p.consent.no_people ? (p.consent.kind === 'receipt' ? 'Receipt' : 'Place / station (no people)')
         : `${p.consent.person_name}${p.consent.is_minor ? ' (child — guardian agreed)' : ''} · ${useLabel(p.consent.permitted_uses)}`;
-      const status = p.status === 'uploaded' ? 'Sent ✓' : p.status === 'error' ? `Could not send: ${p.last_error || 'please try again'}` : 'Not sent yet';
+      const status = p.status === 'uploaded' ? 'Sent ✓' : p.status === 'error' ? (p.last_error || 'Could not send. We will try again.') : 'Not sent yet';
       const canRemove = !readOnly && p.status !== 'uploaded';
       const canRetry = !readOnly && p.status === 'error' && typeof opts.onRetryPhoto === 'function';
       photoList.append(h('li', { class: 'photo-item' },

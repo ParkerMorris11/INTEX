@@ -9,7 +9,9 @@
 //   submit(req, challenge, v) saves one application in ONE transaction
 //
 // What submit() writes, all or nothing:
-//   1. contacts            upsert by email, the same way the inquiry form does
+//   1. contacts            upsert by email. A person we already know keeps their
+//                          name and organization: a public form must not rename
+//                          a donor or staff contact. New contacts get both.
 //   2. inquiries           type 'university', consent recorded, source_page set,
 //                          sorted by the rules table, so the lead shows up in
 //                          the CRM, triage and receipt flow like any inquiry
@@ -161,8 +163,7 @@ async function submit(req, challenge, { values: v, members }) {
       `INSERT INTO contacts (email, full_name, organization_name)
        VALUES ($1, $2, $3)
        ON CONFLICT (email) DO UPDATE
-         SET full_name = EXCLUDED.full_name,
-             organization_name = COALESCE(EXCLUDED.organization_name, contacts.organization_name),
+         SET organization_name = COALESCE(contacts.organization_name, EXCLUDED.organization_name),
              updated_at = NOW()
        RETURNING id`,
       [v.email, v.full_name, v.university_name]

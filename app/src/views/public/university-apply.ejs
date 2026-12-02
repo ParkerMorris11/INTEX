@@ -88,7 +88,7 @@
       <% if (err('consent_to_contact')) { %><p class="hint err" id="consent_to_contact_error"><%= err('consent_to_contact') %></p><% } %>
       <label class="check">
         <input type="checkbox" id="consent_to_contact" name="consent_to_contact" value="on" required<% if (values.consent) { %> checked<% } %><%- described('consent_to_contact') %>>
-        <span>Yes, SR&amp;C may contact me about this application. We never sell your data. See our <a href="/privacy">privacy page</a>.</span>
+        <span>Yes, SR&amp;C may contact me about this application. If I listed team members, they know and are OK with me sharing their details with SR&amp;C. We never sell your data. See our <a href="/privacy">privacy page</a>.</span>
       </label>
 
       <div>

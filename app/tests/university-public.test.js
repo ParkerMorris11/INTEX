@@ -104,6 +104,7 @@ test('the apply form has labels, consent wording with the privacy link, a honeyp
   }
   assert.match(text, /name="consent_to_contact" value="on" required/);
   assert.match(text, /We never sell your data\. See our <a href="\/privacy">privacy page<\/a>/);
+  assert.match(text, /If I listed team members, they know and are OK with me sharing their details with SR&amp;C/);
   assert.match(text, /name="_csrf" value="[^"]+"/);
   assert.match(text, /id="website" name="website" tabindex="-1"/);
 });
@@ -152,6 +153,30 @@ test('happy path: one contact, inquiry, application, members, receipt and audit 
 
 });
 
+// Interim proof while /admin/university is broken on main (see the todo test
+// below): the same JOIN that routes/admin/crudTables.js runs for that screen
+// returns the new application, with the proposal stored as typed (EJS escapes
+// it on output; the public 400 form test below proves the escaping).
+test('the application is returned by the admin screen query (university_applications JOIN university_challenges)', async () => {
+  const ch = await makeChallenge('adminquery');
+  const addr = email('adminquery');
+  const res = await apply(h.client(), ch.id, validFields(addr, { university_name: `TEST Admin Query University ${h.RUN}` }));
+  assert.equal(res.status, 303, res.text);
+  const { rows } = await h.db.query(
+    `SELECT ua.*, uc.title AS challenge_title, c.full_name AS contact_name
+       FROM university_applications ua
+       JOIN university_challenges uc ON uc.id = ua.challenge_id
+       JOIN contacts c ON c.id = ua.contact_id
+      WHERE ua.challenge_id = $1
+      ORDER BY ua.id DESC LIMIT 100`,
+    [ch.id]
+  );
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].university_name, `TEST Admin Query University ${h.RUN}`);
+  assert.equal(rows[0].challenge_title, ch.title);
+  assert.equal(rows[0].contact_name, 'TEST Team Lead');
+});
+
 // TODO, not a pass: on main, GET /admin/university answers 500 for everyone
 // ("canEdit is not defined" in views/admin/university.ejs; crudTables.js never
 // passes canEdit). That screen is outside this slice, so this test is marked
@@ -184,6 +209,35 @@ test('missing consent: 400, the typed values come back, nothing is saved', async
   assert.ok(res.text.includes(`value="${addr}"`), 'email is re-shown');
   assert.ok(res.text.includes('TEST three students in IS and engineering.'), 'team summary is re-shown');
   assert.deepEqual(await countFor(addr), { contacts: 0, inquiries: 0, applications: 0 });
+});
+
+test('typed values are HTML-escaped when the 400 form is shown again', async () => {
+  const ch = await makeChallenge('escape');
+  const addr = email('escape');
+  const fields = validFields(addr, {
+    full_name: 'TEST <script>alert(1)</script> Lead',
+    team_summary: 'TEST <script>alert(2)</script> team',
+  });
+  delete fields.consent_to_contact;
+  const res = await apply(h.client(), ch.id, fields);
+  assert.equal(res.status, 400);
+  assert.ok(res.text.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), 'name is escaped');
+  assert.ok(res.text.includes('&lt;script&gt;alert(2)&lt;/script&gt;'), 'team summary is escaped');
+  assert.ok(!res.text.includes('<script>alert('), 'no raw script tag from the visitor');
+});
+
+test('an existing contact keeps their name and organization (the public form does not rewrite them)', async () => {
+  const ch = await makeChallenge('existing');
+  const addr = email('existing');
+  await h.db.query(
+    "INSERT INTO contacts (email, full_name, organization_name) VALUES ($1, 'TEST Existing Donor', 'TEST Existing Org')",
+    [addr]
+  );
+  const res = await apply(h.client(), ch.id, validFields(addr, { full_name: 'TEST Someone Else' }));
+  assert.equal(res.status, 303, res.text);
+  const { rows } = await h.db.query('SELECT full_name, organization_name FROM contacts WHERE email = $1', [addr]);
+  assert.deepEqual(rows, [{ full_name: 'TEST Existing Donor', organization_name: 'TEST Existing Org' }]);
+  assert.deepEqual(await countFor(addr), { contacts: 1, inquiries: 1, applications: 1 });
 });
 
 test('bad email, too-long name and a member email without a name are each reported', async () => {

@@ -1,9 +1,9 @@
 # SR&C database (`src/db`)
 
 **TL;DR**
-- One PostgreSQL 16 schema, built by 15 numbered migrations on `main` (`migrations/001`–`015`). It merges the two copies of the schema in James's specs into one set.
+- One PostgreSQL 16 schema, built by 18 numbered migration files on `main` (`migrations/001`–`016`, `020`, `021`; `017`–`019` are not on `main`). It merges the two copies of the schema in James's specs into one set.
 - `npm run db:migrate` (`node src/db/migrate.js`) applies only **new** migrations. Each one runs in its own transaction, behind an advisory lock, and is recorded in `schema_migrations`. Locally the seed (`node src/db/seeds/seed.js`) is run by hand; in AWS `npm run db:bootstrap` runs both, as the RDS master and **outside** Elastic Beanstalk, before deploying a release that adds migrations (existing rows are left alone). Each EB deploy only runs `npm run db:preflight` as `srca_app`, which reads the ledger through `public.applied_migrations()` (migration 012) and fails if the bundle has a migration the database lacks.
-- Public numbers come from the **`public_impact_stats` view**, which reads approved `field_entries` only. The seed reproduces the Nov 2026 baseline: **105** WASH stations / **455** people, **977** children in school, **65** widows & single mothers, **110** local staff.
+- Public numbers come from the **`public_impact_stats` view**, which reads approved `field_entries` only. The seed reproduces the Nov 2026 baseline: **105** WASH stations / **450** people, **977** children in school, **65** widows & single mothers, **110** local staff.
 
 ---
 
@@ -56,6 +56,8 @@ createdb srca_check && psql -v ON_ERROR_STOP=1 -d srca_check -f srca_full.sql
 - `pg` returns `DATE` columns (`as_of_date`, `entry_date`) as JS `Date` at local midnight. Format them with that in mind, or select `to_char(as_of_date, 'Mon DD, YYYY')`.
 
 ## 3. Tables (ERD-style)
+
+This section covers migrations `001`–`008` (`schema_migrations` aside). Tables added by `009`–`021` are listed in [`docs/is402/SCHEMA_DELTA.md`](../../../docs/is402/SCHEMA_DELTA.md).
 
 `PK` = primary key, `FK` = foreign key, `UQ` = unique. Arrows read "many → one".
 
@@ -211,6 +213,6 @@ RETURNING *;   -- 0 rows → respond 409 with the server copy
 - **Overdue:** only a human reply clears it. When staff log a reply, set `inquiries.last_human_response_at = NOW()` and add an `inquiry_notes` row with `note_kind = 'human_reply'`.
 - **Consent withdrawal:** `UPDATE consent_records SET withdrawn_at = NOW(), withdrawn_by = $1 WHERE id = $2`, plus an `audit_logs` row. The trigger does the unpublishing.
 - **AI:** read `ai_settings` with `SELECT ... FOR UPDATE` before each call, and count this month's `ai_call_logs` against `monthly_call_limit`. Log fallbacks with status `disabled` / `fallback_rules`.
-- Changing the schema later means adding the next numbered file (today `016_<name>.sql`), then running bootstrap before the deploy. Never edit a migration that has already run (migrate.js warns on checksum changes).
+- Changing the schema later means adding the next numbered file (the next unused number; see `migrations/`), then running bootstrap before the deploy. Never edit a migration that has already run (migrate.js warns on checksum changes).
 
 **MFA secrets:** no seed and no bootstrap step ever writes `users.totp_secret`; every secret is created at enrollment and stored encrypted (`enc:v1:…`, AES-256-GCM, migration 009). Enrollment is first-writer-wins (the save requires the row to still be unenrolled). Plaintext secrets can only exist in a dev database enrolled before migration 009; they are encrypted the next time that user enters a correct code, or an admin can reset their MFA. A fresh RDS database has none.

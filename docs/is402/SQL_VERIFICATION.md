@@ -18,7 +18,15 @@ psql -v ON_ERROR_STOP=1 -d srca_is402_verify -f docs/is402/srca_init.sql
 - **Schema matches the app exactly:** `pg_dump -s` of this DB is identical to a DB built by the app's own runner (`npm run migrate && npm run seed`).
 
 ## 2. `roles_grants.sql` (least privilege)
-Run as the admin user with throwaway passwords substituted for `<MIGRATOR_PASS>`/`<APP_PASS>` (real ones come from Secrets Manager on RDS). Exit code 0. Checks:
+**Note:** the runs in this section and §3 used an earlier version of `roles_grants.sql` that also created an `srca_migrator` role (with an ownership-transfer step 6 and a step 1b). The script on `main` no longer does that. It has four steps and creates only `srca_app`. The `srca_migrator` role now appears only as an illustrative, commented-out block at the end of the file. The `srca_app` checks were repeated on the current script in §6.
+
+What the current script does:
+1. Creates `srca_app` as `NOLOGIN` if missing. `npm run db:bootstrap` later enables login with a password from Secrets Manager.
+2. Grants `CONNECT` on the database. Revokes `CREATE` on schema `public` from `PUBLIC` and `srca_app`.
+3. Grants `USAGE` on `public`, then `SELECT, INSERT, UPDATE, DELETE` on all tables and `USAGE, SELECT` on all sequences. Revokes `UPDATE, DELETE, TRUNCATE` on `audit_logs`, `TRUNCATE` on every table, and all access to `schema_migrations` and the `srca_ops` schema. Grants `EXECUTE` on `public.applied_migrations()` when it exists (migration `012`).
+4. Sets default privileges so future tables and sequences get the same DML access.
+
+Earlier run (older script version, throwaway passwords substituted, exit code 0):
 
 | Check | Role | Result |
 |---|---|---|
@@ -27,15 +35,14 @@ Run as the admin user with throwaway passwords substituted for `<MIGRATOR_PASS>`
 | `DELETE FROM audit_logs` | srca_app | **denied** (append-only) |
 | `CREATE TABLE` | srca_app | **denied** (no DDL) |
 | `DROP TABLE users` | srca_app | **denied** |
-| `ALTER TABLE users ADD COLUMN` | srca_migrator | allowed |
-| `CREATE TABLE` then app reads it | srca_migrator → srca_app | allowed via default privileges |
-| `npm run migrate` as srca_migrator | srca_migrator | "Database is up to date." |
+
+The older script's `srca_migrator` checks (`ALTER TABLE`, `CREATE TABLE` read back by `srca_app`, `npm run migrate` as `srca_migrator`) no longer apply, because the current script does not create that role.
+
+**`srca_readonly`:** this role is not in `roles_grants.sql`, which belongs with the `001`–`011` baseline. It is created by migration `016_hybrid_design_additions.sql` (`NOLOGIN`, `SELECT` on the 9 public views only). It is documented in [`SCHEMA_DELTA.md`](SCHEMA_DELTA.md) and in `docs/is404/IS404_PDF.md` §5.
 
 ## 3. Fixes made during verification
-1. **Ownership bug fixed in `roles_grants.sql` (new step 6).** Before the fix, `srca_migrator` got `must be owner of table users` on any `ALTER TABLE`, because the init script runs as the admin user and Postgres only lets the owner alter a table. Every future migration (009+) would have failed on RDS. Step 6 now hands ownership of all `public` tables, views and functions to `srca_migrator`.
-2. **Migration ledger added to `srca_init.sql`.** Before the fix, running the app's `npm run migrate` on a DB built from this script failed with `relation "users" already exists`. The script now records 001-008 (with SHA-256 checksums of the files) in `schema_migrations`, so the runner only applies new migrations.
-
-3. **Managed-Postgres bug fixed in `roles_grants.sql` (step 1b).** On Neon the non-superuser admin got `permission denied to change default privileges` at step 5. Same thing would happen on RDS. Fix: `GRANT srca_migrator TO CURRENT_USER;` right after the roles are created, so the admin can set default privileges and transfer ownership for `srca_migrator`.
+1. **Migration ledger added to `srca_init.sql`.** Before the fix, running the app's `npm run migrate` on a DB built from this script failed with `relation "users" already exists`. The script now records the baseline migrations (with SHA-256 checksums of the files) in `schema_migrations`, so the runner only applies new migrations.
+2. **Managed-Postgres ownership problems (history only).** On Neon, the older `roles_grants.sql` hit `must be owner of table users` and `permission denied to change default privileges` while handling `srca_migrator`. Those fixes were steps in the older script. They were dropped when the script was cut down to the `srca_app` grants above, so they are not in the file on `main`.
 
 ## RDS (production): do not run `srca_init.sql`
 **Do NOT run `srca_init.sql` on the production RDS database; production uses `npm run db:bootstrap`.** The script is the IS 402 deliverable for an empty grading or local database.
@@ -44,7 +51,7 @@ Production order (automatic, from the Elastic Beanstalk predeploy hook; see `app
 1. `npm run db:bootstrap` connects as the RDS master, applies pending migrations, creates or updates the `srca_app` role with least-privilege grants, and loads the reference and demo seed.
 2. The app then runs as `srca_app`.
 
-`roles_grants.sql` also describes a separate `srca_migrator` role. It was verified (§2) but the production bootstrap does not create it: migrations run as the RDS master.
+`roles_grants.sql` mentions a separate `srca_migrator` role only as an illustrative commented-out block. The production bootstrap does not create it: migrations run as the RDS master.
 
 ## 4. Drift fix after migration 009 (Tue Dec 1, 2026)
 `srca_init.sql` and `SRCA_ERD.dbml` were generated from 001–008 and missed 009 (`users.totp_secret` → `TEXT`, new `users.totp_last_used_step`, two column comments). Both are patched, and the ledger now records 009. The sections above describe the earlier 001–008 run.

@@ -1,36 +1,36 @@
 # SR&C INTEX — Requirements Progress (Team 4-07)
 
-Last updated: **Tue Dec 1, 10:15 PM MT**, against `origin/main` @ `42b6622`, plus the open pull requests named in each row. Source of truth for requirement text: [`rubric/`](rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md). What to build next: [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md).
+Last updated: **Wed Dec 2, 6:30 AM MT**, against `origin/main` @ `0ef8116`, plus the open pull requests named in each row. Source of truth for requirement text: [`rubric/`](rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md). What to build next: [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md).
 
-**How this update was done:** Every row (266 graded plus 15 branding) was re-read against `main` and the open PR list, one checker per section. Each proposed change was then re-checked by a second checker and by a script that confirmed every cited file is on `main` and every cited PR is in the state claimed. 96 rows changed: 12 changed status and 84 had stale evidence text refreshed. This builds on the 18 lines from PR #81. Nothing was run. **An open PR counts as in progress, never done.** Rows that only a person can prove (FigJam, Trello, portal uploads, live AWS, rehearsals) were left as they were unless the repo holds the evidence, so IS 401 and Presentation may be behind the truth.
+**How this update was done:** Re-check at 6 AM Wed Dec 2 against `main`. One checker per section re-read every row. Every proposed "done" was re-checked by a second checker, which refused 6 of them (CL-A02, CL-D02, CL-E02, CL-E03, CL-F03, 404-01); those rows were not moved to done. A script confirmed every cited file is on `origin/main` and every cited PR is merged. 80 rows changed: 17 changed status (7 to done, 1 from at risk to in progress, 9 from not started to in progress) and 63 had stale notes corrected. An open PR counts as in progress, never done. Rows that only a person can prove (FigJam, Trello, portal uploads, live AWS, real-phone test, rehearsals) were left alone unless a file on `main` proves a change, so IS 401 and Presentation may be behind the truth. `CL-F11` and `CL-D11` are never marked done without the human run.
 
 ## TL;DR
-- **Overall: 62%** of all 266 graded requirements (123 ✅ · 85 🟡 · 49 ⬜ · 9 ⚠️). On Nov 30 it was 25%. The app, database and AWS evidence are on `main`, and srca.life is live.
-- **Furthest along:** IS 404 (87%) and IS 402 (86%). **Furthest behind:** IS 401 (44%) and Presentation (48%), which are mostly human work not provable from the repo.
-- **Marked at risk in the client list:** `CL-D11` (10-entry airplane-mode phone run not done), `CL-B10` (university board: build or defer by Thu noon), `CL-A05` (logo rights and source files). `CL-E04` (donor update drafts) moved to in progress: PR #70 is open. `CL-D03` (photo compression) moved from done to in progress: the rubric asks for a before/after size check and there is none yet.
-- **A lot is waiting in open PRs, not on `main`.** About 30 are open: the handoff pack (#79), security docs and hostile tests (#75, #76), AI drafts and donor updates (#69 to #72), the brand kit in the app (#82), the presentation pack (#80), the field reliability stack (#41 to #45) and the admin CMS stack (#27, #55 to #59). Each one turns rows from in progress to done only when it merges, so the overall number will jump then. Re-run this check after they merge. See [`plans/DEC2_WORKSTREAMS.md`](plans/DEC2_WORKSTREAMS.md).
+- **Overall: 66%** of all 266 graded requirements (132 ✅ · 86 🟡 · 40 ⬜ · 8 ⚠️). The last file said 62% on Tue night. On Nov 30 it was 25%. The app, database and AWS evidence are on `main`, and srca.life is live. Production runs 7baee16; `main` is ahead of it.
+- **Furthest along:** IS 402 (91%) and IS 404 (87%). **Furthest behind:** IS 401 (49%) and Presentation (48%), which are mostly human work not provable from the repo.
+- **Marked at risk in the client list:** `CL-D11` (real Android 10-entry run not done; headless pass only) and `CL-B10` (university board: build or defer by Thu noon). `CL-A05` moved from at risk to in progress: the editable master and exports are on `main`, but rights and SR&C sign-off are still open. Moved to done: `CL-A01`, `CL-A03`, `CL-E04`, `CL-E05`, `CL-E07`, `CL-F01`, and `402-10`. Nine Thursday FigJam rows (401-72 to 401-74, 401-79 to 401-82, 401-87, 401-88) moved from not started to in progress because drafts are on `main` (PR #109); nothing is on the board yet.
+- **A lot is still waiting in open PRs, not on `main`.** 20 are open: #27, #55 to #57, #59, #104, #107, #111 to #117, #119 to #122, #124 and #128. They include the admin CMS stack, the field batch test (#115), the university board (#117) and the model-written reply drafts (#119). Each one turns rows from in progress to done only when it merges. Merged since last time: #41 to #45, #67, #69, #70, #75 to #80, #82 to #85, #89, #103, #108 to #110, #118, #123, #125, #126. See [`plans/DEC2_WORKSTREAMS.md`](plans/DEC2_WORKSTREAMS.md).
 
 | Area | Progress | Items | ✅ | 🟡 | ⬜ | ⚠️ |
 |---|---|---:|---:|---:|---:|---:|
-| [IS 401 — Project mgmt & design](#is401) | `████████░░░░░░░░░░░░` **44%** | 90 | 34 | 12 | 38 | 6 |
-| [IS 402 — Database](#is402) | `█████████████████░░░` **86%** | 22 | 16 | 6 | 0 | 0 |
+| [IS 401 — Project mgmt & design](#is401) | `█████████░░░░░░░░░░░` **49%** | 90 | 34 | 21 | 29 | 6 |
+| [IS 402 — Database](#is402) | `██████████████████░░` **91%** | 22 | 18 | 4 | 0 | 0 |
 | [IS 403 — Class requirements](#is403) | `██████████████░░░░░░` **71%** | 14 | 6 | 8 | 0 | 0 |
-| [Client features (IS 403 wishlist)](#client) | `██████████████░░░░░░` **74%** | 66 | 35 | 28 | 0 | 3 |
+| [Client features (IS 403 wishlist)](#client) | `████████████████░░░░` **80%** | 66 | 42 | 22 | 0 | 2 |
 | [IS 404 — Infrastructure](#is404) | `█████████████████░░░` **87%** | 31 | 23 | 8 | 0 | 0 |
 | [Presentation + cross-cutting](#pres) | `█████████░░░░░░░░░░░` **48%** | 43 | 9 | 23 | 11 | 0 |
 | [Branding (brand-kit checklist)](#brand) | `█████████████████░░░` **87%** | 15 | 12 | 2 | 1 | 0 |
-| **Overall (266 graded)** | `████████████░░░░░░░░` **62%** | 266 | 123 | 85 | 49 | 9 |
+| **Overall (266 graded)** | `█████████████░░░░░░░` **66%** | 266 | 132 | 86 | 40 | 8 |
 
 **How each % is computed**
 - Each requirement scores **✅ done = 1 · 🟡 in progress = 0.5 · ⬜ not started = 0 · ⚠️ at risk = 0**. Area % = sum ÷ number of items. Overall % = sum over all 266 graded items ÷ 266 (every item counts once, unweighted).
 - ✅ only when the evidence exists (on the board, in the repo, or submitted). 🟡 = someone is working on it or a concrete design/plan artifact exists. ⚠️ = not done and close to its deadline, or blocked.
-- **Branding** is a 15-item brand-kit checklist from [`BRAND_BRIEF.md`](branding/BRAND_BRIEF.md) and is *not* in the overall (its graded parts are CL-A01–A05). Brand Kit v2 on `main` now covers 12 of the 15. What is left: the kit in the app (PR #82), the printer proof, and the client's answer on flag colours.
+- **Branding** is a 15-item brand-kit checklist from [`BRAND_BRIEF.md`](branding/BRAND_BRIEF.md) and is *not* in the overall (its graded parts are CL-A01–A05). Brand Kit v2 on `main` now covers 12 of the 15. What is left: the printer proof, and the client's answer on flag colours.
 - Bars: 20 blocks, 5% each, rounded down. These are progress counts, not grades — for grades use the self-grading scorecard in the rubric.
 
 **Legend:** ✅ done · 🟡 in progress · ⬜ not started · ⚠️ at risk. Due times are MST (`11:59P` = 11:59 PM).
 
 <a id="is401"></a>
-## IS 401 — Project mgmt & design — 44%
+## IS 401 — Project mgmt & design — 49%
 
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
@@ -87,7 +87,7 @@ Last updated: **Tue Dec 1, 10:15 PM MT**, against `origin/main` @ `42b6622`, plu
 | 401-51 | Final design choice | ⬜ | Liam | Tue 11:59P | After 3 designs |
 | 401-52 | Design choice justification | ⬜ | Liam | Tue 11:59P | After 3 designs |
 | 401-53 | ERD on Tue FigJam | 🟡 | Spencer | Tue 11:59P | ERD built and rendered (docs/is402/SRCA_ERD.png, merged PR 15). Spencer still has to paste it into Tue FigJam. |
-| 401-54 | System architecture diagram | 🟡 | Parker | Tue 11:59P | Drawn: docs/is404/diagrams/architecture.png and architecture-overview.png on main; fuller diagram in PR #67 open. Parker/James still paste into Tue FigJam and match IS 404 PDF. |
+| 401-54 | System architecture diagram | 🟡 | Parker | Tue 11:59P | Drawn and on main (PR #14 and #67 merged). Parker/James still paste into Tue FigJam and match the IS 404 PDF. |
 | 401-55 | Data flow diagram | 🟡 | Parker/James | Tue 11:59P | Drawn: docs/is404/diagrams/data-flow.png (merged PR 14). Still to paste into Tue FigJam and align with ERD and architecture. |
 | 401-56 | Tue PNG export | ⬜ | Liam | Tue 11:59P | Due regardless of AWS |
 | 401-57 | Wed burndown shot before work | ⬜ | Liam | Wed AM | — |
@@ -105,53 +105,53 @@ Last updated: **Tue Dec 1, 10:15 PM MT**, against `origin/main` @ `42b6622`, plu
 | 401-69 | User test: why this tester | ⬜ | James | Wed 11:59P | — |
 | 401-70 | User test: 5 planned changes | ⬜ | James | Wed 11:59P | Ship them by Thu noon |
 | 401-71 | Wed PNG export | ⬜ | Liam | Wed 11:59P | — |
-| 401-72 | Matrix col 3 (built feature) | ⬜ | Liam | Thu 11:59P | — |
-| 401-73 | Matrix col 4 (same? Y/N) | ⬜ | Liam | Thu 11:59P | — |
-| 401-74 | Matrix col 5 (why best) | ⬜ | Liam | Thu 11:59P | — |
+| 401-72 | Matrix col 3 (built feature) | 🟡 | Liam | Thu 11:59P | Drafted for all 35 rows in docs/figjam/drafts/thu-matrix-cols-3-5.md. Liam to confirm against the live site and paste into FigJam. |
+| 401-73 | Matrix col 4 (same? Y/N) | 🟡 | Liam | Thu 11:59P | Drafted (18 Yes, 17 No) in docs/figjam/drafts/thu-matrix-cols-3-5.md. Liam pastes it after the Thu noon gate. |
+| 401-74 | Matrix col 5 (why best) | 🟡 | Liam | Thu 11:59P | Drafted in docs/figjam/drafts/thu-matrix-cols-3-5.md. Liam to paste. |
 | 401-75 | Thu sprint goal | ⬜ | Liam | Thu 11:59P | — |
 | 401-76 | Thu backlog shot before work | ⬜ | Liam/Spencer | Thu AM | — |
 | 401-77 | Thu review: 5 wireframes | ⬜ | Liam | Thu 11:59P | Reuse Mon photos |
 | 401-78 | Thu review: 5 final screens | ⬜ | Liam | Thu 11:59P | — |
-| 401-79 | Thu review: scope cuts | ⬜ | Spencer | Thu 11:59P | — |
-| 401-80 | Thu review: scope additions | ⬜ | Spencer | Thu 11:59P | — |
-| 401-81 | Future plans / next-week roadmap | ⬜ | Parker/Liam | Thu 11:59P | — |
-| 401-82 | Client handoff note | ⬜ | Parker | Thu 11:59P | — |
+| 401-79 | Thu review: scope cuts | 🟡 | Spencer | Thu 11:59P | Drafted in docs/figjam/drafts/thu-review-handoff-standout.md sections 1 and 2. Spencer to review and paste. |
+| 401-80 | Thu review: scope additions | 🟡 | Spencer | Thu 11:59P | Drafted in docs/figjam/drafts/thu-review-handoff-standout.md sections 1 and 2. Spencer to review and paste. |
+| 401-81 | Future plans / next-week roadmap | 🟡 | Parker/Liam | Thu 11:59P | Drafted (10 items) in docs/figjam/drafts/thu-review-handoff-standout.md section 3. Needs the build or defer decision on the University board and the real-phone result. |
+| 401-82 | Client handoff note | 🟡 | Parker | Thu 11:59P | Drafted in docs/figjam/drafts/thu-review-handoff-standout.md section 4. Parker to refresh after the final deploy. Draft still says the restore is not tested; PR #125 now has restore evidence. |
 | 401-83 | Plan to stand out Friday | 🟡 | Liam | Thu 11:59P | Airplane-mode demo idea in direction memo |
 | 401-84 | Retro shoutouts (8) | ⬜ | All | Thu 11:59P | — |
 | 401-85 | Retro improvements (8) | ⬜ | All | Thu 11:59P | — |
 | 401-86 | Honest self-evaluation | ⬜ | Liam | Thu 11:59P | Private to Dr. Cutler |
-| 401-87 | Hours table | ⬜ | All | Thu 11:59P | Must match Trello time logs |
-| 401-88 | Top 3 contributions each | ⬜ | All | Thu 11:59P | — |
+| 401-87 | Hours table | 🟡 | All | Thu 11:59P | Contributions drafted in docs/figjam/drafts/thu-review-handoff-standout.md section 7. Hours still blank; must match Trello time logs. |
+| 401-88 | Top 3 contributions each | 🟡 | All | Thu 11:59P | Drafted for 3 of 4 people in docs/figjam/drafts/thu-review-handoff-standout.md section 7. Liam to fill his own row. |
 | 401-89 | Blocker + resolution each | ⬜ | All | Thu 11:59P | — |
 | 401-90 | Thu PNG incl. Matrix cols 1–5 | ⬜ | Liam | Thu 11:59P | — |
 
 <a id="is402"></a>
-## IS 402 — Database — 86%
+## IS 402 — Database — 91%
 
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
 | 402-01 | Data discovery: all entities + fields | ✅ | Spencer | Thu 11:59P (draft Tue) | Entities in xlsx UNF tab and 33-table schema in srca_init.sql; merged (PR 2). Spencer review still open |
-| 402-02 | 3NF Excel, one step per tab | 🟡 | Spencer | Thu 11:59P | Normalization xlsx on main (docs/is402). PR #78 open adds NORMALIZATION_REVIEW.md verifying all 5 tabs; Spencer sign-off pending |
-| 402-03 | Surrogate keys on separate tab | 🟡 | Spencer | Thu 11:59P | Tab 5 verified in NORMALIZATION_REVIEW.md, which is in open PR #78 (not on main); human review pending |
+| 402-02 | 3NF Excel, one step per tab | 🟡 | Spencer | Thu 11:59P | Normalization xlsx on main. NORMALIZATION_REVIEW.md (PR #78, merged) verifies all 5 tabs. Spencer sign-off pending. PR #104 (proposed workbook corrections) is open. |
+| 402-03 | Surrogate keys on separate tab | 🟡 | Spencer | Thu 11:59P | Tab 5 verified in NORMALIZATION_REVIEW.md on main (PR #78). Spencer review pending. PR #104 open proposes workbook corrections. |
 | 402-04 | ERD: tables, fields, types | ✅ | Spencer | Tue + Thu 11:59P | SRCA_ERD.png/svg/html + dbml on main (PR 15); parity check 0 mismatches for 33 tables. Tue FigJam placement not provable here |
 | 402-05 | ERD: relationships, cardinality, optionality | ✅ | Spencer | Tue + Thu 11:59P | ERD has Refs, nullability and one-to-one marks; parity script checks them (e1d06c1). FigJam copy still a human step |
-| 402-06 | DDL script (create) | ✅ | Spencer | Thu 11:59P | srca_init.sql runs clean on empty PG16 and Neon (SQL_VERIFICATION.md). Ledger stops at 011; 012-015 not in it, 016 in open PR #87. PR #78 adds post-011 check |
+| 402-06 | DDL script (create) | ✅ | Spencer | Thu 11:59P | srca_init.sql runs clean on empty PG16 (SQL_VERIFICATION.md). Its ledger records 001-011 only. Later migrations 012-016, 020, 021 apply cleanly on top via the app migrate() (SQL_VERIFICATION a4). |
 | 402-07 | DML script (populate) | ✅ | Spencer | Thu 11:59P | Seeds in app/src/db/seeds/01_reference.sql and 02_demo_data.sql, also inlined in srca_init.sql; row counts logged |
 | 402-08 | App reads DB via SQL (live stats) | ✅ | Spencer/Liam | Thu 11:59P | stats.js reads approved-only DB views with as-of date; used by routes/public/index.js and api/public.js; live-stats.test.js |
-| 402-09 | App writes DB, full CRUD | 🟡 | Spencer/James/Parker | Wed 11:59P slice / Thu 11:59P | Implemented on main (CRM/field/CMS/users). Open PRs: #55-#58 drafts (CRUD_COVERAGE.md in #58), #78 (LIVE_CRUD_PROOF.sql). Live screenshot pending |
-| 402-10 | Don't redo Excel/ERD/SQL as schema evolves | 🟡 | Spencer | Thu 11:59P | Baseline xlsx/ERD/SQL frozen at 001-011 on main. Open PRs: #78 (SCHEMA_DELTA.md, SQL_VERIFICATION §6), #87 (migration 016), #88 (HYBRID_SCHEMA_WORKLOG.md); review pending |
+| 402-09 | App writes DB, full CRUD | 🟡 | Spencer/James/Parker | Wed 11:59P slice / Thu 11:59P | Implemented on main. docs/admin/CRUD_COVERAGE.md and crud-coverage.test.js on main. LIVE_CRUD_PROOF.sql (PR #78) is read-only. PRs #55-#57 open. Wed vertical-slice screenshot of UI plus updated row still pending. |
+| 402-10 | Don't redo Excel/ERD/SQL as schema evolves | ✅ | Spencer | Thu 11:59P | Baseline xlsx/ERD/SQL frozen at 001-011 on main. SCHEMA_DELTA.md (PR #78), SQL_VERIFICATION and HYBRID_SCHEMA_WORKLOG.md (#88) are merged. Migration 016 (#87) is merged and live. Spencer review of the notes is pending. |
 | 402-11 | Inquiry form fields (multi-selects normalized) | ✅ | Spencer | Thu 11:59P | inquiries, inquiry_pillars, inquiry_support_types in migration 005; form fields PRs 5 and 29; inquiry-form.test.js |
 | 402-12 | Lite CRM entities (dedupe by email) | ✅ | Spencer | Thu 11:59P | contacts email UNIQUE (005), notes, owner, status; 013 contacts and note history, 015 follow-ups; CSV export; PRs 20, 25 merged |
 | 402-13 | Field entry fields | ✅ | Spencer/James | Thu 11:59P | field_entries, field_entry_photos, consent_records in migrations 002/003 with GPS, review status; field-sync.test.js |
 | 402-14 | Offline idempotency + conflict data | ✅ | James/Spencer | Thu 11:59P | client_submission_id UUID UNIQUE, version_number, field_entry_conflicts (008); field-sync.test.js. 10-entry airplane test not done |
 | 402-15 | Pillars, projects, businesses | ✅ | Spencer/Liam | Thu 11:59P | pillars and projects_businesses tables (002) seeded and read by public pages and map pins |
-| 402-16 | Stories, photos, consent (+guardian) | ✅ | Spencer/James | Thu 11:59P | media_assets and consent_records with guardian and withdrawn_at (003); withdraw route; PR 27 consent coverage still draft |
+| 402-16 | Stories, photos, consent (+guardian) | ✅ | Spencer/James | Thu 11:59P | media_assets and consent_records with guardian and withdrawn_at (003); withdraw route. PR #27 consent coverage still draft; draft #114 integrates it. |
 | 402-17 | Users, roles, MFA credentials | ✅ | Parker/Spencer | Thu 11:59P | users, roles, permissions, user_roles with viewer alias and TOTP columns (001, 009, 011); rbac and auth-mfa tests |
 | 402-18 | CMS content + version history | ✅ | Spencer/Liam | Thu 11:59P | cms_sections, cms_revisions, accountability_documents, team_and_partners (004); draft, publish, rollback routes; cms.test.js |
 | 402-19 | University board (or justify defer) | ✅ | Spencer/Liam | Thu 11:59P | university_challenges and university_applications tables in migration 005 (data covered). Board UI is plan 06, not built |
-| 402-20 | AI triage/override/draft data | 🟡 | James/Spencer | Thu 11:59P | triage_rules, ai_settings, ai_call_logs, inquiry draft-reply columns (006); overrides go to audit_logs. No donor update tables yet (plan 07) |
+| 402-20 | AI triage/override/draft data | 🟡 | James/Spencer | Thu 11:59P | triage_rules, ai_settings, ai_call_logs, inquiry draft-reply columns (006); reply draft versions (020); donor_update_drafts with source_snapshot and approval (021). Overrides go to audit_logs. No separate donor_update_sources table (links are in source_snapshot). 30-inquiry accuracy output not on main. |
 | 402-21 | Audit log | ✅ | Parker/Spencer | Thu 11:59P | audit_logs table (001), logAudit used for CSV export and mutations; srca_app cannot update, delete or truncate it |
-| 402-22 | DB roles + least-privilege grants | 🟡 | Parker/Spencer | Thu 11:59P | Grants verified (8 checks), prod runs as srca_app via db:bootstrap (PR 13). Backup restore test NOT done yet (IS 404 handoff) |
+| 402-22 | DB roles + least-privilege grants | ✅ | Parker/Spencer | Thu 11:59P | Grants verified (8 checks), prod runs as srca_app via db:bootstrap (PR 13). Restore tested Dec 2: tonight's snapshot restored to a private copy, Available in about 3 to 4 min, all business row counts match prod as srca_app, copy deleted (`docs/is404/evidence/rds-restore-test-2026-12-02.md`) |
 
 <a id="is403"></a>
 ## IS 403 — Class requirements — 71%
@@ -159,49 +159,49 @@ Last updated: **Tue Dec 1, 10:15 PM MT**, against `origin/main` @ `42b6622`, plu
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
 | 403-01 | Node.js + Express stack | ✅ | Parker | Thu 11:59P | Express 4 + Node 22 app on main (app/package.json, src/app.js); live at srca.life per docs/is404/IS404_PDF.md |
-| 403-02 | Professional public landing page | 🟡 | Liam | Thu 11:59P | Home page built, live at srca.life. Header still text stand-in on main; logo SVGs and nav are in open PR #82 (not on main) |
+| 403-02 | Professional public landing page | 🟡 | Liam | Thu 11:59P | Home page built, live at srca.life. Logo header and nav are on main (PR #82 merged). Production (7baee16) does not have them yet; needs a deploy. |
 | 403-03 | Staff login protects admin | ✅ | Parker | Thu 11:59P | requireLogin + requireAnyAdmin on all /admin routes; MFA; tests in rbac.test.js and auth-mfa.test.js |
 | 403-04 | Live metric for logged-in staff | ✅ | Spencer | Thu 11:59P | Admin dashboard shows live DB counts (pending reviews, conflicts, open inquiries); views/admin/dashboard.ejs |
 | 403-05 | Meaningful cookies | ✅ | Parker | Thu 11:59P | srca.sid session cookie (HttpOnly, Secure, SameSite lax, Postgres store) plus srca_mode and trusted-device cookies |
 | 403-06 | External API (Map) | ✅ | Liam | Thu 11:59P | Public /map uses Leaflet 1.9.4 (cdnjs, pinned) with OpenStreetMap tiles and a text list fallback (public/js/map.js) |
 | 403-07 | Full CRUD to PostgreSQL | ✅ | Spencer | Thu 11:59P | Create, read, update, delete in code: CRM inquiries, notes, accountability docs, CMS, users; tests cms, crm-contacts |
-| 403-08 | Security best practices | 🟡 | Parker | Thu 11:59P | Implemented on main (Helmet, CSP script-src tightened, HSTS, CSRF, rate limits, param SQL, RBAC). Open: #75 hostile and role tests, #76 SECURITY.md; review pending |
-| 403-09 | WCAG 2.2 AA | 🟡 | Liam | Thu 11:59P | Public pages clean (docs/design/ACCESSIBILITY_AUDIT.md on main). Open: #77 admin audit, #82 accessible map table, #85 reports. VoiceOver/Lighthouse and drafts #55-#58 pending |
-| 403-10 | Responsive mobile + desktop | 🟡 | Liam | Thu 11:59P | Public 360px; 10/11 admin routes pass 360px check per ADMIN_A11Y_REPORT.md in open PR #77 (not on main); /admin/users overflows 360px; real-phone check pending |
-| 403-11 | Offline capability (PWA) | 🟡 | James | Thu 11:59P | Built: field-app/sw.js, IndexedDB outbox, field-sync.test.js. Open PRs #41-#45 and #89 harden sync and add field docs. No 10-entry batch test or real-phone airplane run yet (08.4, 08.2) |
-| 403-12 | Meaningful code comments | 🟡 | Parker | Thu 11:59P | Decision-explaining comments in app.js, middleware, routes and sw.js; no full pass across PWA sync and AI code yet |
-| 403-13 | Zip source code | 🟡 | Parker | Thu 11:59P | scripts/make-submission-zip.sh is in open PR #79 (not on main); final ZIP waits for code freeze |
+| 403-08 | Security best practices | 🟡 | Parker | Thu 11:59P | On main: Helmet, CSP, HSTS, CSRF, rate limits, param SQL, RBAC, hostile and role tests, docs/SECURITY.md. Open: #116 route-table walk tests, #123 cookie and header tests; review pending. |
+| 403-09 | WCAG 2.2 AA | 🟡 | Liam | Thu 11:59P | Public audit and admin axe audit (0 violations on 11 admin routes) on main. Pending: VoiceOver, Lighthouse scores, re-scan of routes added by the admin stack. |
+| 403-10 | Responsive mobile + desktop | 🟡 | Liam | Thu 11:59P | Public 360px; 10 of 11 admin routes pass the 360px check per docs/a11y/ADMIN_A11Y_REPORT.md on main; /admin/users overflows at 360px (scrollWidth 803). Real-phone check pending. |
+| 403-11 | Offline capability (PWA) | 🟡 | James | Thu 11:59P | Built: field-app/sw.js, IndexedDB outbox, sync hardening merged (PRs #41-#45, #89). Still no 10-entry batch test on main (open draft #115) and no real-phone airplane run. |
+| 403-12 | Meaningful code comments | 🟡 | Parker | Thu 11:59P | Decision-explaining comments in app.js, middleware, routes and sw.js. Open draft PR #122 adds comments for auth, permissions, CSRF and rate limits; not on main yet. No full pass across PWA sync and AI code yet. |
+| 403-13 | Zip source code | 🟡 | Parker | Thu 11:59P | scripts/make-submission-zip.sh is on main (PR #79) and docs/ops/SUBMISSION_MANIFEST.md. Final ZIP is built after code freeze. |
 | 403-14 | Live URL ready for overnight probing | 🟡 | Parker | Thu 11:59P | Live at https://srca.life (EB Green, HTTPS). 404 and 500 handlers hide errors. Not submitted; hostile bad-input probing not done |
 
 <a id="client"></a>
-## Client features (IS 403 wishlist) — 74%
+## Client features (IS 403 wishlist) — 80%
 
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
-| CL-A01 | New logo: full + compact icon, legible small | 🟡 | Liam | Thu 11:59P | PR #82 open adds Brand Kit v2 logo SVGs (horizontal, short, flag/white) under app/public/img/brand; not on main. Hand redraw still in Figma. |
-| CL-A02 | Both logos in color / black / white | 🟡 | Liam | Thu 11:59P | PR #82 open adds flag-color and white lockups; no black variant seen in its files. Not on main. |
-| CL-A03 | AA palette + free web fonts | 🟡 | Liam | Thu 11:59P | Palette locked (flag colors); fonts in guide draft |
-| CL-A04 | Photo style + respectful SI identity | 🟡 | Liam | Thu 11:59P | In brand guide draft |
-| CL-A05 | Editable source + SVG/PNG/PDF, SR&C owns rights | ⚠️ | Liam | Thu 11:59P | Current icon from Design.com AI; redraw must replace it. PR #82 open adds SVG logos and favicons; editable source and rights note not on main. |
+| CL-A01 | New logo: full + compact icon, legible small | ✅ | Liam | Thu 11:59P | Brand Kit v2 on main: full + compact icon in docs/branding/brand-kit-v2/assets/logo (svg/png/pdf). Used in header and footer (app/public/img/brand), favicon and PWA icons (app/public/). |
+| CL-A02 | Both logos in color / black / white | 🟡 | Liam | Thu 11:59P | PR #82 merged: flag-color, white and black lockups are in docs/branding/brand-kit-v2/assets/logo. Legibility in monochrome print preview is not recorded yet; human check owed. |
+| CL-A03 | AA palette + free web fonts | ✅ | Liam | Thu 11:59P | Brand kit v2 on main: foundations/color.html, tokens.json and tokens.css, QA_REPORT.md. Fonts are free (SIL OFL) per README. |
+| CL-A04 | Photo style + respectful SI identity | 🟡 | Liam | Thu 11:59P | Photo style guide (guidelines/photo.html) and culture guide on main via brand kit v2; SR&C sign-off pending. |
+| CL-A05 | Editable source + SVG/PNG/PDF, SR&C owns rights | 🟡 | Liam | Thu 11:59P | On main: assets/source/mark-master.svg + paths.json, SVG/PNG/PDF exports, ownership note in brand-kit-v2/README.md. Still open: Liam/SR&C confirm rights (icon started from Design.com AI) and sign-off. |
 | CL-B01 | English, plain, icon-friendly UI | 🟡 | Liam | Thu 11:59P | Plain-English pages are built (app/src/views/public). Icon-friendly and low-literacy check not recorded yet. |
 | CL-B02 | Headline numbers computed from approved entries | ✅ | Spencer | Thu 11:59P | stats.js reads approved-only DB views; live-stats.test.js; home and pillar pages show an as-of date. |
 | CL-B03 | Home page | ✅ | Liam | Thu 11:59P | GET / renders public/home with live stats and CMS sections. |
-| CL-B04 | About page | 🟡 | Liam | Thu 11:59P | /about live with CMS slots, but shows a placeholder notice until SR&C supplies its story. PRs #83, #55, #58 open (content structure, CMS sections, team table). |
+| CL-B04 | About page | 🟡 | Liam | Thu 11:59P | /about live with CMS slots, but shows a placeholder notice until SR&C supplies its story. PR #83 merged; #55 still open; #58 closed (not merged). |
 | CL-B05 | Our Work page per pillar | ✅ | Liam | Thu 11:59P | GET /our-work/:pillar for education, water-shelter and jobs, with live stats and projects. |
-| CL-B06 | Impact Map (interactive) | ✅ | Liam | Thu 11:59P | /map is live: Leaflet plus OpenStreetMap fed by /api/public/map (rounded pins). Uses Leaflet, not D3. PR #82 open adds accessible map table. |
+| CL-B06 | Impact Map (interactive) | ✅ | Liam | Thu 11:59P | /map is live: Leaflet plus OpenStreetMap fed by /api/public/map (rounded pins). Uses Leaflet, not D3. Accessible map table is on main (PR #82 merged, app/src/views/public/map.ejs). |
 | CL-B07 | Our Businesses profiles | ✅ | Liam | Thu 11:59P | GET /businesses lists business rows from the database (public/businesses.ejs). PR #56 open adds publication-safe profiles and detail view. |
-| CL-B08 | Accountability page | ✅ | Liam | Thu 11:59P | GET /accountability shows public documents and live numbers; marked placeholder when none uploaded. PR #83 open refines honest content. |
-| CL-B09 | Get Involved (3 paths) | ✅ | Liam | Thu 11:59P | /get-involved plus three pre-filled paths (donor, university, business) feeding the inquiry form. PR #84 open clarifies non-payment donor wording. |
-| CL-B10 | University Project Board | ⚠️ | Liam/Spencer | Thu 11:59P | No public /university route or view on main; tables only. PR #58 open adds admin-only /admin/university. Plan 06 defaults to Phase 2. Decide build or defer before Thu. |
-| CL-B11 | Contact page + named contact | ✅ | Liam | Thu 11:59P | GET /contact with the shared inquiry form and type picker. PR #83 open improves contact page content. |
+| CL-B08 | Accountability page | ✅ | Liam | Thu 11:59P | GET /accountability shows public documents and live numbers; marked placeholder when none uploaded. PR #83 merged (honest content). |
+| CL-B09 | Get Involved (3 paths) | ✅ | Liam | Thu 11:59P | /get-involved plus three pre-filled paths (donor, university, business) feeding the inquiry form. PR #84 merged (non-payment donor wording). |
+| CL-B10 | University Project Board | ⚠️ | Liam/Spencer | Thu 11:59P | No public /university route or view on main. Admin /admin/university (list, challenge CRUD, applications) is on main in app/src/routes/admin/crudTables.js (PR #58 closed). Draft PR #117 adds the public board. Decide build or defer before Thu. |
+| CL-B11 | Contact page + named contact | ✅ | Liam | Thu 11:59P | GET /contact with the shared inquiry form and type picker. PR #83 merged (contact page content). |
 | CL-B12 | Inquiry form fields | ✅ | Spencer | Thu 11:59P | Fields on main: country/state, role, support types, newsletter opt-in (PRs 5 and 29); tests inquiry-form.test.js. |
 | CL-C01 | MFA for staff | ✅ | Parker | Thu 11:59P | TOTP setup and verify routes, 30-day trusted device, admin MFA reset. Tests auth-mfa.test.js, mfa-setup-race.test.js. |
 | CL-C02 | 3-role RBAC (admin/editor/viewer) | ✅ | Parker | Thu 11:59P | Roles map to admin/editor/viewer (brief_alias); Viewer seeded. rbac.test.js: Viewer gets 403 on every CRM POST. |
 | CL-C03 | Lite CRM in PostgreSQL | ✅ | Spencer | Thu 11:59P | CRM tables (005_crm.sql) with /admin/crm list, detail and intake views on main. |
 | CL-C04 | CRM status workflow | ✅ | Spencer | Thu 11:59P | Status workflow New, Contacted, In Conversation, Partner-Donor, Closed via POST /admin/crm/:id/status. |
-| CL-C05 | Notes, extra contacts, owner | ✅ | Spencer | Thu 11:59P | Notes (edit and delete), extra contacts, owner change and contact details edit on main; test crm-contacts.test.js. PR #73 open adds more contact fields and parity test. |
+| CL-C05 | Notes, extra contacts, owner | ✅ | Spencer | Thu 11:59P | Notes (edit and delete), extra contacts, owner change and contact details edit on main; test crm-contacts.test.js. PR #73 merged (more contact fields and parity test). |
 | CL-C06 | Filter by type/status/pillar/owner | ✅ | Spencer | Thu 11:59P | CRM list filters by type, status, pillar, owner and overdue. |
-| CL-C07 | Admin-only CSV export | ✅ | Spencer/Parker | Thu 11:59P | GET /admin/crm/export.csv needs crm:view_financials, audit-logged. rbac.test.js: Viewer 403, Master Admin 200. PR #73 open adds more CSV columns. |
+| CL-C07 | Admin-only CSV export | ✅ | Spencer/Parker | Thu 11:59P | GET /admin/crm/export.csv needs crm:view_financials, audit-logged. rbac.test.js: Viewer 403, Master Admin 200. PR #73 merged (more CSV columns). |
 | CL-C08 | Auto-reply email | 🟡 | Spencer/Parker | Thu 11:59P | Receipt queued in the intake transaction (PR 23, email-outbox.test.js). Real SES send not proven; domain not set up. |
 | CL-C09 | Staff notification email | 🟡 | Spencer/Parker | Thu 11:59P | Owner alert queued with the receipt (PR 23). Without SES it only logs; real send needs SES verified. |
 | CL-C10 | Spam protection + rate limit | ✅ | Parker | Thu 11:59P | Honeypot drops bots; publicFormLimiter on POST /api/inquiries; CSRF check. Test triage.test.js:137. |
@@ -215,34 +215,34 @@ Last updated: **Tue Dec 1, 10:15 PM MT**, against `origin/main` @ `42b6622`, plu
 | CL-C18 | Field entry review queue | ✅ | Spencer | Thu 11:59P | /admin/review queue: approve, return, conflict keep-server, photo publish. Test field-sync.test.js:143. PR #57 open adds story editorial workflow. |
 | CL-D01 | Mobile-first for cheap Android | 🟡 | James | Thu 11:59P | 48 px tap targets, installable PWA, field app 112,888 bytes. No 360 px or real-phone result recorded (plan 08.2). |
 | CL-D02 | < 1 MB first load | 🟡 | James/Liam | Thu 11:59P | docs/field/PERF_RESULTS.md: /field 37.6 KB, / 98.7 KB, /map 181.9 KB, /contact 96.2 KB. Only 4 of 9 routes. PR #85 open adds a public performance report. |
-| CL-D03 | Compress/resize images | 🟡 | James | Thu 11:59P | Phone resizes photos to 1280 px edge, 300 KB target, EXIF dropped (app/field-app/js/photos.js). Rubric needs a multi-MB before/after check: none yet. PR #43 open hardens it. |
-| CL-D04 | Readable < 5 s on Slow 3G | 🟡 | James/Liam | Thu 11:59P | Public pages pass Slow 3G (4.5 s). /field first paint 6.244 s is a MISS (docs/field/PERF_RESULTS.md). PR #85 open adds report; PR #44 open adds modulepreload. Re-measure. |
+| CL-D03 | Compress/resize images | 🟡 | James | Thu 11:59P | Phone resizes photos to 1280 px edge, 300 KB target, EXIF dropped; PR #43 merged (step-down to 960/720 px if over 300 KB, 1.4 MB hard cap). Rubric needs a multi-MB before/after check: none yet. |
+| CL-D04 | Readable < 5 s on Slow 3G | 🟡 | James/Liam | Thu 11:59P | Public pages pass Slow 3G. docs/field/FIELD_PERFORMANCE_REPORT.md: /field about 2.2 s median on standard Slow 3G (pass), 5.4 to 6.2 s on the 2000 ms RTT stress profile. PRs #85 and #44 merged. Draft PR #113 (08.5) still open. |
 | CL-D05 | No video/large downloads | ✅ | James | Thu 11:59P | No video, iframe or large media in views, public/ or field-app/ (Dec 2 workstream review). |
-| CL-D06 | Installable PWA | ✅ | James | Thu 11:59P | app/field-app/manifest.webmanifest, icons and sw.js on main, HTTPS live. Real-phone install not yet shown. PR #44 open makes SW updates safer. |
+| CL-D06 | Installable PWA | ✅ | James | Thu 11:59P | app/field-app/manifest.webmanifest, icons and sw.js on main, HTTPS live. PR #44 merged (safer SW updates). Real-phone install not yet shown. |
 | CL-D07 | Field entry capture schema | ✅ | James | Thu 11:59P | Field form and POST/PUT /api/field/entries on main with tests (field-sync.test.js). |
-| CL-D08 | Offline save + auto sync | ✅ | James | Thu 11:59P | IndexedDB outbox plus sync with backoff; replay by client_submission_id makes one row (field-sync.test.js:81). PRs #41, #42, #89 open harden retry and saves. |
-| CL-D09 | Resumable background photo upload | 🟡 | James | Thu 11:59P | Photos queue and retry one at a time via presign and complete routes. Not mid-file resumable; no real S3 run recorded. PRs #41 and #43 open fix retry and photo status. |
-| CL-D10 | Offline conflict handling | ✅ | James | Thu 11:59P | Stale PUT gets 409, both versions saved, side-by-side picker (app/field-app/js/conflicts.js). Tests field-sync.test.js:107-200. PR #42 open adds edit protection. |
-| CL-D11 | 10-entry airplane-mode test | ⚠️ | James | Thu 11:59P (Wed run) | Not run. 08.4 batch test file is uncommitted, no PR. PR #45 open adds an Android acceptance test doc only. Real-phone airplane run needed before Thu demo. |
+| CL-D08 | Offline save + auto sync | ✅ | James | Thu 11:59P | IndexedDB outbox plus sync with backoff; replay by client_submission_id makes one row (field-sync.test.js:81). PRs #41, #42, #89 merged (retry and save hardening). |
+| CL-D09 | Resumable background photo upload | 🟡 | James | Thu 11:59P | Photos queue and retry one at a time via presign and complete routes. Not mid-file resumable; no real S3 run recorded. PRs #41 and #43 merged. |
+| CL-D10 | Offline conflict handling | ✅ | James | Thu 11:59P | Stale PUT gets 409, both versions saved, side-by-side picker (app/field-app/js/conflicts.js). Tests field-sync.test.js:107-200. PR #42 merged (edit protection). |
+| CL-D11 | 10-entry airplane-mode test | ⚠️ | James | Thu 11:59P (Wed run) | Not run on a real phone. Headless Chrome plus local Postgres 10-entry pass (10/10, 0 duplicates, on cb21dcd only) in docs/field/FIELD_RELIABILITY_REPORT.md and ANDROID_ACCEPTANCE_TEST.md (PR #45 merged). Real Android run PENDING (James, Dec 2 4 PM MT). Automated test is in open draft PR #115. |
 | CL-E01 | AI inquiry triage | ✅ | James | Thu 11:59P | Rules triage saves type, pillar, value, spam, owner on every inquiry. Bedrock stays off. Spam with no links is missed. |
-| CL-E02 | Triage override logging | 🟡 | James | Thu 11:59P | Overrides write TRIAGE_OVERRIDE audit rows on main. PR #71 open adds spam override, override report and tests; not merged. |
-| CL-E03 | AI draft replies (never auto-sent) | 🟡 | James | Thu 11:59P | On main only a static template box in crm-detail.ejs. PR #69 open adds versioned reply drafts, manual approval and tests; not merged. |
-| CL-E04 | AI donor updates linked to entries | 🟡 | James | Thu 11:59P | Nothing on main yet. PR #70 open adds donor fact sheets, donor-update route and service with approved-source snapshots; not merged. |
-| CL-E05 | Human-in-the-loop gate | 🟡 | James | Thu 11:59P | Holds on main only because no AI output leaves SR&C. Approve step with who and when is in open PRs #69 and #70; not merged. |
+| CL-E02 | Triage override logging | 🟡 | James | Thu 11:59P | Overrides write TRIAGE_OVERRIDE audit rows on main. PR #71 (merged) added the spam override, the override report and tests. The rubric names an `ai_triage_overrides` table; the app uses audit rows instead, so this stays in progress until that is accepted or changed. |
+| CL-E03 | AI draft replies (never auto-sent) | 🟡 | James | Thu 11:59P | PR #69 (merged) put versioned reply drafts and manual approval on main. The drafts come from templates, not a model, and nothing is sent from the app. Model-written drafts are in draft PR #119. |
+| CL-E04 | AI donor updates linked to entries | ✅ | James | Thu 11:59P | Merged PR #70: /admin/donor-updates, each figure links to its source entry (Entry #ID), approval snapshot, migration 021, tests donor-update-*.test.js. It is a fact-sheet generator, not free-form writing. |
+| CL-E05 | Human-in-the-loop gate | ✅ | James | Thu 11:59P | Merged PRs #69 and #70: drafts stay unapproved until staff approve; approval stores who, when and version; edits clear approval. Tests reply-draft-* and donor-update-*. |
 | CL-E06 | No beneficiary PII / unconsented photos to AI | ✅ | James/Parker | Thu 11:59P | Scrubber sends categories and counts only; final gate in bedrock.js; pii-scrubber.test.js. Leak test covers 3 names. |
-| CL-E07 | In-product AI docs (provider, data, cost, fallback) | 🟡 | James | Thu 11:59P | Facts are in docs/guidelines/EVALS.md and the admin AI settings page. docs/ai/AI_PRODUCT_SPEC.md is in open PR #72, not merged. |
+| CL-E07 | In-product AI docs (provider, data, cost, fallback) | ✅ | James | Thu 11:59P | docs/ai/AI_PRODUCT_SPEC.md on main (merged PR #103): provider, outbound data, cost ($0 when off) and fallback. Plus docs/guidelines/EVALS.md and the admin AI settings page. |
 | CL-E08 | 30-inquiry triage accuracy test | ✅ | James | Thu 11:59P | 30 labeled inquiries scored: rules get all four right on 19 of 30. Bedrock not run; the report says so. |
-| CL-F01 | Build vs. buy analysis | 🟡 | Liam/Parker | Thu 11:59P | `docs/ops/BUILD_VS_BUY.md` is in open PR #79, not on main (review pending) |
-| CL-F02 | Running costs + client ownership | 🟡 | Parker | Thu 11:59P | AWS cost table in docs/is404/IS404_PDF.md section 6. Still need COSTS.md with domain, SES, S3, AI and account hand-over. |
-| CL-F03 | Audit log | 🟡 | Parker | Thu 11:59P | Audit rows written on main (app/src/middleware/audit.js). Governance viewer is in open draft PR #58; action filter and nav link in open draft PR #74. |
-| CL-F04 | Short threat model | 🟡 | Parker | Thu 11:59P | Concise threat model is in docs/SECURITY.md in open PR #76, not on main (review pending) |
-| CL-F05 | Daily backups + tested restore | 🟡 | Parker | Thu 11:59P | Backup settings are documented. No restore-test write-up yet; needs Spencer to restore to a throwaway instance. |
+| CL-F01 | Build vs. buy analysis | ✅ | Liam/Parker | Thu 11:59P | docs/ops/BUILD_VS_BUY.md on main (merged PR #79): matrix for CRM, CMS, email and hosting with recommendations. Prices are rough estimates and say so. |
+| CL-F02 | Running costs + client ownership | 🟡 | Parker | Thu 11:59P | docs/ops/COSTS.md on main (PR #108): itemized monthly table (~$65 to $75) plus account-ownership checklist. Every owner slot says needs confirmation; domain, SES and maps prices unconfirmed. |
+| CL-F03 | Audit log | 🟡 | Parker | Thu 11:59P | Audit rows are written on main (app/src/middleware/audit.js). A viewer with an action filter is at /admin/governance (PR #100, merged; #58 and #74 were closed). The rubric names an /admin/audit-log viewer, so this stays in progress until the name question is settled. |
+| CL-F04 | Short threat model | 🟡 | Parker | Thu 11:59P | docs/SECURITY.md section 2 on main (PR #76 merged); missing offline device loss and AI leakage entries. |
+| CL-F05 | Daily backups + tested restore | ✅ | Parker | Thu 11:59P | Automated daily backups (7 days, encrypted) and a tested restore on Dec 2: snapshot restored to a private copy in about 3 to 4 min, row counts verified, cleaned up (`docs/is404/evidence/rds-restore-test-2026-12-02.md`) |
 | CL-F06 | Privacy policy page | ✅ | Liam | Thu 11:59P | /privacy live (route plus privacy.ejs); PR 34 merged retention and AI wording. |
-| CL-F07 | Form consent + data minimization | 🟡 | Spencer/Parker | Thu 11:59P | Consent required on every form (`inquiries.js`). `docs/ops/DATA_RETENTION_MATRIX.md` is in open PR #79, not on main (review pending) |
-| CL-F08 | WCAG 2.2 AA verification | 🟡 | Liam | Thu 11:59P | Public pages pass axe (docs/design/ACCESSIBILITY_AUDIT.md). Admin report ADMIN_A11Y_REPORT.md is in open PR #77, not on main. Field app and PRs #55 to #58 pending. |
-| CL-F09 | SPF / DKIM / DMARC | 🟡 | Parker | Thu 11:59P | Route 53 zone live; SES domain verified but account in sandbox (docs/is404/evidence/prod-verify-2026-12-01-1635.md). SPF, DKIM, DMARC not confirmed; steps in docs/admin/EMAIL_RUNBOOK.md. |
-| CL-F10 | Handoff docs (admin guide, README, runbook) | 🟡 | Parker/Liam | Thu 11:59P | app/README.md and docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md on main. ADMIN_GUIDE.md and ADMIN_RUNBOOK.md in open draft PR #59; manifest in PR #79; stack review in PR #81. |
-| CL-F11 | Non-developer acceptance test | 🟡 | Liam/Spencer | Thu 11:59P | `docs/ops/NON_DEV_ACCEPTANCE_TEST.md` script is in open PR #77, not on main; human staff run pending |
+| CL-F07 | Form consent + data minimization | 🟡 | Spencer/Parker | Thu 11:59P | Consent required on every form (`inquiries.js`). `docs/ops/DATA_RETENTION_MATRIX.md` on main (PR #79 merged). Consent checkboxes on field forms not shown. |
+| CL-F08 | WCAG 2.2 AA verification | 🟡 | Liam | Thu 11:59P | Public pages pass axe (docs/design/ACCESSIBILITY_AUDIT.md). docs/a11y/ADMIN_A11Y_REPORT.md on main (PR #77): 0 axe violations on 11 admin routes, one 360 px overflow on /admin/users. Field app audit, Lighthouse screenshots and manual keyboard walkthrough still missing. |
+| CL-F09 | SPF / DKIM / DMARC | 🟡 | Parker | Thu 11:59P | Route 53 zone live; SES domain verified but account in sandbox (prod-verify-2026-12-01-1635.md). docs/ops/SES_SETUP.md (PR #108) on main has SPF, DKIM, DMARC steps; its check table says not yet run. |
+| CL-F10 | Handoff docs (admin guide, README, runbook) | 🟡 | Parker/Liam | Thu 11:59P | app/README.md, docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md and docs/ops/SUBMISSION_MANIFEST.md (PR #79) on main. ADMIN_GUIDE.md and ADMIN_RUNBOOK.md are NOT on main (draft PR #59 still open). PR #81 is closed. |
+| CL-F11 | Non-developer acceptance test | 🟡 | Liam/Spencer | Thu 11:59P | docs/ops/NON_DEV_ACCEPTANCE_TEST.md on main (PR #77 merged); it cites ADMIN_GUIDE.md from open PR #59. Automated staff-alone walk-through in open PR #124. Human run pending. |
 | CL-F12 | Problem-first scoping + extra mile | ✅ | All | Thu 11:59P / Fri 3P | Matrix col 2 + CRM follow-up tasks (PR `#25` merged on `main`) |
 
 <a id="is404"></a>
@@ -251,14 +251,14 @@ Last updated: **Tue Dec 1, 10:15 PM MT**, against `origin/main` @ `42b6622`, plu
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
 | 404-01 | Team owns AWS charges | 🟡 | Parker | Ongoing | Budget aws-course-cost-budget ($100/mo) is only stated in IS404_PDF.md:13,174; no budget screenshot or CLI output in evidence/. Parker should capture one. |
-| 404-02 | Least privilege (IAM, SGs) | 🟡 | Parker | Thu 11:59P | eb-instance-role.txt, post-deploy-hardening.txt:6 show least privilege. rds-sg-ingress.txt is stale: DbSg 5432 source changed 14:40 (prod-verify-2026-12-01-1635.md). Demo password and MFA check queued Thu. |
+| 404-02 | Least privilege (IAM, SGs) | 🟡 | Parker | Thu 11:59P | eb-instance-role.txt and post-deploy-hardening.txt:6 show least privilege. DbSg 5432 was put back to AppSg at 23:29 MST Dec 1 and rds-sg-ingress.txt has the update. Open: admin IAM users without MFA (Parker chose to leave it) and the demo password check. |
 | 404-03 | Region justification | ✅ | Parker | Thu 11:59P | Sydney vs US justification written in IS404_PDF.md:101 (PDF not exported yet). |
 | 404-04 | AZ choice + count (2+) | ✅ | Parker | Thu 11:59P | 2a and 2b justified in IS404_PDF.md:102; subnets in evidence/vpc-subnets.txt:7-10. |
-| 404-05 | Custom VPC, not 10.10.0.0/16 | ✅ | Parker | Thu 11:59P | VPC 10.20.0.0/16, not default: evidence/vpc-subnets.txt:3; srca-vpc.yaml. cfn-drift.txt:4 IN_SYNC is from 12:08, stale after the 14:40 DbSg change. CloudShell paste pending (404-19). |
+| 404-05 | Custom VPC, not 10.10.0.0/16 | ✅ | Parker | Thu 11:59P | VPC 10.20.0.0/16, not default: evidence/vpc-subnets.txt:3; srca-vpc.yaml. Drift re-run at 23:32 MST Dec 1 is IN_SYNC 13/13 (final-verification-2026-12-01.md section 5). CloudShell paste pending (404-19). |
 | 404-06 | Subnets across 2+ AZs | ✅ | Parker | Thu 11:59P | 2 public + 2 private subnets in 2a/2b, no NAT: evidence/vpc-subnets.txt:7-14. CloudShell paste pending (404-18). |
 | 404-07 | App on Elastic Beanstalk in VPC | ✅ | Parker | Thu 11:59P | srca-prod Ready/Green on srca.life: evidence/eb-environment.txt:6-7; post-deploy-hardening.txt:7 (14:03 smoke, HTTP 301). |
 | 404-08 | Load-balanced, 2+ AZs | ✅ | Parker | Thu 11:59P | ALB in 2a+2b, ASG min 1 max 2: lb-listeners.txt:4,15, eb-environment.txt:22. 01_node.config on main says MaxSize 1; PR #30 (align) was merged then reverted by #86, on hold for Thursday. |
-| 404-09 | Custom domain | 🟡 | Parker | Thu 11:59P | Cert covers srca.life and www (lb-listeners.txt:12-13); prod-verify-2026-12-01-1635.md:27 says the hosted zone exists. No Route 53 record list in evidence/. Add a sanitized list-resource-record-sets. |
+| 404-09 | Custom domain | 🟡 | Parker | Thu 11:59P | Cert covers srca.life and www (lb-listeners.txt:12-13). Route 53 A-alias for srca.life and www to the ALB is recorded in final-verification-2026-12-01.md; media.srca.life records in media-cdn-2026-12-02.md. Portal URL submission still to confirm. |
 | 404-10 | HTTPS with valid cert | ✅ | Parker | Thu 11:59P | ACM cert for srca.life + www.srca.life (no wildcard) ISSUED; TLS 1.3/1.2 on ALB 443: evidence/lb-listeners.txt:8,12-13. |
 | 404-11 | HTTP → HTTPS redirect | ✅ | Parker | Thu 11:59P | ALB 80 to 301 HTTPS: lb-listeners.txt:9; Express www-to-apex 301 (PR #40) live. Smoke 13/14 on Dec 1: redirect Location keeps :443 (prod-verify-2026-12-01-1635.md:18). 01_node.config:83-98. |
 | 404-12 | RDS PostgreSQL connected | ✅ | Parker/Spencer | Thu 11:59P | srca-db PG 16.13 private, encrypted: evidence/rds-srca-db.txt:3-6; app connected as srca_app (eb-env-var-names.txt:26, hardening.txt:5). |
@@ -266,21 +266,21 @@ Last updated: **Tue Dec 1, 10:15 PM MT**, against `origin/main` @ `42b6622`, plu
 | 404-14 | Beanstalk env props → secret | ✅ | Parker | Thu 11:59P | APP_SECRET_ARN only; DB_SECRET_ARN removed 13:54 (post-deploy-hardening.txt:5). eb-env-var-names.txt is the older baseline that still lists it. |
 | 404-15 | Merged PR feature → main | ✅ | Parker | Thu 11:59P | PR #1 feature/app-scaffold merged to main; more IS 404 PRs merged (#18, #21, #24, #26, #31-33, #40, #47-49, #51, #54, #60, #61) per IS404_PDF.md:52. |
 | 404-16 | PDF: live URL | ✅ | Parker | Thu 11:59P | Live URL srca.life linked in IS404_PDF.md:3,51. PDF itself not exported yet; recheck at export. |
-| 404-17 | PDF: full saved config text | 🟡 | Parker | Thu 11:59P | Section 1.1 is still a placeholder (IS404_PDF.md:56-61). Parker runs eb config save per Appendix A.2 and pastes, masked. |
-| 404-18 | PDF: describe-subnets output | 🟡 | Parker | Thu 11:59P | Section 1.2 is still a placeholder (IS404_PDF.md:63-70). Run Appendix A.1 describe-subnets in CloudShell and paste. Baseline: vpc-subnets.txt. |
-| 404-19 | PDF: describe-vpcs output | 🟡 | Parker | Thu 11:59P | Section 1.2 JSON is still a placeholder (IS404_PDF.md:72-76). Run Appendix A.1 describe-vpcs in CloudShell and paste. |
+| 404-17 | PDF: full saved config text | 🟡 | Parker | Thu 11:59P | Section 1.1 is still a placeholder (IS404_PDF.md). Interim evidence eb-config-settings-2026-12-01.json is on main, but the rubric needs the saved config. Parker runs eb config save per Appendix A.2 and pastes, masked. |
+| 404-18 | PDF: describe-subnets output | 🟡 | Parker | Thu 11:59P | CLI output pasted into IS404_PDF.md section 1.2 (run 22:55 MST from Parker's Mac, not CloudShell). Parker re-runs in CloudShell and adds the screenshot ([CAPTURE: cloudshell-rubric-subnets.png]). |
+| 404-19 | PDF: describe-vpcs output | 🟡 | Parker | Thu 11:59P | CLI describe-vpcs JSON pasted into IS404_PDF.md section 1.2 (not CloudShell). Parker re-runs in CloudShell and adds the screenshot ([CAPTURE: cloudshell-rubric-vpcs.png]). |
 | 404-20 | PDF: RDS table screenshot | 🟡 | Parker | Thu 11:59P | Section 1.3 screenshot is still a placeholder (IS404_PDF.md:84-91). Take the uncropped RDS table per Appendix A.3. Text proof: rds-srca-db.txt. |
 | 404-21 | PDF: merged PR link | ✅ | Parker | Thu 11:59P | PR #1 URL in IS404_PDF.md:52; PR #1 shows MERGED in gh pr list. |
 | 404-22 | PDF: trust statement | ✅ | Parker | Thu 11:59P | Trust summary written at IS404_PDF.md:97-98 (PDF not exported yet). |
 | 404-23 | PDF: security list | ✅ | Parker | Thu 11:59P | Security list written at IS404_PDF.md:104-109, backed by evidence/ files. Demo password and MFA check still queued Thu. |
 | 404-24 | PDF: reliability list | ✅ | Parker | Thu 11:59P | Reliability list written at IS404_PDF.md:111-115, incl. honest single-AZ tradeoff. |
 | 404-25 | PDF: scalability list | ✅ | Parker | Thu 11:59P | Scalability list written at IS404_PDF.md:117-120. |
-| 404-26 | PDF: labeled architecture diagram | ✅ | Parker | Thu 11:59P (Tue draft) | diagrams/architecture.png embedded at IS404_PDF.md:126 with a staleness note at :128; architecture-overview.png on main (PR #60). PR #67 open adds a fuller diagram. PRs #14, #26. |
+| 404-26 | PDF: labeled architecture diagram | ✅ | Parker | Thu 11:59P (Tue draft) | diagrams/architecture.png embedded in IS404_PDF.md; architecture-overview.png and .html on main (PR #67 merged). DbSg label 'AppSg only' matches live again since 23:29 MST. PRs #14, #26. |
 | 404-27 | PDF: traffic flow | ✅ | Parker | Thu 11:59P | Traffic flow written at IS404_PDF.md:132-136. |
 | 404-28 | PDF: health + troubleshooting | ✅ | Parker | Thu 11:59P | Health and troubleshooting at IS404_PDF.md:140-152; /health exists (app/src/app.js:115); live check in post-deploy-hardening.txt:5,7. |
 | 404-29 | PDF: DB roles + grants | ✅ | Parker | Thu 11:59P | Roles and grants table at IS404_PDF.md:163-167; matches applyGrants (bootstrap.js:159-185); migrations 013-015 exist. |
 | 404-30 | PDF: monthly cost range + assumptions | ✅ | Parker | Thu 11:59P | Cost table about $65-75/mo with assumptions at IS404_PDF.md:171-190. |
-| 404-31 | EC: CloudFormation VPC (+1) | 🟡 | Parker | Thu 11:59P | srca-vpc.yaml deployed; cfn-drift.txt:30 IN_SYNC 13/13 is from 12:08, stale after the 14:40 DbSg change. Template text not yet in the PDF (IS404_PDF.md:199 appendix pending). |
+| 404-31 | EC: CloudFormation VPC (+1) | 🟡 | Parker | Thu 11:59P | srca-vpc.yaml deployed; drift re-run 23:32 MST Dec 1 is IN_SYNC 13/13. Template text not yet attached to the PDF appendix (IS404_PDF.md:230). |
 
 <a id="pres"></a>
 ## Presentation + cross-cutting — 48%
@@ -291,28 +291,28 @@ Last updated: **Tue Dec 1, 10:15 PM MT**, against `origin/main` @ `42b6622`, plu
 | PRES-02 | KPMG lunch | ⬜ | All | Fri 11:30A | — |
 | PRES-03 | Business professional dress | ⬜ | All | Fri 3P | — |
 | PRES-04 | Fit in 20 minutes | ⬜ | Spencer | Fri 3P | Two timed rehearsals |
-| PRES-05 | Problem-centered story | 🟡 | Liam | Fri 3P | Story drafted in direction memo; deck outline slides 1-3 in open PR #80. Not rehearsed. |
-| PRES-06 | Public site demo | 🟡 | Liam | Fri 3P | Public site live at srca.life (IS404_PDF.md:19). Click-by-click demo script in open PR #80 (DEMO_SCRIPT.md). Timed rehearsal not done. |
-| PRES-07 | Admin site demo | 🟡 | Spencer/Parker | Fri 3P | Admin site built (app/src/routes/admin: CRM, follow-ups, review) and live. Demo script in open PR #80 (DEMO_SCRIPT.md). Rehearsal not done. |
-| PRES-08 | Offline field demo | 🟡 | James | Fri 3P | Field PWA built (app/field-app), server sync tests, slow-3G bytes in docs/field/PERF_RESULTS.md (/field misses 5 s). No real-phone airplane run yet. |
-| PRES-09 | Scope-change justification | 🟡 | Liam | Fri 3P | Scope-decisions slide 10 in deck outline, open PR #80 (docs/presentation/DECK_OUTLINE.md). Slide not built. |
+| PRES-05 | Problem-centered story | 🟡 | Liam | Fri 3P | Story in direction memo; deck outline (slides 1-3) on main in docs/presentation/DECK_OUTLINE.md (PR #80 merged). Deck not built, not rehearsed. |
+| PRES-06 | Public site demo | 🟡 | Liam | Fri 3P | Public site live at srca.life. Click-by-click demo script on main: docs/presentation/DEMO_SCRIPT.md (PR #80 merged). Timed rehearsal not done. |
+| PRES-07 | Admin site demo | 🟡 | Spencer/Parker | Fri 3P | Admin site built (app/src/routes/admin) and live. Demo script on main: docs/presentation/DEMO_SCRIPT.md (PR #80 merged). Rehearsal not done. |
+| PRES-08 | Offline field demo | 🟡 | James | Fri 3P | Field PWA built (app/field-app), server sync tests. Reports on main in docs/field/ (FIELD_PERFORMANCE_REPORT.md, FIELD_RELIABILITY_REPORT.md, ANDROID_ACCEPTANCE_TEST.md); draft PR #113 (Slow 3G first paint) open. No real-phone airplane run yet. |
+| PRES-09 | Scope-change justification | 🟡 | Liam | Fri 3P | Scope-decisions slide 10 in docs/presentation/DECK_OUTLINE.md on main (PR #80 merged). Slide not built. |
 | PRES-10 | Stand-out plan executed | ⬜ | All | Fri 3P | — |
-| PRES-11 | Handoff: architecture | 🟡 | Parker | Fri 3P | Architecture diagram on main: docs/is404/diagrams/architecture.png (PRs 14, 26). Full diagram PR #67 and outline slide 9 in PR #80 open. Slide not built. |
+| PRES-11 | Handoff: architecture | 🟡 | Parker | Fri 3P | Architecture diagrams on main: docs/is404/diagrams/architecture.png and architecture-overview.png (PRs #14, #26, #67 merged). Outline slide 9 on main (PR #80 merged). Slide not built. |
 | PRES-12 | Handoff: data flow | 🟡 | Parker/Spencer | Fri 3P | Data-flow diagram on main: docs/is404/diagrams/data-flow.png and traffic flow in IS404_PDF.md section 3. Slide not built yet. |
-| PRES-13 | Handoff: extensibility + build vs buy | 🟡 | Parker/Liam | Fri 3P | Build-vs-buy doc in open PR #79 (docs/ops/BUILD_VS_BUY.md); Q&A answer in PR #80. Extensibility slide not built. |
+| PRES-13 | Handoff: extensibility + build vs buy | 🟡 | Parker/Liam | Fri 3P | Build-vs-buy doc on main: docs/ops/BUILD_VS_BUY.md (PR #79 merged); Q&A answer in docs/presentation/QA_BANK.md (PR #80 merged). Extensibility slide not built. |
 | PRES-14 | Handoff: accounts + ownership | ⬜ | Parker | Fri 3P | srca.life moves to SR&C at handoff |
-| PRES-15 | Handoff: monthly costs | 🟡 | Parker/James | Fri 3P | Itemized cost table with assumptions in docs/is404/IS404_PDF.md section 6 (line 148). Not yet on a slide. |
-| PRES-16 | Handoff: honest finished vs not | 🟡 | Spencer | Fri 3P | Honest status slide 11 in deck outline, open PR #80. Slide not built; must be refreshed before Friday. |
-| PRES-17 | Q&A: overnight-informed defense | 🟡 | All | Fri 3P | Q&A bank drafted in open PR #80 (docs/presentation/QA_BANK.md). Overnight-probe answers still to add Thu night. |
-| PRES-18 | Q&A: everyone explains every layer | 🟡 | All | Fri 3P | Cross-layer Q&A bank in open PR #80 (docs/presentation/QA_BANK.md). Cross-layer drill Thu/Fri not yet held. |
+| PRES-15 | Handoff: monthly costs | 🟡 | Parker/James | Fri 3P | Cost table on main: docs/ops/COSTS.md (about $65 to $75 a month, $0 out of pocket; PR #108 merged), from docs/is404/IS404_PDF.md section 6. Account ownership slots still need confirmation. Not yet on a slide. |
+| PRES-16 | Handoff: honest finished vs not | 🟡 | Spencer | Fri 3P | Honest status slide 11 in docs/presentation/DECK_OUTLINE.md on main (PR #80 merged). Slide not built; refresh before Friday. |
+| PRES-17 | Q&A: overnight-informed defense | 🟡 | All | Fri 3P | Q&A bank on main: docs/presentation/QA_BANK.md (PR #80 merged). Overnight-probe answers still to add Thu night. |
+| PRES-18 | Q&A: everyone explains every layer | 🟡 | All | Fri 3P | Cross-layer Q&A bank on main: docs/presentation/QA_BANK.md (PR #80 merged). Cross-layer drill Thu/Fri not yet held. |
 | PRES-19 | Deliberation + feedback etiquette | ⬜ | All | Fri 3P | — |
 | AI-01 | Keyboard rule (outsiders advise only) | 🟡 | All | Ongoing | Following; continuous |
 | AI-02 | Own and test all AI output | 🟡 | All | Ongoing | Accuracy test on 30 inquiries (docs/ai/AI_ACCURACY_REPORT.md, rules 19/30). App test suite in app/tests. Bedrock not run. Friday Q&A pending. |
-| AI-03 | Disclosure: tools used | 🟡 | James | Thu 11:59P | Draft tools table in docs/AI_DISCLOSURE_DRAFT.md on main is stale (says app not deployed). Updated version in open PR #80. Not submitted. |
-| AI-04 | Disclosure: what AI produced | 🟡 | James | Thu 11:59P | Draft lists AI outputs per tool (AI_DISCLOSURE_DRAFT.md section 1). Refresh for newer PRs is in open PR #80. Submit Thu. |
-| AI-05 | Disclosure: what we did without AI | 🟡 | James | Thu 11:59P | Draft section 2 lists work done without AI; PR #80 open refreshes it. Human-only AWS and test items still in progress. Not submitted. |
-| AI-06 | Disclosure: decisions + review/testing | 🟡 | James/Liam | Thu 11:59P | Decisions and review/testing in draft sections 2-3 on main. PR #80 open refreshes test counts and adds team sign-off. Counts need Thu refresh. Not submitted. |
-| AI-07 | Keep disclosure separate from product AI docs | 🟡 | James | Thu 11:59P | In-product AI is section 4 of the draft plus docs/ai/AI_ACCURACY_REPORT.md (30 inquiries). Open PR #72 adds AI_PRODUCT_SPEC.md; no monthly cost estimate yet. |
+| AI-03 | Disclosure: tools used | 🟡 | James | Thu 11:59P | Tools table in docs/AI_DISCLOSURE_DRAFT.md on main, refreshed Dec 2 (PR #80 merged). Team sign-off (section 5) not done. Not submitted. |
+| AI-04 | Disclosure: what AI produced | 🟡 | James | Thu 11:59P | Section 1 of docs/AI_DISCLOSURE_DRAFT.md lists AI outputs per tool, refreshed Dec 2 (PR #80 merged). Sign-off pending. Submit Thu. |
+| AI-05 | Disclosure: what we did without AI | 🟡 | James | Thu 11:59P | Section 2 of docs/AI_DISCLOSURE_DRAFT.md lists work done without AI (PR #80 merged). Human-only AWS and test items still in progress. Not submitted. |
+| AI-06 | Disclosure: decisions + review/testing | 🟡 | James/Liam | Thu 11:59P | Decisions and review/testing in draft sections 2-3 on main, refreshed Dec 2 (PR #80 merged). Team sign-off boxes unchecked. Not submitted. |
+| AI-07 | Keep disclosure separate from product AI docs | 🟡 | James | Thu 11:59P | In-product AI is section 4 of docs/AI_DISCLOSURE_DRAFT.md, docs/ai/AI_ACCURACY_REPORT.md (30 inquiries) and docs/ai/AI_PRODUCT_SPEC.md on main (split from closed PR #72). Spec states zero provider cost for local workflows, no paid Bedrock estimate. Not submitted. |
 | SVC-01 | Service pitch submitted (1 page) | ✅ | Liam | Mon 2P | Simpli Soap PDF in docs/; confirm portal receipt |
 | SVC-02 | Section 1: the person | ✅ | All | Mon 2P | — |
 | SVC-03 | Section 2: the problem | ✅ | All | Mon 2P | — |
@@ -344,7 +344,7 @@ Last updated: **Tue Dec 1, 10:15 PM MT**, against `origin/main` @ `42b6622`, plu
 | BR-06 | AA contrast pairs documented | ✅ | Liam | Tue midday | Contrast matrix in brand-kit-v2/foundations/color.html on main; QA_REPORT.md (Nov 30) recomputed all 167 cells and matched. |
 | BR-07 | Fonts (heading + body, free) + system fallback | ✅ | Liam | Tue midday | League Spartan, Fraunces and Montserrat (free, SIL OFL), system font in field app: brand-kit-v2/foundations/typography.html and README.md. |
 | BR-08 | Photo style guide (consent-first) | ✅ | Liam | Tue midday | Consent-first photo guide: brand-kit-v2/guidelines/photo.html (no children as main image, captions, EXIF/GPS removal, size limits). |
-| BR-09 | Full logo color/black/white | ✅ | Liam/Parker | Tue midday | Full logo in color, black, white on main: brand-kit-v2/assets/logo/svg (23 lockups). Not in the app until PR #82. |
+| BR-09 | Full logo color/black/white | ✅ | Liam/Parker | Tue midday | Full logo in color, black, white on main: brand-kit-v2/assets/logo/svg (23 lockups). In the app via merged PR #82 (app/public/img/brand/). |
 | BR-10 | Compact icon color/black/white, works at 16 px | 🟡 | Liam/Parker | Tue midday | Icon in color, black, white on main (brand-kit-v2/assets/logo/svg). QA_REPORT.md: 16 px favicon softens, left unchanged. Not signed off. |
 | BR-11 | Brand guide drafted | ✅ | Liam | Tue midday | Brand guide done: docs/branding/brand-kit-v2/index.html, QA-checked in QA_REPORT.md (0 broken links). |
 | BR-12 | Applied previews (site header, app icon, share card) | ✅ | Liam | Tue | docs/branding/mockups (7 previews) |

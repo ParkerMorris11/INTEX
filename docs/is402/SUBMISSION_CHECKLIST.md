@@ -5,7 +5,7 @@
 ## TL;DR
 - Hand in **4 things**: the normalization workbook, the ERD (PNG **and** SVG), the SQL script `srca_init.sql`, and (optional but useful) `roles_grants.sql`.
 - The SQL script was re-tested from scratch on Dec 2: it runs clean on an empty PostgreSQL 16 database ([`SQL_VERIFICATION.md`](SQL_VERIFICATION.md) §7).
-- **Still open:** Spencer decides on the workbook fixes (draft PR #104); someone confirms which portal slot takes each file; Parker OKs a tested restore (`402-22`); someone takes the Wednesday "vertical slice" screenshot (`402-09`).
+- **Still open:** Spencer decides on the workbook fixes (draft PR #104); someone confirms which portal slot takes each file; someone takes the Wednesday "vertical slice" screenshot (`402-09`).
 
 ---
 
@@ -68,7 +68,7 @@ Proof for every "met" row: [`SQL_VERIFICATION.md`](SQL_VERIFICATION.md) §7 unle
 | 402-19 | University board, or justify deferral | `university_challenges`, `university_applications` (+ 016 design tables); deferral in `docs/figjam/01_problem_solution_matrix.md` row 10 | **Met** | — |
 | 402-20 | AI triage, overrides, drafts, donor updates | Triage columns on `inquiries`; overrides in `audit_logs`; `ai_call_logs`; `donor_update_drafts` (021) | **Met, explain in Q&A** | Table names differ from the rubric's; figure sources live in `source_snapshot` JSON ([`QA_NOTES.md`](QA_NOTES.md) §1). |
 | 402-21 | Append-only audit log | `audit_logs` + triggers; `srca_app` cannot update/delete it | **Met** | Empty in the sample data (see 402-07). |
-| 402-22 | DB roles, least privilege, backups + 1 tested restore | `roles_grants.sql`, `bootstrap.js`; roles in `docs/is404/IS404_PDF.md` §5; automated backups in `docs/is404/evidence/rds-srca-db.txt` | **Partly** | No tested restore yet (`docs/ops/BACKUP_RESTORE.md` says "not yet run"). Needs AWS and **Parker's OK**. **Human-only.** |
+| 402-22 | DB roles, least privilege, backups + 1 tested restore | `roles_grants.sql`, `bootstrap.js`; roles in `docs/is404/IS404_PDF.md` §5; automated backups in `docs/is404/evidence/rds-srca-db.txt` | **Yes** | Restore tested Dec 2 with Parker's OK: copy Available in about 3 to 4 min, row counts match prod, copy deleted (`docs/is404/evidence/rds-restore-test-2026-12-02.md`) |
 
 **Count:** 16 met (2 with a caveat to explain), 6 partly met, 0 not met. Of the 6, four need a person: Spencer (402-01 to 402-03, one decision on PR #104), a screenshot (402-09), a real phone (402-14) and Parker with AWS (402-22).
 
@@ -80,7 +80,7 @@ Proof for every "met" row: [`SQL_VERIFICATION.md`](SQL_VERIFICATION.md) §7 unle
 
 **Parker**
 - [ ] Decide on the draft sample-data PR (labelled demo rows in `srca_init.sql`). Merge it or close it; both are fine.
-- [ ] OK (or not) a tested restore of the RDS backup to a temporary instance (`docs/ops/BACKUP_RESTORE.md`). Without it, `402-22` stays "partly".
+- [x] OK a tested restore of the RDS backup to a temporary instance. Done Dec 2 (`docs/is404/evidence/rds-restore-test-2026-12-02.md`).
 - [ ] Wednesday vertical slice (`402-09`, due Wed Dec 2, 11:59 PM): someone approves a pending entry at `/admin/review` on srca.life, then screenshots the page and the changed `field_entries` row (`review_status`, `approved_at`, `approved_by`). Put both on the FigJam board.
 
 **Whoever submits**

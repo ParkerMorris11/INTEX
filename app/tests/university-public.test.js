@@ -153,7 +153,7 @@ test('happy path: one contact, inquiry, application, members, receipt and audit 
 
 });
 
-// Interim proof while /admin/university is broken on main (see the todo test
+// Interim proof while /admin/university is broken on main (see the test
 // after it): the same JOIN that routes/admin/crudTables.js runs for that screen
 // returns the new application. Escaping of typed text is proven by the 400 form
 // test below.

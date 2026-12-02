@@ -161,6 +161,7 @@ Solomon Rise & Care (`srca.life`) runs on AWS Elastic Beanstalk (Node.js 22 on A
 2. **Load balancing & reverse proxy:** The ALB terminates TLS 1.3/1.2 (`AlbSg`) and forwards HTTP traffic over port 80 to the healthy EC2 instance (`AppSg` + EB-managed SG, `t3.micro`, currently in `srca-public-a`). On the instance, nginx proxies port 80 to Node.js 22 / Express on port 8080 (the app trusts 2 proxy hops, ALB + nginx; `TRUST_PROXY` is set in EB, value not captured in evidence).
 3. **Secrets & database access:** At boot, `app/src/config/loadSecrets.js` fetches `srca/app` from AWS Secrets Manager over HTTPS (using the instance's public IP—no NAT Gateway is needed, while the instance's security groups admit only ALB traffic). Express connects over TLS port 5432 as `srca_app` to RDS `srca-db` (`DbSg`, which admits only `AppSg`) in private subnet `srca-db-b`.
 4. **Observability:** EB streams nginx, Node stdout, and hook logs to 7 CloudWatch log groups (7-day retention).
+5. **Media host (added Dec 2, separate from the path above):** `media.srca.life`: CloudFront in front of a private S3 bucket, serves the home-page video only; the app, load balancer and database path is unchanged. **CloudFront is NOT in front of the main site**: `srca.life` and `www` still resolve straight to the ALB. The bucket blocks all public access and only this distribution can read it (Origin Access Control). Not yet in the diagrams above ([`media-cdn-2026-12-02.md`](evidence/media-cdn-2026-12-02.md)).
 
 ---
 
@@ -212,6 +213,7 @@ Actuals (Cost Explorer console, not captured in `evidence/`): Nov 2026 usage $18
 | Secrets Manager | 2 secrets (`srca/app`, RDS master) | ~$0.80 |
 | Route 53 | 1 hosted zone (`srca.life`, 10 record sets incl. NS/SOA) | ~$0.50 |
 | CloudWatch Logs & S3 | 7 log groups (7-day retention) + EB/CFN S3 buckets; data transfer <100 GB free | ~$0–1.10 |
+| Media host (added Dec 2) | `media.srca.life`: CloudFront in front of a private S3 bucket (~16 MB, home-page video only); not in front of the main site. Inside CloudFront's always-free tier (1 TB + 10M requests/mo); ACM cert free ([`media-cdn-2026-12-02.md`](evidence/media-cdn-2026-12-02.md) §5) | ~$0–0.05 |
 | NAT Gateway | **None (by design)** — saves ~$40+/mo in Sydney | **$0.00** |
 | **Total (list price)** | | **≈ $65–75/mo** |
 

@@ -1,26 +1,24 @@
-# Brand images (logo files go here)
+# Brand logos
 
-The site header shows the text **SR&C** as a stand-in until the final logo is ready.
+These 4 SVG files are served at `/img/brand/<file>`. They are `svgo`-optimized copies (`-p 1 --multipass`) of the source SVGs in `docs/branding/brand-kit-v2/assets/logo/svg/`, with identical artwork. Never redraw or recolor them.
 
-## Where the final files go
-Put the finished logo files in this folder (`app/public/img/brand/`). They are served at `/img/brand/<file>`.
+## Files and where they are used
 
 | File | Use |
 |---|---|
-| `logo.svg` | Main logo in the site header (preferred: sharp at any size, small file) |
-| `logo-white.svg` | Logo on dark navy areas (hero, footer) |
-| `logo-mark.svg` | Small square mark (favicon, social image) |
-| `favicon.ico` / `icon-192.png` / `icon-512.png` | Browser tab and home-screen icons |
+| `srca-logo-horizontal-solomon-flag.svg` | Desktop site header (full horizontal logo on white) |
+| `srandc-short-horizontal-solomon-flag.svg` | Phone site header (short SR&C horizontal logo on white) |
+| `srca-logo-horizontal-white.svg` | Navy footer on larger screens (full horizontal white logo) |
+| `srandc-short-horizontal-white.svg` | Navy footer on small screens (short SR&C white logo) |
 
-## How to switch the header to the real logo
-In `app/src/views/layouts/public-top.ejs`, replace the text inside `<a class="logo">` with:
+## How to regenerate
 
-```html
-<img src="/img/brand/logo.svg" alt="SR&C home" width="120" height="40">
+Run from the repository root with `svgo` installed (for example via `npx svgo`):
+
+```sh
+K=docs/branding/brand-kit-v2/assets
+for f in srca-logo-horizontal-solomon-flag srandc-short-horizontal-solomon-flag srca-logo-horizontal-white srandc-short-horizontal-white; do
+  svgo -q -p 1 --multipass -i "$K/logo/svg/$f.svg" -o "app/public/img/brand/$f.svg"
+done
+svgo -q -p 1 --multipass -i "$K/favicon/favicon.svg" -o app/public/favicon.svg
 ```
-
-## Checks before publishing
-- Brand text says **SR&C** / **Solomon Rise & Care**. The short form `srca` is only for the domain (srca.life) and code.
-- Colors match `app/public/css/tokens.css`. Sun yellow (#FCD116) is an accent only, never text on white.
-- Logo passes WCAG AA contrast on both white and navy backgrounds.
-- Keep each file small (SVG preferred; PNGs under 50 KB).

@@ -6,25 +6,58 @@
   Optional locals a page can pass to res.render():
     title       - page title (shown in the browser tab)
     description - short summary for search engines
-    active      - which nav link to underline ('home', 'work', 'map', ...)
+    active      - which nav section is current ('home', 'work', 'businesses', 'map', 'accountability', 'about', 'involved', 'contact')
     loadMap     - true on pages that show the Leaflet map (adds its CSS)
+    quoteFont   - true on pages with a pull quote (adds Fraunces italic 600)
+    stats       - live stats object (Home and Accountability pass this today)
+    proofStats  - live stats object for the phone menu proof strip (optional)
   We read them through `locals` so a missing value never crashes the page.
 %>
 <%
   const pageTitle = locals.title ? locals.title + ' · SR&C' : 'SR&C · Solomon Rise & Care';
   const pageDesc = locals.description || 'Solomon Rise & Care (SR&C) helps families in the Solomon Islands with school, clean water, safe homes and local jobs.';
   const active = locals.active || '';
-  // One list drives the whole nav so desktop and mobile always match.
-  const navLinks = [
-    { key: 'home', href: '/', label: 'Home' },
-    { key: 'work', href: '/our-work/education', label: 'Our Work' },
+  const currentPath = locals.currentPath || '';
+  const isPage = (href) => currentPath === href;
+  const isWorkSection = active === 'work' || active === 'businesses';
+
+  // Fonts follow brand kit v2 "decision C". Fraunces italic is only for pull quotes,
+  // so pages without one skip it (about 23 KB less). A page sets quoteFont: true to load it.
+  const fontFamilies = 'family=League+Spartan:wght@700&family=Montserrat:wght@400..700' + (locals.quoteFont ? '&family=Fraunces:ital,opsz,wght@1,36,600' : '');
+
+  const workLinks = [
+    { href: '/our-work/education', label: 'Education', swatch: 'edu' },
+    { href: '/our-work/water-shelter', label: 'Water & Shelter', swatch: 'water' },
+    { href: '/our-work/jobs', label: 'Local Jobs', swatch: 'jobs' },
+    { href: '/businesses', label: 'Local businesses', swatch: 'jobs' }
+  ];
+
+  const desktopLinks = [
     { key: 'map', href: '/map', label: 'Impact Map' },
-    { key: 'businesses', href: '/businesses', label: 'Businesses' },
-    { key: 'about', href: '/about', label: 'About' },
     { key: 'accountability', href: '/accountability', label: 'Accountability' },
-    { key: 'contact', href: '/contact', label: 'Contact' },
+    { key: 'about', href: '/about', label: 'About' },
     { key: 'involved', href: '/get-involved', label: 'Get Involved' }
   ];
+
+  const mobileLinks = [
+    { key: 'map', href: '/map', label: 'Impact Map', idx: '02' },
+    { key: 'accountability', href: '/accountability', label: 'Accountability', idx: '03' },
+    { key: 'about', href: '/about', label: 'About', idx: '04' },
+    { key: 'involved', href: '/get-involved', label: 'Get Involved', idx: '05' },
+    { key: 'contact', href: '/contact', label: 'Contact', idx: '06' }
+  ];
+
+  // Home and Accountability pass `stats` today; other pages will show the phone menu
+  // proof strip automatically once the server adds `res.locals.proofStats`.
+  const proof = (locals.proofStats && locals.proofStats.tiles)
+    ? locals.proofStats
+    : ((locals.stats && locals.stats.tiles) ? locals.stats : null);
+  const proofOrder = ['school', 'wash', 'staff'];
+  const proofTiles = proof
+    ? proofOrder
+        .map((key) => proof.tiles.find((t) => t && t.key === key))
+        .filter(Boolean)
+    : [];
   // lite | full | auto, set by middleware/siteMode.js. Anything else falls back to lite (the safe first paint).
   const siteMode = ['lite', 'full', 'auto'].includes(locals.siteMode) ? locals.siteMode : 'lite';
 %>
@@ -33,13 +66,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script nonce="<%= locals.cspNonce %>">document.documentElement.classList.add('js')</script>
   <title><%= pageTitle %></title>
   <meta name="description" content="<%= pageDesc %>">
   <meta name="theme-color" content="#0B3A7E">
-  <!-- Brand fonts: League Spartan (headings) + Montserrat (body). display=swap shows text right away. -->
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <!-- Brand fonts (brand kit v2 decision C): only the --font-display / --font-body tokens pick fonts,
+       so switching pairing is a token change in tokens.css (see docs/branding/README.md). -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700&family=Montserrat:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?<%- fontFamilies %>&display=swap">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/public.css">
   <% if (locals.loadMap) { %>
@@ -52,20 +91,103 @@
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header">
     <div class="container header-inner">
-      <!-- Logo placeholder: swap for the real logo file from /img/brand/ when it's final -->
-      <a class="logo" href="/" aria-label="SR&C home">SR<span>&amp;</span>C</a>
-      <!-- Phone menu with NO JavaScript: a checkbox + label opens it (CSS only).
-           This keeps the page working under a strict Content-Security-Policy
-           (no inline scripts) and on very slow connections. -->
-      <input type="checkbox" id="nav-check" class="nav-check">
-      <label for="nav-check" class="nav-toggle">Menu</label>
-      <nav id="site-nav" class="site-nav" aria-label="Main">
-        <ul>
-          <% navLinks.forEach(function (link) { %>
-            <li><a href="<%= link.href %>"<% if (active === link.key) { %> aria-current="page"<% } %>><%= link.label %></a></li>
+      <a class="brand" href="/"<% if (isPage('/')) { %> aria-current="page"<% } %>>
+        <picture>
+          <source media="(min-width: 1100px)" srcset="/img/brand/srca-logo-horizontal-solomon-flag.svg" width="210" height="64">
+          <img src="/img/brand/srandc-short-horizontal-solomon-flag.svg" alt="Solomon Rise &amp; Care Association home" width="92" height="44">
+        </picture>
+      </a>
+
+      <nav class="primary-nav" aria-label="Main">
+        <ul class="primary-nav__list">
+          <li class="nav-dropdown">
+            <a class="nav-link nav-work-link<%= isWorkSection ? ' is-current' : '' %>" href="/our-work/education"<% if (isPage('/our-work/education')) { %> aria-current="page"<% } %>>Our Work</a>
+            <button type="button" class="nav-link nav-work-btn<%= isWorkSection ? ' is-current' : '' %>" aria-expanded="false" aria-controls="ourwork-menu">
+              Our Work
+              <svg class="nav-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <ul id="ourwork-menu" class="dropdown" hidden>
+              <% workLinks.forEach(function (item) { %>
+                <li>
+                  <a class="dropdown__link" href="<%= item.href %>"<% if (isPage(item.href)) { %> aria-current="page"<% } %>>
+                    <span class="pillar-swatch pillar-swatch--<%= item.swatch %>" aria-hidden="true"></span>
+                    <span><%= item.label %></span>
+                  </a>
+                </li>
+              <% }) %>
+            </ul>
+          </li>
+          <% desktopLinks.forEach(function (link) { %>
+            <li>
+              <a class="nav-link<%= active === link.key ? ' is-current' : '' %>" href="<%= link.href %>"<% if (isPage(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a>
+            </li>
+          <% }) %>
+        </ul>
+        <a class="btn btn--donate header-donate" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Donate</a>
+      </nav>
+
+      <a class="menu-link" href="#footer-nav">Menu</a>
+      <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="mobile-panel">
+        <span class="nav-toggle__icon" aria-hidden="true">
+          <svg class="icon-menu" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 6h14M3 10h14M3 14h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg class="icon-close" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <span class="nav-toggle__label">Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="mobile-panel" class="mobile-panel" hidden>
+    <div class="mobile-panel__inner">
+      <nav class="mobile-nav" aria-label="Menu">
+        <ul class="mobile-nav__list">
+          <li class="mobile-nav__group">
+            <span class="mobile-nav__heading<%= isWorkSection ? ' is-current' : '' %>">
+              <span>Our Work</span>
+              <span class="mobile-nav__idx" aria-hidden="true">01</span>
+            </span>
+            <ul class="mobile-nav__sub">
+              <% workLinks.forEach(function (item) { %>
+                <li>
+                  <a class="mobile-nav__sublink" href="<%= item.href %>"<% if (isPage(item.href)) { %> aria-current="page"<% } %>>
+                    <span class="pillar-swatch pillar-swatch--<%= item.swatch %>" aria-hidden="true"></span>
+                    <span><%= item.label %></span>
+                  </a>
+                </li>
+              <% }) %>
+            </ul>
+          </li>
+          <% mobileLinks.forEach(function (link) { %>
+            <li>
+              <a class="mobile-nav__link<%= active === link.key ? ' is-current' : '' %>" href="<%= link.href %>"<% if (isPage(link.href)) { %> aria-current="page"<% } %>>
+                <span><%= link.label %></span>
+                <span class="mobile-nav__idx" aria-hidden="true"><%= link.idx %></span>
+              </a>
+            </li>
           <% }) %>
         </ul>
       </nav>
+
+      <div class="mobile-panel__foot">
+        <% if (proofTiles.length) { %>
+          <div class="proof-strip">
+            <dl class="proof">
+              <% proofTiles.forEach(function (t) { %>
+                <div class="proof__item">
+                  <dt class="proof__label"><%= t.label %></dt>
+                  <dd class="proof__value num"><%= Number(t.value || 0).toLocaleString('en-US') %></dd>
+                </div>
+              <% }) %>
+            </dl>
+            <% if (proof.asOfLabel) { %>
+              <p class="proof__asof">As of <time<% if (proof.asOf) { %> datetime="<%= proof.asOf %>"<% } %>><%= proof.asOfLabel %></time></p>
+            <% } %>
+          </div>
+        <% } %>
+        <a class="btn btn--donate btn--block" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Donate</a>
+        <p class="mobile-panel__staff"><a href="/login"<% if (isPage('/login')) { %> aria-current="page"<% } %>>Staff sign in</a></p>
+      </div>
     </div>
-  </header>
+  </div>
+
   <main id="main" tabindex="-1">

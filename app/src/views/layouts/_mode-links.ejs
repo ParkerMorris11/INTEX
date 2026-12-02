@@ -1,0 +1,16 @@
+<%#
+  Lite / Full version links for the footer (adaptive site, slice AD2). Plain links, no JavaScript needed.
+  ?lite=1 and ?full=1 are handled by middleware/siteMode.js: it sets the srca_mode cookie and
+  redirects back to this same page. "auto" means the visitor has not chosen.
+%>
+<%
+  const modeNow = ['lite', 'full'].includes(locals.siteMode) ? locals.siteMode : 'auto';
+  const modeWhy = locals.siteModeReason || '';
+  const modeLabel = modeNow === 'auto' ? 'Automatic' : (modeNow === 'lite' ? 'Lite' : 'Full');
+  const modeNote = modeNow === 'lite' && modeWhy === 'save-data' ? ' (your browser asks for less data)' : '';
+%>
+<p class="mode-links">
+  <span class="mode-links-label">Site version: <strong><%= modeLabel %></strong><%= modeNote %></span>
+  <a class="mode-link" href="?lite=1"<% if (modeNow === 'lite') { %> aria-current="true"<% } %>>Lite version</a>
+  <a class="mode-link" href="?full=1"<% if (modeNow === 'full') { %> aria-current="true"<% } %>>Full version</a>
+</p>

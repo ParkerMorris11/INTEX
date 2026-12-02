@@ -8,7 +8,7 @@
 
 **Plain statement:** most of the code in this repo was written by AI agents (Claude, Gemini and Codex agents) working under the team's direction. The team set the scope, made the product and privacy decisions, reviewed the output, and ran the tests. Where we cannot tell which tool wrote a given document, we say "AI-assisted, reviewed by the team" instead of naming one.
 
-**Where the live system stands (Dec 2):** production (AWS Elastic Beanstalk `srca-prod` + RDS) runs commit `6fc6643` with migrations `001`–`016`. Email sending is **off** in production and SES is still in sandbox. Later work on `main` (migrations `020`–`021`, field-app and public-site updates) is not in production until the team deploys it.
+**Where the live system stands (Dec 2):** production (AWS Elastic Beanstalk `srca-prod` + RDS) runs commit `7baee16` (deployed 11:57 PM MT Dec 1) with migrations `001`–`016`, `020` and `021`. Email sending is **off** in production and SES is still in sandbox. Work merged to `main` after `7baee16` is not in production until the team deploys it.
 
 ---
 

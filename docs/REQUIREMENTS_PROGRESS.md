@@ -5,8 +5,8 @@ Last updated: **Wed Dec 2, 6:30 AM MT**, against `origin/main` @ `0ef8116`, plus
 **How this update was done:** Re-check at 6 AM Wed Dec 2 against `main`. One checker per section re-read every row. Every proposed "done" was re-checked by a second checker, which refused 6 of them (CL-A02, CL-D02, CL-E02, CL-E03, CL-F03, 404-01); those rows were not moved to done. A script confirmed every cited file is on `origin/main` and every cited PR is merged. 80 rows changed: 17 changed status (7 to done, 1 from at risk to in progress, 9 from not started to in progress) and 63 had stale notes corrected. An open PR counts as in progress, never done. Rows that only a person can prove (FigJam, Trello, portal uploads, live AWS, real-phone test, rehearsals) were left alone unless a file on `main` proves a change, so IS 401 and Presentation may be behind the truth. `CL-F11` and `CL-D11` are never marked done without the human run.
 
 ## TL;DR
-- **Overall: 66%** of all 266 graded requirements (132 ✅ · 86 🟡 · 40 ⬜ · 8 ⚠️). The last file said 62% on Tue night. On Nov 30 it was 25%. The app, database and AWS evidence are on `main`, and srca.life is live. Production runs 7baee16; `main` is ahead of it.
-- **Furthest along:** IS 402 (91%) and IS 404 (87%). **Furthest behind:** IS 401 (49%) and Presentation (48%), which are mostly human work not provable from the repo.
+- **Overall: 66%** of all 266 graded requirements (135 ✅ · 83 🟡 · 40 ⬜ · 8 ⚠️; IS 404 rows 404-01, 404-18, 404-19 and 404-20 were updated at 10:40 AM Wed Dec 2, the rest is the 6 AM count). The last file said 62% on Tue night. On Nov 30 it was 25%. The app, database and AWS evidence are on `main`, and srca.life is live. Production runs 7baee16; `main` is ahead of it.
+- **Furthest along:** IS 402 (91%) and IS 404 (92%). **Furthest behind:** IS 401 (49%) and Presentation (48%), which are mostly human work not provable from the repo.
 - **Marked at risk in the client list:** `CL-D11` (real Android 10-entry run not done; headless pass only) and `CL-B10` (university board: build or defer by Thu noon). `CL-A05` moved from at risk to in progress: the editable master and exports are on `main`, but rights and SR&C sign-off are still open. Moved to done: `CL-A01`, `CL-A03`, `CL-E04`, `CL-E05`, `CL-E07`, `CL-F01`, and `402-10`. Nine Thursday FigJam rows (401-72 to 401-74, 401-79 to 401-82, 401-87, 401-88) moved from not started to in progress because drafts are on `main` (PR #109); nothing is on the board yet.
 - **A lot is still waiting in open PRs, not on `main`.** 20 are open: #27, #55 to #57, #59, #104, #107, #111 to #117, #119 to #122, #124 and #128. They include the admin CMS stack, the field batch test (#115), the university board (#117) and the model-written reply drafts (#119). Each one turns rows from in progress to done only when it merges. Merged since last time: #41 to #45, #67, #69, #70, #75 to #80, #82 to #85, #89, #103, #108 to #110, #118, #123, #125, #126. See [`plans/DEC2_WORKSTREAMS.md`](plans/DEC2_WORKSTREAMS.md).
 
@@ -16,10 +16,10 @@ Last updated: **Wed Dec 2, 6:30 AM MT**, against `origin/main` @ `0ef8116`, plus
 | [IS 402 — Database](#is402) | `██████████████████░░` **91%** | 22 | 18 | 4 | 0 | 0 |
 | [IS 403 — Class requirements](#is403) | `██████████████░░░░░░` **71%** | 14 | 6 | 8 | 0 | 0 |
 | [Client features (IS 403 wishlist)](#client) | `████████████████░░░░` **80%** | 66 | 42 | 22 | 0 | 2 |
-| [IS 404 — Infrastructure](#is404) | `█████████████████░░░` **87%** | 31 | 23 | 8 | 0 | 0 |
+| [IS 404 — Infrastructure](#is404) | `██████████████████░░` **92%** | 31 | 26 | 5 | 0 | 0 |
 | [Presentation + cross-cutting](#pres) | `█████████░░░░░░░░░░░` **48%** | 43 | 9 | 23 | 11 | 0 |
 | [Branding (brand-kit checklist)](#brand) | `█████████████████░░░` **87%** | 15 | 12 | 2 | 1 | 0 |
-| **Overall (266 graded)** | `█████████████░░░░░░░` **66%** | 266 | 132 | 86 | 40 | 8 |
+| **Overall (266 graded)** | `█████████████░░░░░░░` **66%** | 266 | 135 | 83 | 40 | 8 |
 
 **How each % is computed**
 - Each requirement scores **✅ done = 1 · 🟡 in progress = 0.5 · ⬜ not started = 0 · ⚠️ at risk = 0**. Area % = sum ÷ number of items. Overall % = sum over all 266 graded items ÷ 266 (every item counts once, unweighted).
@@ -246,11 +246,11 @@ Last updated: **Wed Dec 2, 6:30 AM MT**, against `origin/main` @ `0ef8116`, plus
 | CL-F12 | Problem-first scoping + extra mile | ✅ | All | Thu 11:59P / Fri 3P | Matrix col 2 + CRM follow-up tasks (PR `#25` merged on `main`) |
 
 <a id="is404"></a>
-## IS 404 — Infrastructure — 87%
+## IS 404 — Infrastructure — 92%
 
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
-| 404-01 | Team owns AWS charges | 🟡 | Parker | Ongoing | Budget aws-course-cost-budget ($100/mo) is only stated in IS404_PDF.md:13,174; no budget screenshot or CLI output in evidence/. Parker should capture one. |
+| 404-01 | Team owns AWS charges | ✅ | Parker | Ongoing | Budget aws-course-cost-budget ($100/mo) with three active alerts captured by CLI on Dec 2: docs/is404/evidence/budget-alert-2026-12-02.txt. Cost estimate in IS404_PDF.md section 6. |
 | 404-02 | Least privilege (IAM, SGs) | 🟡 | Parker | Thu 11:59P | eb-instance-role.txt and post-deploy-hardening.txt:6 show least privilege. DbSg 5432 was put back to AppSg at 23:29 MST Dec 1 and rds-sg-ingress.txt has the update. Open: admin IAM users without MFA (Parker chose to leave it) and the demo password check. |
 | 404-03 | Region justification | ✅ | Parker | Thu 11:59P | Sydney vs US justification written in IS404_PDF.md:101 (PDF not exported yet). |
 | 404-04 | AZ choice + count (2+) | ✅ | Parker | Thu 11:59P | 2a and 2b justified in IS404_PDF.md:102; subnets in evidence/vpc-subnets.txt:7-10. |
@@ -266,10 +266,10 @@ Last updated: **Wed Dec 2, 6:30 AM MT**, against `origin/main` @ `0ef8116`, plus
 | 404-14 | Beanstalk env props → secret | ✅ | Parker | Thu 11:59P | APP_SECRET_ARN only; DB_SECRET_ARN removed 13:54 (post-deploy-hardening.txt:5). eb-env-var-names.txt is the older baseline that still lists it. |
 | 404-15 | Merged PR feature → main | ✅ | Parker | Thu 11:59P | PR #1 feature/app-scaffold merged to main; more IS 404 PRs merged (#18, #21, #24, #26, #31-33, #40, #47-49, #51, #54, #60, #61) per IS404_PDF.md:52. |
 | 404-16 | PDF: live URL | ✅ | Parker | Thu 11:59P | Live URL srca.life linked in IS404_PDF.md:3,51. PDF itself not exported yet; recheck at export. |
-| 404-17 | PDF: full saved config text | 🟡 | Parker | Thu 11:59P | Section 1.1 is still a placeholder (IS404_PDF.md). Interim evidence eb-config-settings-2026-12-01.json is on main, but the rubric needs the saved config. Parker runs eb config save per Appendix A.2 and pastes, masked. |
-| 404-18 | PDF: describe-subnets output | 🟡 | Parker | Thu 11:59P | CLI output pasted into IS404_PDF.md section 1.2 (run 22:55 MST from Parker's Mac, not CloudShell). Parker re-runs in CloudShell and adds the screenshot ([CAPTURE: cloudshell-rubric-subnets.png]). |
-| 404-19 | PDF: describe-vpcs output | 🟡 | Parker | Thu 11:59P | CLI describe-vpcs JSON pasted into IS404_PDF.md section 1.2 (not CloudShell). Parker re-runs in CloudShell and adds the screenshot ([CAPTURE: cloudshell-rubric-vpcs.png]). |
-| 404-20 | PDF: RDS table screenshot | 🟡 | Parker | Thu 11:59P | Section 1.3 screenshot is still a placeholder (IS404_PDF.md:84-91). Take the uncropped RDS table per Appendix A.3. Text proof: rds-srca-db.txt. |
+| 404-17 | PDF: full saved config text | 🟡 | Parker | Thu 11:59P | Saved configuration is404-final was saved Dec 2 10:05 MST and its full text is in IS404_PDF.md section 1.1 (evidence/eb-saved-config.yml). A 10:21 MST environment update then added EMAIL_DISPATCH_ENABLED and SES_FROM_EMAIL and left DeploymentPolicy on Immutable, so it must be saved again once settings are final. |
+| 404-18 | PDF: describe-subnets output | ✅ | Parker | Thu 11:59P | Rubric-exact describe-subnets run in CloudShell (ap-southeast-2) on Dec 2: output text and screenshot in IS404_PDF.md section 1.2. |
+| 404-19 | PDF: describe-vpcs output | ✅ | Parker | Thu 11:59P | Rubric-exact describe-vpcs run in CloudShell (ap-southeast-2) on Dec 2: output text and screenshot in IS404_PDF.md section 1.2. |
+| 404-20 | PDF: RDS table screenshot | ✅ | Parker | Thu 11:59P | RDS Databases table screenshot with all five columns, plus Connectivity and Configuration tabs, taken Dec 2: IS404_PDF.md section 1.3. |
 | 404-21 | PDF: merged PR link | ✅ | Parker | Thu 11:59P | PR #1 URL in IS404_PDF.md:52; PR #1 shows MERGED in gh pr list. |
 | 404-22 | PDF: trust statement | ✅ | Parker | Thu 11:59P | Trust summary written at IS404_PDF.md:97-98 (PDF not exported yet). |
 | 404-23 | PDF: security list | ✅ | Parker | Thu 11:59P | Security list written at IS404_PDF.md:104-109, backed by evidence/ files. Demo password and MFA check still queued Thu. |

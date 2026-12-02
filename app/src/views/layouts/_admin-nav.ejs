@@ -1,7 +1,31 @@
 <%#
-  Shared admin navigation groups and account links.
+  Shared admin navigation groups.
   Included in both the desktop sidebar and the mobile <details> menu so every
   destination and permission check lives in one place.
+%>
+<%
+  const ICONS = {
+    dashboard: '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>',
+    inbox: '<path d="M2 4h12v8H2z"/><path d="M2 5l6 4 6-4"/>',
+    check: '<circle cx="8" cy="8" r="6"/><path d="M5.5 8l1.8 1.8 3.2-3.4"/>',
+    school: '<path d="M8 2L1.5 5.5 8 9l6.5-3.5z"/><path d="M3.5 7v4c0 1.4 2 2.5 4.5 2.5s4.5-1.1 4.5-2.5V7"/>',
+    review: '<path d="M3 2h10v12H3z"/><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3"/>',
+    edit: '<path d="M11 2l3 3-8 8H3v-3z"/>',
+    heart: '<path d="M8 13.5S2.5 9.8 2.5 6A3 3 0 0 1 8 4.2 3 3 0 0 1 13.5 6c0 3.8-5.5 7.5-5.5 7.5z"/>',
+    layout: '<rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 6h12M6 6v8"/>',
+    briefcase: '<rect x="2" y="5" width="12" height="9" rx="1"/><path d="M5.5 5V3.5A1.5 1.5 0 0 1 7 2h2a1.5 1.5 0 0 1 1.5 1.5V5"/>',
+    book: '<path d="M3 2.5h9a1.5 1.5 0 0 1 1.5 1.5v9.5H4.5A1.5 1.5 0 0 1 3 12z"/><path d="M3 11.5h10.5"/>',
+    users: '<circle cx="6" cy="5.5" r="2.2"/><path d="M2 13a4 4 0 0 1 8 0"/><circle cx="11.5" cy="6" r="1.7"/><path d="M10.5 13a3.2 3.2 0 0 1 3.5-2.5"/>',
+    file: '<path d="M4 2h5.5L13 5.5V14H4z"/><path d="M9.5 2v3.5H13"/>',
+    shield: '<path d="M8 1.5l5 2v4c0 3.4-2.1 5.7-5 7-2.9-1.3-5-3.6-5-7v-4z"/>',
+    key: '<circle cx="5.5" cy="8" r="2.5"/><path d="M8 8h6M12 8v2.5"/>',
+    list: '<path d="M3 4h10M3 8h10M3 12h10"/>',
+    route: '<circle cx="4" cy="4" r="1.5"/><circle cx="12" cy="12" r="1.5"/><path d="M5.5 4h3a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2"/>',
+    sliders: '<path d="M2 4h12M2 8h12M2 12h12"/><circle cx="5" cy="4" r="1.2" fill="currentColor"/><circle cx="11" cy="8" r="1.2" fill="currentColor"/><circle cx="6" cy="12" r="1.2" fill="currentColor"/>',
+    database: '<ellipse cx="8" cy="4" rx="5" ry="2"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4"/><path d="M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>',
+    mail: '<rect x="2" y="3.5" width="12" height="9" rx="1"/><path d="M2 4.5l6 4.5 6-4.5"/>',
+    alert: '<path d="M8 2L1.5 13.5h13z"/><path d="M8 6.5v3.5M8 11.8v.4"/>',
+  };
 %>
 <nav aria-label="Admin sections">
   <% navGroups.forEach(function (group) { %>
@@ -9,22 +33,14 @@
       <p class="nav-group-label"><%= group.title %></p>
       <ul>
         <% group.items.forEach(function (item) { %>
-          <li><a href="<%= item.href %>"<% if (isActive(item)) { %> aria-current="page"<% } %>><%= item.label %></a></li>
+          <li>
+            <a href="<%= item.href %>"<% if (isActive(item)) { %> aria-current="page"<% } %>>
+              <svg class="nav-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- ICONS[item.icon] || ICONS.list %></svg>
+              <span class="nav-label"><%= item.label %></span>
+            </a>
+          </li>
         <% }) %>
       </ul>
     </div>
   <% }) %>
 </nav>
-<div class="admin-userbox">
-  <% if (locals.user) { %>
-    <p class="admin-username"><%= user.name %></p>
-    <p class="admin-roles"><%= (user.roles || []).map(function (r) { return typeof r === 'string' ? r : (r.role_name || r.name); }).join(', ') %></p>
-  <% } %>
-  <a href="/">Public site</a>
-  <% if (can('field:submit_own')) { %><a href="/field/">Open field app</a><% } %>
-  <a href="/account/password">Change password</a>
-  <form method="post" action="/logout">
-    <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
-    <button type="submit" class="btn-link">Sign out</button>
-  </form>
-</div>

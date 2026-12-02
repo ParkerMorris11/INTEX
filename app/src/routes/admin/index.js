@@ -266,7 +266,14 @@ router.get('/', async (req, res, next) => {
       asOf = r.rows[0] && r.rows[0].as_of;
     } catch (err) { /* table not ready yet; leave asOf empty */ }
 
-    if (hasPermission(user, 'crm:view_general') || hasPermission(user, 'crm:view_financials')) {
+    let inquiryStatusSummary;
+    let recentInquiries;
+    let entriesAwaitingReview;
+
+    const hasCrmAccess = hasPermission(user, 'crm:view_general') || hasPermission(user, 'crm:view_financials');
+    const hasFieldReview = hasPermission(user, 'field:review_all');
+
+    if (hasCrmAccess) {
       try {
         cards.followUps = await followUps.counts(user);
       } catch (err) {
@@ -282,6 +289,90 @@ router.get('/', async (req, res, next) => {
       } catch (err) {
         cards.overdue = null;
       }
+
+      try {
+        const { rows: statusRows } = await db.query(
+          'SELECT status, COUNT(*)::int AS count FROM inquiries GROUP BY status'
+        );
+        const countsByStatus = Object.create(null);
+        let otherCount = 0;
+        let total = 0;
+        for (const r of statusRows) {
+          const cnt = Number(r.count) || 0;
+          total += cnt;
+          if (INQUIRY_STATUSES.includes(r.status)) {
+            countsByStatus[r.status] = (countsByStatus[r.status] || 0) + cnt;
+          } else {
+            otherCount += cnt;
+          }
+        }
+        const slices = INQUIRY_STATUSES.map((st) => ({
+          status: st,
+          count: countsByStatus[st] || 0,
+          pct: total > 0 ? Math.round(((countsByStatus[st] || 0) / total) * 1000) / 10 : 0,
+          filterable: true,
+        }));
+        if (otherCount > 0) {
+          slices.push({
+            status: 'Other',
+            count: otherCount,
+            pct: total > 0 ? Math.round((otherCount / total) * 1000) / 10 : 0,
+            filterable: false,
+          });
+        }
+        inquiryStatusSummary = { total, slices };
+      } catch (err) {
+        console.error('[admin] dashboard inquiryStatusSummary failed:', err.message);
+        inquiryStatusSummary = null;
+      }
+
+      try {
+        const { rows: recentRows } = await db.query(
+          `${CRM_SELECT} ORDER BY i.created_at DESC, i.id DESC LIMIT 5`
+        );
+        recentInquiries = recentRows.map((raw) => {
+          const masked = maskRow(raw, user);
+          return {
+            id: masked.id,
+            contact_name: masked.contact_name,
+            organization_name: masked.organization_name,
+            inquiry_type: masked.inquiry_type,
+            created_at: masked.created_at,
+            owner_name: masked.owner_name,
+            status: masked.status,
+            overdue: masked.overdue,
+            is_spam_suspected: Boolean(masked.is_spam_suspected),
+          };
+        });
+      } catch (err) {
+        console.error('[admin] dashboard recentInquiries failed:', err.message);
+        recentInquiries = null;
+      }
+    } else if (hasFieldReview) {
+      try {
+        const { rows: reviewRows } = await db.query(
+          `SELECT fe.id, fe.entry_type, fe.entry_date, fe.review_status,
+                  p.name AS pillar_name, pb.name AS project_name,
+                  COALESCE(oc.open_count, 0)::int AS open_conflicts
+             FROM field_entries fe
+             JOIN pillars p ON p.id = fe.pillar_id
+             LEFT JOIN projects_businesses pb ON pb.id = fe.project_id
+             LEFT JOIN LATERAL (
+               SELECT c.id, COUNT(*) OVER () AS open_count
+                 FROM field_entry_conflicts c
+                WHERE c.entry_id = fe.id AND c.resolved_at IS NULL
+                ORDER BY c.created_at DESC
+                LIMIT 1
+             ) oc ON TRUE
+            WHERE fe.review_status = 'pending' OR oc.id IS NOT NULL
+            ORDER BY (oc.id IS NOT NULL) DESC, fe.entry_date ASC, fe.id ASC
+            LIMIT 5`
+        );
+        entriesAwaitingReview = reviewRows;
+      } catch (err) {
+        console.error('[admin] dashboard entriesAwaitingReview failed:', err.message);
+        entriesAwaitingReview = null;
+      }
     }
 
     if (hasPermission(user, 'cms:edit') || hasPermission(user, 'cms:publish')) {
@@ -294,7 +385,16 @@ router.get('/', async (req, res, next) => {
     const backupNote = process.env.LAST_BACKUP_NOTE ||
       'RDS automated daily backups are on (7-day retention). Record the last restore test in LAST_BACKUP_NOTE.';
 
-    res.render('admin/dashboard', { title: 'Dashboard', cards, asOf, backupNote });
+    res.render('admin/dashboard', {
+      title: 'Dashboard',
+      cards,
+      asOf,
+      backupNote,
+      inquiryStatusSummary,
+      recentInquiries,
+      entriesAwaitingReview,
+      loadAdminMap: true,
+    });
   } catch (err) {
     next(err);
   }

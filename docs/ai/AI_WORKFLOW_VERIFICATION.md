@@ -49,13 +49,14 @@ These tests remain unexecuted, not passed evidence.
 
 ## Independent review
 
-One Codex Sol medium review was performed for each code slice. The product
-documentation review is still pending after initial file reads failed; it must
-not be described as reviewed or merge-ready yet. Code-review findings were fixed: CRLF identity, conservative
+One Codex Sol medium review was performed for each code slice and the product
+documentation. Code-review findings were fixed: CRLF identity, conservative
 legacy financial classification, error-handler recovery, positive-year dates,
-type/pillar stale-form validation, malformed event exclusion, stale report
+type/pillar stale-form validation, exclusion of unknown fields or missing old/new keys, stale report
 suppression/print isolation, SQL employment ranking before caps and use of the
-saved approval snapshot. General staff review wording stays private and
+saved approval snapshot. Documentation findings were corrected: master versus
+workflow switch defaults, exact date bounds, zero-valued sources, and the
+report's trust in existing audit writers for value types. General staff review wording stays private and
 unverified; shareable output uses fixed text. Full checks still block readiness.
 
 ## Remaining work
@@ -76,8 +77,7 @@ unverified; shareable output uses fixed text. Full checks still block readiness.
 ChatGPT/Codex implemented local CommonJS/Express/EJS/PostgreSQL workflows using
 the attached Plan 07 handoff, GitHub connector reads/writes, PowerShell, Node's
 built-in test runner and offline package installation. Four independent Codex
-Sol medium review tasks were started for the four slices; three code reviews
-completed and the product-documentation review remains pending. No application AI provider
+Sol medium reviews completed for the four slices. No application AI provider
 was used or enabled for implementation tests. The checked-in rules baseline is
 19/30 all-four-fields correct; Bedrock remains unmeasured. The product spec is
 separate from the team's disclosure. Production and tracker deployment do not

@@ -1,8 +1,9 @@
 # AI product specification — Plan 07 (CL-E02–CL-E07)
 
 The staff workflows run with local rules, templates and SQL facts. Reply and
-donor drafts never invoke a model, send mail, or publish. Provider switches are
-unchanged and off by default. These are proposed branch features until merged;
+donor drafts never invoke a model, send mail, or publish. The AI master switch
+is unchanged and defaults off; the triage workflow flag defaults on, with both
+flags required for provider calls. These are proposed branch features until merged;
 this document does not claim they are deployed.
 
 ## Workflows and permissions
@@ -48,7 +49,8 @@ an outbox job. Discard clears draft text. The legacy template box remains useful
 
 Migration 021 stores private donor drafts, interval, optional pillar, staff review
 wording, source JSON/hash, version and exact approval snapshot. A report interval
-is inclusive, uses valid positive-year calendar dates and spans at most one year.
+is inclusive and uses valid positive-year calendar dates. The end can be at most
+366 days after the start, allowing up to 367 calendar dates inclusively.
 Source selection fails explicitly above the bounded source cap; it invents no data.
 
 Only approved, public count records are eligible. An entry-linked withdrawn
@@ -66,8 +68,9 @@ before the cap. Ties use entry date, approval timestamp and ID. The public-only
 eligibility rule can make donor totals narrower than home tiles.
 
 Each figure lists every contributing entry ID, count, date, project ID and
-approval time. The total is the sum of listed contributions. Zero totals have
-an explicit no-source state. Authorized links open a narrow staff source view
+approval time. The total is the sum of listed contributions. Empty source groups
+have an explicit no-source state; zero-valued contributing rows stay listed.
+Authorized links open a narrow staff source view
 at `/admin/donor-updates/source/:id`; no unsupported review-queue query is used.
 The report shows interval, generation timestamp, pillar and units/as-of meaning.
 
@@ -92,7 +95,9 @@ The denominator is surviving inquiries with `triaged_at` inside the selected
 inclusive UTC interval, including staff intake routed by rules. The numerator is
 distinct members of that cohort with a real type, pillar, owner or spam change
 logged in the same interval. Repeated changes count once. No-op updates and
-malformed audit metadata do not count. Deleted inquiries and changes outside
+events missing either old/new value key or using an unrecognized field do not
+count. The report trusts existing writers for value types and categories; it
+does not validate arbitrary historical audit JSON. Deleted inquiries and changes outside
 the cohort/interval are excluded. Manual sorting does not create new triage.
 A completed saved provider suggestion defines the provider group; otherwise a
 triaged inquiry is in the rules group. Current source badges can say manual

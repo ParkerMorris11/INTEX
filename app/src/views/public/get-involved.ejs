@@ -1,26 +1,24 @@
 <%- include('../layouts/public-top') %>
+<%- include('_page-hero', { heroKicker: 'Get involved', heroTitle: 'Help families in the Solomon Islands', heroLead: 'Pick the way that fits you. Each one takes about two minutes.' }) %>
 
-<section class="page-head">
+<div class="page-cover">
+<section class="band" aria-labelledby="ways-heading">
   <div class="container">
-    <span class="eyebrow">Get involved</span>
-    <h1>Help families in the Solomon Islands</h1>
-    <p class="lead">Pick the way that fits you. Each one takes about two minutes.</p>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container">
-    <div class="card-grid three">
-      <% Object.keys(paths).forEach(function (key) { const p = paths[key]; %>
-        <article class="card">
-          <h2 style="font-size:1.25rem"><%= p.title %></h2>
+    <header class="band__head" data-reveal>
+      <h2 id="ways-heading" class="band__title">Ways to help</h2>
+    </header>
+    <div class="doors">
+      <% Object.keys(paths).forEach(function (key, i) { const p = paths[key]; %>
+        <article class="door" data-reveal data-reveal-step="<%= i % 4 %>">
+          <h3 class="door__title"><%= p.title %></h3>
           <p><%= p.intro %></p>
-          <a class="btn btn-primary" href="/get-involved/<%= key %>">Start<span class="sr-only">: <%= p.title %></span></a>
+          <a class="btn btn-primary door__btn" href="/get-involved/<%= key %>">Start<span class="sr-only">: <%= p.title %></span></a>
         </article>
       <% }) %>
     </div>
-    <p style="margin-top:1.5rem">Have another question? <a href="/contact">Send us a message</a>.</p>
+    <p class="band__cta" data-reveal>Have another question? <a href="/contact">Send us a message</a>.</p>
   </div>
 </section>
+</div>
 
 <%- include('../layouts/public-bottom') %>

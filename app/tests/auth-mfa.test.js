@@ -67,6 +67,41 @@ test('first sign-in goes through MFA setup and saves the secret', async () => {
   assert.equal(dash.status, 200);
 });
 
+test('an account named in MFA_EXEMPT_EMAILS signs in without setup; others and enrolled accounts do not', async () => {
+  const env = require('../src/config/env');
+  const exempt = await h.createUser('mfa-exempt', ['Viewer']);
+  const other = await h.createUser('mfa-not-exempt', ['Viewer']);
+  const before = env.MFA_EXEMPT_EMAILS;
+  env.MFA_EXEMPT_EMAILS = [exempt.email.toLowerCase()];
+  try {
+    const signIn = async (user) => {
+      const browser = h.client();
+      const page = await browser.get('/login');
+      const res = await browser.request('POST', '/login', {
+        form: { _csrf: h.csrfFromHtml(page.text), email: user.email, password: user.password },
+      });
+      return { browser, res };
+    };
+
+    const a = await signIn(exempt);
+    assert.equal(a.res.status, 303);
+    assert.notEqual(a.res.location, '/mfa/setup', 'the named account skips authenticator setup');
+    assert.notEqual(a.res.location, '/mfa/verify');
+    assert.equal((await a.browser.get('/admin')).status, 200, 'and is really signed in');
+    assert.equal(await h.storedSecret(exempt.id), null);
+
+    const b = await signIn(other);
+    assert.equal(b.res.location, '/mfa/setup', 'every other account still sets up an authenticator');
+
+    // Once the named account has an authenticator, the exemption no longer applies.
+    await h.db.query("UPDATE users SET totp_secret = 'JBSWY3DPEHPK3PXP', mfa_enabled = TRUE WHERE id = $1", [exempt.id]);
+    const c = await signIn(exempt);
+    assert.equal(c.res.location, '/mfa/verify', 'an enrolled account is asked for its code');
+  } finally {
+    env.MFA_EXEMPT_EMAILS = before;
+  }
+});
+
 test('a new browser needs a code from the saved secret; a trusted one does not', async () => {
   const user = await h.createUser('mfa-again', ['Website & Content Admin']);
   const first = h.client();

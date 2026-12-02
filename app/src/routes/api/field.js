@@ -411,14 +411,9 @@ router.post('/entries', requirePermission('field:submit_own'), async (req, res, 
       );
       if (!created.rows[0]) return null;
       if (v.consent) {
-        await client.query(
-          `INSERT INTO consent_records
-             (field_entry_id, media_id, person_name, is_minor, guardian_name, guardian_relationship,
-              permitted_uses, recorded_by)
-           VALUES ($1, NULL, $2, $3, $4, $5, $6, $7)`,
-          [created.rows[0].id, v.consent.person_name, v.consent.is_minor, v.consent.guardian_name,
-            v.consent.guardian_relationship, v.consent.permitted_uses || 'internal_only', req.user.id]
-        );
+        await require('../../services/consentCoverage').recordFromIntake(client,{
+          entryId:created.rows[0].id,userId:req.user.id,consent:v.consent,
+        });
       }
       return created.rows[0];
     });
@@ -535,7 +530,8 @@ router.put('/entries/:id', requirePermission('field:submit_own'), async (req, re
     const v = parsed.value;
     if (ENTRY_TYPES[v.entry_type].consentRequired && !v.consent) {
       const hasConsent = await db.query(
-        'SELECT 1 FROM consent_records WHERE field_entry_id = $1 AND media_id IS NULL AND withdrawn_at IS NULL LIMIT 1',
+        `SELECT 1 WHERE EXISTS (SELECT 1 FROM consent_records WHERE field_entry_id=$1 AND media_id IS NULL AND withdrawn_at IS NULL)
+          OR EXISTS (SELECT 1 FROM consent_items WHERE field_entry_id=$1)`,
         [id]
       );
       if (!hasConsent.rowCount) {
@@ -584,16 +580,15 @@ router.put('/entries/:id', requirePermission('field:submit_own'), async (req, re
       client = null;
       return await sendConflict(await loadEntry(id));
     }
+    if (v.entry_type==='story'||row.entry_type==='story') {
+      await client.query('UPDATE field_entries SET is_public=FALSE WHERE id=$1',[id]);
+      updated.rows[0].is_public=false;
+    }
 
     if (v.consent) {
-      await client.query(
-        `INSERT INTO consent_records
-           (field_entry_id, media_id, person_name, is_minor, guardian_name, guardian_relationship,
-            permitted_uses, recorded_by)
-         VALUES ($1, NULL, $2, $3, $4, $5, $6, $7)`,
-        [id, v.consent.person_name, v.consent.is_minor, v.consent.guardian_name,
-          v.consent.guardian_relationship, v.consent.permitted_uses || 'internal_only', req.user.id]
-      );
+      await require('../../services/consentCoverage').recordFromIntake(client,{
+        entryId:id,userId:req.user.id,consent:v.consent,
+      });
     }
 
     // Every successful edit is audited. An edit to an APPROVED entry (only

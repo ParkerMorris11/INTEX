@@ -222,11 +222,14 @@ font-style: italic; font-weight: 600; size-adjust: 86.9%; ascent-override: 112.6
 --motion-fast: 150ms; 
 --motion-base: 200ms; 
 --motion-slow: 400ms; 
---motion-ease: cubic-bezier(.2,.7,.2,1);
+--motion-ease: cubic-bezier(.2,.7,.2,1); /* the ONE easing curve for all motion on the site */
+--motion-reveal: 600ms; /* fade-up of a block as it scrolls into view (full mode) */
+--motion-letter: 80ms; /* one letter of the home hero headline */
+--motion-stagger: 30ms; /* gap between two letters */
 }
 @media (min-width: 1280px) { :root { --header-h: 5rem; } }
 @media (prefers-reduced-motion: reduce) {
-:root { --motion-fast: 0ms; --motion-base: 0ms; --motion-slow: 0ms; }
+:root { --motion-fast: 0ms; --motion-base: 0ms; --motion-slow: 0ms; --motion-reveal: 0ms; --motion-letter: 0ms; --motion-stagger: 0ms; }
 }
 :root{
 --font-head: var(--font-display); 

@@ -1,16 +1,20 @@
 <%- include('../layouts/admin-top') %>
 <%#
-  Site editor. One form per page section.
+  Site editor. One form per supported page section.
     - "Save draft" (cms:edit) writes the draft_* columns. The live site is untouched.
+    - "Preview draft" opens the private staff preview (no-store).
     - "Publish" (cms:publish) copies the draft to the live (published_*) columns.
-    - "Restore" (cms:publish) puts an earlier published version live again.
-  The "Live now" box shows exactly what visitors see, so editors can compare.
+    - "Unpublish" (cms:publish) removes live copy while keeping the draft.
+    - "History" shows paginated snapshots with readable previews and restore.
 %>
 <% function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'never'; } %>
 <header class="page-head page-head-row">
   <h1>Site editor</h1>
   <%# The sidebar lives in layouts/admin-top (another lane), so the documents manager is linked from here. %>
   <div class="btn-row">
+    <a class="btn btn-secondary" href="/admin/businesses">Businesses &amp; projects</a>
+    <a class="btn btn-secondary" href="/admin/stories">Stories</a>
+    <a class="btn btn-secondary" href="/admin/corrections">Result corrections</a>
     <a class="btn btn-secondary" href="/admin/team">Team &amp; partners</a>
     <a class="btn btn-secondary" href="/admin/documents">Accountability documents</a>
   </div>
@@ -18,11 +22,42 @@
 
 <details class="help-banner" open>
   <summary>Drafts and publishing</summary>
-  <p>Saving a draft never changes the live website. Someone with publish access checks the draft and clicks Publish; every published version is kept so it can be restored.</p>
+  <p>Saving a draft never changes the live website. Someone with publish access checks the draft and clicks Publish; every version is kept so it can be inspected or restored.</p>
 </details>
 
+<% if (can('cms:edit') && availableSlots && availableSlots.length) { %>
+  <section class="panel" aria-labelledby="new-section-heading">
+    <h2 id="new-section-heading">Add a supported page section</h2>
+    <form method="post" action="/admin/site/sections" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label for="new-slot">Page section slot</label>
+      <select id="new-slot" name="slot" required>
+        <% availableSlots.forEach(function (slot) { %>
+          <option value="<%= slot.page_slug %>.<%= slot.section_key %>"><%= slot.label %></option>
+        <% }) %>
+      </select>
+      <label for="new-title">Title</label>
+      <input id="new-title" name="title" maxlength="200" required>
+      <label for="new-body">Body text</label>
+      <textarea id="new-body" name="body" rows="3" required></textarea>
+      <label for="new-cl">Button label (optional)</label>
+      <input id="new-cl" name="cta_label" maxlength="80">
+      <label for="new-cu">Button link (starts with / or https://)</label>
+      <input id="new-cu" name="cta_url" maxlength="255">
+      <label for="new-media">Approved image (optional)</label>
+      <select id="new-media" name="media_id">
+        <option value="">None</option>
+        <% (mediaOptions || []).forEach(function (m) { %>
+          <option value="<%= m.id %>">#<%= m.id %> — <%= m.label %></option>
+        <% }) %>
+      </select>
+      <button type="submit" class="btn btn-secondary">Create draft section</button>
+    </form>
+  </section>
+<% } %>
+
 <% if (!sections.length) { %>
-  <p class="empty">No page sections exist yet. They are created by the database seed.</p>
+  <p class="empty">No page sections exist yet.</p>
 <% } %>
 
 <% let lastPage = null; sections.forEach(function (s) { %>
@@ -32,18 +67,41 @@
   <section class="panel" aria-labelledby="sec-<%= s.id %>">
     <h3 id="sec-<%= s.id %>">
       <%= s.section_key.replace(/_/g, ' ') %>
+      <span class="badge badge-grey">v<%= s.version_number %></span>
       <% if (s.has_unpublished_changes) { %><span class="badge badge-amber">Draft not published</span><% } %>
       <% if (s.published_at) { %><span class="badge badge-green">Published</span><% } else { %><span class="badge badge-grey">Never published</span><% } %>
-      <% if (!s.is_visible) { %><span class="badge badge-grey">Hidden</span><% } %>
+      <% if (!s.is_visible) { %><span class="badge badge-grey">Hidden live</span><% } %>
+      <% if (!s.draft_is_visible) { %><span class="badge badge-amber">Hidden in draft</span><% } %>
     </h3>
     <p class="muted">
       Live since <%= fmt(s.published_at) %><%= s.published_by_name ? ' (' + s.published_by_name + ')' : '' %>
       · last edited <%= fmt(s.updated_at) %><%= s.updated_by_name ? ' by ' + s.updated_by_name : '' %>
     </p>
 
+    <div class="btn-row">
+      <a class="btn btn-small btn-secondary" href="/admin/site/<%= s.id %>/preview">Preview draft</a>
+      <a class="btn btn-small btn-ghost" href="/admin/site/<%= s.id %>/history">Full history</a>
+      <% if (can('cms:edit')) { %>
+        <form method="post" action="/admin/site/<%= s.id %>/move" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="version_number" value="<%= s.version_number %>">
+          <input type="hidden" name="direction" value="up">
+          <button type="submit" class="btn btn-small btn-ghost">Move up</button>
+        </form>
+        <form method="post" action="/admin/site/<%= s.id %>/move" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="version_number" value="<%= s.version_number %>">
+          <input type="hidden" name="direction" value="down">
+          <button type="submit" class="btn btn-small btn-ghost">Move down</button>
+        </form>
+      <% } %>
+    </div>
+
     <div class="two-col">
       <form method="post" action="/admin/site/<%= s.id %>/draft" class="stack">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="version_number" value="<%= s.version_number %>">
+        <input type="hidden" name="visibility_present" value="1">
         <% const ro = can('cms:edit') ? '' : ' readonly'; %>
         <label for="t-<%= s.id %>">Title</label>
         <input id="t-<%= s.id %>" name="title" maxlength="200" required value="<%= s.draft_title || '' %>"<%= ro %>>
@@ -53,40 +111,76 @@
         <input id="cl-<%= s.id %>" name="cta_label" maxlength="80" value="<%= s.draft_cta_label || '' %>"<%= ro %>>
         <label for="cu-<%= s.id %>">Button link (starts with / or https://)</label>
         <input id="cu-<%= s.id %>" name="cta_url" maxlength="255" value="<%= s.draft_cta_url || '' %>"<%= ro %>>
+        <label for="ord-<%= s.id %>">Draft display order</label>
+        <input id="ord-<%= s.id %>" name="display_order" type="number" min="1" max="999" value="<%= s.draft_display_order %>"<%= ro %>>
+        <label for="med-<%= s.id %>">Draft approved image (optional)</label>
+        <select id="med-<%= s.id %>" name="media_id"<%= can('cms:edit') ? '' : ' disabled' %>>
+          <option value="">None</option>
+          <% if (s.draft_media_id && !(mediaOptions || []).some((m) => m.id === s.draft_media_id)) { %>
+            <option value="<%= s.draft_media_id %>" selected>#<%= s.draft_media_id %> — (needs consent/review)</option>
+          <% } %>
+          <% (mediaOptions || []).forEach(function (m) { %>
+            <option value="<%= m.id %>"<%= s.draft_media_id === m.id ? ' selected' : '' %>>#<%= m.id %> — <%= m.label %></option>
+          <% }) %>
+        </select>
+        <label class="checkbox-row" for="vis-<%= s.id %>">
+          <input id="vis-<%= s.id %>" type="checkbox" name="is_visible"<%= s.draft_is_visible ? ' checked' : '' %><%= can('cms:edit') ? '' : ' disabled' %>>
+          Visible on public page when published
+        </label>
         <% if (can('cms:edit')) { %>
           <button type="submit" class="btn btn-secondary">Save draft</button>
         <% } %>
       </form>
 
-      <div>
+      <div class="stack">
         <div class="live-box">
           <p class="muted">Live now</p>
           <% if (s.published_at) { %>
             <p><strong><%= s.published_title %></strong></p>
             <p class="message-body"><%= s.published_body %></p>
             <% if (s.published_cta_label) { %><p class="muted">Button: <%= s.published_cta_label %> → <%= s.published_cta_url %></p><% } %>
+            <% if (s.published_media_id) { %><p class="muted">Image: #<%= s.published_media_id %></p><% } %>
+            <p class="muted">Order: <%= s.display_order %> · <%= s.is_visible ? 'Visible' : 'Hidden' %></p>
           <% } else { %>
             <p class="muted">Not on the website yet.</p>
           <% } %>
         </div>
 
-        <% if (can('cms:publish') && s.has_unpublished_changes) { %>
+        <% if (can('cms:publish') && (s.has_unpublished_changes || !s.published_at)) { %>
           <form method="post" action="/admin/site/<%= s.id %>/publish">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="version_number" value="<%= s.version_number %>">
             <button type="submit" class="btn btn-primary">Publish saved draft</button>
+          </form>
+        <% } %>
+
+        <% if (can('cms:publish') && s.published_at) { %>
+          <form method="post" action="/admin/site/<%= s.id %>/unpublish">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="version_number" value="<%= s.version_number %>">
+            <button type="submit" class="btn btn-secondary">Unpublish live copy</button>
+          </form>
+        <% } %>
+
+        <% if (can('cms:publish') || (can('cms:edit') && !s.published_at)) { %>
+          <form method="post" action="/admin/site/<%= s.id %>/archive">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="version_number" value="<%= s.version_number %>">
+            <button type="submit" class="btn btn-small btn-ghost" data-confirm="Archive this section?">Archive section</button>
           </form>
         <% } %>
 
         <% const hist = (historyBySection || {})[s.id] || []; %>
         <% if (can('cms:publish') && hist.length) { %>
           <details>
-            <summary>Version history</summary>
+            <summary>Recent published versions</summary>
             <ul class="note-list">
               <% hist.forEach(function (h) { %>
                 <li>
                   <p><%= h.revision_kind === 'rollback' ? 'Restored' : 'Published' %> <%= fmt(h.created_at) %><%= h.saved_by_name ? ' by ' + h.saved_by_name : '' %></p>
                   <form method="post" action="/admin/site/<%= s.id %>/rollback/<%= h.id %>" class="inline-form">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="version_number" value="<%= s.version_number %>">
                     <button type="submit" class="btn btn-small btn-ghost">Restore this version</button>
                   </form>
                 </li>

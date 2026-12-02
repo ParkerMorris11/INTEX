@@ -1,6 +1,6 @@
 # SR&C INTEX — Requirements Progress (Team 4-07)
 
-Last updated: **Tue Dec 1, evening**, against `origin/main` @ `1723c91`. Source of truth for requirement text: [`rubric/`](rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md). What to build next: [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md).
+Last updated: **Tue Dec 1, evening**, against `origin/main` @ `39bf5fe` (plus open PRs `#27`, `#55`–`#59`, `#62` draft worklog, and AI 3 follow-up PRs; see [`admin/ADMIN_STACK_REVIEW.md`](admin/ADMIN_STACK_REVIEW.md)). Source of truth for requirement text: [`rubric/`](rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md). What to build next: [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md).
 
 **How this update was done:** 143 rows were re-checked by reading the code, docs and PRs on `main`; the IS 402, IS 403, client and IS 404 sections were checked twice. Nothing was run. Rows that only a person can prove (FigJam, Trello, portal uploads, live AWS, rehearsals) were **left as they were on Nov 30** unless the repo holds the evidence, so IS 401 and Presentation may be behind the truth.
 
@@ -131,15 +131,15 @@ Last updated: **Tue Dec 1, evening**, against `origin/main` @ `1723c91`. Source 
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
 | 402-01 | Data discovery: all entities + fields | ✅ | Spencer | Thu 11:59P (draft Tue) | Entities in xlsx UNF tab and 33-table schema in srca_init.sql; merged (PR 2). Spencer review still open |
-| 402-02 | 3NF Excel, one step per tab | 🟡 | Spencer | Thu 11:59P | xlsx has UNF, 1NF, 2NF, 3NF tabs on main (76e5891). Spencer has not reviewed it; NORMALIZATION_REVIEW.md not written |
-| 402-03 | Surrogate keys on separate tab | 🟡 | Spencer | Thu 11:59P | Surrogate Keys tab exists in the xlsx on main. Needs Spencer's check before Thu submit |
+| 402-02 | 3NF Excel, one step per tab | 🟡 | Spencer | Thu 11:59P | Tested on named branch (`docs/is402-verification-evidence`): `NORMALIZATION_REVIEW.md` verifies all 5 tabs; Spencer sign-off pending |
+| 402-03 | Surrogate keys on separate tab | 🟡 | Spencer | Thu 11:59P | Tab 5 verified in `NORMALIZATION_REVIEW.md`; human review pending |
 | 402-04 | ERD: tables, fields, types | ✅ | Spencer | Tue + Thu 11:59P | SRCA_ERD.png/svg/html + dbml on main (PR 15); parity check 0 mismatches for 33 tables. Tue FigJam placement not provable here |
 | 402-05 | ERD: relationships, cardinality, optionality | ✅ | Spencer | Tue + Thu 11:59P | ERD has Refs, nullability and one-to-one marks; parity script checks them (e1d06c1). FigJam copy still a human step |
 | 402-06 | DDL script (create) | ✅ | Spencer | Thu 11:59P | srca_init.sql runs clean on empty PG16 and Neon (SQL_VERIFICATION.md). Ledger stops at 011; 012-015 are not in it |
 | 402-07 | DML script (populate) | ✅ | Spencer | Thu 11:59P | Seeds in app/src/db/seeds/01_reference.sql and 02_demo_data.sql, also inlined in srca_init.sql; row counts logged |
 | 402-08 | App reads DB via SQL (live stats) | ✅ | Spencer/Liam | Thu 11:59P | stats.js reads approved-only DB views with as-of date; used by routes/public/index.js and api/public.js; live-stats.test.js |
-| 402-09 | App writes DB, full CRUD | 🟡 | Spencer/James/Parker | Wed 11:59P slice / Thu 11:59P | Create/update/delete routes exist for field entries, CRM, CMS, users, documents. Wed screenshot and LIVE_CRUD_PROOF.sql missing |
-| 402-10 | Don't redo Excel/ERD/SQL as schema evolves | 🟡 | Spencer | Thu 11:59P | Baseline xlsx, ERD, init SQL kept, not redone. SCHEMA_DELTA.md not written; 012-015 (4 new tables) absent from ERD and init |
+| 402-09 | App writes DB, full CRUD | 🟡 | Spencer/James/Parker | Wed 11:59P slice / Thu 11:59P | Implemented on main (CRM/field/CMS/users) + open draft PRs `#55`–`#58` (`CRUD_COVERAGE.md`); `LIVE_CRUD_PROOF.sql` added in `docs/is402-verification-evidence`; live screenshot pending |
+| 402-10 | Don't redo Excel/ERD/SQL as schema evolves | 🟡 | Spencer | Thu 11:59P | Baseline xlsx/ERD/SQL frozen at `001`–`011`; `SCHEMA_DELTA.md` + `SQL_VERIFICATION.md` §6 added in `docs/is402-verification-evidence` (review pending) |
 | 402-11 | Inquiry form fields (multi-selects normalized) | ✅ | Spencer | Thu 11:59P | inquiries, inquiry_pillars, inquiry_support_types in migration 005; form fields PRs 5 and 29; inquiry-form.test.js |
 | 402-12 | Lite CRM entities (dedupe by email) | ✅ | Spencer | Thu 11:59P | contacts email UNIQUE (005), notes, owner, status; 013 contacts and note history, 015 follow-ups; CSV export; PRs 20, 25 merged |
 | 402-13 | Field entry fields | ✅ | Spencer/James | Thu 11:59P | field_entries, field_entry_photos, consent_records in migrations 002/003 with GPS, review status; field-sync.test.js |
@@ -165,12 +165,12 @@ Last updated: **Tue Dec 1, evening**, against `origin/main` @ `1723c91`. Source 
 | 403-05 | Meaningful cookies | ✅ | Parker | Thu 11:59P | srca.sid session cookie (HttpOnly, Secure, SameSite lax, Postgres store) plus srca_mode and trusted-device cookies |
 | 403-06 | External API (Map) | ✅ | Liam | Thu 11:59P | Public /map uses Leaflet 1.9.4 (cdnjs, pinned) with OpenStreetMap tiles and a text list fallback (public/js/map.js) |
 | 403-07 | Full CRUD to PostgreSQL | ✅ | Spencer | Thu 11:59P | Create, read, update, delete in code: CRM inquiries, notes, accountability docs, CMS, users; tests cms, crm-contacts |
-| 403-08 | Security best practices | 🟡 | Parker | Thu 11:59P | Built: Helmet CSP, HSTS, CSRF, rate limits, param SQL, RBAC and lockout tests. Missing: hostile tests, docs/SECURITY.md, npm audit record |
-| 403-09 | WCAG 2.2 AA | 🟡 | Liam | Thu 11:59P | Public pages and /field shell: 0 axe violations (ACCESSIBILITY_AUDIT.md). Admin pages, VoiceOver, live Lighthouse not done |
-| 403-10 | Responsive mobile + desktop | 🟡 | Liam | Thu 11:59P | Mobile-first CSS (public.css 360px base), viewport meta, admin.css media query; axe at 375 px. No 360 px phone or admin check |
+| 403-08 | Security best practices | 🟡 | Parker | Thu 11:59P | Implemented on main (Helmet, HSTS, CSRF, rate limits, param SQL, RBAC); `hostile.test.js`, `security-roles.test.js`, `docs/SECURITY.md` + `npm audit` added in open PRs (review pending) |
+| 403-09 | WCAG 2.2 AA | 🟡 | Liam | Thu 11:59P | Public pages clean (`ACCESSIBILITY_AUDIT.md`); 11 `main` admin routes clean after `.admin-userbox` fix (`ADMIN_A11Y_REPORT.md` in open PR). VoiceOver/Lighthouse/unmerged `#55`–`#58` pending |
+| 403-10 | Responsive mobile + desktop | 🟡 | Liam | Thu 11:59P | Public 360px + 10/11 `main` admin routes pass 360px overflow check (`ADMIN_A11Y_REPORT.md`); `/admin/users` table overflows 360px; real-phone check pending |
 | 403-11 | Offline capability (PWA) | 🟡 | James | Thu 11:59P | Built: field-app/sw.js, IndexedDB outbox, sync tests. No 10-entry batch test or real-phone airplane-mode run yet (08.4, 08.2) |
 | 403-12 | Meaningful code comments | 🟡 | Parker | Thu 11:59P | Decision-explaining comments in app.js, middleware, routes and sw.js; no full pass across PWA sync and AI code yet |
-| 403-13 | Zip source code | ⬜ | Parker | Thu 11:59P | — |
+| 403-13 | Zip source code | 🟡 | Parker | Thu 11:59P | `scripts/make-submission-zip.sh` added in `docs/ops-handoff-and-zip` (review pending); final ZIP waits for code freeze |
 | 403-14 | Live URL ready for overnight probing | 🟡 | Parker | Thu 11:59P | Live at https://srca.life (EB Green, HTTPS). 404 and 500 handlers hide errors. Not submitted; hostile bad-input probing not done |
 
 <a id="client"></a>
@@ -232,18 +232,18 @@ Last updated: **Tue Dec 1, evening**, against `origin/main` @ `1723c91`. Source 
 | CL-E06 | No beneficiary PII / unconsented photos to AI | ✅ | James/Parker | Thu 11:59P | Scrubber sends categories and counts only; final gate in bedrock.js; pii-scrubber.test.js. Leak test covers 3 names. |
 | CL-E07 | In-product AI docs (provider, data, cost, fallback) | 🟡 | James | Thu 11:59P | Facts are in guidelines/EVALS.md and the admin AI settings page. docs/ai/AI_PRODUCT_SPEC.md not written (07.4, do last). |
 | CL-E08 | 30-inquiry triage accuracy test | ✅ | James | Thu 11:59P | 30 labeled inquiries scored: rules get all four right on 19 of 30. Bedrock not run; the report says so. |
-| CL-F01 | Build vs. buy analysis | ⬜ | Liam/Parker | Thu 11:59P | Not started: no docs/ops folder, BUILD_VS_BUY.md not written (plan 09.3). Write before Thu. |
+| CL-F01 | Build vs. buy analysis | 🟡 | Liam/Parker | Thu 11:59P | `docs/ops/BUILD_VS_BUY.md` added in `docs/ops-handoff-and-zip` (review pending) |
 | CL-F02 | Running costs + client ownership | 🟡 | Parker | Thu 11:59P | AWS cost table in docs/is404/IS404_PDF.md section 6. Still need COSTS.md with domain, SES, S3, AI and account hand-over. |
-| CL-F03 | Audit log | 🟡 | Parker | Thu 11:59P | Audit rows are written (approve, export, consent, roles). No screen to read them yet (plan 03.2); no export or approve row test. |
-| CL-F04 | Short threat model | ⬜ | Parker | Thu 11:59P | Not started: THREAT_MODEL.md not written; docs/ops does not exist (plan 09.3). Write before Thu. |
+| CL-F03 | Audit log | 🟡 | Parker | Thu 11:59P | Audit rows written on `main`; read-only `/admin/governance` viewer implemented in open draft PR `#58` + action filter in `feat/admin-governance-audit-filter` (review pending) |
+| CL-F04 | Short threat model | 🟡 | Parker | Thu 11:59P | Concise application threat model added in `docs/SECURITY.md` (`docs/security-control-map`, review pending) |
 | CL-F05 | Daily backups + tested restore | 🟡 | Parker | Thu 11:59P | Backup settings are documented. No restore-test write-up yet; needs Spencer to restore to a throwaway instance. |
-| CL-F06 | Privacy policy page | ✅ | Liam | Thu 11:59P | /privacy live (route plus privacy.ejs); PR 34 merged retention and AI wording (not in this checkout). |
-| CL-F07 | Form consent + data minimization | 🟡 | Spencer/Parker | Thu 11:59P | Consent required on every form (inquiries.js:76-100). Still need a short data-minimization table (plan 04.2). |
-| CL-F08 | WCAG 2.2 AA verification | 🟡 | Liam | Thu 11:59P | Public pages: 0 axe violations (ACCESSIBILITY_AUDIT.md). Admin and field pages never checked (plan 09.4). |
+| CL-F06 | Privacy policy page | ✅ | Liam | Thu 11:59P | /privacy live (route plus privacy.ejs); PR 34 merged retention and AI wording. |
+| CL-F07 | Form consent + data minimization | 🟡 | Spencer/Parker | Thu 11:59P | Consent required on every form (`inquiries.js`); `docs/ops/DATA_RETENTION_MATRIX.md` added in `docs/ops-handoff-and-zip` (review pending) |
+| CL-F08 | WCAG 2.2 AA verification | 🟡 | Liam | Thu 11:59P | Public pages (`ACCESSIBILITY_AUDIT.md`) + 11 `main` admin routes (`ADMIN_A11Y_REPORT.md` in open PR) pass axe; field + unmerged `#55`–`#58` pending |
 | CL-F09 | SPF / DKIM / DMARC | 🟡 | Parker | Thu 11:59P | srca.life → Route 53 in progress; SES next |
-| CL-F10 | Handoff docs (admin guide, README, runbook) | 🟡 | Parker/Liam | Thu 11:59P | app/README.md, 3 how-tos in docs/admin/, IS404_HANDOFF_DRAFT.md, deploy runbook. ADMIN_GUIDE.md and RUNBOOK.md not written. |
-| CL-F11 | Non-developer acceptance test | 🟡 | Liam/Spencer | Thu 11:59P | Publish, approve and export all exist. No non-developer has tried them; needs the admin guide first (plan 10.2). |
-| CL-F12 | Problem-first scoping + extra mile | 🟡 | All | Thu 11:59P / Fri 3P | Matrix col 2 + direction memo |
+| CL-F10 | Handoff docs (admin guide, README, runbook) | 🟡 | Parker/Liam | Thu 11:59P | `app/README.md`, `ADMIN_GUIDE.md` & `ADMIN_RUNBOOK.md` in open draft PR `#59`, `ADMIN_STACK_REVIEW.md` & `SUBMISSION_MANIFEST.md` in open PRs (review pending) |
+| CL-F11 | Non-developer acceptance test | 🟡 | Liam/Spencer | Thu 11:59P | `docs/ops/NON_DEV_ACCEPTANCE_TEST.md` script added in `feat/admin-a11y-evidence`; human staff run pending |
+| CL-F12 | Problem-first scoping + extra mile | ✅ | All | Thu 11:59P / Fri 3P | Matrix col 2 + CRM follow-up tasks (PR `#25` merged on `main`) |
 
 <a id="is404"></a>
 ## IS 404 — Infrastructure — 87%

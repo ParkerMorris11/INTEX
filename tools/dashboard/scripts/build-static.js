@@ -81,6 +81,37 @@ function resolveCommit(env, repoRoot, gitRevParse) {
   return 'unknown';
 }
 
+function defaultGitStatus(cwd) {
+  try {
+    return execFileSync('git', ['status', '--porcelain'], {
+      cwd,
+      encoding: 'utf8',
+      timeout: 10_000,
+      stdio: ['ignore', 'pipe', 'ignore'],
+      windowsHide: true,
+    });
+  } catch {
+    return null; // unknown state counts as dirty
+  }
+}
+
+// Local evidence is only trustworthy for a clean, complete build of main itself.
+function resolveLocalSha(env, repoRoot, branch, gitRevParse, gitStatus) {
+  if (branch !== 'main') return '';
+  const prId =
+    env && typeof env.VERCEL_GIT_PULL_REQUEST_ID === 'string' ? env.VERCEL_GIT_PULL_REQUEST_ID.trim() : '';
+  if (prId) return '';
+  const onVercelProd = env && env.VERCEL_ENV === 'production';
+  if (!onVercelProd) {
+    const status = gitStatus(repoRoot);
+    if (status === null || String(status).trim() !== '') return '';
+  }
+  if (!fs.existsSync(path.join(repoRoot, 'AGENTS.md')) || !fs.existsSync(path.join(repoRoot, 'app', 'package.json'))) {
+    return '';
+  }
+  return resolveFullSha(env, repoRoot, gitRevParse);
+}
+
 function resolveFullSha(env, repoRoot, gitRevParse) {
   const fromEnv =
     env && typeof env.VERCEL_GIT_COMMIT_SHA === 'string' ? env.VERCEL_GIT_COMMIT_SHA.trim() : '';
@@ -240,6 +271,7 @@ async function build(opts = {}) {
   const env = options.env !== undefined ? options.env : process.env;
   const gitRevParse =
     typeof options.gitRevParse === 'function' ? options.gitRevParse : defaultGitRevParse;
+  const gitStatus = typeof options.gitStatus === 'function' ? options.gitStatus : defaultGitStatus;
   const generatedDate = toDate(options.now);
 
   const ccText = readOptionalText(path.join(repoRoot, 'docs', 'COMMAND_CENTER.md'));
@@ -250,7 +282,7 @@ async function build(opts = {}) {
   const branch = resolveBranch(env, repoRoot, gitRevParse);
   const commit = resolveCommit(env, repoRoot, gitRevParse);
   // Only a build of main reads evidence from its own checkout; other branches use the API.
-  const localSha = branch === 'main' ? resolveFullSha(env, repoRoot, gitRevParse) : '';
+  const localSha = resolveLocalSha(env, repoRoot, branch, gitRevParse, gitStatus);
   const headers = buildGithubHeaders(env);
   const token = env && typeof env.GITHUB_TOKEN === 'string' ? env.GITHUB_TOKEN.trim() : '';
 

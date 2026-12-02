@@ -57,7 +57,7 @@ function safeErrorLabel(err, token) {
   return cleaned.length > 100 ? `${cleaned.slice(0, 99)}…` : cleaned || 'request failed';
 }
 
-const LOCAL_SKIP_DIRS = new Set(['.git', 'node_modules']);
+const LOCAL_SKIP_DIRS = new Set(['.git', 'node_modules', 'dist']);
 
 // Lists every file and directory under root as repo-relative POSIX paths (like a git tree).
 // Symlinks are skipped, never followed. Any read error throws so the caller fails closed.
@@ -81,6 +81,12 @@ function walkLocalTree(root) {
     }
   }
   return { paths, blobs };
+}
+
+// Local fs messages carry absolute build paths; only the error code may reach the public page.
+function localErrorLabel(err) {
+  const code = err && typeof err.code === 'string' && /^[A-Z0-9_]{1,30}$/.test(err.code) ? err.code : '';
+  return code || 'read error';
 }
 
 function loadEvidenceRules(filePath) {
@@ -338,7 +344,7 @@ async function evaluateEvidence(opts = {}) {
               paths: null,
               blobs: null,
               sha: targetRef,
-              error: `local repo tree unavailable (${safeErrorLabel(err, token)})`,
+              error: `local repo tree unavailable (${localErrorLabel(err)})`,
             };
           }
         }
@@ -428,7 +434,7 @@ async function evaluateEvidence(opts = {}) {
               text: null,
               notFound: false,
               sha: fetchRef,
-              error: `local repo file unavailable (${safeErrorLabel(err, token)})`,
+              error: `local repo file unavailable (${localErrorLabel(err)})`,
             };
           }
         }
@@ -685,7 +691,8 @@ async function evaluateEvidence(opts = {}) {
       allResults.find((r) => r.status === 'unknown') ||
       anyResults.find((r) => r.status === 'unknown');
     if (unkRes) {
-      addWarning(`GitHub evidence unavailable (${unkRes.error}) — affected items marked unknown`);
+      const source = String(unkRes.error || '').startsWith('local ') ? 'Local' : 'GitHub';
+      addWarning(`${source} evidence unavailable (${unkRes.error}) — affected items marked unknown`);
       return {
         tracked: true,
         status: 'unknown',

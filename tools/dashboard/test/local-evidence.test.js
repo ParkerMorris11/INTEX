@@ -170,8 +170,10 @@ describe('local evidence mode (build checkout of main)', () => {
 });
 
 describe('build-static local mode selection', () => {
-  async function buildWith(branch) {
-    const root = makeRepo({ 'docs/requirements.json': '{}' });
+  const MARKERS = { 'AGENTS.md': '# a', 'app/package.json': '{}', 'docs/requirements.json': '{}' };
+
+  async function buildWith(env, { files = MARKERS, dirty = false } = {}) {
+    const root = makeRepo(files);
     const out = path.join(root, 'out');
     const calls = [];
     try {
@@ -180,9 +182,9 @@ describe('build-static local mode selection', () => {
         repoRoot: root,
         quiet: true,
         fetchImpl: makeForbidden(calls),
-        env: { VERCEL_GIT_COMMIT_REF: branch, VERCEL_GIT_COMMIT_SHA: SHA },
+        env,
         gitRevParse: () => '',
-        evidenceRules: {},
+        gitStatus: () => (dirty ? ' M file\n' : ''),
         now: NOW,
       });
       return calls;
@@ -191,16 +193,70 @@ describe('build-static local mode selection', () => {
     }
   }
 
-  it('main: never asks GitHub for the main ref, tree or files', async () => {
-    const calls = await buildWith('main');
-    assert.ok(
-      !calls.some((u) => /\/git\/(ref|trees)\//.test(u) || u.includes('raw.githubusercontent')),
-      calls.join('\n')
-    );
+  const usedApiForEvidence = (calls) =>
+    calls.some((u) => /\/git\/(ref|trees)\//.test(u) || u.includes('raw.githubusercontent') || u.includes('/contents/'));
+  const prod = { VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main', VERCEL_GIT_COMMIT_SHA: SHA };
+
+  it('main on Vercel production (real rules): makes no ref, tree or contents API call', async () => {
+    assert.equal(usedApiForEvidence(await buildWith(prod)), false);
   });
 
-  it('other branches: keeps using the GitHub API for evidence', async () => {
-    const calls = await buildWith('feat/something');
+  it('main off Vercel with a clean tree uses local mode', async () => {
+    const env = { VERCEL_GIT_COMMIT_REF: 'main', VERCEL_GIT_COMMIT_SHA: SHA };
+    assert.equal(usedApiForEvidence(await buildWith(env)), false);
+  });
+
+  it('other branches keep using the GitHub API', async () => {
+    const calls = await buildWith({ ...prod, VERCEL_GIT_COMMIT_REF: 'feat/something' });
     assert.ok(calls.some((u) => u.includes('/git/ref/heads/main')), calls.join('\n'));
+  });
+
+  it('main with no usable SHA falls back to the API', async () => {
+    const calls = await buildWith({ VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main' });
+    assert.ok(calls.some((u) => u.includes('/git/ref/heads/main')));
+  });
+
+  it('a pull request id falls back to the API', async () => {
+    const calls = await buildWith({ ...prod, VERCEL_GIT_PULL_REQUEST_ID: '12' });
+    assert.ok(calls.some((u) => u.includes('/git/ref/heads/main')));
+  });
+
+  it('a dirty tree off Vercel falls back to the API', async () => {
+    const env = { VERCEL_GIT_COMMIT_REF: 'main', VERCEL_GIT_COMMIT_SHA: SHA };
+    const calls = await buildWith(env, { dirty: true });
+    assert.ok(calls.some((u) => u.includes('/git/ref/heads/main')));
+  });
+
+  it('a partial checkout (no marker files) falls back to the API', async () => {
+    const calls = await buildWith(prod, { files: { 'docs/requirements.json': '{}' } });
+    assert.ok(calls.some((u) => u.includes('/git/ref/heads/main')));
+  });
+});
+
+describe('local evidence error labels', () => {
+  it('keeps absolute paths out of the warning and words it as local evidence', async () => {
+    const root = makeRepo({ 'app/a.js': 'x' });
+    try {
+      fs.mkdirSync(path.join(root, 'app', 'dir.js'));
+      const rules = { g1: rule('g1', { type: 'grep', path: 'app/dir.js', pattern: 'x' }) };
+      const { res } = await run(root, rules);
+      const text = res.warnings.join('\n');
+      assert.match(text, /^Local evidence unavailable/);
+      assert.ok(!text.includes(root), text);
+      assert.ok(!text.includes(os.tmpdir()), text);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('does not walk dist directories', async () => {
+    const root = makeRepo({ 'dist/x.js': 'x', 'app/a.js': 'x' });
+    try {
+      const rules = { f1: rule('f1', { type: 'file', path: 'dist/x.js' }) };
+      const { byId } = await run(root, rules);
+      assert.equal(byId.f1.status, 'fail');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

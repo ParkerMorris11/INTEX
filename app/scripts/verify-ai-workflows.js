@@ -23,6 +23,7 @@ async function main() {
   const beforeJobs = await outbox();
   browser = await puppeteer.launch({executablePath:process.env.CHROME_PATH || '/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
   const page = await browser.newPage();
+  await page.setCacheEnabled(false);
   await page.setCookie(...[...staff.client.cookies].map(([name,value])=>({name,value,url:base})));
   await page.setViewport({width:360,height:800});
   const go = path => page.goto(base+path,{waitUntil:'load'});

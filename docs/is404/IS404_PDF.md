@@ -11,7 +11,7 @@
 | ID | Requirement | Evidence | Status |
 |---|---|---|---|
 | `404-01` | Team owns AWS charges / billing alert | §6 cost breakdown (~$65–75/mo list, $0 net credits); budget `aws-course-cost-budget` ($100/mo) | **Done** |
-| `404-02` | Least privilege (IAM, SGs, Secrets Manager, DB) | §2 Security, §5 DB Grants; [`eb-instance-role.txt`](evidence/eb-instance-role.txt), [`rds-sg-ingress.txt`](evidence/rds-sg-ingress.txt), [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt) (only `WebTier` + `srca/app-*`) | **Done** *(demo/MFA lockdown scheduled Thu)* |
+| `404-02` | Least privilege (IAM, SGs, Secrets Manager, DB) | §2 Security, §5 DB Grants; [`eb-instance-role.txt`](evidence/eb-instance-role.txt), [`rds-sg-ingress.txt`](evidence/rds-sg-ingress.txt) (11:42; live 5432 source since 14:40 is the EB instance SG, see [`prod-verify-2026-12-01-1635.md`](evidence/prod-verify-2026-12-01-1635.md)), [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt) (only `WebTier` + `srca/app-*`) | **Done** *(demo/MFA lockdown scheduled Thu)* |
 | `404-03` | Justify AWS Region (Solomon Islands vs. US) | §2 Region & AZ Selection (`ap-southeast-2` Sydney) | **Done** |
 | `404-04` | Justify AZ selection & count (2+ AZs) | §2 Region & AZ Selection (`ap-southeast-2a` & `2b`); [`vpc-subnets.txt`](evidence/vpc-subnets.txt) | **Done** |
 | `404-05` | Custom VPC, CIDR non-overlapping `10.10.0.0/16` | `srca-vpc` (`10.20.0.0/16`, `IsDefault: false`); [`vpc-subnets.txt`](evidence/vpc-subnets.txt) | **Done** *(CloudShell capture in §1.2)* |
@@ -95,7 +95,7 @@
 ## 2. Executive Trust Summary & Architecture Qualities (`404-22`–`404-25`, `404-02`–`404-08`)
 
 ### Trust Summary (`404-22`)
-Solomon Rise & Care (`srca.life`) runs on AWS Elastic Beanstalk (Node.js 22 on Amazon Linux 2023) and Amazon RDS PostgreSQL 16.13 in Sydney (`ap-southeast-2`), chosen for low latency to Solomon Islands users (~2,900 km vs. >10,000 km to US regions). Every public request is encrypted with TLS 1.3/1.2 at an Application Load Balancer spanning two Availability Zones, while the database sits in private subnets with no internet route, encrypted at rest, and reachable only from the security group attached to the application instance. Runtime credentials are loaded at boot from AWS Secrets Manager under a least-privilege IAM role (`AWSElasticBeanstalkWebTier` + `srca/app-*` read only) that cannot read the RDS master secret, and database migrations run out of band rather than on the web instance.
+Solomon Rise & Care (`srca.life`) runs on AWS Elastic Beanstalk (Node.js 22 on Amazon Linux 2023) and Amazon RDS PostgreSQL 16.13 in Sydney (`ap-southeast-2`), chosen for low latency to Solomon Islands users (~2,900 km vs. >10,000 km to US regions). Every public request is encrypted with TLS 1.3/1.2 at an Application Load Balancer spanning two Availability Zones, while the database sits in private subnets with no internet route, encrypted at rest, and reachable only from a security group attached to the application instance. Runtime credentials are loaded at boot from AWS Secrets Manager under a least-privilege IAM role (`AWSElasticBeanstalkWebTier` + `srca/app-*` read only) that cannot read the RDS master secret, and database migrations run out of band rather than on the web instance.
 
 ### Region & Availability Zone Selection (`404-03`, `404-04`)
 - **Region (`ap-southeast-2`, Sydney):** Chosen over US regions (`us-west-2` / `us-east-1`) because SR&C's field workers operate in the Solomon Islands (~2,900 km from Sydney vs. >10,000 km to the US) over high-latency, constrained mobile links. US donors and board members have fast broadband and absorb ~160–200 ms cross-Pacific RTT easily on lightweight server-rendered HTML, whereas Solomon Islands field syncs and low-bandwidth visitors benefit directly from the nearest AWS region.
@@ -124,6 +124,8 @@ Solomon Rise & Care (`srca.life`) runs on AWS Elastic Beanstalk (Node.js 22 on A
 ## 3. Labeled Architecture Diagram & Traffic Flow (`404-26`, `404-27`)
 
 ![SR&C AWS Architecture Diagram](diagrams/architecture.png)
+
+*Diagram note: drawn from the 14:03 MST Dec 1 snapshot. Since then: (1) the live release is `srca-6fc6643-20261201163725` (16:47 MST), not `srca-30efa09-…`; (2) the single EC2 instance is currently in `2a` / `srca-public-a`, not `2b` (Auto Scaling can place it in either AZ); (3) the `DbSg` label "5432 from AppSg only" shows the CloudFormation template, while since 14:40 MST the live 5432 source is the EB-managed instance SG, attached only to the same EB instance (see §2 Security); (4) the footer's `IN_SYNC 13/13` predates that change (see §7).*
 
 ![SR&C Data Flow Diagram](diagrams/data-flow.png)
 

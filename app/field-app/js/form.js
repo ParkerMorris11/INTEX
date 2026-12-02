@@ -75,12 +75,6 @@ export const TYPES = {
     notePlaceholder: 'What you saw, what the family needs',
     fields: [],
   },
-  story: {
-    label: 'Story (private draft)',
-    hint: 'Staff must record each person’s consent and review it before publication',
-    people: 'People served (optional)', peopleOptional: true,
-    notePlaceholder: 'Write the story. It stays private until consent and publication review.', fields: [],
-  },
 };
 
 const MAX_PHOTOS = 4;
@@ -323,7 +317,6 @@ export function renderForm(root, opts) {
     const project = (ref?.projects || []).find((p) => String(p.id) === projectSel.value);
     if (!project) errors.push('Choose a project or business.');
     if (!dateIn.value) errors.push('Choose a date.');
-    if (state.type === 'story' && !notesIn.value.trim()) errors.push('Write the story before saving.');
     const people = peopleIn.value === '' ? null : Number(peopleIn.value);
     if (t && !t.peopleOptional && people === null) errors.push(`Fill in "${t.people}".`);
     if (people !== null && !(Number.isInteger(people) && people >= 0)) errors.push('People must be a whole number.');
@@ -358,7 +351,6 @@ export function renderForm(root, opts) {
       notes: notesIn.value.trim(),
       details,
       recorded_at: d.recorded_at || new Date().toISOString(),
-      ...(state.type === 'story' ? { consent: { pending_consent: true } } : {}),
     };
     saveBtn.disabled = true;
     saveBtn.textContent = 'Saving…';

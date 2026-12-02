@@ -1,5 +1,5 @@
 <%- include('../layouts/admin-top') %>
-<link rel="stylesheet" href="/css/donor-updates.css">
+<link rel="stylesheet" href="/css/donor-updates.css<%= locals.assetVersion ? '?v=' + locals.assetVersion : '' %>">
 <div class="<%= external ? 'donor-use' : 'donor-review' %>">
 <h1>Draft—review before sharing</h1>
 <p><a href="/admin/donor-updates">Donor updates</a></p>

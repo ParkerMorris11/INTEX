@@ -9,7 +9,7 @@ This file is the source of truth. `CLAUDE.md` only points here. If a plan, promp
 1. **Stay on the stack**: Express 4, plain JavaScript, EJS, PostgreSQL, Node 22. No new frameworks, TypeScript, ORMs or client frameworks.
 2. **Stay in scope, in small slices**: branch off `main`, one concern per PR into `main`, aim for under ~300 changed lines (bigger is OK if it's still one concern; say why), title tagged `[IS 403]` etc. Not in the plan? Stop and ask.
 3. **Tag every change** with a rubric ID and a grade bucket (IS 401 / 402 / 403 / 404 / Presentation).
-4. **Run `npm run check` in `app/`** before you open a PR. It must say `check: PASS`.
+4. **Run `npm run check` in `app/`** before you open a PR. It must say `check: PASS`. (A draft claim PR may open earlier; see §8.)
 5. **Never print or commit secrets.** Ready PRs merge to `main` in **feature batches** (pre-approved, see §3). **Never deploy without Parker's explicit OK.**
 
 ---
@@ -155,11 +155,11 @@ TEST_DATABASE_URL=postgres://postgres@127.0.0.1:54329/srca_test npm run check
 - Don't message teammates or professors on anyone's behalf.
 - If two plans touch the same file, the later one rebases onto the merged one *in its own branch*, after the first PR merges.
 
-**Three habits, every thread (Parker, Dec 1).** On Dec 1 the same work was built two or three times, and finished work sat unpushed when a model ran out of quota.
+**Three habits, every thread.** They exist because the same work was built two or three times in one day, and finished work sat unpushed when a model ran out of quota.
 
-- **Claim before you start.** Look first: `gh pr list --state all --search "<slice ID or keyword>"` and `git ls-remote --heads origin | grep <keyword>`. If a branch or PR already covers it, stop and ask. If not, push your branch after the first commit and open a **draft PR** with the slice ID in the title. The draft PR is the claim. A draft may be opened before `npm run check` passes (the one exception to TL;DR rule 4); mark it ready only after `check: PASS`.
-- **Push before you stop.** Commit and push every time you end a turn, hand off, or get close to a usage limit, even if the work is not finished. Nothing lives only in one worktree.
-- **Leave a stop note.** When you stop for any reason, comment on your PR with one of `DONE`, `BLOCKED` or `STOPPED`, then why, what is left, and where it is. No PR (ops work, a review)? Put the same note in your last message and in the day's file under `docs/worklog/`.
+- **Claim before you start.** Look first: `gh pr list --state all --search "<slice ID or keyword>"` and `git ls-remote --heads origin | grep <keyword>`. If a branch or PR already covers it, stop and ask. If not, push your branch after the first commit and open a **draft PR** titled the normal way, bucket tag first, then the slice ID (for example `[IS 403] 08.4 batch retry tests`). The draft PR is the claim. A draft may be opened before `npm run check` passes (the one exception to TL;DR rule 4); mark it ready only after `check: PASS`.
+- **Push before you stop.** Commit and push every time you end a turn, hand off, or get close to a usage limit, even if the work is not finished. Your own branch only; never push secrets or someone else's branch. Nothing lives only in one worktree.
+- **Leave a stop note.** When you stop for any reason, comment on your PR with one of `DONE`, `BLOCKED` or `STOPPED`, then why, what is left, and where it is. `STOPPED` means you ended for a reason that is not a blocker, such as a usage limit. No PR (ops work, a review)? Put the same note in your last message; whoever writes the day's file under `docs/worklog/` copies it in. Do not open a PR just for the note.
 
 ## 9. Writing style for docs and UI copy
 

@@ -353,8 +353,20 @@ router.get('/entries', async (req, res, next) => {
   }
 });
 
+// The phone sends the id of the worker who saved the entry. If the session now
+// belongs to someone else (another tab signed in mid-sync on a shared phone),
+// refuse rather than file the entry under the wrong person.
+function wrongUser(req, res) {
+  const expected = req.body && req.body.expected_user_id;
+  if (expected === undefined || expected === null) return false;
+  if (Number(expected) === Number(req.user.id)) return false;
+  res.status(409).json({ error: 'wrong_user', message: 'Signed in as a different user. Sign in again to send this entry.' });
+  return true;
+}
+
 router.post('/entries', requirePermission('field:submit_own'), async (req, res, next) => {
   try {
+    if (wrongUser(req, res)) return undefined;
     const csid = req.body && req.body.client_submission_id;
     if (typeof csid !== 'string' || !UUID_RE.test(csid)) {
       return res.status(400).json({ error: 'validation', messages: ['Missing client_submission_id.'] });
@@ -468,6 +480,7 @@ async function resolveOpenConflicts(runner, entryId, userId, resolution) {
 router.put('/entries/:id', requirePermission('field:submit_own'), async (req, res, next) => {
   let client = null;
   try {
+    if (wrongUser(req, res)) return undefined;
     const id = parseId(req.params.id);
     const row = id ? await loadEntry(id) : null;
     if (!row || !canAccess(req, row)) return res.status(404).json({ error: 'not_found' });

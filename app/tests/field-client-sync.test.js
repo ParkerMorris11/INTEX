@@ -475,6 +475,9 @@ test('concurrent local edit during in-flight POST preserves newer data and dirty
   assert.equal(after.data.notes, 'newer edit while offline/syncing', 'newer edit must not be overwritten');
   assert.equal(after.dirty, true, 'dirty flag must remain true so newer edit sends on next PUT');
   assert.equal(after.server_id, 301, 'server_id attached for next PUT');
+  // The save's own syncNow() returned early (a pass was running), so this pass
+  // must leave a timer that sends the PUT.
+  assert.ok(activeTimers().some((t) => t.ms < 5000), 'a prompt retry is scheduled for the newer edit');
 });
 
 test('pendingSummary(ownerId) isolates counts and bytes per user on a shared phone', async () => {
@@ -789,4 +792,76 @@ test('a photo set back to waiting while a pass is running still gets a retry tim
   const timers = activeTimers();
   assert.equal(timers.length, 1, 'the retried photo must not be stranded');
   assert.ok(timers[0].ms >= 1500 && timers[0].ms < 5000, `prompt retry expected, got ${timers[0].ms}ms`);
+});
+
+test('saving a form opened before the first POST finished keeps the new server_id, so the edit is still sent', async () => {
+  const entryId = 'f0f0f0f0-f0f0-4f0f-8f0f-f0f0f0f0f0f0';
+  await store.saveEntryWithPhotos({
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    server_id: null,
+    sync_state: 'local',
+    dirty: true,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01', notes: 'first' },
+  }, [], []);
+  const formSnapshot = await store.entries.get(entryId); // the form opens here
+
+  globalThis.fetch = async (url, opts) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (url === '/api/field/entries' && opts.method === 'POST') {
+      return jsonRes(201, { entry: { id: 501, client_submission_id: entryId, version_number: 1, review_status: 'pending' } });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+  await sync.syncNow(); // POST lands; the stored row now has server_id 501
+
+  // The still-open form saves its stale snapshot.
+  formSnapshot.data = { ...formSnapshot.data, notes: 'second' };
+  formSnapshot.dirty = true;
+  formSnapshot.sync_state = 'local';
+  await store.saveEntryWithPhotos(formSnapshot, [], []);
+
+  const after = await store.entries.get(entryId);
+  assert.equal(after.server_id, 501, 'must PUT the edit, not re-POST into the duplicate path');
+  assert.equal(after.version_number, 1);
+  assert.equal(after.data.notes, 'second');
+  assert.equal(after.dirty, true);
+  assert.equal(after.local_revision, 2);
+
+  // A second form opened from the same old snapshot must not reuse revision 2.
+  const otherSnapshot = { ...formSnapshot, local_revision: 1, data: { ...formSnapshot.data, notes: 'third' } };
+  await store.saveEntryWithPhotos(otherSnapshot, [], []);
+  assert.equal((await store.entries.get(entryId)).local_revision, 3, 'revision bumps from the stored row, not the snapshot');
+});
+
+test('a 409 wrong_user stops the pass and leaves the entry unsent', async () => {
+  const entryId = 'f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1';
+  await store.entries.put({
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    sync_state: 'local',
+    dirty: true,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01' },
+  });
+  let sentBody = null;
+  globalThis.fetch = async (url, opts) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries' && opts.method === 'POST') {
+      sentBody = JSON.parse(opts.body);
+      return jsonRes(409, { error: 'wrong_user', message: 'Signed in as a different user.' });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+  await sync.syncNow();
+  assert.equal(sentBody.expected_user_id, 7);
+  const after = await store.entries.get(entryId);
+  assert.equal(after.server_id ?? null, null);
+  assert.equal(after.dirty, true);
+  assert.notEqual(after.sync_state, 'needs_fix');
+  assert.equal(sync.getState().signedOut, true);
 });

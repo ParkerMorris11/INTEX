@@ -171,7 +171,9 @@ async function sendEntry(e) {
   });
   emit();
 
-  const body = { ...e.data, client_submission_id: e.client_submission_id };
+  // expected_user_id: the server refuses (409 wrong_user) if the session cookie
+  // now belongs to someone else, e.g. another tab signed in mid-pass.
+  const body = { ...e.data, client_submission_id: e.client_submission_id, expected_user_id: e.owner_user_id };
   let res;
   if (!e.server_id) {
     res = await fetchWithTimeout('/api/field/entries', {
@@ -191,6 +193,8 @@ async function sendEntry(e) {
   const json = await res.json().catch(() => null);
 
   if (res.status === 401) throw new AuthError();
+  // Signed in as someone else now: stop this pass without touching the entry.
+  if (res.status === 409 && json && json.error === 'wrong_user') throw new AuthError();
   if (!(res.ok && json && json.entry) && !(res.status === 409 && json && json.server)
     && !(res.status === 423 && json && json.server)
     && !(res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)) {
@@ -418,9 +422,12 @@ export async function retryPhoto(photoUuid) {
   await store.photos.put(p);
   const entry = await store.entries.get(p.entry_local_id);
   if (entry && entry.sync_state === 'error') {
-    entry.sync_state = 'photos_waiting';
-    entry.last_error = null;
-    await store.entries.put(entry);
+    await store.entries.updateIfRevision(entry.local_id, entry.local_revision || 0, (cur) => {
+      if (cur.sync_state !== 'error') return null;
+      cur.sync_state = 'photos_waiting';
+      cur.last_error = null;
+      return cur;
+    });
   }
   emit();
   await syncNow({ force: true });
@@ -429,6 +436,11 @@ export async function retryPhoto(photoUuid) {
 }
 
 const TAB_LOCK_OWNER = store.uuid();
+
+/** Runs fn only if no other tab holds the sync lock; returns undefined if one does. */
+export function runExclusive(fn) {
+  return withCrossTabLock(fn);
+}
 
 async function withCrossTabLock(fn) {
   if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
@@ -525,7 +537,13 @@ export async function syncNow({ force = false } = {}) {
         state.message = 'Session expired — sign in to sync your saved entries.';
         // Put anything left mid-flight back to "waiting"; nothing is deleted.
         for (const e of await store.entries.all()) {
-          if (e.sync_state === 'syncing') { e.sync_state = 'local'; e.progress = null; await store.entries.put(e); }
+          if (e.sync_state !== 'syncing') continue;
+          await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
+            if (cur.sync_state !== 'syncing') return null;
+            cur.sync_state = 'local';
+            cur.progress = null;
+            return cur;
+          });
         }
       } else {
         fetchMeFailures += 1;

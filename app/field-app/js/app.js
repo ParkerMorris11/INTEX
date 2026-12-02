@@ -185,13 +185,15 @@ async function showForm(localId) {
 
 async function showConflict(localId) {
   const entry = await store.entries.get(localId);
-  if (!entry || entry.sync_state !== 'conflict' || !entry.server_copy) { location.hash = '#/'; return; }
+  // Same rule as the form: only the signed-in owner may see or settle it.
+  if (!me || !entry || entry.owner_user_id !== me.id
+    || entry.sync_state !== 'conflict' || !entry.server_copy) { location.hash = '#/'; return; }
   const wrap = h('div', {});
   main.replaceChildren(wrap);
   renderConflict(wrap, {
     entry, ref,
-    onKeepMine: async () => { await store.entries.put(keepMine(entry)); location.hash = '#/'; sync.syncNow({ force: true }); },
-    onUseServer: async () => { await store.entries.put(useServer(entry)); location.hash = '#/'; sync.syncNow({ force: true }); },
+    onKeepMine: async () => { await store.saveEntryWithPhotos(keepMine(entry)); location.hash = '#/'; sync.syncNow({ force: true }); },
+    onUseServer: async () => { await store.saveEntryWithPhotos(useServer(entry)); location.hash = '#/'; sync.syncNow({ force: true }); },
     onBack: () => { location.hash = '#/'; },
   });
 }
@@ -239,7 +241,9 @@ wifiToggle.addEventListener('change', () => sync.setWifiOnly(wifiToggle.checked)
 // ---------------------------------------------------------------------------
 async function start() {
   try {
-    await store.recoverStuckStates();
+    // Another open tab may be mid-sync; only reset "syncing"/"uploading" leftovers
+    // when we can take the sync lock (if we can't, that tab owns them).
+    await sync.runExclusive(() => store.recoverStuckStates());
     me = (await store.meta.get('me')) || null;
     ref = (await store.meta.get('reference')) || null;
     wifiToggle.checked = await sync.getWifiOnly();

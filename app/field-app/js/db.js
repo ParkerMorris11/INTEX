@@ -125,8 +125,22 @@ export const photos = {
  */
 export function saveEntryWithPhotos(entry, newPhotos = [], removedPhotoUuids = []) {
   entry.updated_at = new Date().toISOString();
-  entry.local_revision = (entry.local_revision || 0) + 1;
   return withStores(['entries', 'photos'], 'readwrite', async ({ entries: es, photos: ps }) => {
+    // The form holds a snapshot from when it opened. Sync may have created the
+    // entry on the server since then: keep that server_id/version, or the next
+    // POST hits the duplicate path and the edit is marked sent without being sent.
+    // (A server_id the form already had keeps its own older version, so an
+    // admin edit made meanwhile still shows up as a conflict, not an overwrite.)
+    const cur = await done(es.get(entry.local_id));
+    if (cur && cur.server_id && !entry.server_id) {
+      entry.server_id = cur.server_id;
+      entry.version_number = cur.version_number;
+      entry.review_status = cur.review_status;
+      entry.reviewer_note = cur.reviewer_note || null;
+    }
+    // Bump from the newest revision, read inside this transaction, so two saves
+    // from stale snapshots can never claim the same revision.
+    entry.local_revision = Math.max(entry.local_revision || 0, (cur && cur.local_revision) || 0) + 1;
     await done(es.put(entry));
     for (const p of newPhotos) {
       await done(ps.put({ ...p, entry_local_id: entry.local_id }));

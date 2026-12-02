@@ -58,8 +58,8 @@ export function renderConflict(root, { entry, ref, onKeepMine, onUseServer, onBa
   const table = h('div', { class: 'compare', role: 'table', 'aria-label': 'Compare versions' },
     h('div', { class: 'compare-row head', role: 'row' },
       h('span', { role: 'columnheader' }, ''),
-      h('span', { role: 'columnheader' }, 'Your phone version'),
-      h('span', { role: 'columnheader' }, 'Server version')));
+      h('span', { role: 'columnheader' }, 'My phone\'s copy'),
+      h('span', { role: 'columnheader' }, 'Office copy')));
 
   for (const [key, name] of rows(mine, theirs)) {
     const a = valueOf(mine, key);
@@ -74,16 +74,16 @@ export function renderConflict(root, { entry, ref, onKeepMine, onUseServer, onBa
   }
 
   const who = entry.server_copy.review_status === 'approved'
-    ? 'An admin has already approved the server version.'
-    : 'Someone else changed this entry while you were offline.';
+    ? 'A leader already approved the office copy.'
+    : 'Someone else also changed this.';
 
   root.replaceChildren(
-    h('h2', {}, 'Two versions — choose one'),
-    h('p', { class: 'help' }, `${who} Nothing has been lost. Pick the version to keep.`),
+    h('h2', {}, 'Pick one'),
+    h('p', { class: 'help' }, `${who} Nothing is lost. Pick the one to keep.`),
     table,
     h('div', { class: 'actions' },
-      h('button', { type: 'button', class: 'btn primary big', onclick: onKeepMine }, 'Keep mine'),
-      h('button', { type: 'button', class: 'btn secondary big', onclick: onUseServer }, 'Use server version'),
+      h('button', { type: 'button', class: 'btn primary big', onclick: onKeepMine }, 'Keep my phone\'s copy'),
+      h('button', { type: 'button', class: 'btn secondary big', onclick: onUseServer }, 'Use the office copy'),
       h('button', { type: 'button', class: 'btn link', onclick: onBack }, 'Decide later')));
 }
 

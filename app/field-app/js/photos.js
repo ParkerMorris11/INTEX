@@ -200,7 +200,7 @@ export function parseRetryAfterMs(res) {
 }
 
 function httpError(res, body, { retryable403 = false } = {}) {
-  const msg = (body && (body.message || (body.messages && body.messages.join(' ')))) || `Server answered ${res.status}`;
+  const msg = (body && (body.message || (body.messages && body.messages.join(' ')))) || 'Could not send. We will try again.';
   const err = new Error(msg);
   err.status = res.status;
   err.retryAfterMs = parseRetryAfterMs(res);

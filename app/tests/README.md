@@ -55,6 +55,7 @@ Run one file: `DATABASE_URL=... node --test tests/rbac.test.js`
 | `triage.test.js` | 30 varied inquiries through the public form: every one gets an owner from the rules table (the same rule the database picks), donors/funders go to someone who can see giving ranges, the link-stuffed one is flagged as spam but still owned, 10 people x 3 posts = 10 contacts (email case and spaces ignored); the honeypot saves nothing; missing consent or email is a 400 |
 | `cms.test.js` | A saved draft is not on the home page; a Viewer can't publish; Publish puts it live; Roll back restores the earlier text |
 | `crm-contacts.test.js` | Secondary-contact persistence/reuse/unlinking, note corrections, stale edits, financial masking, owner eligibility, Viewer/field/preview/CSRF rejection (execution pending dependency setup) |
+| `staff-alone.test.js` | Non-admin staff walkthrough (`CL-F11`): `Field Publisher` drafts, publishes, and rolls back a home-page update via `/admin/site`, approves a synced field entry via `/admin/review` (updating `/api/public/stats`), and gets 403 on `/admin/crm/export.csv`; authorized role exports CSV with header row and audit log |
 
 ## How the tricky parts work
 

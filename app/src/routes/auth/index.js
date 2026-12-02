@@ -311,6 +311,14 @@ async function passwordStep(req, res, entry) {
     return { redirect: await completeLogin(req, res, user, entry) };
   }
 
+  // A named demo account (MFA_EXEMPT_EMAILS) that never enrolled: done. An
+  // account with an authenticator is never exempt, so this cannot remove MFA
+  // from someone who has it.
+  if (!hasMfa && env.MFA_EXEMPT_EMAILS.includes(email.toLowerCase())) {
+    await logAudit(req, 'MFA_EXEMPT_LOGIN', 'users', user.id, { actorUserId: user.id });
+    return { redirect: await completeLogin(req, res, user, entry) };
+  }
+
   // Otherwise park the login in the session until the code is checked.
   req.session.pending = { userId: user.id, entry, startedAt: Date.now(), credVersion: user.credentialVersion };
   return { redirect: hasMfa ? '/mfa/verify' : '/mfa/setup' };

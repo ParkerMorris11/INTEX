@@ -20,6 +20,7 @@
     "db:bootstrap": "node src/db/bootstrap.js",
     "db:preflight": "node src/db/preflight.js",
     "smoke": "node scripts/smoke.js",
+    "test-copy": "node scripts/test-copy.js",
     "check": "node scripts/check.js",
     "scrub": "node scripts/scrub-check.js",
     "eval:ai": "node scripts/evaluate_ai_triage.js",

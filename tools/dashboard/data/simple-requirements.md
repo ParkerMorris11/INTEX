@@ -81,7 +81,7 @@ Due Thu Dec 3, 11:59 PM MT · Present Fri Dec 4, 3:00–3:45 PM, TNRB 1216 · Pe
 - [x] HTTPS, role-based access, staff MFA
 - [ ] Audit log of changes and exports
 - [ ] Short threat model
-- [ ] Daily automated backups + one restore tested
+- [x] Daily automated backups + one restore tested
 - [ ] Published privacy policy, consent on every form, minimal data
 - [ ] WCAG 2.2 AA: alt text, contrast, keyboard nav, form labels
 - [ ] Email from SRCA domain with SPF, DKIM, DMARC

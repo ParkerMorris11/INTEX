@@ -1,0 +1,76 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <h1>Team &amp; partners</h1>
+  <a class="btn btn-secondary" href="/admin/site">Back to site editor</a>
+</header>
+<% if (can('cms:edit')) { %>
+<section class="panel">
+  <h2>Add team member, board member, or partner</h2>
+  <form method="post" action="/admin/team" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="tp-type">Type</label>
+    <select id="tp-type" name="entity_type">
+      <option value="leadership">Leadership</option>
+      <option value="board">Board</option>
+      <option value="partner">Partner</option>
+    </select>
+    <label for="tp-name">Name</label>
+    <input id="tp-name" name="name" maxlength="150" required>
+    <label for="tp-role">Role or category</label>
+    <input id="tp-role" name="role_or_category" maxlength="120">
+    <label for="tp-bio">Bio or description</label>
+    <textarea id="tp-bio" name="bio_or_description" rows="2"></textarea>
+    <label for="tp-url">Website URL (https://...)</label>
+    <input id="tp-url" name="website_url" maxlength="255">
+    <label for="tp-media">Approved image (optional)</label>
+    <select id="tp-media" name="media_id">
+      <option value="">None</option>
+      <% mediaOptions.forEach(function (m) { %><option value="<%= m.id %>">#<%= m.id %> — <%= m.label %></option><% }) %>
+    </select>
+    <label for="tp-ord">Display order</label>
+    <input id="tp-ord" name="display_order" type="number" min="1" max="999" value="1">
+    <button type="submit" class="btn btn-secondary">Add entry</button>
+  </form>
+</section>
+<% } %>
+<% members.forEach(function (m) { %>
+<section class="panel">
+  <h3><%= m.name %> (<%= m.entity_type %>) <span class="badge <%= m.is_public ? 'badge-green' : 'badge-grey' %>"><%= m.is_public ? 'Public' : 'Hidden' %></span></h3>
+  <form method="post" action="/admin/team/<%= m.id %>" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="tpt-<%= m.id %>">Type</label>
+    <select id="tpt-<%= m.id %>" name="entity_type">
+      <option value="leadership"<%= m.entity_type === 'leadership' ? ' selected' : '' %>>Leadership</option>
+      <option value="board"<%= m.entity_type === 'board' ? ' selected' : '' %>>Board</option>
+      <option value="partner"<%= m.entity_type === 'partner' ? ' selected' : '' %>>Partner</option>
+    </select>
+    <label for="tpn-<%= m.id %>">Name</label>
+    <input id="tpn-<%= m.id %>" name="name" maxlength="150" required value="<%= m.name %>">
+    <label for="tpr-<%= m.id %>">Role or category</label>
+    <input id="tpr-<%= m.id %>" name="role_or_category" maxlength="120" value="<%= m.role_or_category || '' %>">
+    <label for="tpb-<%= m.id %>">Bio or description</label>
+    <textarea id="tpb-<%= m.id %>" name="bio_or_description" rows="2"><%= m.bio_or_description || '' %></textarea>
+    <label for="tpu-<%= m.id %>">Website URL</label>
+    <input id="tpu-<%= m.id %>" name="website_url" maxlength="255" value="<%= m.website_url || '' %>">
+    <label for="tpo-<%= m.id %>">Display order</label>
+    <input id="tpo-<%= m.id %>" name="display_order" type="number" min="1" max="999" value="<%= m.display_order %>">
+    <% if (can('cms:edit')) { %><button type="submit" class="btn btn-secondary">Save</button><% } %>
+  </form>
+  <div class="btn-row">
+    <% if (can('cms:publish')) { %>
+      <form method="post" action="/admin/team/<%= m.id %>" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="toggle_public" value="1">
+        <button type="submit" class="btn btn-small btn-primary"><%= m.is_public ? 'Hide from public' : 'Make public' %></button>
+      </form>
+    <% } %>
+    <% if (can('cms:publish') || (can('cms:edit') && !m.is_public)) { %>
+      <form method="post" action="/admin/team/<%= m.id %>/delete" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn-small btn-ghost" data-confirm="Delete this record?">Delete</button>
+      </form>
+    <% } %>
+  </div>
+</section>
+<% }) %>
+<%- include('../layouts/admin-bottom') %>

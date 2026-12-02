@@ -18,9 +18,12 @@
     <h1>Inquiries</h1>
     <p class="muted"><%= inquiries.length %> shown. Replies are due within 5 business days.</p>
   </div>
-  <% if (can('crm:view_financials')) { %>
-    <a class="btn btn-secondary" href="/admin/crm/export.csv<%= qs ? '?' + qs : '' %>">Export CSV</a>
-  <% } %>
+  <div class="btn-row">
+    <a class="btn btn-secondary" href="/admin/university">University board</a>
+    <% if (can('crm:view_financials')) { %>
+      <a class="btn btn-secondary" href="/admin/crm/export.csv<%= qs ? '?' + qs : '' %>">Export CSV</a>
+    <% } %>
+  </div>
 </header>
 
 <% if (locals.canEditCrm) { %>

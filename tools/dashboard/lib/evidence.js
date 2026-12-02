@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const path = require('node:path');
 const { scrub, parseTable, stripInline, formatMT } = require('./util');
 const { textHash } = require('./check-client');
 
@@ -54,6 +55,32 @@ function safeErrorLabel(err, token) {
   }
   const cleaned = scrub(msg).replace(/\s+/g, ' ').trim();
   return cleaned.length > 100 ? `${cleaned.slice(0, 99)}…` : cleaned || 'request failed';
+}
+
+const LOCAL_SKIP_DIRS = new Set(['.git', 'node_modules']);
+
+// Lists every file and directory under root as repo-relative POSIX paths (like a git tree).
+// Symlinks are skipped, never followed. Any read error throws so the caller fails closed.
+function walkLocalTree(root) {
+  const paths = new Set();
+  const blobs = new Set();
+  const stack = [''];
+  while (stack.length) {
+    const rel = stack.pop();
+    const entries = fs.readdirSync(rel ? path.join(root, rel) : root, { withFileTypes: true });
+    for (const entry of entries) {
+      if (LOCAL_SKIP_DIRS.has(entry.name)) continue;
+      const childRel = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        paths.add(childRel);
+        stack.push(childRel);
+      } else if (entry.isFile()) {
+        paths.add(childRel);
+        blobs.add(childRel);
+      }
+    }
+  }
+  return { paths, blobs };
 }
 
 function loadEvidenceRules(filePath) {
@@ -196,6 +223,13 @@ async function evaluateEvidence(opts = {}) {
   const now = opts.now !== undefined ? opts.now : new Date();
   const checkedAtMT = formatMT(now);
   const apiBase = `https://api.github.com/repos/${owner}/${repo}`;
+  // Local mode: the build's own checkout of main stands in for the GitHub API (file, grep,
+  // route, dir-nonempty and BUILD_ORDER). Needs a repo root and the full checkout commit SHA.
+  const localRoot =
+    typeof opts.localRoot === 'string' && opts.localRoot && /^[0-9a-f]{40}$/i.test(String(opts.localSha || ''))
+      ? path.resolve(opts.localRoot)
+      : null;
+  const localSha = localRoot ? String(opts.localSha).toLowerCase() : null;
 
   const warningSet = new Set();
   const addWarning = (w) => {
@@ -249,6 +283,10 @@ async function evaluateEvidence(opts = {}) {
 
   function getMainSha() {
     if (!mainShaPromise) {
+      if (localRoot) {
+        mainShaPromise = Promise.resolve({ sha: localSha, error: null });
+        return mainShaPromise;
+      }
       mainShaPromise = (async () => {
         const url = `${apiBase}/git/ref/heads/${encodeURIComponent(DEFAULT_REF)}`;
         try {
@@ -289,6 +327,20 @@ async function evaluateEvidence(opts = {}) {
             };
           }
           targetRef = mainRef.sha;
+        }
+
+        if (localRoot && cleanRef === DEFAULT_REF) {
+          try {
+            const { paths, blobs } = walkLocalTree(localRoot);
+            return { paths, blobs, sha: targetRef, error: null };
+          } catch (err) {
+            return {
+              paths: null,
+              blobs: null,
+              sha: targetRef,
+              error: `local repo tree unavailable (${safeErrorLabel(err, token)})`,
+            };
+          }
         }
 
         const url = `${apiBase}/git/trees/${encodeRef(targetRef)}?recursive=1`;
@@ -357,6 +409,28 @@ async function evaluateEvidence(opts = {}) {
             return { text: null, notFound: false, sha: null, error: mainRef.error || 'main ref unavailable' };
           }
           fetchRef = mainRef.sha;
+        }
+
+        if (localRoot && cleanRef === DEFAULT_REF) {
+          try {
+            const abs = path.resolve(localRoot, cleanPath);
+            if (!cleanPath || !abs.startsWith(localRoot + path.sep)) {
+              throw new Error('path outside repo');
+            }
+            const st = fs.lstatSync(abs);
+            if (!st.isFile()) throw new Error('not a regular file');
+            return { text: fs.readFileSync(abs, 'utf8'), notFound: false, sha: fetchRef, error: null };
+          } catch (err) {
+            if (!checkTree && err && err.code === 'ENOENT') {
+              return { text: null, notFound: true, sha: fetchRef, error: null };
+            }
+            return {
+              text: null,
+              notFound: false,
+              sha: fetchRef,
+              error: `local repo file unavailable (${safeErrorLabel(err, token)})`,
+            };
+          }
         }
 
         const encodedPath = encodeRepoPath(cleanPath);
@@ -687,7 +761,7 @@ async function evaluateEvidence(opts = {}) {
   let manualCount = 0;
 
   // Kick off read-only BUILD_ORDER fetch in parallel (skips quietly on any failure).
-  const boFetch = typeof fetchFn === 'function' ? getBuildOrder() : Promise.resolve({
+  const boFetch = typeof fetchFn === 'function' || localRoot ? getBuildOrder() : Promise.resolve({
     found: false, total: 0, done: 0, doneSlices: [], slices: [], error: null,
   });
 

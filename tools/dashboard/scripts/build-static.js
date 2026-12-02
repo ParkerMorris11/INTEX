@@ -81,6 +81,13 @@ function resolveCommit(env, repoRoot, gitRevParse) {
   return 'unknown';
 }
 
+function resolveFullSha(env, repoRoot, gitRevParse) {
+  const fromEnv =
+    env && typeof env.VERCEL_GIT_COMMIT_SHA === 'string' ? env.VERCEL_GIT_COMMIT_SHA.trim() : '';
+  const sha = fromEnv || gitRevParse(['HEAD'], repoRoot);
+  return /^[0-9a-f]{40}$/i.test(sha) ? sha.toLowerCase() : '';
+}
+
 function buildGithubHeaders(env) {
   const headers = {
     Accept: 'application/vnd.github+json',
@@ -242,6 +249,8 @@ async function build(opts = {}) {
 
   const branch = resolveBranch(env, repoRoot, gitRevParse);
   const commit = resolveCommit(env, repoRoot, gitRevParse);
+  // Only a build of main reads evidence from its own checkout; other branches use the API.
+  const localSha = branch === 'main' ? resolveFullSha(env, repoRoot, gitRevParse) : '';
   const headers = buildGithubHeaders(env);
   const token = env && typeof env.GITHUB_TOKEN === 'string' ? env.GITHUB_TOKEN.trim() : '';
 
@@ -283,6 +292,8 @@ async function build(opts = {}) {
     fetchImpl: fetchFn,
     headers,
     token,
+    localRoot: localSha ? repoRoot : null,
+    localSha: localSha || null,
     owner: GITHUB_OWNER,
     repo: GITHUB_REPO,
     timeoutMs: FETCH_TIMEOUT_MS,

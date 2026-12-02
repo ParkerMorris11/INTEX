@@ -28,12 +28,13 @@ The field photo form asks for the actual event time in UTC, offers an explicit
 photo, and asks whether the named person is the only
 identifiable person. Group photos require staff coverage review. Staff may
 also save a private pending-consent adult/unknown photo. A known child still
-requires full guardian permission before upload. The normal field form also
-has a private Story draft type; staff record and review its consent before
-publication. Old payloads still upload, but an
+requires full guardian permission before upload. The field form does not
+offer a Story entry type (plan 08.3 keeps story-entry UI out of scope).
+Old payloads still upload, but an
 unknown event date or incomplete coverage cannot authorize public use. Upload
-UUID retries retain their prior idempotent behavior. Cache version v3 loads
-the new form; admin pages and media remain outside the service-worker cache.
+UUID retries retain their prior idempotent behavior. Service-worker cache
+`srca-field-v5` loads the new form; admin pages and media remain outside the
+service-worker cache.
 
 Withdrawal invalidates the affected coverage and unpublishes the linked story
 or media in the same transaction. Public media bytes and map queries recheck
@@ -46,12 +47,18 @@ copies cannot be recalled.
 
 ## Upgrade and evidence
 
-Apply migration 016 after the preceding slices, then run normal bootstrap for
-runtime grants. It adds normalized items, subject links and coverage history;
+The migration is `022_consent_coverage.sql` (016 is Spencer's
+`016_hybrid_design_additions`). The bootstrap runner applies it, before the
+new code starts. It adds normalized items, subject links and coverage history;
 it does not edit prior migrations, replace IDs or backfill consent events.
-Existing assets without verified coverage stop being eligible for public
-reads until staff classify and confirm them. Plan that review before an
-authorized deployment; there was no deployment in this task.
+
+**Grandfather rule, in plain words.** A photo or story that has no coverage
+item (no `consent_items` row) keeps the rule it had before 022: it shows if it
+is public and its old consent allows website use. So everything public today
+stays public. Every new field upload gets a coverage item, so new photos and
+stories must pass the new check before they show. When staff record coverage
+for an old item, that item moves to the new check too. Withdrawing a consent
+still hides old content at once (`consent-grandfather.test.js`).
 
 Normal staff workflows retain consent history; there is no delete/reactivate
 button for consent events. Parent deletion in approved maintenance/test

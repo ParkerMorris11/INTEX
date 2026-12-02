@@ -68,6 +68,8 @@
 4. On startup, the Node app reads the `srca_app` password from **AWS Secrets Manager** (`APP_SECRET_ARN`) using its scoped IAM instance role; env properties hold only ARNs and non-secret values. ✅ *Live (`eb-env-var-names.txt`).*
 5. Express executes parameterized SQL queries over **TLS-verified PostgreSQL (`5432`)** to the **RDS PostgreSQL 16** instance in the private subnet (Security Group restricts `5432` strictly to the EC2 SG) and returns the rendered HTML/JSON response back through nginx and the ALB.
 
+**Separate media host (added Dec 2):** `media.srca.life`: CloudFront in front of a private S3 bucket, serves the home-page video only; the app, load balancer and database path is unchanged. **CloudFront is NOT in front of the main site.** Details, checks and removal steps: `docs/is404/evidence/media-cdn-2026-12-02.md`.
+
 ---
 
 ## 5. Application Health Checks & Troubleshooting Guide
@@ -112,6 +114,7 @@ Earlier builds ran `npm run db:bootstrap` in the predeploy hook on the web insta
   - Route 53 hosted zone (`srca.life`): ~$0.50/mo + ~$12/yr domain registration
   - AWS Secrets Manager (2–3 secrets): ~$1.20/mo
   - S3 + CloudWatch Logs (7-day retention) + SES transactional email: ~$1–$5/mo
+  - Media host `media.srca.life` (CloudFront + private S3, ~16 MB of video, not in front of the main site): ~$0–0.05/mo estimate, inside CloudFront's always-free tier (1 TB + 10M requests/mo)
   - AWS Bedrock AI Helper: **`$0/mo` (shipped OFF)**; `<$1/mo` if enabled at <500 calls/mo.
 
 ---

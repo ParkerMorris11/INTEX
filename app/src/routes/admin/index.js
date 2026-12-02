@@ -1719,8 +1719,8 @@ router.get('/users', requirePermission('roles:manage'), async (req, res, next) =
           GROUP BY u.id
           ORDER BY u.is_active DESC, u.full_name`, [MASTER_ROLE_NAME]),
       db.query(
-        `SELECT r.id, r.role_name, r.brief_alias,
-                COALESCE(array_agg(p.permission_key) FILTER (WHERE p.id IS NOT NULL), '{}') AS permission_keys
+        `SELECT r.id, r.role_name, r.brief_alias, r.description,
+                COALESCE(array_agg(p.permission_key ORDER BY p.permission_key) FILTER (WHERE p.id IS NOT NULL), '{}') AS permission_keys
            FROM roles r
            LEFT JOIN role_permissions rp ON rp.role_id = r.id
            LEFT JOIN permissions p ON p.id = rp.permission_id
@@ -1736,6 +1736,7 @@ router.get('/users', requirePermission('roles:manage'), async (req, res, next) =
       title: 'Users',
       users: users.rows,
       roles: grantable,
+      allRoles: roles.rows,
       currentUserId: req.user.id,
     });
   } catch (err) {
@@ -1870,6 +1871,38 @@ router.post('/users/:id/active', requirePermission('roles:manage'), async (req, 
     await logAudit(req, active ? 'USER_REACTIVATED' : 'USER_DEACTIVATED', 'users', userId,
       active ? {} : { sessions_ended: sessionsEnded });
     flash(req, 'success', active ? 'User reactivated.' : 'User deactivated. Their past work stays attributed to them.');
+    res.redirect(303, '/admin/users');
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/users/:id/profile', requirePermission('roles:manage'), async (req, res, next) => {
+  const userId = toId(req.params.id);
+  if (!userId) return notFound(res, 'That user');
+  const fullName = String(req.body.full_name || '').trim().slice(0, 150);
+  const email = String(req.body.email || '').trim().toLowerCase().slice(0, 255);
+  if (!fullName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    flash(req, 'error', 'A full name and a valid email address are required.');
+    return res.redirect(303, '/admin/users');
+  }
+  try {
+    const target = await guardAccountAction(req, res, userId, 'USER_PROFILE_UPDATED');
+    if (!target) return undefined;
+    if (grantProblem(req.user, target.permissions, isMasterAdmin(target))) {
+      return refuse(req, res, 'USER_PROFILE_UPDATED', 'users', userId,
+        'You can only edit the profile of someone whose permissions you also hold.');
+    }
+    const { rows: clash } = await db.query('SELECT id FROM users WHERE LOWER(email) = $1 AND id <> $2', [email, userId]);
+    if (clash.length) {
+      flash(req, 'error', 'Another account already uses that email address.');
+      return res.redirect(303, '/admin/users');
+    }
+    await db.withTransaction(async (client) => {
+      await client.query('UPDATE users SET full_name = $1, email = $2, updated_at = NOW() WHERE id = $3', [fullName, email, userId]);
+      await logAudit(req, 'USER_PROFILE_UPDATED', 'users', userId, { changed_name: true, changed_email: target.email !== email }, client);
+    });
+    flash(req, 'success', `Updated profile for ${fullName}.`);
     res.redirect(303, '/admin/users');
   } catch (err) {
     next(err);

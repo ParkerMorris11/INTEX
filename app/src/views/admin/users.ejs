@@ -1,15 +1,23 @@
 <%- include('../layouts/admin-top') %>
 <%#
-  Users. Create an account with one starting role, add/remove roles,
-  deactivate (never delete, so history stays attributed), reset a forgotten
-  password, reset MFA for a lost phone, or sign someone out everywhere. New users set up their
-  authenticator app at first sign-in.
-
-  The role lists only show roles this admin may hand out, and the buttons are
-  hidden for your own account and (unless you are a Master Admin) for Master
-  Admin accounts. The server enforces the same rules and logs any attempt.
+  Users. Create an account with one starting role, update name/email,
+  add/remove roles, deactivate (never delete, so history stays attributed),
+  set a temporary password, reset MFA for a lost phone, or sign someone out
+  everywhere. New users set up their authenticator app at first sign-in.
 %>
-<% function fmt(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'never'; } %>
+<%
+  function fmt(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Never'; }
+  const permDescriptions = {
+    'field:submit_own': 'Submit field entries from the offline Field app',
+    'field:review_all': 'Review, approve, or return field entries and resolve sync conflicts',
+    'cms:edit': 'Edit website page sections, businesses, stories, team, and documents as drafts',
+    'cms:publish': 'Publish website drafts live and restore previous versions',
+    'consent:manage': 'View consent records, verify consent coverage, and withdraw consent',
+    'crm:view_general': 'View inquiries, notes, and follow-ups (giving ranges and financial notes hidden)',
+    'crm:view_financials': 'View giving ranges, financial notes, donor updates, and export CRM CSV',
+    'roles:manage': 'Create and manage staff accounts, roles, audit logs, and routing settings'
+  };
+%>
 <header class="page-head page-head-row">
   <div>
     <ol class="breadcrumb" aria-label="Breadcrumb">
@@ -19,47 +27,72 @@
     <div class="page-title-row">
       <h1>Users</h1>
       <%- include('_help', {
-        label: 'About user accounts & MFA',
-        text: 'Accounts are deactivated rather than deleted so historical audit logs and notes stay attributed. New users set up their authenticator app on first sign-in.',
+        label: 'About user accounts & passwords',
+        text: 'Accounts are deactivated rather than deleted so historical audit logs and notes stay attributed. Existing passwords are encrypted and cannot be viewed — use Reset password to set a new temporary password.',
         limit: 'Only a Master Admin can grant, remove, or edit Master Admin accounts.'
       }) %>
     </div>
-    <p class="page-lead">Create staff accounts, manage roles, deactivate accounts, or reset MFA and passwords.</p>
+    <p class="page-lead">Create staff accounts, assign security roles, update names or sign-in emails, and manage passwords or MFA.</p>
   </div>
   <div class="btn-row">
-    <a class="btn btn-secondary" href="/admin/roles">Roles</a>
+    <a class="btn btn-secondary" href="/admin/roles">Roles &amp; permissions</a>
     <a class="btn btn-secondary" href="/admin/governance">Governance &amp; audit</a>
   </div>
 </header>
 
+<details class="help-banner">
+  <summary class="help-banner-summary">
+    <span class="help-q" aria-hidden="true">?</span>
+    <span class="help-label">What each role allows (click to see permissions before assigning)</span>
+  </summary>
+  <div class="help-body">
+    <p>Assigning a role controls exactly which pages and data a staff member can see or change:</p>
+    <ul>
+      <% (locals.allRoles || roles).forEach(function (r) { %>
+        <li>
+          <strong><%= r.role_name %></strong><% if (r.description) { %> — <%= r.description %><% } %>
+          <% if (r.permission_keys && r.permission_keys.length) { %>
+            <ul>
+              <% r.permission_keys.forEach(function (k) { %>
+                <li><%= permDescriptions[k] || k %> (<code><%= k %></code>)</li>
+              <% }) %>
+            </ul>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</details>
+
 <section class="panel" aria-labelledby="new-user-h">
   <h2 id="new-user-h">Add a staff member</h2>
+  <p class="muted">The email address is their sign-in username. Share the temporary password privately; they will set up their authenticator app on first sign-in.</p>
   <form method="post" action="/admin/users" class="form-grid">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div><label for="nu-name">Full name</label><input id="nu-name" name="full_name" maxlength="150" required></div>
-    <div><label for="nu-email">Email</label><input id="nu-email" name="email" type="email" maxlength="255" required></div>
+    <div><label for="nu-email">Email (sign-in username)</label><input id="nu-email" name="email" type="email" maxlength="255" required></div>
     <div><label for="nu-pass">Temporary password (12+ characters)</label><input id="nu-pass" name="temp_password" type="password" minlength="12" autocomplete="new-password" required></div>
     <div>
-      <label for="nu-role">Role (only roles you may give out)</label>
+      <label for="nu-role">Starting role</label>
       <select id="nu-role" name="role_id" required>
         <% roles.forEach(function (r) { %><option value="<%= r.id %>"><%= r.role_name %></option><% }) %>
       </select>
     </div>
-    <div><button type="submit" class="btn btn-primary">Create user</button></div>
+    <div class="span-all"><button type="submit" class="btn btn-primary">Create staff account</button></div>
   </form>
 </section>
 
-<div class="table-wrap">
+<div class="table-wrap" role="region" aria-label="Staff accounts" tabindex="0">
   <table class="data-table">
     <caption class="visually-hidden">Staff accounts</caption>
     <thead>
       <tr>
-        <th scope="col">Name</th>
+        <th scope="col">Name &amp; username (email)</th>
         <th scope="col">Roles</th>
         <th scope="col">MFA</th>
         <th scope="col">Last sign-in</th>
         <th scope="col">Status</th>
-        <th scope="col">Actions</th>
+        <th scope="col">Account actions</th>
       </tr>
     </thead>
     <tbody>
@@ -67,7 +100,23 @@
            var isSelf = String(u.id) === String(currentUserId);
            var locked = u.is_master && !locals.isMaster; %>
         <tr>
-          <td><%= u.full_name %><br><span class="muted"><%= u.email %></span></td>
+          <td>
+            <strong><%= u.full_name %></strong><br>
+            <span class="muted"><%= u.email %></span>
+            <% if (!locked && !isSelf) { %>
+              <details class="section-title">
+                <summary>Edit name / email</summary>
+                <form method="post" action="/admin/users/<%= u.id %>/profile" class="stack">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <label for="un-<%= u.id %>">Full name</label>
+                  <input id="un-<%= u.id %>" name="full_name" maxlength="150" required value="<%= u.full_name %>">
+                  <label for="ue-<%= u.id %>">Email (username)</label>
+                  <input id="ue-<%= u.id %>" name="email" type="email" maxlength="255" required value="<%= u.email %>">
+                  <button type="submit" class="btn btn-small btn-secondary">Save profile</button>
+                </form>
+              </details>
+            <% } %>
+          </td>
           <td>
             <% (u.roles || []).forEach(function (r) { %><span class="badge badge-blue"><%= r %></span> <% }) %>
             <% if (isSelf) { %>
@@ -81,39 +130,44 @@
               <select id="role-<%= u.id %>" name="role_id">
                 <% roles.forEach(function (r) { %><option value="<%= r.id %>"><%= r.role_name %></option><% }) %>
               </select>
-              <button type="submit" name="action" value="add" class="btn btn-small">Add role</button>
+              <button type="submit" name="action" value="add" class="btn btn-small btn-secondary">Add role</button>
               <button type="submit" name="action" value="remove" class="btn btn-small btn-ghost">Remove role</button>
             </form>
             <% } %>
           </td>
           <td><%= u.mfa_enabled ? 'Set up' : 'Not yet' %></td>
-          <td><%= fmt(u.last_login_at) %></td>
+          <td class="num"><%= fmt(u.last_login_at) %></td>
           <td><span class="badge <%= u.is_active ? 'badge-green' : 'badge-grey' %>"><%= u.is_active ? 'Active' : 'Deactivated' %></span></td>
           <td class="actions">
             <% if (!locked) { %>
-              <% if (!isSelf) { %>
-                <form method="post" action="/admin/users/<%= u.id %>/active">
+              <div class="btn-row">
+                <% if (!isSelf) { %>
+                  <form method="post" action="/admin/users/<%= u.id %>/active">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="active" value="<%= u.is_active ? 'false' : 'true' %>">
+                    <button type="submit" class="btn btn-small btn-ghost"><%= u.is_active ? 'Deactivate' : 'Reactivate' %></button>
+                  </form>
+                <% } %>
+                <form method="post" action="/admin/users/<%= u.id %>/reset-mfa">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                  <input type="hidden" name="active" value="<%= u.is_active ? 'false' : 'true' %>">
-                  <button type="submit" class="btn btn-small btn-ghost"><%= u.is_active ? 'Deactivate' : 'Reactivate' %></button>
+                  <button type="submit" class="btn btn-small btn-ghost">Reset MFA</button>
                 </form>
-              <% } %>
-              <form method="post" action="/admin/users/<%= u.id %>/reset-mfa">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                <button type="submit" class="btn btn-small btn-ghost">Reset MFA</button>
-              </form>
-              <% if (!isSelf) { %>
-                <form method="post" action="/admin/users/<%= u.id %>/reset-password" class="inline-form">
+                <form method="post" action="/admin/users/<%= u.id %>/sign-out">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                  <label for="pw-<%= u.id %>" class="visually-hidden">Temporary password for <%= u.full_name %></label>
-                  <input id="pw-<%= u.id %>" name="temp_password" type="password" minlength="12" maxlength="72" autocomplete="new-password" placeholder="Temporary password (12+)" required>
-                  <button type="submit" class="btn btn-small btn-ghost">Reset password</button>
+                  <button type="submit" class="btn btn-small btn-ghost">Sign out everywhere</button>
                 </form>
+              </div>
+              <% if (!isSelf) { %>
+                <details>
+                  <summary>Set temporary password</summary>
+                  <form method="post" action="/admin/users/<%= u.id %>/reset-password" class="stack">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <label for="pw-<%= u.id %>">New temporary password (12+ chars)</label>
+                    <input id="pw-<%= u.id %>" name="temp_password" type="password" minlength="12" maxlength="72" autocomplete="new-password" required>
+                    <button type="submit" class="btn btn-small btn-secondary">Reset password</button>
+                  </form>
+                </details>
               <% } %>
-              <form method="post" action="/admin/users/<%= u.id %>/sign-out">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                <button type="submit" class="btn btn-small btn-ghost">Sign out everywhere</button>
-              </form>
             <% } %>
           </td>
         </tr>

@@ -44,16 +44,37 @@
 </section>
 <section class="panel">
   <h2>Triage override reporting</h2>
-  <form method="get" action="/admin/settings/ai" class="stack">
-    <label for="report-start">Start date (UTC)</label><input type="date" id="report-start" name="start" required value="<%= overrides.start %>">
-    <label for="report-end">End date (UTC, inclusive)</label><input type="date" id="report-end" name="end" required value="<%= overrides.end %>">
-    <button class="btn">Show interval</button>
+  <form method="get" action="/admin/settings/ai" class="filters">
+    <div><label for="report-start">Start date (UTC)</label><input type="date" id="report-start" name="start" required value="<%= overrides.start %>"></div>
+    <div><label for="report-end">End date (UTC, inclusive)</label><input type="date" id="report-end" name="end" required value="<%= overrides.end %>"></div>
+    <div class="filter-buttons"><button type="submit" class="btn btn-secondary">Show interval</button></div>
   </form>
-  <% if(overrides.rate === null){ %><p>No triaged inquiries in this interval.</p><% } else { %>
-  <p><%= overrides.numerator %> distinct overridden inquiries / <%= overrides.denominator %> triaged inquiries: <%= overrides.rate %>%.</p><% } %>
-  <table><caption>Suggestion sources</caption><thead><tr><th>Source</th><th>Overridden</th><th>Triaged</th><th>Rate</th></tr></thead><tbody>
-  <% Object.entries(overrides.groups).forEach(([source,g])=>{ %><tr><td><%= source %></td><td><%= g.numerator %></td><td><%= g.denominator %></td><td><%= g.rate === null ? 'No data' : g.rate+'%' %></td></tr><% }) %>
-  </tbody></table>
+  <% if(overrides.rate === null){ %><p class="muted">No triaged inquiries in this interval.</p><% } else { %>
+  <p class="num"><strong><%= overrides.numerator %></strong> distinct overridden inquiries / <strong><%= overrides.denominator %></strong> triaged inquiries: <strong><%= overrides.rate %>%</strong>.</p><% } %>
+  <div class="table-wrap" role="region" aria-label="Suggestion sources" tabindex="0">
+    <table class="data-table">
+      <caption class="visually-hidden">Suggestion sources</caption>
+      <thead>
+        <tr>
+          <th scope="col">Source</th>
+          <th scope="col" class="num-right">Overridden</th>
+          <th scope="col" class="num-right">Triaged</th>
+          <th scope="col" class="num-right">Override rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% const sourceLabels = { rules: 'Rules', provider: 'AI provider', manual: 'Manual' }; %>
+        <% Object.entries(overrides.groups).forEach(([source,g])=>{ %>
+          <tr>
+            <td><strong><%= sourceLabels[source] || (source.charAt(0).toUpperCase() + source.slice(1)) %></strong></td>
+            <td class="num-right"><%= g.numerator %></td>
+            <td class="num-right"><%= g.denominator %></td>
+            <td class="num-right"><%= g.rate === null ? 'No data' : g.rate + '%' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
   <p>This is an override rate, not model accuracy. Cohort: surviving inquiries triaged in this interval. Only real type, pillar, owner or spam changes logged in the same interval count; repeated changes count once per inquiry. Deleted inquiries and changes outside this cohort or interval are excluded. Manual sorting is an override, not new triage. Staff intake routed by rules counts. Provider means a completed saved provider suggestion; all other triaged inquiries use the rules group.</p>
 </section>
 <%- include('../layouts/admin-bottom') %>

@@ -7,7 +7,11 @@
     - "Unpublish" (cms:publish) removes live copy while keeping the draft.
     - "History" shows paginated snapshots with readable previews and restore.
 %>
-<% function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'never'; } %>
+<% function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never'; }
+   function capWords(str) {
+     return String(str || '').replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
+   }
+%>
 <header class="page-head page-head-row">
   <div>
     <ol class="breadcrumb" aria-label="Breadcrumb">
@@ -74,170 +78,179 @@
 </form>
 
 <% if (can('cms:edit') && availableSlots && availableSlots.length) { %>
-  <section class="panel" aria-labelledby="new-section-heading">
-    <h2 id="new-section-heading">Add a supported page section</h2>
-    <form method="post" action="/admin/site/sections" class="stack">
+  <details class="panel">
+    <summary><strong>Add a new page section</strong> <span class="muted">(<%= availableSlots.length %> available)</span></summary>
+    <form method="post" action="/admin/site/sections" class="form-grid section-title">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <label for="new-slot">Page section slot</label>
-      <select id="new-slot" name="slot" required>
-        <% availableSlots.forEach(function (slot) { %>
-          <option value="<%= slot.page_slug %>.<%= slot.section_key %>"><%= slot.label %></option>
-        <% }) %>
-      </select>
-      <label for="new-title">Title</label>
-      <input id="new-title" name="title" maxlength="200" required>
-      <label for="new-body">Body text</label>
-      <textarea id="new-body" name="body" rows="3" required></textarea>
-      <label for="new-cl">Button label (optional)</label>
-      <input id="new-cl" name="cta_label" maxlength="80">
-      <label for="new-cu">Button link (starts with / or https://)</label>
-      <input id="new-cu" name="cta_url" maxlength="255">
-      <label for="new-media">Approved image (optional)</label>
-      <select id="new-media" name="media_id">
-        <option value="">None</option>
-        <% (mediaOptions || []).forEach(function (m) { %>
-          <option value="<%= m.id %>">#<%= m.id %> — <%= m.label %></option>
-        <% }) %>
-      </select>
-      <button type="submit" class="btn btn-secondary">Create draft section</button>
+      <div>
+        <label for="new-slot">Page section</label>
+        <select id="new-slot" name="slot" required>
+          <% availableSlots.forEach(function (slot) { %>
+            <option value="<%= slot.page_slug %>.<%= slot.section_key %>"><%= slot.label %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div><label for="new-title">Heading</label><input id="new-title" name="title" maxlength="200" required></div>
+      <div class="span-all"><label for="new-body">Main text</label><textarea id="new-body" name="body" rows="3" required></textarea></div>
+      <div><label for="new-cl">Button text (optional)</label><input id="new-cl" name="cta_label" maxlength="80"></div>
+      <div><label for="new-cu">Button link (starts with / or https://)</label><input id="new-cu" name="cta_url" maxlength="255"></div>
+      <div>
+        <label for="new-media">Approved photo (optional)</label>
+        <select id="new-media" name="media_id">
+          <option value="">None</option>
+          <% (mediaOptions || []).forEach(function (m) { %>
+            <option value="<%= m.id %>">#<%= m.id %> — <%= m.label %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="span-all"><button type="submit" class="btn btn-primary">Create draft section</button></div>
     </form>
-  </section>
+  </details>
 <% } %>
 
 <% if (!sections.length) { %>
-  <p class="empty">No page sections exist yet.</p>
+  <div class="panel"><p class="empty">No page sections match your filter.</p></div>
 <% } %>
 
 <% let lastPage = null; sections.forEach(function (s) { %>
   <% if (s.page_slug !== lastPage) { lastPage = s.page_slug; %>
-    <h2 class="section-title">Page: <%= s.page_slug %></h2>
+    <h2 class="section-title"><%= capWords(s.page_slug) %> page</h2>
   <% } %>
   <section class="panel" aria-labelledby="sec-<%= s.id %>">
-    <h3 id="sec-<%= s.id %>">
-      <%= s.section_key.replace(/_/g, ' ') %>
-      <span class="badge badge-grey">v<%= s.version_number %></span>
-      <% if (s.has_unpublished_changes) { %><span class="badge badge-amber">Draft not published</span><% } %>
-      <% if (s.published_at) { %><span class="badge badge-green">Published</span><% } else { %><span class="badge badge-grey">Never published</span><% } %>
-      <% if (!s.is_visible) { %><span class="badge badge-grey">Hidden live</span><% } %>
-      <% if (!s.draft_is_visible) { %><span class="badge badge-amber">Hidden in draft</span><% } %>
-    </h3>
-    <p class="muted">
-      Live since <%= fmt(s.published_at) %><%= s.published_by_name ? ' (' + s.published_by_name + ')' : '' %>
-      · last edited <%= fmt(s.updated_at) %><%= s.updated_by_name ? ' by ' + s.updated_by_name : '' %>
-    </p>
-
-    <div class="btn-row">
-      <a class="btn btn-small btn-secondary" href="/admin/site/<%= s.id %>/preview">Preview draft</a>
-      <a class="btn btn-small btn-ghost" href="/admin/site/<%= s.id %>/history">Full history</a>
-      <% if (can('cms:edit')) { %>
-        <form method="post" action="/admin/site/<%= s.id %>/move" class="inline-form">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <input type="hidden" name="version_number" value="<%= s.version_number %>">
-          <input type="hidden" name="direction" value="up">
-          <button type="submit" class="btn btn-small btn-ghost">Move up</button>
-        </form>
-        <form method="post" action="/admin/site/<%= s.id %>/move" class="inline-form">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <input type="hidden" name="version_number" value="<%= s.version_number %>">
-          <input type="hidden" name="direction" value="down">
-          <button type="submit" class="btn btn-small btn-ghost">Move down</button>
-        </form>
-      <% } %>
-    </div>
-
-    <div class="two-col">
-      <form method="post" action="/admin/site/<%= s.id %>/draft" class="stack">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <input type="hidden" name="version_number" value="<%= s.version_number %>">
-        <input type="hidden" name="visibility_present" value="1">
-        <% const ro = can('cms:edit') ? '' : ' readonly'; %>
-        <label for="t-<%= s.id %>">Title</label>
-        <input id="t-<%= s.id %>" name="title" maxlength="200" required value="<%= s.draft_title || '' %>"<%= ro %>>
-        <label for="b-<%= s.id %>">Body text</label>
-        <textarea id="b-<%= s.id %>" name="body" rows="5" required<%= ro %>><%= s.draft_body || '' %></textarea>
-        <label for="cl-<%= s.id %>">Button label (optional)</label>
-        <input id="cl-<%= s.id %>" name="cta_label" maxlength="80" value="<%= s.draft_cta_label || '' %>"<%= ro %>>
-        <label for="cu-<%= s.id %>">Button link (starts with / or https://)</label>
-        <input id="cu-<%= s.id %>" name="cta_url" maxlength="255" value="<%= s.draft_cta_url || '' %>"<%= ro %>>
-        <label for="ord-<%= s.id %>">Draft display order</label>
-        <input id="ord-<%= s.id %>" name="display_order" type="number" min="1" max="999" value="<%= s.draft_display_order %>"<%= ro %>>
-        <label for="med-<%= s.id %>">Draft approved image (optional)</label>
-        <select id="med-<%= s.id %>" name="media_id"<%= can('cms:edit') ? '' : ' disabled' %>>
-          <option value="">None</option>
-          <% if (s.draft_media_id && !(mediaOptions || []).some((m) => m.id === s.draft_media_id)) { %>
-            <option value="<%= s.draft_media_id %>" selected>#<%= s.draft_media_id %> — (needs consent/review)</option>
-          <% } %>
-          <% (mediaOptions || []).forEach(function (m) { %>
-            <option value="<%= m.id %>"<%= s.draft_media_id === m.id ? ' selected' : '' %>>#<%= m.id %> — <%= m.label %></option>
-          <% }) %>
-        </select>
-        <label class="checkbox-row" for="vis-<%= s.id %>">
-          <input id="vis-<%= s.id %>" type="checkbox" name="is_visible"<%= s.draft_is_visible ? ' checked' : '' %><%= can('cms:edit') ? '' : ' disabled' %>>
-          Visible on public page when published
-        </label>
-        <% if (can('cms:edit')) { %>
-          <button type="submit" class="btn btn-secondary">Save draft</button>
-        <% } %>
-      </form>
-
-      <div class="stack">
-        <div class="live-box">
-          <p class="muted">Live now</p>
-          <% if (s.published_at) { %>
-            <p><strong><%= s.published_title %></strong></p>
-            <p class="message-body"><%= s.published_body %></p>
-            <% if (s.published_cta_label) { %><p class="muted">Button: <%= s.published_cta_label %> → <%= s.published_cta_url %></p><% } %>
-            <% if (s.published_media_id) { %><p class="muted">Image: #<%= s.published_media_id %></p><% } %>
-            <p class="muted">Order: <%= s.display_order %> · <%= s.is_visible ? 'Visible' : 'Hidden' %></p>
-          <% } else { %>
-            <p class="muted">Not on the website yet.</p>
-          <% } %>
-        </div>
-
+    <div class="page-head-row">
+      <div>
+        <h3 id="sec-<%= s.id %>">
+          <%= capWords(s.section_key) %>
+          <span class="badge badge-grey">v<%= s.version_number %></span>
+          <% if (s.has_unpublished_changes) { %><span class="badge badge-amber">Unpublished draft</span><% } %>
+          <% if (s.published_at) { %><span class="badge badge-green">Live</span><% } else { %><span class="badge badge-grey">Not live yet</span><% } %>
+          <% if (!s.is_visible && s.published_at) { %><span class="badge badge-grey">Hidden live</span><% } %>
+          <% if (!s.draft_is_visible) { %><span class="badge badge-amber">Hidden in draft</span><% } %>
+        </h3>
+        <p class="muted">
+          <strong><%= s.draft_title || s.published_title || '(No heading)' %></strong>
+          · Live since <%= fmt(s.published_at) %> · Last edited <%= fmt(s.updated_at) %><%= s.updated_by_name ? ' by ' + s.updated_by_name : '' %>
+        </p>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-secondary btn-small" href="/admin/site/<%= s.id %>/preview">Preview proposed changes</a>
+        <a class="btn btn-ghost btn-small" href="/admin/site/<%= s.id %>/history">Go back / history</a>
         <% if (can('cms:publish') && (s.has_unpublished_changes || !s.published_at)) { %>
-          <form method="post" action="/admin/site/<%= s.id %>/publish">
+          <form method="post" action="/admin/site/<%= s.id %>/publish" class="inline-form">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="version_number" value="<%= s.version_number %>">
-            <button type="submit" class="btn btn-primary">Publish saved draft</button>
+            <button type="submit" class="btn btn-primary btn-small">Publish now</button>
           </form>
-        <% } %>
-
-        <% if (can('cms:publish') && s.published_at) { %>
-          <form method="post" action="/admin/site/<%= s.id %>/unpublish">
-            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <input type="hidden" name="version_number" value="<%= s.version_number %>">
-            <button type="submit" class="btn btn-secondary">Unpublish live copy</button>
-          </form>
-        <% } %>
-
-        <% if (can('cms:publish') || (can('cms:edit') && !s.published_at)) { %>
-          <form method="post" action="/admin/site/<%= s.id %>/archive">
-            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <input type="hidden" name="version_number" value="<%= s.version_number %>">
-            <button type="submit" class="btn btn-small btn-ghost" data-confirm="Archive this section?">Archive section</button>
-          </form>
-        <% } %>
-
-        <% const hist = (historyBySection || {})[s.id] || []; %>
-        <% if (can('cms:publish') && hist.length) { %>
-          <details>
-            <summary>Recent published versions</summary>
-            <ul class="note-list">
-              <% hist.forEach(function (h) { %>
-                <li>
-                  <p><%= h.revision_kind === 'rollback' ? 'Restored' : 'Published' %> <%= fmt(h.created_at) %><%= h.saved_by_name ? ' by ' + h.saved_by_name : '' %></p>
-                  <form method="post" action="/admin/site/<%= s.id %>/rollback/<%= h.id %>" class="inline-form">
-                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                    <input type="hidden" name="version_number" value="<%= s.version_number %>">
-                    <button type="submit" class="btn btn-small btn-ghost">Restore this version</button>
-                  </form>
-                </li>
-              <% }) %>
-            </ul>
-          </details>
         <% } %>
       </div>
     </div>
+
+    <details class="section-title"<%= s.has_unpublished_changes ? ' open' : '' %>>
+      <summary><strong>Edit wording, photo &amp; visibility</strong></summary>
+      <div class="two-col section-title">
+        <form method="post" action="/admin/site/<%= s.id %>/draft" class="stack">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="version_number" value="<%= s.version_number %>">
+          <input type="hidden" name="visibility_present" value="1">
+          <% const ro = can('cms:edit') ? '' : ' readonly'; %>
+          <label for="t-<%= s.id %>">Section heading</label>
+          <input id="t-<%= s.id %>" name="title" maxlength="200" required value="<%= s.draft_title || '' %>"<%= ro %>>
+          <label for="b-<%= s.id %>">Main text</label>
+          <textarea id="b-<%= s.id %>" name="body" rows="5" required<%= ro %>><%= s.draft_body || '' %></textarea>
+          <label for="cl-<%= s.id %>">Button text (optional)</label>
+          <input id="cl-<%= s.id %>" name="cta_label" maxlength="80" value="<%= s.draft_cta_label || '' %>"<%= ro %>>
+          <label for="cu-<%= s.id %>">Button link (starts with / or https://)</label>
+          <input id="cu-<%= s.id %>" name="cta_url" maxlength="255" value="<%= s.draft_cta_url || '' %>"<%= ro %>>
+          <label for="ord-<%= s.id %>">Order on page</label>
+          <input id="ord-<%= s.id %>" name="display_order" type="number" min="1" max="999" value="<%= s.draft_display_order %>"<%= ro %>>
+          <label for="med-<%= s.id %>">Photo (optional)</label>
+          <select id="med-<%= s.id %>" name="media_id"<%= can('cms:edit') ? '' : ' disabled' %>>
+            <option value="">None</option>
+            <% if (s.draft_media_id && !(mediaOptions || []).some((m) => m.id === s.draft_media_id)) { %>
+              <option value="<%= s.draft_media_id %>" selected>#<%= s.draft_media_id %> — (Needs consent/review)</option>
+            <% } %>
+            <% (mediaOptions || []).forEach(function (m) { %>
+              <option value="<%= m.id %>"<%= s.draft_media_id === m.id ? ' selected' : '' %>>#<%= m.id %> — <%= m.label %></option>
+            <% }) %>
+          </select>
+          <div class="checkbox-field">
+            <input id="vis-<%= s.id %>" type="checkbox" name="is_visible"<%= s.draft_is_visible ? ' checked' : '' %><%= can('cms:edit') ? '' : ' disabled' %>>
+            <label for="vis-<%= s.id %>">Show on public page when published</label>
+          </div>
+          <% if (can('cms:edit')) { %>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary">Save draft</button>
+              <a class="btn btn-secondary" href="/admin/site/<%= s.id %>/preview">Preview proposed changes</a>
+            </div>
+          <% } %>
+        </form>
+
+        <div class="stack">
+          <div class="live-box">
+            <p class="muted"><strong>Currently live on website</strong></p>
+            <% if (s.published_at) { %>
+              <p><strong><%= s.published_title %></strong></p>
+              <p class="message-body"><%= s.published_body %></p>
+              <% if (s.published_cta_label) { %><p class="muted">Button: <%= s.published_cta_label %> &rarr; <%= s.published_cta_url %></p><% } %>
+              <% if (s.published_media_id) { %><p class="muted">Photo: #<%= s.published_media_id %></p><% } %>
+              <p class="muted">Order: <%= s.display_order %> · <%= s.is_visible ? 'Visible' : 'Hidden' %></p>
+            <% } else { %>
+              <p class="muted">Not on the website yet.</p>
+            <% } %>
+          </div>
+
+          <div class="btn-row">
+            <% if (can('cms:edit')) { %>
+              <form method="post" action="/admin/site/<%= s.id %>/move" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="version_number" value="<%= s.version_number %>">
+                <input type="hidden" name="direction" value="up">
+                <button type="submit" class="btn btn-small btn-ghost">Move up</button>
+              </form>
+              <form method="post" action="/admin/site/<%= s.id %>/move" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="version_number" value="<%= s.version_number %>">
+                <input type="hidden" name="direction" value="down">
+                <button type="submit" class="btn btn-small btn-ghost">Move down</button>
+              </form>
+            <% } %>
+            <% if (can('cms:publish') && s.published_at) { %>
+              <form method="post" action="/admin/site/<%= s.id %>/unpublish" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="version_number" value="<%= s.version_number %>">
+                <button type="submit" class="btn btn-small btn-secondary">Take offline (unpublish)</button>
+              </form>
+            <% } %>
+            <% if (can('cms:publish') || (can('cms:edit') && !s.published_at)) { %>
+              <form method="post" action="/admin/site/<%= s.id %>/archive" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="version_number" value="<%= s.version_number %>">
+                <button type="submit" class="btn btn-small btn-ghost">Archive section</button>
+              </form>
+            <% } %>
+          </div>
+
+          <% const hist = (historyBySection || {})[s.id] || []; %>
+          <% if (can('cms:publish') && hist.length) { %>
+            <details>
+              <summary><strong>Go back to a recent published version</strong></summary>
+              <ul class="note-list">
+                <% hist.forEach(function (h) { %>
+                  <li>
+                    <p><%= h.revision_kind === 'rollback' ? 'Restored' : 'Published' %> <%= fmt(h.created_at) %><%= h.saved_by_name ? ' by ' + h.saved_by_name : '' %></p>
+                    <form method="post" action="/admin/site/<%= s.id %>/rollback/<%= h.id %>" class="inline-form">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <input type="hidden" name="version_number" value="<%= s.version_number %>">
+                      <button type="submit" class="btn btn-small btn-ghost">Restore this version</button>
+                    </form>
+                  </li>
+                <% }) %>
+              </ul>
+            </details>
+          <% } %>
+        </div>
+      </div>
+    </details>
   </section>
 <% }) %>
 <%- include('../layouts/admin-bottom') %>

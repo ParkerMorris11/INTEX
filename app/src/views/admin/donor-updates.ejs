@@ -18,7 +18,7 @@
 <%- include('_help', {
   banner: true,
   label: 'How to use this page',
-  text: 'Pick an inclusive date range (up to 366 days) and an optional pillar to generate a draft fact sheet.',
+  text: 'Pick an inclusive date range (up to 365 days) and an optional pillar to generate a draft fact sheet.',
   steps: [
     'Generate a draft fact sheet and review the sourced figures.',
     'Edit private review wording if needed, save, and approve the saved version.',
@@ -34,7 +34,7 @@
   <form method="post" action="/admin/donor-updates/generate" class="form-grid">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div><label for="start">Start date (inclusive)</label><input id="start" name="start" type="date" required value="<%= form.start || '' %>"></div>
-    <div><label for="end">End date (inclusive, up to 366 days)</label><input id="end" name="end" type="date" required value="<%= form.end || '' %>"></div>
+    <div><label for="end">End date (inclusive, up to 365 days)</label><input id="end" name="end" type="date" required value="<%= form.end || '' %>"></div>
     <div>
       <label for="pillar">Program pillar</label>
       <select id="pillar" name="pillar_id">

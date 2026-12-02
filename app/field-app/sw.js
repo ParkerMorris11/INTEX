@@ -16,7 +16,7 @@
 
 // v3: one-person-per-photo consent guidance in form.js.
 // v4: safe update (no unconditional skipWaiting), no-CSRF login offline fallback.
-const CACHE_VERSION = 'srca-field-v5';
+const CACHE_VERSION = 'srca-field-v6';
 const SHELL = [
   '/field/',
   '/field/css/field.css',

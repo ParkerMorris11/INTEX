@@ -731,6 +731,7 @@ router.use(require('./crmContacts')({ canViewCrm, requireCrmEdit }));
 router.use(require('./crmEmail')({ canViewCrm, requireCrmEdit }));
 router.use(require('./draftReplies')({ canViewCrm, requireCrmEdit }));
 router.use(require('./donorUpdates'));
+router.use(require('./triageSpam')({ canViewCrm, requireCrmEdit }));
 router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
 
 router.get('/crm', canViewCrm, async (req, res, next) => {
@@ -989,17 +990,28 @@ router.post('/crm/:id/owner', canViewCrm, requireCrmEdit, async (req, res, next)
 
 // Change the sorted type or pillar (staff can override any rules/AI suggestion).
 router.post('/crm/:id/triage', canViewCrm, requireCrmEdit, async (req, res, next) => {
-  const id = toId(req.params.id);
+  const id = crmStaff.id(req.params.id);
   if (!id) return notFound(res, 'That inquiry');
-  const type = triageRules.normalizeType(req.body.inquiry_type);
-  const pillarId = req.body.pillar_id === '' ? null : toId(req.body.pillar_id);
+  const type = req.body.inquiry_type;
+  const pillarId = req.body.pillar_id === '' ? null : crmStaff.id(req.body.pillar_id);
+  if (!triageRules.INQUIRY_TYPES.includes(type) || (req.body.pillar_id !== '' && !pillarId)
+    || !triageRules.INQUIRY_TYPES.includes(req.body.previous_type)
+    || (req.body.previous_pillar !== '' && !crmStaff.id(req.body.previous_pillar))) return res.sendStatus(400);
   try {
-    const before = await db.query(
-      'SELECT inquiry_type, pillar_id, triage_source, ai_triage_json FROM inquiries WHERE id = $1', [id]
+    const found = await db.withTransaction(async client => {
+    const before = await client.query(
+      'SELECT inquiry_type, pillar_id, triage_source, ai_triage_json FROM inquiries WHERE id = $1 FOR UPDATE', [id]
     );
-    if (!before.rows.length) return notFound(res, 'That inquiry');
+    if (!before.rows.length) return false;
     const old = before.rows[0];
-    await db.query(
+    if (old.inquiry_type !== req.body.previous_type || String(old.pillar_id || '') !== req.body.previous_pillar) {
+      throw Object.assign(new Error('Sorting changed. Reload before saving.'), {status:409});
+    }
+    if (pillarId && !(await client.query('SELECT id FROM pillars WHERE id=$1',[pillarId])).rowCount) {
+      throw Object.assign(new Error('Choose a valid pillar.'), {status:400});
+    }
+    if (old.inquiry_type === type && old.pillar_id === pillarId) return true;
+    await client.query(
       "UPDATE inquiries SET inquiry_type = $2, pillar_id = $3, triage_source = 'manual', updated_at = NOW() WHERE id = $1",
       [id, type, pillarId]
     );
@@ -1014,12 +1026,16 @@ router.post('/crm/:id/triage', canViewCrm, requireCrmEdit, async (req, res, next
           new_value: newValue,
           suggested_by: old.triage_source,
           ai_value: ai ? (field === 'inquiry_type' ? ai.inquiry_type : ai.pillar_slug) : undefined,
-        });
+        }, client);
       }
     }
+    return true;
+    });
+    if (!found) return notFound(res, 'That inquiry');
     flash(req, 'success', 'Sorting updated.');
     res.redirect(303, `/admin/crm/${id}`);
   } catch (err) {
+    if (err.status) return res.status(err.status).render('admin/message',{title:'Sorting',heading:'Sorting',message:err.message});
     next(err);
   }
 });
@@ -2003,9 +2019,14 @@ router.post('/settings/triage', requirePermission('roles:manage'), async (req, r
 // ---------------------------------------------------------------------------
 router.get('/settings/ai', requireMasterAdmin, async (req, res, next) => {
   try {
+    const end = req.query.end === undefined ? new Date().toISOString().slice(0,10) : req.query.end;
+    if (typeof end !== 'string') return res.sendStatus(400);
+    const start = req.query.start === undefined ? end.slice(0,7)+'-01' : req.query.start;
+    const overrides = await require('../../services/ai/overrideReport').summary(db,start,end);
     const status = await bedrock.getStatus();
-    res.render('admin/settings-ai', { title: 'AI helper', status, settings: status.settings });
+    res.render('admin/settings-ai', { title: 'AI helper', status, settings: status.settings, overrides });
   } catch (err) {
+    if (err.status === 400) return res.status(400).render('admin/message', {title:'Invalid interval',heading:'Invalid interval',message:err.message});
     next(err);
   }
 });
@@ -2035,3 +2056,4 @@ router.post('/settings/ai', requireMasterAdmin, async (req, res, next) => {
 module.exports = router;
 // The pure role-grant rules, exported so a test can check them without a database.
 module.exports.accessRules = { isMasterAdmin, roleIsMaster, grantProblem, MASTER_ROLE_NAME };
+

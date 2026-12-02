@@ -19,7 +19,7 @@
     <li>It only sees categories and counts: never names, emails, phone numbers, messages, locations or photos.</li>
     <li>It never picks the owner and never sends or publishes anything.</li>
     <li>If it is slow or down, the rules take over and the status shows "Unavailable, using rules".</li>
-    <li>It gives up after <%= Math.round(settings.triage_timeout_ms / 100) / 10 %> seconds and stops at <%= settings.monthly_call_limit %> calls a month ("Monthly limit reached"). Expected cost when on: well under $1 USD a month.</li>
+    <li>It gives up after <%= Math.round(settings.triage_timeout_ms / 100) / 10 %> seconds and stops at <%= settings.monthly_call_limit %> calls a month ("Monthly limit reached"). Paid usage depends on the configured model and volume; no paid cost estimate is asserted here.</li>
   </ul>
   <% if (status.used !== undefined) { %><p class="muted">Calls this month: <%= status.used %> of <%= settings.monthly_call_limit %>.</p><% } %>
 
@@ -29,4 +29,19 @@
     <button type="submit" class="btn <%= isOn ? 'btn-secondary' : 'btn-primary' %>"><%= isOn ? 'Turn AI helper off' : 'Turn AI helper on' %></button>
   </form>
 </section>
+<section class="panel">
+  <h2>Triage override reporting</h2>
+  <form method="get" action="/admin/settings/ai" class="stack">
+    <label for="report-start">Start date (UTC)</label><input type="date" id="report-start" name="start" required value="<%= overrides.start %>">
+    <label for="report-end">End date (UTC, inclusive)</label><input type="date" id="report-end" name="end" required value="<%= overrides.end %>">
+    <button class="btn">Show interval</button>
+  </form>
+  <% if(overrides.rate === null){ %><p>No triaged inquiries in this interval.</p><% } else { %>
+  <p><%= overrides.numerator %> distinct overridden inquiries / <%= overrides.denominator %> triaged inquiries: <%= overrides.rate %>%.</p><% } %>
+  <table><caption>Suggestion sources</caption><thead><tr><th>Source</th><th>Overridden</th><th>Triaged</th><th>Rate</th></tr></thead><tbody>
+  <% Object.entries(overrides.groups).forEach(([source,g])=>{ %><tr><td><%= source %></td><td><%= g.numerator %></td><td><%= g.denominator %></td><td><%= g.rate === null ? 'No data' : g.rate+'%' %></td></tr><% }) %>
+  </tbody></table>
+  <p>This is an override rate, not model accuracy. Cohort: surviving inquiries triaged in this interval. Only real type, pillar, owner or spam changes logged in the same interval count; repeated changes count once per inquiry. Deleted inquiries and changes outside this cohort or interval are excluded. Manual sorting is an override, not new triage. Staff intake routed by rules counts. Provider means a completed saved provider suggestion; all other triaged inquiries use the rules group.</p>
+</section>
 <%- include('../layouts/admin-bottom') %>
+

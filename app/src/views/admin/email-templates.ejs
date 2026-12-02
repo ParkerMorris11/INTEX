@@ -1,6 +1,13 @@
 <%- include('../layouts/admin-top') %>
 <header class="page-head page-head-row">
-  <h1>Email templates</h1>
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li aria-current="page">Email templates</li>
+    </ol>
+    <h1>Email templates</h1>
+    <p class="page-lead">Edit wording for automatic receipts and first-reply templates.</p>
+  </div>
   <a class="btn btn-secondary" href="/admin/users">Back to users &amp; roles</a>
 </header>
 <p class="muted">Allowed placeholders: <code>{{first_name}}</code>, <code>{{inquiry_type}}</code>, <code>{{organization}}</code>. Staff-approved receipt rules still apply.</p>

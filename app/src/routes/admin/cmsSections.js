@@ -35,11 +35,25 @@ module.exports = function cmsSectionsRouter({ flash, notFound }) {
   router.get('/site', canAccessCms, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
-      const [sections, slots, mediaOptions] = await Promise.all([
+      const [allSections, slots, mediaOptions] = await Promise.all([
         cmsSections.listSections(),
         cmsSections.availableSlots(),
         cmsSections.listEligibleMedia(),
       ]);
+      const pages = Array.from(new Set(allSections.map((s) => s.page_slug)));
+      const filterPage = typeof req.query.page === 'string' && pages.includes(req.query.page) ? req.query.page : '';
+      const filterState = ['draft', 'published'].includes(req.query.state) ? req.query.state : '';
+      const filterQ = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80).toLowerCase() : '';
+      const sections = allSections.filter((s) => {
+        if (filterPage && s.page_slug !== filterPage) return false;
+        if (filterState === 'draft' && !s.has_unpublished_changes) return false;
+        if (filterState === 'published' && !s.published_at) return false;
+        if (filterQ) {
+          const hay = `${s.page_slug} ${s.section_key} ${s.draft_title || ''} ${s.published_title || ''}`.toLowerCase();
+          if (!hay.includes(filterQ)) return false;
+        }
+        return true;
+      });
       const { rows: history } = await db.query(
         `SELECT * FROM (
            SELECT r.id, r.section_id, r.revision_kind, r.revision_note, r.section_version,
@@ -57,6 +71,8 @@ module.exports = function cmsSectionsRouter({ flash, notFound }) {
       res.render('admin/site', {
         title: 'Site editor',
         sections,
+        pages,
+        filters: { page: filterPage, state: filterState, q: filterQ },
         availableSlots: slots,
         mediaOptions,
         historyBySection,

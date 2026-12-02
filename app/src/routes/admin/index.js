@@ -697,29 +697,145 @@ function requireCrmEdit(req, res, next) {
   return forbidden(req, res, 'Your role can view inquiries but not change them.');
 }
 
-// Build the WHERE clause for the CRM filters. Values always go in as $n params.
-function crmFilters(query) {
+const CRM_SORT_MAP = {
+  newest: 'i.created_at DESC, i.id DESC',
+  oldest: 'i.created_at ASC, i.id ASC',
+  due: "(i.status = 'New' AND i.last_human_response_at IS NULL) DESC, i.created_at ASC, i.id ASC",
+  name: 'LOWER(c.full_name) ASC, i.id DESC',
+};
+
+function validDateYmd(value) {
+  const s = typeof value === 'string' ? value.trim() : '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const d = new Date(`${s}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s) return null;
+  return s;
+}
+
+// Build the WHERE clause and normalized filter state for the CRM list and CSV export.
+// Values always go in as $n params; search never touches private notes or giving_range.
+function crmFilters(query, user) {
   const where = [];
   const params = [];
+  const normalized = {
+    q: '',
+    type: '',
+    status: '',
+    pillar: '',
+    owner: '',
+    mine: '',
+    overdue: '',
+    spam: '',
+    from: '',
+    to: '',
+    sort: 'newest',
+    per_page: 25,
+    page: 1,
+    filterError: null,
+  };
+
+  const qRaw = typeof query.q === 'string' ? query.q.trim().slice(0, 100) : '';
+  if (qRaw) {
+    normalized.q = qRaw;
+    const escaped = qRaw.replace(/[\\%_]/g, '\\$&');
+    const like = `%${escaped}%`;
+    params.push(like);
+    const likeIdx = params.length;
+    const idMatch = /^#?(\d+)$/.exec(qRaw);
+    if (idMatch) {
+      const parsedId = Number(idMatch[1]);
+      if (Number.isSafeInteger(parsedId) && parsedId > 0 && parsedId <= 2147483647) {
+        params.push(parsedId);
+        where.push(`(i.id = $${params.length} OR c.full_name ILIKE $${likeIdx} ESCAPE '\\' OR c.email ILIKE $${likeIdx} ESCAPE '\\' OR COALESCE(c.organization_name, '') ILIKE $${likeIdx} ESCAPE '\\')`);
+      } else {
+        where.push(`(c.full_name ILIKE $${likeIdx} ESCAPE '\\' OR c.email ILIKE $${likeIdx} ESCAPE '\\' OR COALESCE(c.organization_name, '') ILIKE $${likeIdx} ESCAPE '\\')`);
+      }
+    } else {
+      where.push(`(c.full_name ILIKE $${likeIdx} ESCAPE '\\' OR c.email ILIKE $${likeIdx} ESCAPE '\\' OR COALESCE(c.organization_name, '') ILIKE $${likeIdx} ESCAPE '\\')`);
+    }
+  }
+
   if (query.type && triageRules.INQUIRY_TYPES.includes(query.type)) {
-    params.push(query.type); where.push(`i.inquiry_type = $${params.length}`);
+    normalized.type = query.type;
+    params.push(query.type);
+    where.push(`i.inquiry_type = $${params.length}`);
   }
   if (query.status && INQUIRY_STATUSES.includes(query.status)) {
-    params.push(query.status); where.push(`i.status = $${params.length}`);
+    normalized.status = query.status;
+    params.push(query.status);
+    where.push(`i.status = $${params.length}`);
   }
   if (query.pillar) {
     // Match the routing pillar OR any pillar box the visitor ticked.
-    params.push(String(query.pillar).slice(0, 60));
-    where.push(`(pl.slug = $${params.length} OR EXISTS (
-      SELECT 1 FROM inquiry_pillars ip JOIN pillars p2 ON p2.id = ip.pillar_id
-       WHERE ip.inquiry_id = i.id AND p2.slug = $${params.length}))`);
+    const pillarSlug = String(query.pillar).trim().slice(0, 60);
+    if (pillarSlug) {
+      normalized.pillar = pillarSlug;
+      params.push(pillarSlug);
+      where.push(`(pl.slug = $${params.length} OR EXISTS (
+        SELECT 1 FROM inquiry_pillars ip JOIN pillars p2 ON p2.id = ip.pillar_id
+         WHERE ip.inquiry_id = i.id AND p2.slug = $${params.length}))`);
+    }
+  }
+  if (query.mine === '1' && user && user.id) {
+    normalized.mine = '1';
+    params.push(user.id);
+    where.push(`i.owner_user_id = $${params.length}`);
   }
   if (query.owner === 'unassigned') {
+    normalized.owner = 'unassigned';
     where.push('i.owner_user_id IS NULL');
   } else if (toId(query.owner)) {
-    params.push(toId(query.owner)); where.push(`i.owner_user_id = $${params.length}`);
+    normalized.owner = String(toId(query.owner));
+    params.push(toId(query.owner));
+    where.push(`i.owner_user_id = $${params.length}`);
   }
-  return { sql: where.length ? `WHERE ${where.join(' AND ')}` : '', params };
+
+  if (query.spam === 'flagged') {
+    normalized.spam = 'flagged';
+    where.push('i.is_spam_suspected = TRUE');
+  } else if (query.spam === 'not_flagged') {
+    normalized.spam = 'not_flagged';
+    where.push('i.is_spam_suspected = FALSE');
+  }
+
+  const fromDate = validDateYmd(query.from);
+  const toDate = validDateYmd(query.to);
+  if ((query.from && !fromDate) || (query.to && !toDate)) {
+    normalized.filterError = 'Dates must be in YYYY-MM-DD format.';
+  } else if (fromDate && toDate && fromDate > toDate) {
+    normalized.filterError = 'Start date cannot be after end date.';
+  } else {
+    if (fromDate) {
+      normalized.from = fromDate;
+      params.push(fromDate);
+      where.push(`(i.created_at AT TIME ZONE 'UTC')::date >= $${params.length}::date`);
+    }
+    if (toDate) {
+      normalized.to = toDate;
+      params.push(toDate);
+      where.push(`(i.created_at AT TIME ZONE 'UTC')::date <= $${params.length}::date`);
+    }
+  }
+
+  if (query.overdue === '1') {
+    normalized.overdue = '1';
+    where.push("i.status = 'New' AND i.last_human_response_at IS NULL");
+  }
+
+  if (query.sort && Object.prototype.hasOwnProperty.call(CRM_SORT_MAP, query.sort)) {
+    normalized.sort = query.sort;
+  }
+  const perPage = Number(query.per_page);
+  if ([25, 50, 100].includes(perPage)) normalized.per_page = perPage;
+  const page = Number.parseInt(query.page, 10);
+  if (Number.isFinite(page) && page >= 1) normalized.page = page;
+
+  return {
+    sql: where.length ? `WHERE ${where.join(' AND ')}` : '',
+    params,
+    orderSql: CRM_SORT_MAP[normalized.sort],
+    normalized,
+  };
 }
 
 const CRM_SELECT = `
@@ -768,17 +884,71 @@ router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
 router.use(require('./crudTables')({ flash, notFound, canViewCrm, requireCrmEdit }));
 router.use(require('./consentCoverage'));
 
+const CRM_FROM_SQL = `
+  FROM inquiries i
+  JOIN contacts c ON c.id = i.contact_id
+  LEFT JOIN pillars pl ON pl.id = i.pillar_id
+  LEFT JOIN users o ON o.id = i.owner_user_id`;
+
 router.get('/crm', canViewCrm, async (req, res, next) => {
   try {
-    const { sql, params } = crmFilters(req.query);
-    const { rows } = await db.query(`${CRM_SELECT} ${sql} ORDER BY i.created_at DESC LIMIT 500`, params);
-    let inquiries = rows.map((r) => maskRow(r, req.user));
-    if (req.query.overdue === '1') inquiries = inquiries.filter((r) => r.overdue);
+    const { sql, params, orderSql, normalized } = crmFilters(req.query, req.user);
+    const perPage = normalized.per_page;
+    let totalCount = 0;
+    let totalPages = 1;
+    let page = normalized.page;
+    let inquiries = [];
+    let queryError = null;
 
+    try {
+      if (normalized.overdue === '1') {
+        // Apply exact business-day overdue rule across the full matching dataset before pagination.
+        const { rows: candidates } = await db.query(
+          `SELECT i.id, i.status, i.created_at, i.last_human_response_at
+             ${CRM_FROM_SQL} ${sql} ORDER BY ${orderSql}`,
+          params
+        );
+        const matchingIds = candidates.filter((r) => businessDays.isOverdue(r)).map((r) => r.id);
+        totalCount = matchingIds.length;
+        totalPages = Math.max(1, Math.ceil(totalCount / perPage));
+        page = Math.min(page, totalPages);
+        const pageIds = matchingIds.slice((page - 1) * perPage, page * perPage);
+        if (pageIds.length) {
+          const { rows } = await db.query(
+            `${CRM_SELECT} WHERE i.id = ANY($1::int[]) ORDER BY ${orderSql}`,
+            [pageIds]
+          );
+          inquiries = rows.map((r) => maskRow(r, req.user));
+        }
+      } else {
+        const countRes = await db.query(`SELECT COUNT(*) AS total ${CRM_FROM_SQL} ${sql}`, params);
+        totalCount = Number(countRes.rows[0] ? countRes.rows[0].total : 0);
+        totalPages = Math.max(1, Math.ceil(totalCount / perPage));
+        page = Math.min(page, totalPages);
+        const offset = (page - 1) * perPage;
+        const { rows } = await db.query(
+          `${CRM_SELECT} ${sql} ORDER BY ${orderSql} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+          [...params, perPage, offset]
+        );
+        inquiries = rows.map((r) => maskRow(r, req.user));
+      }
+    } catch (err) {
+      console.error('[admin/crm] query failed:', err.message);
+      queryError = 'Could not load inquiries right now. Please refresh to try again.';
+    }
+
+    const newInquiryDraft = req.session && req.session.newInquiryDraft ? req.session.newInquiryDraft : null;
+    if (req.session && req.session.newInquiryDraft) delete req.session.newInquiryDraft;
+
+    const filterState = { ...normalized, page };
     res.render('admin/crm', {
-      title: 'Inquiries (CRM)',
+      title: 'Inquiries',
       inquiries,
-      filters: req.query,
+      filters: filterState,
+      totalCount,
+      totalPages,
+      queryError,
+      newInquiryDraft,
       statuses: INQUIRY_STATUSES,
       types: triageRules.INQUIRY_TYPES,
       pillars: await allPillars(),
@@ -795,7 +965,7 @@ router.get('/crm', canViewCrm, async (req, res, next) => {
 // CSV export. Must be declared BEFORE /crm/:id so "export.csv" isn't read as an id.
 router.get('/crm/export.csv', requirePermission('crm:view_financials'), async (req, res, next) => {
   try {
-    const { sql, params } = crmFilters(req.query);
+    const { sql, params, orderSql, normalized } = crmFilters(req.query, req.user);
     const exportSql = CRM_SELECT.replace(
       'o.full_name AS owner_name',
       `o.full_name AS owner_name,
@@ -803,7 +973,10 @@ router.get('/crm/export.csv', requirePermission('crm:view_financials'), async (r
                  JOIN support_types st ON st.id = ist.support_type_id
                 WHERE ist.inquiry_id = i.id ORDER BY st.display_order) AS support_types`
     );
-    const { rows } = await db.query(`${exportSql} ${sql} ORDER BY i.created_at DESC`, params);
+    const { rows: rawRows } = await db.query(`${exportSql} ${sql} ORDER BY ${orderSql}`, params);
+    const rows = normalized.overdue === '1'
+      ? rawRows.filter((r) => businessDays.isOverdue(r))
+      : rawRows;
 
     // Escape for CSV, and stop "formula injection": a cell starting with = + - @
     // could run as a formula in Excel, so we prefix it with an apostrophe.
@@ -1113,11 +1286,28 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
   // to be contacted and says how. Who attested and when is the audit row below.
   const consentAttested = b.consent_attested === 'on' || b.consent_attested === 'true';
   const consentMethod = Object.prototype.hasOwnProperty.call(CONSENT_METHODS, b.consent_method) ? b.consent_method : null;
+  const saveDraft = () => {
+    if (!req.session) return;
+    req.session.newInquiryDraft = {
+      full_name: name,
+      email,
+      phone: String(b.phone || '').trim().slice(0, 50),
+      organization: organization || '',
+      inquiry_type: type,
+      pillar_id: pillarId ? String(pillarId) : '',
+      source,
+      giving_range: givingRange || '',
+      message,
+      consent_method: consentMethod || '',
+    };
+  };
   if (!name || !EMAIL_RE.test(email) || !message) {
+    saveDraft();
     flash(req, 'error', 'A name, a valid email and a short summary of what they asked are required.');
     return res.redirect(303, '/admin/crm#new-inquiry');
   }
   if (!consentAttested || !consentMethod) {
+    saveDraft();
     flash(req, 'error', 'Only log someone who agreed to be contacted: tick the consent box and say how they agreed.');
     return res.redirect(303, '/admin/crm#new-inquiry');
   }
@@ -1126,6 +1316,7 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
     inquiryType: type, organization, givingRange: String(b.giving_range || '').trim(), universityProgram: null,
   });
   if (ruleError) {
+    saveDraft();
     flash(req, 'error', ruleError.message);
     return res.redirect(303, '/admin/crm#new-inquiry');
   }

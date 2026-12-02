@@ -8,8 +8,20 @@
   const isOn = status.key !== 'off';
 %>
 <header class="page-head">
-  <h1>AI helper</h1>
-  <p><span class="badge <%= badge %>"><%= status.label %></span></p>
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li aria-current="page">AI helper</li>
+  </ol>
+  <div class="page-title-row">
+    <h1>AI helper</h1>
+    <span class="badge <%= badge %>"><%= status.label %></span>
+    <%- include('_help', {
+      label: 'About AI helper guardrails',
+      text: 'The AI helper ships OFF ($0 when off). It only sees categories and counts, never names, emails, phone numbers, messages, locations, or photos.',
+      limit: 'It never picks the owner and never sends or publishes anything.'
+    }) %>
+  </div>
+  <p class="page-lead">Master Admin control for optional AI triage suggestions and override reporting.</p>
 </header>
 
 <section class="panel">

@@ -1,13 +1,23 @@
 <%- include('../layouts/admin-top') %>
 <header class="page-head page-head-row">
-  <h1>Businesses &amp; projects</h1>
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li><a href="/admin/site">Site editor</a></li>
+      <li aria-current="page">Businesses &amp; projects</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Businesses &amp; projects</h1>
+      <%- include('_help', {
+        label: 'About drafts & employment counts',
+        text: 'Saving a draft keeps the live business list and map unchanged until someone with publish access clicks Publish.',
+        limit: 'Employment figures are always calculated automatically from approved field entries, never from this form.'
+      }) %>
+    </div>
+    <p class="page-lead">Manage community business and project profiles, generalized map locations, and public visibility.</p>
+  </div>
   <a class="btn btn-secondary" href="/admin/site">Back to site editor</a>
 </header>
-
-<details class="help-banner" open>
-  <summary>Drafts, publishing, and computed employment</summary>
-  <p>Saving a draft never changes the live business list or map. Employment figures are always calculated automatically from approved field entries.</p>
-</details>
 
 <% if (can('cms:edit')) { %>
   <section class="panel" aria-labelledby="new-biz-heading">

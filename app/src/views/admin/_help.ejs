@@ -1,0 +1,29 @@
+<%#
+  Reusable native <details> contextual help disclosure.
+  Usage:
+    include('_help', {
+      label: 'How reply deadlines work',
+      text: 'A staff reply is due within 5 business days...',
+      steps: ['Step 1...', 'Step 2...'],
+      changes: 'What changes after saving...',
+      limit: 'One limitation...',
+      banner: false
+    })
+  Works with zero JavaScript, keyboard Enter/Space, and 200% zoom.
+%>
+<details class="<%= locals.banner ? 'help-banner' : 'help-tip' %>">
+  <summary class="<%= locals.banner ? 'help-banner-summary' : 'help-trigger' %>">
+    <span class="help-q" aria-hidden="true">?</span>
+    <span class="help-label"><%= label %></span>
+  </summary>
+  <div class="help-body">
+    <% if (locals.text) { %><p><%= text %></p><% } %>
+    <% if (Array.isArray(locals.steps) && steps.length) { %>
+      <ol class="help-steps">
+        <% steps.forEach(function (step) { %><li><%= step %></li><% }) %>
+      </ol>
+    <% } %>
+    <% if (locals.changes) { %><p><strong>After saving:</strong> <%= changes %></p><% } %>
+    <% if (locals.limit) { %><p class="muted"><strong>Note:</strong> <%= limit %></p><% } %>
+  </div>
+</details>

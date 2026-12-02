@@ -2,10 +2,10 @@
 
 **TL;DR:** Sign in at `/login`, then use `/admin`. Saving a draft never changes the live site. Only someone with publish access makes a change public. Withdrawing consent hides the photo or story at once.
 
-Plain-English guide for SR&C staff. Each screen checks your permission; if a button is missing, your role does not have it.
+Plain-English guide for SR&C staff. Each screen checks your permission; if a button or sidebar link is missing, your role does not have it. Look for the `?` help buttons and "How to use this page" boxes on key screens for quick reminders.
 
 ## 1. CRM: contacts, notes, owners and follow-ups
-- **Open a case:** go to **Inquiries (CRM)** (`/admin/crm`) and click an inquiry.
+- **Open a case:** go to **Inquiries** (`/admin/crm`) and click an inquiry. Use the search box, quick views (Overdue, Unassigned, Assigned to me), and filters to narrow the list.
 - **More contacts:** open **Contacts** (`/admin/crm/:id/contacts`) to add another person, edit their details or relationship, or unlink them. Unlinking never deletes the person or their other cases.
 - **Notes:** add or edit notes on the case page. Financial notes show only to staff with `crm:view_financials`.
 - **Owner:** pick an active staff member and save. Only a real owner change queues an owner alert email.
@@ -17,7 +17,7 @@ Plain-English guide for SR&C staff. Each screen checks your permission; if a but
 - Real sending is off until SR&C finishes the email setup (see `ADMIN_RUNBOOK.md`).
 
 ## 3. Site editor: drafts, preview, publish, history and restore
-Open **Site editor** (`/admin/site`). The buttons at the top lead to each part.
+Open **Page sections** (`/admin/site`) or pick a Website page directly from the sidebar:
 - **Page sections:** **Save draft** (`cms:edit`), check **Preview draft** (private), then **Publish** (`cms:publish`). **History** shows every version; restoring one publishes it again.
 - **Businesses & projects** (`/admin/businesses`): edit the name, area, summary, start date, status, notes, a general map location (never a home), an approved photo, the display order and whether it is active. All of this is a draft. The public `/businesses` list, each business page and `/map` keep showing the last published version until someone clicks **Publish**. Staff counts come from approved field entries, never from this form.
 - **Stories** (`/admin/stories`): write and preview a story for an approved story entry. It shows on `/our-work/:pillar` only after it is published, its entry is approved, and every person in it has verified consent (section 5).

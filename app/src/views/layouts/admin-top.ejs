@@ -6,29 +6,86 @@
   convenience: the real checks are on the server (routes/admin/index.js).
   `can`, `user`, `isMaster`, `currentPath` and `flash` come from res.locals.
 
-  Decision: the admin portal uses no JavaScript at all. Every action is a
-  plain HTML form post, so it works with the strict Content-Security-Policy
+  Decision: the admin portal works through server-rendered links and forms
+  with no JavaScript required, so it works with the strict Content-Security-Policy
   and with keyboard-only use.
 %>
 <%
   const can = locals.can || function () { return false; };
   const here = locals.currentPath || '';
-  const navItems = [
-    { href: '/admin', label: 'Dashboard', show: true, exact: true },
-    { href: '/admin/review', label: 'Review queue', show: can('field:review_all') },
-    { href: '/admin/donor-updates', label: 'Donor updates', show: can('field:review_all') && can('crm:view_financials') },
-    { href: '/admin/crm', label: 'Inquiries (CRM)', show: can('crm:view_general') || can('crm:view_financials') },
-    { href: '/admin/follow-ups', label: 'My follow-ups', show: can('crm:view_general') || can('crm:view_financials') },
-    { href: '/admin/site', label: 'Site editor', show: can('cms:edit') || can('cms:publish') },
-    { href: '/admin/consent', label: 'Consent', show: can('consent:manage') },
-    { href: '/admin/users', label: 'Users', show: can('roles:manage') },
-    { href: '/admin/roles', label: 'Roles', show: can('roles:manage') },
-    { href: '/admin/governance', label: 'Governance & audit', show: can('roles:manage') },
-    { href: '/admin/settings/triage', label: 'Inquiry routing', show: can('roles:manage') },
-    { href: '/admin/settings/ai', label: 'AI helper', show: !!locals.isMaster }
+  const hasCrm = can('crm:view_general') || can('crm:view_financials');
+  const hasCms = can('cms:edit') || can('cms:publish');
+
+  const rawGroups = [
+    {
+      title: 'Overview',
+      items: [
+        { href: '/admin', label: 'Dashboard', show: true, exact: true },
+      ],
+    },
+    {
+      title: 'Relationships',
+      items: [
+        { href: '/admin/crm', label: 'Inquiries', show: hasCrm },
+        { href: '/admin/follow-ups', label: 'My follow-ups', show: hasCrm },
+        { href: '/admin/university', label: 'University board', show: hasCrm },
+      ],
+    },
+    {
+      title: 'Field results',
+      items: [
+        { href: '/admin/review', label: 'Review queue', show: can('field:review_all') },
+        { href: '/admin/corrections', label: 'Result corrections', show: can('field:review_all') || can('cms:edit') },
+        { href: '/admin/donor-updates', label: 'Donor updates', show: can('field:review_all') && can('crm:view_financials') },
+      ],
+    },
+    {
+      title: 'Website',
+      items: [
+        { href: '/admin/site', label: 'Page sections', show: hasCms },
+        { href: '/admin/businesses', label: 'Businesses & projects', show: hasCms },
+        { href: '/admin/stories', label: 'Stories', show: hasCms },
+        { href: '/admin/team', label: 'Team & partners', show: hasCms },
+        { href: '/admin/documents', label: 'Accountability documents', show: hasCms },
+      ],
+    },
+    {
+      title: 'Privacy',
+      items: [
+        {
+          href: '/admin/consent',
+          label: 'Consent records',
+          show: can('consent:manage'),
+          excludePrefix: '/admin/consent/coverage',
+        },
+        { href: '/admin/consent/coverage', label: 'Consent coverage', show: can('consent:manage') },
+      ],
+    },
+    {
+      title: 'Administration',
+      items: [
+        { href: '/admin/users', label: 'Users', show: can('roles:manage') },
+        { href: '/admin/roles', label: 'Roles', show: can('roles:manage') },
+        { href: '/admin/governance', label: 'Governance & audit', show: can('roles:manage') },
+        { href: '/admin/settings/triage', label: 'Inquiry routing', show: can('roles:manage') },
+        { href: '/admin/settings/ai', label: 'AI helper', show: !!locals.isMaster },
+        { href: '/admin/reference-data', label: 'Reference data', show: can('roles:manage') },
+        { href: '/admin/email-templates', label: 'Email templates', show: can('roles:manage') },
+        { href: '/admin/conflicts', label: 'Sync conflicts', show: can('field:review_all') },
+      ],
+    },
   ];
+
+  const navGroups = rawGroups
+    .map(function (g) {
+      return { title: g.title, items: g.items.filter(function (i) { return i.show; }) };
+    })
+    .filter(function (g) { return g.items.length > 0; });
+
   function isActive(item) {
-    return item.exact ? here === item.href || here === item.href + '/' : here.indexOf(item.href) === 0;
+    if (item.exact) return here === item.href || here === item.href + '/';
+    if (item.excludePrefix && here.indexOf(item.excludePrefix) === 0) return false;
+    return here === item.href || here.indexOf(item.href + '/') === 0;
   }
 %>
 <!doctype html>
@@ -37,7 +94,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title><%= locals.title ? locals.title + ' · SR&C Admin' : 'SR&C Admin' %></title>
+  <title><%= locals.title ? locals.title + ' · SR&C Staff portal' : 'SR&C Staff portal' %></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700&family=Montserrat:wght@400;600&display=swap">
@@ -47,41 +104,31 @@
 <body class="admin">
   <a class="skip-link" href="#admin-main">Skip to main content</a>
   <div class="admin-shell">
-    <aside class="admin-sidebar" aria-label="Admin sections">
+    <aside class="admin-sidebar" aria-label="Staff portal navigation">
       <a class="admin-brand" href="/admin">SR<span>&amp;</span>C <small>Staff portal</small></a>
-      <nav>
-        <ul>
-          <% navItems.filter(function (i) { return i.show; }).forEach(function (item) { %>
-            <li><a href="<%= item.href %>"<% if (isActive(item)) { %> aria-current="page"<% } %>><%= item.label %></a></li>
-          <% }) %>
-        </ul>
-      </nav>
-      <div class="admin-userbox">
-        <% if (locals.user) { %>
-          <p class="admin-username"><%= user.name %></p>
-          <p class="admin-roles"><%= (user.roles || []).map(function (r) { return typeof r === 'string' ? r : (r.role_name || r.name); }).join(', ') %></p>
-        <% } %>
-        <% if (can('field:submit_own')) { %><a href="/field/">Open field app</a><% } %>
-        <a href="/account/password">Change password</a>
-        <form method="post" action="/logout">
-          <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
-          <button type="submit" class="btn-link">Sign out</button>
-        </form>
+      <div class="desktop-nav-wrap">
+        <%- include('./_admin-nav', { navGroups, isActive, can, locals }) %>
       </div>
+      <details class="mobile-nav">
+        <summary class="mobile-nav-summary">Menu<% if (locals.title) { %> · <span class="mobile-nav-current"><%= locals.title %></span><% } %></summary>
+        <div class="mobile-nav-panel">
+          <%- include('./_admin-nav', { navGroups, isActive, can, locals }) %>
+        </div>
+      </details>
     </aside>
     <main id="admin-main" class="admin-main" tabindex="-1">
-      <%# Preview-as-Role: make it obvious this is not the admin's own view, and
-          give a one-click way back. Writes are blocked on the server while it's on. %>
       <% if (locals.user && user.previewing) { %>
-        <div class="flash flash-info" role="status">
-          Previewing as <strong><%= user.previewRoleName %></strong>. This is what that role sees. Nothing can be changed while previewing.
+        <div class="flash flash-info preview-banner" role="status">
+          <div class="preview-banner-text">
+            <strong>Previewing as <%= user.previewRoleName %>.</strong>
+            You are seeing this role's view. Changes are blocked until you stop previewing.
+          </div>
           <form method="post" action="/admin/preview/stop">
             <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
-            <button type="submit" class="btn-link">Stop preview</button>
+            <button type="submit" class="btn btn-secondary btn-small">Stop preview</button>
           </form>
         </div>
       <% } %>
       <% if (locals.flash && flash.text) { %>
         <div class="flash flash-<%= flash.type %>" role="status" aria-live="polite"><%= flash.text %></div>
       <% } %>
-

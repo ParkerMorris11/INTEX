@@ -1,19 +1,44 @@
 <%- include('../layouts/admin-top') %>
 <%#
   Consent records. Withdrawing is one click plus a confirm tick box (no
-  JavaScript confirm dialog, because the admin portal runs no scripts).
+  JavaScript confirm dialog).
 %>
-<% function fmt(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '–'; } %>
-<header class="page-head">
-  <h1>Consent records</h1>
-  <p><a href="/admin/consent/coverage">Record consent and check a story or photo</a></p>
-  <p class="muted">Withdrawing consent removes every linked photo and story from the public site and map right away. We can't erase copies someone already downloaded.</p>
+<% function fmt(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '–'; } %>
+<header class="page-head page-head-row">
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li aria-current="page">Consent records</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Consent records</h1>
+      <%- include('_help', {
+        label: 'About withdrawing consent',
+        text: 'This hides linked public photos and stories from the public site and map right away.',
+        limit: 'Copies people already downloaded cannot be recalled.'
+      }) %>
+    </div>
+    <p class="page-lead">Withdrawing consent removes every linked photo and story from the public site and map right away. Copies already downloaded cannot be recalled.</p>
+  </div>
+  <a class="btn btn-primary" href="/admin/consent/coverage">Check or record consent coverage</a>
 </header>
 
+<%- include('_help', {
+  banner: true,
+  label: 'How to use this page',
+  text: 'Review recorded permissions for people in field photos and stories, or open Consent coverage to record new permissions.',
+  steps: [
+    'Click a person name to inspect the full consent record and timestamps (UTC).',
+    'Use Check or record consent coverage to add per-person or guardian consent for a photo or story.',
+    'To withdraw consent, check Confirm and click Withdraw consent. Linked items hide immediately.'
+  ],
+  limit: 'A withdrawn record is never edited back to active.'
+}) %>
+
 <% if (!consents.length) { %>
-  <p class="empty">No consent records yet.</p>
+  <div class="panel"><p class="empty">No consent records yet.</p></div>
 <% } else { %>
-  <div class="table-wrap">
+  <div class="table-wrap" role="region" aria-label="Consent records table" tabindex="0">
     <table class="data-table">
       <caption class="visually-hidden">Consent records</caption>
       <thead>
@@ -22,7 +47,7 @@
           <th scope="col">Guardian</th>
           <th scope="col">Allowed uses</th>
           <th scope="col">Linked to</th>
-          <th scope="col">Recorded</th>
+          <th scope="col">Recorded (UTC)</th>
           <th scope="col">Status</th>
           <th scope="col">Action</th>
         </tr>
@@ -33,10 +58,10 @@
             <td><a href="/admin/consent/records/<%= c.id %>"><%= c.person_name %></a><% if (c.is_minor) { %> <span class="badge badge-amber">Child</span><% } %></td>
             <td><%= c.guardian_name ? c.guardian_name + ' (' + (c.guardian_relationship || 'guardian') + ')' : '–' %></td>
             <td><%= String(c.permitted_uses || '').replace(/_/g, ' ') %></td>
-            <td>
+            <td class="num">
               <% if (c.field_entry_id) { %>Entry #<%= c.field_entry_id %> · <%= c.photo_count %> photo<%= c.photo_count === 1 ? '' : 's' %><% } else if (c.media_id) { %>Media #<%= c.media_id %><% } else { %>–<% } %>
             </td>
-            <td><%= fmt(c.recorded_at) %><br><span class="muted"><%= c.recorded_by_name || '' %></span></td>
+            <td class="num"><%= fmt(c.recorded_at) %><br><span class="muted"><%= c.recorded_by_name || '' %></span></td>
             <td>
               <% if (c.withdrawn_at) { %>
                 <span class="badge badge-red">Withdrawn <%= fmt(c.withdrawn_at) %></span>
@@ -46,13 +71,13 @@
             </td>
             <td class="actions">
               <% if (!c.withdrawn_at) { %>
-                <form method="post" action="/admin/consent/<%= c.id %>/withdraw">
+                <form method="post" action="/admin/consent/<%= c.id %>/withdraw" class="stack">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                   <div class="checkbox-field">
                     <input type="checkbox" id="confirm-<%= c.id %>" name="confirm" required>
-                    <label for="confirm-<%= c.id %>">Confirm</label>
+                    <label for="confirm-<%= c.id %>">Confirm (hides linked items)</label>
                   </div>
-                  <button type="submit" class="btn btn-danger">Withdraw consent</button>
+                  <button type="submit" class="btn btn-danger btn-small">Withdraw consent</button>
                 </form>
               <% } %>
             </td>
@@ -62,8 +87,13 @@
     </table>
   </div>
 <% } %>
-<nav aria-label="Consent pages">
-<% if(page>1){ %><a href="?page=<%= page-1 %>">Previous</a><% } %>
-<% if(more){ %><a href="?page=<%= page+1 %>">Next</a><% } %>
+
+<% if (page > 1 || more) { %>
+<nav class="pagination" aria-label="Consent pages">
+  <div class="pagination-links">
+    <% if(page>1){ %><a class="btn btn-secondary btn-small" href="?page=<%= page-1 %>">&larr; Previous</a><% } %>
+    <% if(more){ %><a class="btn btn-secondary btn-small" href="?page=<%= page+1 %>">Next &rarr;</a><% } %>
+  </div>
 </nav>
+<% } %>
 <%- include('../layouts/admin-bottom') %>

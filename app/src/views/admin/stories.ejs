@@ -1,12 +1,23 @@
 <%- include('../layouts/admin-top') %>
 <header class="page-head page-head-row">
-  <h1>Stories</h1>
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li><a href="/admin/site">Site editor</a></li>
+      <li aria-current="page">Stories</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Stories</h1>
+      <%- include('_help', {
+        label: 'Story publishing rules',
+        text: 'A story only appears on a public pillar page when its editorial draft is published, the source entry is approved, and active website consent is verified.',
+        limit: 'Missing consent blocks publication.'
+      }) %>
+    </div>
+    <p class="page-lead">Edit and publish stories linked to approved story-type field entries.</p>
+  </div>
   <a class="btn btn-secondary" href="/admin/site">Back to site editor</a>
 </header>
-<details class="help-banner" open>
-  <summary>Story publishing rules</summary>
-  <p>Stories reuse approved story-type field entries. A story only appears on a public pillar page when its editorial draft is published, the source entry is approved, and active website consent is verified.</p>
-</details>
 <% if (!stories.length) { %>
   <p class="empty">No story-type field entries exist yet.</p>
 <% } else { %>

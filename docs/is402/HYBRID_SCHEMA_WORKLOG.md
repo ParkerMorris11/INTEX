@@ -5,9 +5,9 @@
 ## TL;DR
 
 - Spencer wrote a stricter 3NF design (44 tables) in a separate workbook and **tested it** on a scratch database: it builds cleanly and passes 8 rule checks.
-- We compared it, table by table, with the live schema the app already uses (38 tables, migrations `001`–`015`).
-- We kept the live schema and **added only what it was missing** in one additive migration, `016_hybrid_design_additions.sql`. It is **already applied to the production database** (Dec 2, ~01:09 UTC) and is in PR #87.
-- The live database now has **50 tables and 13 views**. Nothing the app uses was changed, and srca.life stayed up.
+- We compared it, table by table, with the live schema the app used at the time (Dec 1: 38 tables, migrations `001`–`015`).
+- We kept the live schema and **added only what it was missing** in one additive migration, `016_hybrid_design_additions.sql`. It was **applied to the production database** on Dec 2, ~01:09 UTC (6:09 PM MT Dec 1), and PR #87 merged it into `main`.
+- Right after `016`, the live database had **50 tables and 13 views**. Nothing the app uses was changed, and srca.life stayed up. Later, `020` and `021` were applied (11:47 PM MT Dec 1; `021` adds `donor_update_drafts`), so production now has migrations `001`–`016`, `020`, `021`: **51 tables and 13 views**, running commit `7baee16` (see [`SCHEMA_DELTA.md`](SCHEMA_DELTA.md)).
 - The graded IS 402 baseline in this folder (workbook, ERD, `srca_init.sql`, frozen at `001`–`011`) is **not changed**, per `402-10`. This file is the schema-change note for that rule.
 
 ---
@@ -19,7 +19,7 @@ The professor said not to redo the 3NF workbook, ERD or create script as the liv
 | Artifact | Status |
 |---|---|
 | `IS402_Team4-07_Normalization.xlsx`, `SRCA_ERD.*`, `srca_init.sql`, `roles_grants.sql` | Baseline. Unchanged. |
-| `SCHEMA_DELTA.md` (open branch `docs/is402-verification-evidence`) | Lists `012`–`019`. Add a row for `016_hybrid_design_additions.sql` after it merges. |
+| `SCHEMA_DELTA.md` (merged in PR #78) | Lists every migration after the baseline that is on `main` (`012`–`016`, `020`, `021`), including `016_hybrid_design_additions.sql`. |
 | This file | Explains where `016_hybrid_design_additions` came from and why |
 
 ## 2. What we did, in order
@@ -134,11 +134,11 @@ Use this for judge Q&A.
 
 ## 5. Still open
 
-- [ ] Parker confirms keeping 016 (PR #87), and someone runs the one Codex review.
-- [ ] `TRIAGE_OVERRIDE`, staff corrections of AI triage for `402-20`, is still missing. It needs its own migration and an app write path.
+- [x] 016 kept: PR #87 merged into `main` on Dec 1 (MT), and production's ledger checksum for `016` matches the file (`docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` §11).
+- [x] Staff corrections of AI triage (`402-20`) are recorded: the app writes `TRIAGE_OVERRIDE` and `AI_TRIAGE_OVERRIDE` rows to `audit_logs` (`app/src/routes/admin/index.js`, `app/src/routes/admin/triageSpam.js`). No new table was needed. See [`QA_NOTES.md`](QA_NOTES.md) §1.
 - [ ] After `017_cms_sections_history` merges, `public_content` should also filter `NOT is_archived`. Do that in a new migration; don't edit 016.
 - [ ] Add `*.sql text eol=lf` to `.gitattributes`, so Windows checkouts can't change migration checksums.
-- [ ] Add a `016_hybrid_design_additions` row to `SCHEMA_DELTA.md` after `docs/is402-verification-evidence` merges.
+- [x] `SCHEMA_DELTA.md` has a `016_hybrid_design_additions` row (PR #78).
 - [ ] The app doesn't use the new tables and views yet (admin screens for rubric scoring, donor updates and the review-queue view).
 - [ ] Drop the scratch database `srca_design` when it's no longer needed for evidence.
 

@@ -90,9 +90,11 @@ router.use(['/login', '/field/login', '/mfa', '/api/auth', '/logout', '/account'
 // Small helpers
 // ---------------------------------------------------------------------------
 
-/** Only allow redirects to our own paths (blocks "open redirect" tricks like //evil.com). */
-// A single leading slash is not enough: "//evil.com" and "/\evil.com" are read
-// by browsers as other hosts.
+/**
+ * Only allow redirects to our own paths (blocks "open redirect" tricks like //evil.com).
+ * A single leading slash is not enough: "//evil.com" and "/\evil.com" are read
+ * by browsers as other hosts.
+ */
 function safeLocalPath(p) {
   return typeof p === 'string' && p.startsWith('/') && !p.startsWith('//') && !p.startsWith('/\\') ? p : null;
 }
@@ -298,9 +300,8 @@ async function passwordStep(req, res, entry) {
 
   const hasMfa = Boolean(account.mfa_enabled && account.totp_secret);
 
-  // The trusted-device skip only applies once MFA is enrolled, so a first-time
-  // user can never bypass setup with a cookie.
   // Trusted browser + MFA already set up: skip the code (D1: once per device).
+  // Needs hasMfa, so a first-time user can never skip enrolment with a cookie.
   if (hasMfa && (await isTrustedDevice(req, user.id))) {
     return { redirect: await completeLogin(req, res, user, entry) };
   }

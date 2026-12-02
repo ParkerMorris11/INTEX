@@ -12,34 +12,58 @@
   <div class="container">
     <!-- Clearly marked placeholder: we don't invent reports or finances. -->
     <div class="notice">
-      <strong>This page is a placeholder.</strong> SR&amp;C will add its official reports here. Until then, we only show facts we can check.
+      <strong>Official reports pending from SR&amp;C.</strong> Until documents are uploaded, we only show facts and counts verified in our system.
     </div>
 
-    <h2>How we count</h2>
+    <h2>Where money goes</h2>
+    <p>SR&amp;C&rsquo;s program funding supports education, clean water and shelter, and local job creation in the Solomon Islands. Detailed funding splits, budget totals, and audited financial breakdowns are pending official client confirmation and documents.</p>
+
+    <h2 id="how-we-count">How we count</h2>
     <ul class="plain-list">
       <li>Local staff send field reports from their phones.</li>
-      <li>A staff member checks each report before it counts.</li>
-      <li>Our website adds up only checked reports. No number is typed in by hand.</li>
+      <li>A staff member checks and approves each report before it counts.</li>
+      <li>Our website adds up only approved reports. No number is typed in by hand.</li>
       <li>Photos show only when the person (or a parent or guardian for a child) said yes. If they change their mind, the photo comes down right away.</li>
     </ul>
     <% if (stats && stats.asOfLabel) { %>
       <p class="as-of">Our <a href="/">home page</a> numbers are counted this way, as of <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>.</p>
     <% } %>
 
-    <h2>Reports</h2>
-    <% if (docs && docs.length) { %>
+    <%
+      const reports = typeof annualReports !== 'undefined' ? annualReports : (docs || []).filter((d) => d.category === 'annual_report');
+      const govDocs = typeof governanceDocs !== 'undefined' ? governanceDocs : (docs || []).filter((d) => d.category !== 'annual_report');
+    %>
+
+    <h2>Annual reports</h2>
+    <% if (reports.length) { %>
       <ul class="plain-list">
-        <% docs.forEach(function (d) { %>
+        <% reports.forEach(function (d) { %>
           <li>
-            <% if (d.url) { %><a href="<%= d.url %>"><%= d.title %></a><% } else { %><%= d.title %><% } %>
+            <% if (d.url) { %><a href="<%= d.url %>"><%= d.title %></a><% } else { %><%= d.title %> <span class="muted">(file unavailable)</span><% } %>
             <% if (d.period) { %> (<%= d.period %>)<% } %>
             <% if (d.summary) { %><br><span class="hint"><%= d.summary %></span><% } %>
           </li>
         <% }) %>
       </ul>
     <% } else { %>
-      <p>No reports are posted yet.</p>
+      <p>No annual reports are posted yet. Content pending from SR&amp;C.</p>
     <% } %>
+
+    <h2>Governance documents</h2>
+    <% if (govDocs.length) { %>
+      <ul class="plain-list">
+        <% govDocs.forEach(function (d) { %>
+          <li>
+            <% if (d.url) { %><a href="<%= d.url %>"><%= d.title %></a><% } else { %><%= d.title %> <span class="muted">(file unavailable)</span><% } %>
+            <% if (d.period) { %> (<%= d.period %>)<% } %>
+            <% if (d.summary) { %><br><span class="hint"><%= d.summary %></span><% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } else { %>
+      <p>No governance documents are posted yet. Content pending from SR&amp;C.</p>
+    <% } %>
+
     <p>All money amounts on this site are in US dollars (USD).</p>
   </div>
 </section>

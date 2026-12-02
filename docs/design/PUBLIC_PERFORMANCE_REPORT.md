@@ -1,7 +1,7 @@
 # Public Performance & Low-Bandwidth Report
 
 **Date:** 2026-12-01  
-**Branch / SHA context:** Measured against combined public slices off `main@c6eb576` (`feat/public-brand-and-map@332df53`, `feat/public-content-structure@9d1910a`, `feat/donor-pathway@c02085e`).  
+**Branch / SHA context:** Measured on 2026-12-01 against a local build that combined the public slices of #82, #83 and #84 (off `main@c6eb576`). Those PRs are now merged to `main`, but this was not measured on `main` or on production (which runs `6fc6643`). **To re-measure after the next deploy.**  
 **Rubric IDs:** `CL-D02`, `CL-D04`, `403-06`
 
 ---

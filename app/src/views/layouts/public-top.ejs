@@ -89,8 +89,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="<%- fontsHref %>">
   <% } %>
-  <link rel="stylesheet" href="/css/tokens.css">
-  <link rel="stylesheet" href="/css/public.css">
+  <% const assetQ = locals.assetVersion ? '?v=' + locals.assetVersion : ''; %>
+  <link rel="stylesheet" href="/css/tokens.css<%= assetQ %>">
+  <link rel="stylesheet" href="/css/public.css<%= assetQ %>">
   <% if (locals.loadMap) { %>
   <!-- Leaflet 1.9.4, pinned with an integrity hash so a changed CDN file is refused -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"

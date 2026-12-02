@@ -151,3 +151,23 @@ textarea { min-height: 96px; }
 .fix-box .fix-go { margin-top: 6px; color: var(--blue); font-weight: 700; }
 .fix-note { margin: 0 0 16px; padding: 12px 14px; background: var(--amber-bg); border-left: 6px solid var(--sun); border-radius: 0; }
 .fix-note p { margin: 4px 0 0; font-size: 17px; }
+
+/* Step-by-step new entry */
+.progress { margin: 0 0 16px; }
+.progress-bar { height: 10px; background: var(--mist); border-radius: 999px; overflow: hidden; }
+.progress-fill { height: 100%; width: 25%; background: var(--green); transition: width .2s; }
+.progress-text { margin: 8px 0 0; font-weight: 700; font-size: 18px; color: var(--navy); }
+.project-line { font-size: 18px; margin: 0 0 12px; padding: 12px; background: #EEF7F1; border-radius: 10px; }
+.project-line .btn.link { min-height: auto; padding: 0 0 0 6px; }
+details.more { margin: 12px 0; border: 2px solid #D4D9E1; border-radius: 10px; padding: 0 12px; background: #fff; }
+details.more summary { min-height: var(--tap); display: flex; align-items: center; font-weight: 700; color: var(--navy); cursor: pointer; }
+details.more[open] { padding-bottom: 12px; }
+
+/* "Saved ✓" screen */
+.saved { text-align: center; padding: 24px 0; display: grid; gap: 12px; }
+.saved-tick { margin: 0 auto; width: 88px; height: 88px; border-radius: 50%; background: #DCEFE2; color: var(--green); font-size: 56px; line-height: 88px; font-weight: 700; }
+.saved h2 { margin: 4px 0 0; }
+.saved p { margin: 0 0 8px; font-size: 18px; }
+.errors { scroll-margin-top: 120px; }
+.saved .saved-tick { justify-self: center; width: 88px; height: 88px; margin: 0; font-size: 56px; line-height: 88px; }
+.saved h2:focus { outline: none; }

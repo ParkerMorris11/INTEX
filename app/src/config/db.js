@@ -66,9 +66,10 @@ async function withTransaction(fn) {
  * black-holed database can't keep pool slots busy (the /health race alone
  * would only stop waiting, not free the connection).
  */
-async function ping({ timeoutMs = 2000 } = {}) {
+async function ping({ timeoutMs = 2000, probe = 'SELECT 1' } = {}) {
+  // `probe` exists only so tests can force a slow query; callers use the default.
   const started = Date.now();
-  await pool.query({ text: 'SELECT 1', query_timeout: timeoutMs });
+  await pool.query({ text: probe, query_timeout: timeoutMs });
   return Date.now() - started;
 }
 

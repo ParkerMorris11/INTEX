@@ -71,7 +71,7 @@ field:submit_own · field:review_all · cms:edit · cms:publish · consent:manag
 | All content, facts with sources, what's missing | `docs/SITE_CONTENT_INVENTORY.md` |
 | Design system | `docs/design/research/SRC_DESIGN_SPEC_V2.md` + reference build `docs/design/research/home-v2.html` |
 | What not to do | `docs/design/research/MOCKUP_CRITIQUE.md` |
-| Routes, connection map, diagrams | `docs/sol-plan/APP_STRUCTURE.md` |
+| Routes, connection map, diagrams | `docs/archive/sol-plan/APP_STRUCTURE.md` |
 | Grading requirements (266) + progress | `docs/rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md`, `docs/REQUIREMENTS_PROGRESS.md` |
 | James's specs (roles, field app, AI) | `docs/specs/` |
 | AWS status | `docs/AWS_STATUS_AND_NEXT_STEPS.md` |

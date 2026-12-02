@@ -1,22 +1,25 @@
 # SR&C INTEX — Requirements Progress (Team 4-07)
 
-Last updated: **Mon Nov 30, evening** (app scaffold being built right now). Source of truth for requirement text: [`rubric/`](rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md). Day-to-day tracker: [`COMMAND_CENTER.md`](COMMAND_CENTER.md) · build boxes: [`BUILD_COMMAND_CENTER.md`](BUILD_COMMAND_CENTER.md).
+Last updated: **Tue Dec 1, evening**, against `origin/main` @ `1723c91`. Source of truth for requirement text: [`rubric/`](rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md). What to build next: [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md).
+
+**How this update was done:** 143 rows were re-checked by reading the code, docs and PRs on `main`; the IS 402, IS 403, client and IS 404 sections were checked twice. Nothing was run. Rows that only a person can prove (FigJam, Trello, portal uploads, live AWS, rehearsals) were **left as they were on Nov 30** unless the repo holds the evidence, so IS 401 and Presentation may be behind the truth.
 
 ## TL;DR
-- **Overall: 25%** of all 266 graded requirements (43 ✅ · 46 🟡 · 170 ⬜ · 7 ⚠️). Monday IS 401 work is basically done; the app itself is **not built yet** (scaffold started tonight).
-- **Tonight's #1 risk:** Monday PNG + FigJam/Trello links not submitted yet (401-43 to 401-45) — Liam, by **11:30 PM**. Trello burndown **35 / 176** pts.
-- **Next gate:** Tue 11:59 PM hello-world on **https://srca.life** writing to RDS. AWS step 0–1 (account security + srca.life → Route 53) in progress.
+- **Overall: 61%** of all 266 graded requirements (123 ✅ · 76 🟡 · 57 ⬜ · 10 ⚠️). On Nov 30 it was 25%. The app, database and AWS evidence are now on `main`.
+- **Furthest along:** IS 404 (87%) and IS 402 (86%). **Furthest behind:** Presentation (42%) and IS 401 (44%), which are mostly human work not provable from the repo.
+- **Marked at risk in the client list:** `CL-D11` (10-entry airplane-mode phone run not done), `CL-E04` (donor update drafts not built), `CL-B10` (university board: build or defer by Thu noon).
+- **Biggest unwritten block:** the handoff pack in `docs/ops/` (`CL-F01`, `CL-F02`, `CL-F04`, `CL-F10`, `CL-F11`). See [`plans/DEC2_WORKSTREAMS.md`](plans/DEC2_WORKSTREAMS.md).
 
 | Area | Progress | Items | ✅ | 🟡 | ⬜ | ⚠️ |
 |---|---|---:|---:|---:|---:|---:|
-| [IS 401 — Project mgmt & design](#is401) | `████████░░░░░░░░░░░░` **43%** | 90 | 34 | 9 | 41 | 6 |
-| [IS 402 — Database](#is402) | `███░░░░░░░░░░░░░░░░░` **16%** | 22 | 0 | 7 | 15 | 0 |
-| [IS 403 — Class requirements](#is403) | `█░░░░░░░░░░░░░░░░░░░` **7%** | 14 | 0 | 2 | 12 | 0 |
-| [Client features (IS 403 wishlist)](#client) | `██░░░░░░░░░░░░░░░░░░` **13%** | 66 | 0 | 17 | 48 | 1 |
-| [IS 404 — Infrastructure](#is404) | `█░░░░░░░░░░░░░░░░░░░` **10%** | 31 | 0 | 6 | 25 | 0 |
-| [Presentation + cross-cutting](#pres) | `█████░░░░░░░░░░░░░░░` **27%** | 43 | 9 | 5 | 29 | 0 |
+| [IS 401 — Project mgmt & design](#is401) | `████████░░░░░░░░░░░░` **44%** | 90 | 34 | 12 | 38 | 6 |
+| [IS 402 — Database](#is402) | `█████████████████░░░` **86%** | 22 | 16 | 6 | 0 | 0 |
+| [IS 403 — Class requirements](#is403) | `█████████████░░░░░░░` **68%** | 14 | 6 | 7 | 1 | 0 |
+| [Client features (IS 403 wishlist)](#client) | `██████████████░░░░░░` **72%** | 66 | 35 | 25 | 2 | 4 |
+| [IS 404 — Infrastructure](#is404) | `█████████████████░░░` **87%** | 31 | 23 | 8 | 0 | 0 |
+| [Presentation + cross-cutting](#pres) | `████████░░░░░░░░░░░░` **42%** | 43 | 9 | 18 | 16 | 0 |
 | [Branding (brand-kit checklist)](#brand) | `█████████████░░░░░░░` **67%** | 15 | 7 | 6 | 2 | 0 |
-| **Overall (266 graded)** | `████░░░░░░░░░░░░░░░░` **25%** | 266 | 43 | 46 | 170 | 7 |
+| **Overall (266 graded)** | `████████████░░░░░░░░` **61%** | 266 | 123 | 76 | 57 | 10 |
 
 **How each % is computed**
 - Each requirement scores **✅ done = 1 · 🟡 in progress = 0.5 · ⬜ not started = 0 · ⚠️ at risk = 0**. Area % = sum ÷ number of items. Overall % = sum over all 266 graded items ÷ 266 (every item counts once, unweighted).
@@ -27,7 +30,7 @@ Last updated: **Mon Nov 30, evening** (app scaffold being built right now). Sour
 **Legend:** ✅ done · 🟡 in progress · ⬜ not started · ⚠️ at risk. Due times are MST (`11:59P` = 11:59 PM).
 
 <a id="is401"></a>
-## IS 401 — Project mgmt & design — 43%
+## IS 401 — Project mgmt & design — 44%
 
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
@@ -83,9 +86,9 @@ Last updated: **Mon Nov 30, evening** (app scaffold being built right now). Sour
 | 401-50 | AI UI Design 3 × 3 screens + eval | ⚠️ | Spencer | Tue 11:59P | Same hold |
 | 401-51 | Final design choice | ⬜ | Liam | Tue 11:59P | After 3 designs |
 | 401-52 | Design choice justification | ⬜ | Liam | Tue 11:59P | After 3 designs |
-| 401-53 | ERD on Tue FigJam | ⬜ | Spencer | Tue 11:59P | Schema session Tue 9 AM |
-| 401-54 | System architecture diagram | 🟡 | Parker | Tue 11:59P | Spencer AWS plan + decisions ready to draw |
-| 401-55 | Data flow diagram | ⬜ | Parker/James | Tue 11:59P | Offline-sync design exists; not drawn |
+| 401-53 | ERD on Tue FigJam | 🟡 | Spencer | Tue 11:59P | ERD built and rendered (docs/is402/SRCA_ERD.png, merged PR 15). Spencer still has to paste it into Tue FigJam. |
+| 401-54 | System architecture diagram | 🟡 | Parker | Tue 11:59P | Diagram drawn with live AWS labels (docs/is404/diagrams/architecture.png, PRs 14 and 26). Parker/James paste into FigJam and match IS 404 PDF. |
+| 401-55 | Data flow diagram | 🟡 | Parker/James | Tue 11:59P | Drawn: docs/is404/diagrams/data-flow.png (merged PR 14). Still to paste into Tue FigJam and align with ERD and architecture. |
 | 401-56 | Tue PNG export | ⬜ | Liam | Tue 11:59P | Due regardless of AWS |
 | 401-57 | Wed burndown shot before work | ⬜ | Liam | Wed AM | — |
 | 401-58 | Wed sprint goal | ⬜ | Liam | Wed 11:59P | — |
@@ -93,7 +96,7 @@ Last updated: **Mon Nov 30, evening** (app scaffold being built right now). Sour
 | 401-60 | 5-page review: annotated desktop | ⬜ | Liam | Wed 11:59P | Needs deployed pages |
 | 401-61 | 5-page review: mobile shots | ⬜ | James/Liam | Wed 11:59P | — |
 | 401-62 | 5-page review: Lighthouse a11y | ⬜ | Liam | Wed 11:59P | — |
-| 401-63 | 5-page review: errors caught/not | ⬜ | Parker/Spencer | Wed 11:59P | — |
+| 401-63 | 5-page review: errors caught/not | 🟡 | Parker/Spencer | Wed 11:59P | Caught vs not caught notes for all 5 pages drafted from route code in docs/figjam/drafts/wed-page-review-and-user-test.md (PR 12). Parker/Spencer verify on live site. |
 | 401-64 | 5-page review: heuristics | ⬜ | Liam/James | Wed 11:59P | — |
 | 401-65 | Working page: live URL | ⬜ | Parker/Spencer | Wed 11:59P | Needs hello-world on srca.life Tue night |
 | 401-66 | Working page: UI screenshot | ⬜ | Spencer | Wed 11:59P | — |
@@ -123,55 +126,55 @@ Last updated: **Mon Nov 30, evening** (app scaffold being built right now). Sour
 | 401-90 | Thu PNG incl. Matrix cols 1–5 | ⬜ | Liam | Thu 11:59P | — |
 
 <a id="is402"></a>
-## IS 402 — Database — 16%
+## IS 402 — Database — 86%
 
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
-| 402-01 | Data discovery: all entities + fields | 🟡 | Spencer | Thu 11:59P (draft Tue) | James's 3 specs + repo plan list tables; merge Tue |
-| 402-02 | 3NF Excel, one step per tab | ⬜ | Spencer | Thu 11:59P | Tue after schema session |
-| 402-03 | Surrogate keys on separate tab | ⬜ | Spencer | Thu 11:59P | Own tab only |
-| 402-04 | ERD: tables, fields, types | ⬜ | Spencer | Tue + Thu 11:59P | Also on Tue FigJam |
-| 402-05 | ERD: relationships, cardinality, optionality | ⬜ | Spencer | Tue + Thu 11:59P | — |
-| 402-06 | DDL script (create) | ⬜ | Spencer | Thu 11:59P | `schema.sql` target Tue noon |
-| 402-07 | DML script (populate) | ⬜ | Spencer | Thu 11:59P | Seeds folder planned |
-| 402-08 | App reads DB via SQL (live stats) | ⬜ | Spencer/Liam | Thu 11:59P | services/stats.js planned |
-| 402-09 | App writes DB, full CRUD | ⬜ | Spencer/James/Parker | Wed 11:59P slice / Thu 11:59P | — |
-| 402-10 | Don't redo Excel/ERD/SQL as schema evolves | 🟡 | Spencer | Thu 11:59P | Rule adopted: build once Tue |
-| 402-11 | Inquiry form fields (multi-selects normalized) | ⬜ | Spencer | Thu 11:59P | — |
-| 402-12 | Lite CRM entities (dedupe by email) | ⬜ | Spencer | Thu 11:59P | 005_crm migration planned |
-| 402-13 | Field entry fields | 🟡 | Spencer/James | Thu 11:59P | Drafted in Field PWA spec |
-| 402-14 | Offline idempotency + conflict data | 🟡 | James/Spencer | Thu 11:59P | UUID + version/409 design done |
-| 402-15 | Pillars, projects, businesses | ⬜ | Spencer/Liam | Thu 11:59P | — |
-| 402-16 | Stories, photos, consent (+guardian) | 🟡 | Spencer/James | Thu 11:59P | 003_media_consent planned; S3 decided |
-| 402-17 | Users, roles, MFA credentials | 🟡 | Parker/Spencer | Thu 11:59P | RBAC spec drafted; add Viewer role |
-| 402-18 | CMS content + version history | ⬜ | Spencer/Liam | Thu 11:59P | First to cut if behind |
-| 402-19 | University board (or justify defer) | ⬜ | Spencer/Liam | Thu 11:59P | — |
-| 402-20 | AI triage/override/draft data | 🟡 | James/Spencer | Thu 11:59P | AI guardrails spec drafted |
-| 402-21 | Audit log | ⬜ | Parker/Spencer | Thu 11:59P | middleware/audit.js planned |
-| 402-22 | DB roles + least-privilege grants | ⬜ | Parker/Spencer | Thu 11:59P | Card deferred to Tue planning |
+| 402-01 | Data discovery: all entities + fields | ✅ | Spencer | Thu 11:59P (draft Tue) | Entities in xlsx UNF tab and 33-table schema in srca_init.sql; merged (PR 2). Spencer review still open |
+| 402-02 | 3NF Excel, one step per tab | 🟡 | Spencer | Thu 11:59P | xlsx has UNF, 1NF, 2NF, 3NF tabs on main (76e5891). Spencer has not reviewed it; NORMALIZATION_REVIEW.md not written |
+| 402-03 | Surrogate keys on separate tab | 🟡 | Spencer | Thu 11:59P | Surrogate Keys tab exists in the xlsx on main. Needs Spencer's check before Thu submit |
+| 402-04 | ERD: tables, fields, types | ✅ | Spencer | Tue + Thu 11:59P | SRCA_ERD.png/svg/html + dbml on main (PR 15); parity check 0 mismatches for 33 tables. Tue FigJam placement not provable here |
+| 402-05 | ERD: relationships, cardinality, optionality | ✅ | Spencer | Tue + Thu 11:59P | ERD has Refs, nullability and one-to-one marks; parity script checks them (e1d06c1). FigJam copy still a human step |
+| 402-06 | DDL script (create) | ✅ | Spencer | Thu 11:59P | srca_init.sql runs clean on empty PG16 and Neon (SQL_VERIFICATION.md). Ledger stops at 011; 012-015 are not in it |
+| 402-07 | DML script (populate) | ✅ | Spencer | Thu 11:59P | Seeds in app/src/db/seeds/01_reference.sql and 02_demo_data.sql, also inlined in srca_init.sql; row counts logged |
+| 402-08 | App reads DB via SQL (live stats) | ✅ | Spencer/Liam | Thu 11:59P | stats.js reads approved-only DB views with as-of date; used by routes/public/index.js and api/public.js; live-stats.test.js |
+| 402-09 | App writes DB, full CRUD | 🟡 | Spencer/James/Parker | Wed 11:59P slice / Thu 11:59P | Create/update/delete routes exist for field entries, CRM, CMS, users, documents. Wed screenshot and LIVE_CRUD_PROOF.sql missing |
+| 402-10 | Don't redo Excel/ERD/SQL as schema evolves | 🟡 | Spencer | Thu 11:59P | Baseline xlsx, ERD, init SQL kept, not redone. SCHEMA_DELTA.md not written; 012-015 (4 new tables) absent from ERD and init |
+| 402-11 | Inquiry form fields (multi-selects normalized) | ✅ | Spencer | Thu 11:59P | inquiries, inquiry_pillars, inquiry_support_types in migration 005; form fields PRs 5 and 29; inquiry-form.test.js |
+| 402-12 | Lite CRM entities (dedupe by email) | ✅ | Spencer | Thu 11:59P | contacts email UNIQUE (005), notes, owner, status; 013 contacts and note history, 015 follow-ups; CSV export; PRs 20, 25 merged |
+| 402-13 | Field entry fields | ✅ | Spencer/James | Thu 11:59P | field_entries, field_entry_photos, consent_records in migrations 002/003 with GPS, review status; field-sync.test.js |
+| 402-14 | Offline idempotency + conflict data | ✅ | James/Spencer | Thu 11:59P | client_submission_id UUID UNIQUE, version_number, field_entry_conflicts (008); field-sync.test.js. 10-entry airplane test not done |
+| 402-15 | Pillars, projects, businesses | ✅ | Spencer/Liam | Thu 11:59P | pillars and projects_businesses tables (002) seeded and read by public pages and map pins |
+| 402-16 | Stories, photos, consent (+guardian) | ✅ | Spencer/James | Thu 11:59P | media_assets and consent_records with guardian and withdrawn_at (003); withdraw route; PR 27 consent coverage still draft |
+| 402-17 | Users, roles, MFA credentials | ✅ | Parker/Spencer | Thu 11:59P | users, roles, permissions, user_roles with viewer alias and TOTP columns (001, 009, 011); rbac and auth-mfa tests |
+| 402-18 | CMS content + version history | ✅ | Spencer/Liam | Thu 11:59P | cms_sections, cms_revisions, accountability_documents, team_and_partners (004); draft, publish, rollback routes; cms.test.js |
+| 402-19 | University board (or justify defer) | ✅ | Spencer/Liam | Thu 11:59P | university_challenges and university_applications tables in migration 005 (data covered). Board UI is plan 06, not built |
+| 402-20 | AI triage/override/draft data | 🟡 | James/Spencer | Thu 11:59P | triage_rules, ai_settings, ai_call_logs, inquiry draft-reply columns (006); overrides go to audit_logs. No donor update tables yet (plan 07) |
+| 402-21 | Audit log | ✅ | Parker/Spencer | Thu 11:59P | audit_logs table (001), logAudit used for CSV export and mutations; srca_app cannot update, delete or truncate it |
+| 402-22 | DB roles + least-privilege grants | 🟡 | Parker/Spencer | Thu 11:59P | Grants verified (8 checks), prod runs as srca_app via db:bootstrap (PR 13). Backup restore test NOT done yet (IS 404 handoff) |
 
 <a id="is403"></a>
-## IS 403 — Class requirements — 7%
+## IS 403 — Class requirements — 68%
 
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
-| 403-01 | Node.js + Express stack | 🟡 | Parker | Thu 11:59P | Decided; repo scaffold in progress (feature/app-scaffold) |
-| 403-02 | Professional public landing page | ⬜ | Liam | Thu 11:59P | UI on hold until logo |
-| 403-03 | Staff login protects admin | ⬜ | Parker | Thu 11:59P | Gate Wed 10 AM |
-| 403-04 | Live metric for logged-in staff | ⬜ | Spencer | Thu 11:59P | — |
-| 403-05 | Meaningful cookies | ⬜ | Parker | Thu 11:59P | Postgres-backed sessions |
-| 403-06 | External API (Map) | ⬜ | Liam | Thu 11:59P | D3 map library decided Tue 9 |
-| 403-07 | Full CRUD to PostgreSQL | ⬜ | Spencer | Thu 11:59P | — |
-| 403-08 | Security best practices | ⬜ | Parker | Thu 11:59P | Helmet, param SQL, CSRF, rate limit planned |
-| 403-09 | WCAG 2.2 AA | ⬜ | Liam | Thu 11:59P | — |
-| 403-10 | Responsive mobile + desktop | ⬜ | Liam | Thu 11:59P | — |
-| 403-11 | Offline capability (PWA) | 🟡 | James | Thu 11:59P | Design done (Dexie outbox); build starts Tue |
-| 403-12 | Meaningful code comments | ⬜ | Parker | Thu 11:59P | — |
+| 403-01 | Node.js + Express stack | ✅ | Parker | Thu 11:59P | Express 4 + Node 22 app on main (app/package.json, src/app.js); live at srca.life per docs/is404/IS404_PDF.md |
+| 403-02 | Professional public landing page | 🟡 | Liam | Thu 11:59P | Home page built, live at srca.life. Header still shows text SR&C stand-in; final logo not in public/img/brand (only README) |
+| 403-03 | Staff login protects admin | ✅ | Parker | Thu 11:59P | requireLogin + requireAnyAdmin on all /admin routes; MFA; tests in rbac.test.js and auth-mfa.test.js |
+| 403-04 | Live metric for logged-in staff | ✅ | Spencer | Thu 11:59P | Admin dashboard shows live DB counts (pending reviews, conflicts, open inquiries); views/admin/dashboard.ejs |
+| 403-05 | Meaningful cookies | ✅ | Parker | Thu 11:59P | srca.sid session cookie (HttpOnly, Secure, SameSite lax, Postgres store) plus srca_mode and trusted-device cookies |
+| 403-06 | External API (Map) | ✅ | Liam | Thu 11:59P | Public /map uses Leaflet 1.9.4 (cdnjs, pinned) with OpenStreetMap tiles and a text list fallback (public/js/map.js) |
+| 403-07 | Full CRUD to PostgreSQL | ✅ | Spencer | Thu 11:59P | Create, read, update, delete in code: CRM inquiries, notes, accountability docs, CMS, users; tests cms, crm-contacts |
+| 403-08 | Security best practices | 🟡 | Parker | Thu 11:59P | Built: Helmet CSP, HSTS, CSRF, rate limits, param SQL, RBAC and lockout tests. Missing: hostile tests, docs/SECURITY.md, npm audit record |
+| 403-09 | WCAG 2.2 AA | 🟡 | Liam | Thu 11:59P | Public pages and /field shell: 0 axe violations (ACCESSIBILITY_AUDIT.md). Admin pages, VoiceOver, live Lighthouse not done |
+| 403-10 | Responsive mobile + desktop | 🟡 | Liam | Thu 11:59P | Mobile-first CSS (public.css 360px base), viewport meta, admin.css media query; axe at 375 px. No 360 px phone or admin check |
+| 403-11 | Offline capability (PWA) | 🟡 | James | Thu 11:59P | Built: field-app/sw.js, IndexedDB outbox, sync tests. No 10-entry batch test or real-phone airplane-mode run yet (08.4, 08.2) |
+| 403-12 | Meaningful code comments | 🟡 | Parker | Thu 11:59P | Decision-explaining comments in app.js, middleware, routes and sw.js; no full pass across PWA sync and AI code yet |
 | 403-13 | Zip source code | ⬜ | Parker | Thu 11:59P | — |
-| 403-14 | Live URL ready for overnight probing | ⬜ | Parker | Thu 11:59P | — |
+| 403-14 | Live URL ready for overnight probing | 🟡 | Parker | Thu 11:59P | Live at https://srca.life (EB Green, HTTPS). 404 and 500 handlers hide errors. Not submitted; hostile bad-input probing not done |
 
 <a id="client"></a>
-## Client features (IS 403 wishlist) — 13%
+## Client features (IS 403 wishlist) — 72%
 
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
@@ -180,107 +183,107 @@ Last updated: **Mon Nov 30, evening** (app scaffold being built right now). Sour
 | CL-A03 | AA palette + free web fonts | 🟡 | Liam | Thu 11:59P | Palette locked (flag colors); fonts in guide draft |
 | CL-A04 | Photo style + respectful SI identity | 🟡 | Liam | Thu 11:59P | In brand guide draft |
 | CL-A05 | Editable source + SVG/PNG/PDF, SR&C owns rights | ⚠️ | Liam | Thu 11:59P | Current icon from Design.com AI; redraw must replace it |
-| CL-B01 | English, plain, icon-friendly UI | ⬜ | Liam | Thu 11:59P | Decided; not built |
-| CL-B02 | Headline numbers computed from approved entries | ⬜ | Spencer | Thu 11:59P | Faculty will add an entry + refresh |
-| CL-B03 | Home page | ⬜ | Liam | Thu 11:59P | — |
-| CL-B04 | About page | ⬜ | Liam | Thu 11:59P | Placeholder card deferred to Tue |
-| CL-B05 | Our Work page per pillar | ⬜ | Liam | Thu 11:59P | — |
-| CL-B06 | Impact Map (interactive) | ⬜ | Liam | Thu 11:59P | D3 pending |
-| CL-B07 | Our Businesses profiles | ⬜ | Liam | Thu 11:59P | — |
-| CL-B08 | Accountability page | ⬜ | Liam | Thu 11:59P | — |
-| CL-B09 | Get Involved (3 paths) | ⬜ | Liam | Thu 11:59P | — |
-| CL-B10 | University Project Board | ⬜ | Liam/Spencer | Thu 11:59P | Likely scope cut; justify |
-| CL-B11 | Contact page + named contact | ⬜ | Liam | Thu 11:59P | — |
-| CL-B12 | Inquiry form fields | ⬜ | Spencer | Thu 11:59P | — |
-| CL-C01 | MFA for staff | 🟡 | Parker | Thu 11:59P | Decided: TOTP, once per new device, revocable trust |
-| CL-C02 | 3-role RBAC (admin/editor/viewer) | 🟡 | Parker | Thu 11:59P | RBAC spec drafted; map 6 roles → 3, add Viewer |
-| CL-C03 | Lite CRM in PostgreSQL | ⬜ | Spencer | Thu 11:59P | — |
-| CL-C04 | CRM status workflow | ⬜ | Spencer | Thu 11:59P | — |
-| CL-C05 | Notes, extra contacts, owner | ⬜ | Spencer | Thu 11:59P | — |
-| CL-C06 | Filter by type/status/pillar/owner | ⬜ | Spencer | Thu 11:59P | — |
-| CL-C07 | Admin-only CSV export | ⬜ | Spencer/Parker | Thu 11:59P | — |
-| CL-C08 | Auto-reply email | ⬜ | Spencer/Parker | Thu 11:59P | SES on srca.life planned |
-| CL-C09 | Staff notification email | ⬜ | Spencer/Parker | Thu 11:59P | — |
-| CL-C10 | Spam protection + rate limit | ⬜ | Parker | Thu 11:59P | — |
-| CL-C11 | Dedupe submitters by email | ⬜ | Spencer | Thu 11:59P | — |
-| CL-C12 | 5-business-day no-response flag | ⬜ | Spencer | Thu 11:59P | Moved to Must |
-| CL-C13 | CMS for non-developers | ⬜ | Spencer | Thu 11:59P | First to cut if behind |
-| CL-C14 | CMS version history | ⬜ | Spencer | Thu 11:59P | — |
-| CL-C15 | Story/photo consent tracking | ⬜ | James/Spencer | Thu 11:59P | — |
-| CL-C16 | Guardian consent for children | ⬜ | James/Spencer | Thu 11:59P | — |
-| CL-C17 | Instant consent withdrawal | ⬜ | Spencer | Thu 11:59P | services/consent.js planned |
-| CL-C18 | Field entry review queue | ⬜ | Spencer | Thu 11:59P | Spine gate Wed 2 PM |
-| CL-D01 | Mobile-first for cheap Android | ⬜ | James | Thu 11:59P | — |
-| CL-D02 | < 1 MB first load | ⬜ | James/Liam | Thu 11:59P | Target < 300 KB field app |
-| CL-D03 | Compress/resize images | 🟡 | James | Thu 11:59P | Decided: 150–300 KB on phone, strip EXIF |
-| CL-D04 | Readable < 5 s on Slow 3G | ⬜ | James/Liam | Thu 11:59P | — |
-| CL-D05 | No video/large downloads | ⬜ | James | Thu 11:59P | — |
-| CL-D06 | Installable PWA | ⬜ | James | Thu 11:59P | — |
-| CL-D07 | Field entry capture schema | 🟡 | James | Thu 11:59P | Field PWA spec drafted |
-| CL-D08 | Offline save + auto sync | 🟡 | James | Thu 11:59P | Outbox + UUID idempotency designed |
-| CL-D09 | Resumable background photo upload | ⬜ | James | Thu 11:59P | S3 presigned decided |
-| CL-D10 | Offline conflict handling | 🟡 | James | Thu 11:59P | Version + 409 + side-by-side picker designed |
-| CL-D11 | 10-entry airplane-mode test | ⬜ | James | Thu 11:59P (Wed run) | Demo centerpiece |
-| CL-E01 | AI inquiry triage | 🟡 | James | Thu 11:59P | Spec + rules-first; Bedrock switch ships off |
-| CL-E02 | Triage override logging | 🟡 | James | Thu 11:59P | In AI spec |
-| CL-E03 | AI draft replies (never auto-sent) | ⬜ | James | Thu 11:59P | May defer (decide Wed night) |
-| CL-E04 | AI donor updates linked to entries | ⬜ | James | Thu 11:59P | May defer; $0 fact sheet fallback |
-| CL-E05 | Human-in-the-loop gate | 🟡 | James | Thu 11:59P | In AI spec |
-| CL-E06 | No beneficiary PII / unconsented photos to AI | 🟡 | James/Parker | Thu 11:59P | PII scrubber in spec |
-| CL-E07 | In-product AI docs (provider, data, cost, fallback) | ⬜ | James | Thu 11:59P | — |
-| CL-E08 | 30-inquiry triage accuracy test | ⬜ | James | Thu 11:59P | — |
-| CL-F01 | Build vs. buy analysis | ⬜ | Liam/Parker | Thu 11:59P | — |
-| CL-F02 | Running costs + client ownership | 🟡 | Parker | Thu 11:59P | AWS est. $55–100/mo (no NAT) |
-| CL-F03 | Audit log | ⬜ | Parker | Thu 11:59P | Test with approve + CSV export |
-| CL-F04 | Short threat model | ⬜ | Parker | Thu 11:59P | — |
-| CL-F05 | Daily backups + tested restore | ⬜ | Parker | Thu 11:59P | RDS 7-day backups planned |
-| CL-F06 | Privacy policy page | ⬜ | Liam | Thu 11:59P | — |
-| CL-F07 | Form consent + data minimization | ⬜ | Spencer/Parker | Thu 11:59P | In MoSCoW Must |
-| CL-F08 | WCAG 2.2 AA verification | ⬜ | Liam | Thu 11:59P | — |
+| CL-B01 | English, plain, icon-friendly UI | 🟡 | Liam | Thu 11:59P | Plain-English pages are built (app/src/views/public). Icon-friendly and low-literacy check not recorded yet. |
+| CL-B02 | Headline numbers computed from approved entries | ✅ | Spencer | Thu 11:59P | stats.js reads approved-only DB views; live-stats.test.js; home and pillar pages show an as-of date. |
+| CL-B03 | Home page | ✅ | Liam | Thu 11:59P | GET / renders public/home with live stats and CMS sections. |
+| CL-B04 | About page | 🟡 | Liam | Thu 11:59P | /about live with CMS slots, but shows a placeholder notice until SR&C supplies its story. |
+| CL-B05 | Our Work page per pillar | ✅ | Liam | Thu 11:59P | GET /our-work/:pillar for education, water-shelter and jobs, with live stats and projects. |
+| CL-B06 | Impact Map (interactive) | ✅ | Liam | Thu 11:59P | /map is live: Leaflet plus OpenStreetMap fed by /api/public/map (rounded pins). Uses Leaflet, not D3. |
+| CL-B07 | Our Businesses profiles | ✅ | Liam | Thu 11:59P | GET /businesses lists business rows from the database (public/businesses.ejs). |
+| CL-B08 | Accountability page | ✅ | Liam | Thu 11:59P | GET /accountability shows public documents and live numbers; marked placeholder when none uploaded. |
+| CL-B09 | Get Involved (3 paths) | ✅ | Liam | Thu 11:59P | /get-involved plus three pre-filled paths (donor, university, business) feeding the inquiry form. |
+| CL-B10 | University Project Board | ⚠️ | Liam/Spencer | Thu 11:59P | No /university route or view on main; tables only. Plan 06 defaults to Phase 2. Decide build or defer before Thu. |
+| CL-B11 | Contact page + named contact | ✅ | Liam | Thu 11:59P | GET /contact with the shared inquiry form and type picker. |
+| CL-B12 | Inquiry form fields | ✅ | Spencer | Thu 11:59P | Fields on main: country/state, role, support types, newsletter opt-in (PRs 5 and 29); tests inquiry-form.test.js. |
+| CL-C01 | MFA for staff | ✅ | Parker | Thu 11:59P | TOTP setup and verify routes, 30-day trusted device, admin MFA reset. Tests auth-mfa.test.js, mfa-setup-race.test.js. |
+| CL-C02 | 3-role RBAC (admin/editor/viewer) | ✅ | Parker | Thu 11:59P | Roles map to admin/editor/viewer (brief_alias); Viewer seeded. rbac.test.js: Viewer gets 403 on every CRM POST. |
+| CL-C03 | Lite CRM in PostgreSQL | ✅ | Spencer | Thu 11:59P | CRM tables (005_crm.sql) with /admin/crm list, detail and intake views on main. |
+| CL-C04 | CRM status workflow | ✅ | Spencer | Thu 11:59P | Status workflow New, Contacted, In Conversation, Partner-Donor, Closed via POST /admin/crm/:id/status. |
+| CL-C05 | Notes, extra contacts, owner | ✅ | Spencer | Thu 11:59P | Notes (edit and delete), extra contacts and owner change on main. PR 20 merged; test crm-contacts.test.js. |
+| CL-C06 | Filter by type/status/pillar/owner | ✅ | Spencer | Thu 11:59P | CRM list filters by type, status, pillar, owner and overdue. |
+| CL-C07 | Admin-only CSV export | ✅ | Spencer/Parker | Thu 11:59P | GET /admin/crm/export.csv needs crm:view_financials, audit-logged. rbac.test.js: Viewer 403, Master Admin 200. |
+| CL-C08 | Auto-reply email | 🟡 | Spencer/Parker | Thu 11:59P | Receipt queued in the intake transaction (PR 23, email-outbox.test.js). Real SES send not proven; domain not set up. |
+| CL-C09 | Staff notification email | 🟡 | Spencer/Parker | Thu 11:59P | Owner alert queued with the receipt (PR 23). Without SES it only logs; real send needs SES verified. |
+| CL-C10 | Spam protection + rate limit | ✅ | Parker | Thu 11:59P | Honeypot drops bots; publicFormLimiter on POST /api/inquiries; CSRF check. Test triage.test.js:137. |
+| CL-C11 | Dedupe submitters by email | ✅ | Spencer | Thu 11:59P | Contacts upserted by lower-cased email. triage.test.js: 30 inquiries dedupe to one contact per email. |
+| CL-C12 | 5-business-day no-response flag | ✅ | Spencer | Thu 11:59P | 5-business-day Overdue badge, CRM filter and dashboard count. Auto-reply does not clear it. |
+| CL-C13 | CMS for non-developers | ✅ | Spencer | Thu 11:59P | Staff Site Editor at /admin/site: draft, publish. Test cms.test.js: publishing changes the home page. |
+| CL-C14 | CMS version history | ✅ | Spencer | Thu 11:59P | Revision history with rollback route; cms.test.js proves rollback restores the earlier text. |
+| CL-C15 | Story/photo consent tracking | ✅ | James/Spencer | Thu 11:59P | consent_records saved with field entries; /admin/consent lists them. Draft PR 27 would add full coverage checks. |
+| CL-C16 | Guardian consent for children | ✅ | James/Spencer | Thu 11:59P | Child photo refused without guardian name and relationship. Test consent.test.js:140. |
+| CL-C17 | Instant consent withdrawal | ✅ | Spencer | Thu 11:59P | One-click withdraw unpublishes photos in one transaction with audit row. Test consent.test.js:77. |
+| CL-C18 | Field entry review queue | ✅ | Spencer | Thu 11:59P | /admin/review queue: approve, return, conflict keep-server, photo publish. Test field-sync.test.js:143. |
+| CL-D01 | Mobile-first for cheap Android | 🟡 | James | Thu 11:59P | 48 px tap targets, installable PWA, field app 112,888 bytes. No 360 px or real-phone result recorded (plan 08.2). |
+| CL-D02 | < 1 MB first load | 🟡 | James/Liam | Thu 11:59P | PERF_RESULTS.md: /field 37.6 KB, / 98.7 KB, /map 181.9 KB, /contact 96.2 KB. Only 4 of 9 routes; screenshots pending. |
+| CL-D03 | Compress/resize images | ✅ | James | Thu 11:59P | Phone resizes photos to 1280 px edge, 300 KB target, EXIF dropped (photos.js). No test or before/after size yet. |
+| CL-D04 | Readable < 5 s on Slow 3G | 🟡 | James/Liam | Thu 11:59P | Public pages pass Slow 3G (4.5 s). /field first paint 6.244 s is a MISS; fix is plan 08.5, then re-measure. |
+| CL-D05 | No video/large downloads | ✅ | James | Thu 11:59P | No video, iframe or large media in views, public/ or field-app/ (Dec 2 workstream review). |
+| CL-D06 | Installable PWA | ✅ | James | Thu 11:59P | Manifest linked, icons present, service worker registered at /field/sw.js. Real-phone install not yet shown. |
+| CL-D07 | Field entry capture schema | ✅ | James | Thu 11:59P | Field form and POST/PUT /api/field/entries on main with tests (field-sync.test.js). |
+| CL-D08 | Offline save + auto sync | ✅ | James | Thu 11:59P | IndexedDB outbox plus sync with backoff; replay by client_submission_id makes one row (field-sync.test.js:81). |
+| CL-D09 | Resumable background photo upload | 🟡 | James | Thu 11:59P | Photos queue and retry one at a time via presign and complete routes. Not mid-file resumable; no real S3 run recorded. |
+| CL-D10 | Offline conflict handling | ✅ | James | Thu 11:59P | Stale PUT gets 409, both versions saved, side-by-side picker. Tests field-sync.test.js:107-200. |
+| CL-D11 | 10-entry airplane-mode test | ⚠️ | James | Thu 11:59P (Wed run) | Not run. Needs the 10-entry batch test (plan 08.4) and the real airplane-mode phone run (08.2) before Thu demo. |
+| CL-E01 | AI inquiry triage | ✅ | James | Thu 11:59P | Rules triage saves type, pillar, value, spam, owner on every inquiry. Bedrock stays off. Spam with no links is missed. |
+| CL-E02 | Triage override logging | 🟡 | James | Thu 11:59P | Overrides write TRIAGE_OVERRIDE audit rows. Missing: spam override, summary card, test for type/pillar audit row (07.3). |
+| CL-E03 | AI draft replies (never auto-sent) | 🟡 | James | Thu 11:59P | Only a static template box in crm-detail.ejs. Draft columns exist but nothing writes them; generate, approve, audit not built (07.1). |
+| CL-E04 | AI donor updates linked to entries | ⚠️ | James | Thu 11:59P | No route, view or service for donor updates. Plan 07.2 not started; decide defer or build, use fact-sheet fallback. |
+| CL-E05 | Human-in-the-loop gate | 🟡 | James | Thu 11:59P | Holds only because no AI output leaves SR&C today. No approve step with who and when until 07.1 and 07.2. |
+| CL-E06 | No beneficiary PII / unconsented photos to AI | ✅ | James/Parker | Thu 11:59P | Scrubber sends categories and counts only; final gate in bedrock.js; pii-scrubber.test.js. Leak test covers 3 names. |
+| CL-E07 | In-product AI docs (provider, data, cost, fallback) | 🟡 | James | Thu 11:59P | Facts are in guidelines/EVALS.md and the admin AI settings page. docs/ai/AI_PRODUCT_SPEC.md not written (07.4, do last). |
+| CL-E08 | 30-inquiry triage accuracy test | ✅ | James | Thu 11:59P | 30 labeled inquiries scored: rules get all four right on 19 of 30. Bedrock not run; the report says so. |
+| CL-F01 | Build vs. buy analysis | ⬜ | Liam/Parker | Thu 11:59P | Not started: no docs/ops folder, BUILD_VS_BUY.md not written (plan 09.3). Write before Thu. |
+| CL-F02 | Running costs + client ownership | 🟡 | Parker | Thu 11:59P | AWS cost table in docs/is404/IS404_PDF.md section 6. Still need COSTS.md with domain, SES, S3, AI and account hand-over. |
+| CL-F03 | Audit log | 🟡 | Parker | Thu 11:59P | Audit rows are written (approve, export, consent, roles). No screen to read them yet (plan 03.2); no export or approve row test. |
+| CL-F04 | Short threat model | ⬜ | Parker | Thu 11:59P | Not started: THREAT_MODEL.md not written; docs/ops does not exist (plan 09.3). Write before Thu. |
+| CL-F05 | Daily backups + tested restore | 🟡 | Parker | Thu 11:59P | Backup settings are documented. No restore-test write-up yet; needs Spencer to restore to a throwaway instance. |
+| CL-F06 | Privacy policy page | ✅ | Liam | Thu 11:59P | /privacy live (route plus privacy.ejs); PR 34 merged retention and AI wording (not in this checkout). |
+| CL-F07 | Form consent + data minimization | 🟡 | Spencer/Parker | Thu 11:59P | Consent required on every form (inquiries.js:76-100). Still need a short data-minimization table (plan 04.2). |
+| CL-F08 | WCAG 2.2 AA verification | 🟡 | Liam | Thu 11:59P | Public pages: 0 axe violations (ACCESSIBILITY_AUDIT.md). Admin and field pages never checked (plan 09.4). |
 | CL-F09 | SPF / DKIM / DMARC | 🟡 | Parker | Thu 11:59P | srca.life → Route 53 in progress; SES next |
-| CL-F10 | Handoff docs (admin guide, README, runbook) | ⬜ | Parker/Liam | Thu 11:59P | — |
-| CL-F11 | Non-developer acceptance test | ⬜ | Liam/Spencer | Thu 11:59P | — |
+| CL-F10 | Handoff docs (admin guide, README, runbook) | 🟡 | Parker/Liam | Thu 11:59P | app/README.md, 3 how-tos in docs/admin/, IS404_HANDOFF_DRAFT.md, deploy runbook. ADMIN_GUIDE.md and RUNBOOK.md not written. |
+| CL-F11 | Non-developer acceptance test | 🟡 | Liam/Spencer | Thu 11:59P | Publish, approve and export all exist. No non-developer has tried them; needs the admin guide first (plan 10.2). |
 | CL-F12 | Problem-first scoping + extra mile | 🟡 | All | Thu 11:59P / Fri 3P | Matrix col 2 + direction memo |
 
 <a id="is404"></a>
-## IS 404 — Infrastructure — 10%
+## IS 404 — Infrastructure — 87%
 
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
-| 404-01 | Team owns AWS charges | 🟡 | Parker | Ongoing | Step 0: $50 budget alert started |
-| 404-02 | Least privilege (IAM, SGs) | 🟡 | Parker | Thu 11:59P | Step 0: root MFA + IAM users in progress |
-| 404-03 | Region justification | 🟡 | Parker | Thu 11:59P | Sydney chosen (closest to Honiara); write in PDF |
-| 404-04 | AZ choice + count (2+) | ⬜ | Parker | Thu 11:59P | — |
-| 404-05 | Custom VPC, not 10.10.0.0/16 | ⬜ | Parker | Thu 11:59P | CIDR 10.20.0.0/16 picked (step 2) |
-| 404-06 | Subnets across 2+ AZs | ⬜ | Parker | Thu 11:59P | No NAT; DB in private subnets |
-| 404-07 | App on Elastic Beanstalk in VPC | ⬜ | Parker | Thu 11:59P | Step 6 |
-| 404-08 | Load-balanced, 2+ AZs | ⬜ | Parker | Thu 11:59P | Min 1, max 2 |
-| 404-09 | Custom domain | 🟡 | Parker | Thu 11:59P | srca.life owned; NS → Route 53 in progress |
-| 404-10 | HTTPS with valid cert | ⬜ | Parker | Thu 11:59P | ACM srca.life + *.srca.life (step 7) |
-| 404-11 | HTTP → HTTPS redirect | ⬜ | Parker | Thu 11:59P | — |
-| 404-12 | RDS PostgreSQL connected | ⬜ | Parker/Spencer | Thu 11:59P | db.t4g.micro (step 4) |
-| 404-13 | DB creds in Secrets Manager | ⬜ | Parker | Thu 11:59P | — |
-| 404-14 | Beanstalk env props → secret | ⬜ | Parker | Thu 11:59P | — |
-| 404-15 | Merged PR feature → main | 🟡 | Parker | Thu 11:59P | feature/app-scaffold branch open |
-| 404-16 | PDF: live URL | ⬜ | Parker | Thu 11:59P | — |
-| 404-17 | PDF: full saved config text | ⬜ | Parker | Thu 11:59P | No secrets in it |
-| 404-18 | PDF: describe-subnets output | ⬜ | Parker | Thu 11:59P | — |
-| 404-19 | PDF: describe-vpcs output | ⬜ | Parker | Thu 11:59P | — |
-| 404-20 | PDF: RDS table screenshot | ⬜ | Parker | Thu 11:59P | Uncropped: id, status, role, engine, Region, AZ |
-| 404-21 | PDF: merged PR link | ⬜ | Parker | Thu 11:59P | — |
-| 404-22 | PDF: trust statement | ⬜ | Parker | Thu 11:59P | — |
-| 404-23 | PDF: security list | ⬜ | Parker | Thu 11:59P | — |
-| 404-24 | PDF: reliability list | ⬜ | Parker | Thu 11:59P | — |
-| 404-25 | PDF: scalability list | ⬜ | Parker | Thu 11:59P | — |
-| 404-26 | PDF: labeled architecture diagram | ⬜ | Parker | Thu 11:59P (Tue draft) | Same diagram as 401-54 |
-| 404-27 | PDF: traffic flow | ⬜ | Parker | Thu 11:59P | — |
-| 404-28 | PDF: health + troubleshooting | ⬜ | Parker | Thu 11:59P | — |
-| 404-29 | PDF: DB roles + grants | ⬜ | Parker | Thu 11:59P | With Spencer |
-| 404-30 | PDF: monthly cost range + assumptions | 🟡 | Parker | Thu 11:59P | Spencer's $55–100/mo range |
-| 404-31 | EC: CloudFormation VPC (+1) | ⬜ | Parker | Thu 11:59P | srca-vpc.yaml, stack srca-network |
+| 404-01 | Team owns AWS charges | 🟡 | Parker | Ongoing | Budget aws-course-cost-budget ($100/mo) only stated in IS404_PDF.md:13,151; no budget screenshot or CLI output in evidence/. Capture one. |
+| 404-02 | Least privilege (IAM, SGs) | 🟡 | Parker | Thu 11:59P | eb-instance-role.txt, rds-sg-ingress.txt, post-deploy-hardening.txt:6 show least privilege. Demo password and admin MFA check queued Thu (line 8). |
+| 404-03 | Region justification | ✅ | Parker | Thu 11:59P | Sydney vs US justification written in IS404_PDF.md:83 (PDF not exported yet). |
+| 404-04 | AZ choice + count (2+) | ✅ | Parker | Thu 11:59P | 2a and 2b justified in IS404_PDF.md:84; subnets in evidence/vpc-subnets.txt:7-10. |
+| 404-05 | Custom VPC, not 10.10.0.0/16 | ✅ | Parker | Thu 11:59P | VPC 10.20.0.0/16, not default: evidence/vpc-subnets.txt:3; srca-vpc.yaml; stack IN_SYNC in cfn-drift.txt:4. CloudShell paste pending (404-19). |
+| 404-06 | Subnets across 2+ AZs | ✅ | Parker | Thu 11:59P | 2 public + 2 private subnets in 2a/2b, no NAT: evidence/vpc-subnets.txt:7-14. CloudShell paste pending (404-18). |
+| 404-07 | App on Elastic Beanstalk in VPC | ✅ | Parker | Thu 11:59P | srca-prod Ready/Green on srca.life: evidence/eb-environment.txt:6-7; post-deploy-hardening.txt:7 (14:03 smoke, HTTP 301). |
+| 404-08 | Load-balanced, 2+ AZs | ✅ | Parker | Thu 11:59P | ALB in 2a+2b, ASG min 1 max 2: lb-listeners.txt:4, eb-environment.txt:22. Repo 01_node.config says MaxSize 1; PR #30 open to align. |
+| 404-09 | Custom domain | 🟡 | Parker | Thu 11:59P | Cert covers srca.life and www (lb-listeners.txt:12) but no Route 53 record list in evidence/. Add a sanitized list-resource-record-sets. |
+| 404-10 | HTTPS with valid cert | ✅ | Parker | Thu 11:59P | ACM cert for srca.life + www.srca.life (no wildcard) ISSUED; TLS 1.3/1.2 on ALB 443: evidence/lb-listeners.txt:8,12-13. |
+| 404-11 | HTTP → HTTPS redirect | ✅ | Parker | Thu 11:59P | ALB 80 to 301 HTTPS: lb-listeners.txt:9; re-verified post-deploy-hardening.txt:7; also 01_node.config:80-96. |
+| 404-12 | RDS PostgreSQL connected | ✅ | Parker/Spencer | Thu 11:59P | srca-db PG 16.13 private, encrypted: evidence/rds-srca-db.txt:3-6; app connected as srca_app (eb-env-var-names.txt:26, hardening.txt:5). |
+| 404-13 | DB creds in Secrets Manager | ✅ | Parker | Thu 11:59P | srca/app secret read by instance role (eb-instance-role.txt:9-14); loadSecrets.js:65-67 reads it at boot; RDS master secret in Secrets Manager. PR #4. |
+| 404-14 | Beanstalk env props → secret | ✅ | Parker | Thu 11:59P | APP_SECRET_ARN only; DB_SECRET_ARN removed 13:54 (post-deploy-hardening.txt:5). eb-env-var-names.txt is the older baseline that still lists it. |
+| 404-15 | Merged PR feature → main | ✅ | Parker | Thu 11:59P | PR #1 feature/app-scaffold merged to main (gh pr list); more IS 404 PRs merged (#18, #21, #24, #26, #31-33). |
+| 404-16 | PDF: live URL | ✅ | Parker | Thu 11:59P | Live URL srca.life linked in IS404_PDF.md:3,49. PDF itself not exported yet; recheck at export. |
+| 404-17 | PDF: full saved config text | 🟡 | Parker | Thu 11:59P | Section 1.1 is a placeholder (IS404_PDF.md:55-57). Parker runs eb config save per Appendix A.2 and pastes, masked. |
+| 404-18 | PDF: describe-subnets output | 🟡 | Parker | Thu 11:59P | Section 1.2 is a placeholder (IS404_PDF.md:62-64). Run Appendix A.1 describe-subnets in CloudShell and paste. Baseline: vpc-subnets.txt. |
+| 404-19 | PDF: describe-vpcs output | 🟡 | Parker | Thu 11:59P | Section 1.2 JSON is a placeholder (IS404_PDF.md:66-68). Run Appendix A.1 describe-vpcs in CloudShell and paste. |
+| 404-20 | PDF: RDS table screenshot | 🟡 | Parker | Thu 11:59P | Section 1.3 screenshot is a placeholder (IS404_PDF.md:73). Take the uncropped RDS table per Appendix A.3. Text proof: rds-srca-db.txt. |
+| 404-21 | PDF: merged PR link | ✅ | Parker | Thu 11:59P | PR #1 URL in IS404_PDF.md:50; PR #1 shows MERGED in gh pr list. |
+| 404-22 | PDF: trust statement | ✅ | Parker | Thu 11:59P | 3-sentence trust summary written at IS404_PDF.md:79-80 (PDF not exported yet). |
+| 404-23 | PDF: security list | ✅ | Parker | Thu 11:59P | Security list written at IS404_PDF.md:86-91, backed by evidence/ files. Demo password and MFA check still queued Thu. |
+| 404-24 | PDF: reliability list | ✅ | Parker | Thu 11:59P | Reliability list written at IS404_PDF.md:93-97, incl. honest single-AZ tradeoff. |
+| 404-25 | PDF: scalability list | ✅ | Parker | Thu 11:59P | Scalability list written at IS404_PDF.md:99-102. |
+| 404-26 | PDF: labeled architecture diagram | ✅ | Parker | Thu 11:59P (Tue draft) | diagrams/architecture.png shows AZs, subnets, CIDR, IGW, no NAT, Secrets Manager, Route 53, RDS, EB. Embedded at PDF:108. PR #14, #26. |
+| 404-27 | PDF: traffic flow | ✅ | Parker | Thu 11:59P | Traffic flow written at IS404_PDF.md:112-116. |
+| 404-28 | PDF: health + troubleshooting | ✅ | Parker | Thu 11:59P | Health and troubleshooting at IS404_PDF.md:120-132; /health exists (app/src/app.js:55); live check in post-deploy-hardening.txt:5,7. |
+| 404-29 | PDF: DB roles + grants | ✅ | Parker | Thu 11:59P | Roles and grants table at IS404_PDF.md:140-144; matches applyGrants (bootstrap.js:159-185); migrations 013-015 exist. |
+| 404-30 | PDF: monthly cost range + assumptions | ✅ | Parker | Thu 11:59P | Cost table about $65-75/mo with assumptions at IS404_PDF.md:148-167. |
+| 404-31 | EC: CloudFormation VPC (+1) | 🟡 | Parker | Thu 11:59P | srca-vpc.yaml deployed, IN_SYNC 13/13 (cfn-drift.txt:30). Rubric wants template text in the PDF; Appendix still pending (IS404_PDF.md:176). |
 
 <a id="pres"></a>
-## Presentation + cross-cutting — 27%
+## Presentation + cross-cutting — 42%
 
 | ID | Requirement | Status | Owner | Due | Evidence / next step |
 |---|---|:---:|---|---|---|
@@ -289,27 +292,27 @@ Last updated: **Mon Nov 30, evening** (app scaffold being built right now). Sour
 | PRES-03 | Business professional dress | ⬜ | All | Fri 3P | — |
 | PRES-04 | Fit in 20 minutes | ⬜ | Spencer | Fri 3P | Two timed rehearsals |
 | PRES-05 | Problem-centered story | 🟡 | Liam | Fri 3P | Story drafted in direction memo |
-| PRES-06 | Public site demo | ⬜ | Liam | Fri 3P | — |
-| PRES-07 | Admin site demo | ⬜ | Spencer/Parker | Fri 3P | — |
-| PRES-08 | Offline field demo | ⬜ | James | Fri 3P | Airplane → approve → map |
+| PRES-06 | Public site demo | 🟡 | Liam | Fri 3P | Public site is live at srca.life (IS404_PDF.md:19). Demo script and timed rehearsal not in repo yet. |
+| PRES-07 | Admin site demo | 🟡 | Spencer/Parker | Fri 3P | Admin site built (app/src/routes/admin: CRM, follow-ups, review) and live. Demo script and rehearsal not in repo. |
+| PRES-08 | Offline field demo | 🟡 | James | Fri 3P | Field PWA built (app/field-app), server sync tests, slow-3G bytes in docs/field/PERF_RESULTS.md (/field misses 5 s). No real-phone airplane run yet. |
 | PRES-09 | Scope-change justification | ⬜ | Liam | Fri 3P | — |
 | PRES-10 | Stand-out plan executed | ⬜ | All | Fri 3P | — |
-| PRES-11 | Handoff: architecture | ⬜ | Parker | Fri 3P | — |
-| PRES-12 | Handoff: data flow | ⬜ | Parker/Spencer | Fri 3P | — |
+| PRES-11 | Handoff: architecture | 🟡 | Parker | Fri 3P | Architecture diagram on main: docs/is404/diagrams/architecture.png (PRs 14, 26). Slide not built yet. |
+| PRES-12 | Handoff: data flow | 🟡 | Parker/Spencer | Fri 3P | Data-flow diagram on main: docs/is404/diagrams/data-flow.png and traffic flow in IS404_PDF.md section 3. Slide not built yet. |
 | PRES-13 | Handoff: extensibility + build vs buy | ⬜ | Parker/Liam | Fri 3P | — |
 | PRES-14 | Handoff: accounts + ownership | ⬜ | Parker | Fri 3P | srca.life moves to SR&C at handoff |
-| PRES-15 | Handoff: monthly costs | ⬜ | Parker/James | Fri 3P | — |
+| PRES-15 | Handoff: monthly costs | 🟡 | Parker/James | Fri 3P | Itemized cost table with assumptions in docs/is404/IS404_PDF.md section 6 (line 148). Not yet on a slide. |
 | PRES-16 | Handoff: honest finished vs not | ⬜ | Spencer | Fri 3P | — |
 | PRES-17 | Q&A: overnight-informed defense | ⬜ | All | Fri 3P | — |
 | PRES-18 | Q&A: everyone explains every layer | ⬜ | All | Fri 3P | Cross-layer drill Thu/Fri |
 | PRES-19 | Deliberation + feedback etiquette | ⬜ | All | Fri 3P | — |
 | AI-01 | Keyboard rule (outsiders advise only) | 🟡 | All | Ongoing | Following; continuous |
-| AI-02 | Own and test all AI output | 🟡 | All | Ongoing | Sol/Neon reviews on every big output |
-| AI-03 | Disclosure: tools used | ⬜ | James | Thu 11:59P | Owner TBD (default Liam) |
-| AI-04 | Disclosure: what AI produced | ⬜ | James | Thu 11:59P | — |
-| AI-05 | Disclosure: what we did without AI | ⬜ | James | Thu 11:59P | — |
-| AI-06 | Disclosure: decisions + review/testing | ⬜ | James/Liam | Thu 11:59P | — |
-| AI-07 | Keep disclosure separate from product AI docs | ⬜ | James | Thu 11:59P | — |
+| AI-02 | Own and test all AI output | 🟡 | All | Ongoing | Accuracy test on 30 inquiries (docs/ai/AI_ACCURACY_REPORT.md, rules 19/30). App test suite in app/tests. Bedrock not run. Friday Q&A pending. |
+| AI-03 | Disclosure: tools used | 🟡 | James | Thu 11:59P | Draft tools table in docs/AI_DISCLOSURE_DRAFT.md section 1 (lines 13-20). Stale: says app not deployed. Not submitted. |
+| AI-04 | Disclosure: what AI produced | 🟡 | James | Thu 11:59P | Draft lists AI outputs per tool (AI_DISCLOSURE_DRAFT.md:16-20). Needs refresh for newer PRs, then submit Thu. |
+| AI-05 | Disclosure: what we did without AI | 🟡 | James | Thu 11:59P | Draft section 2 lists work done without AI (AI_DISCLOSURE_DRAFT.md:24-34); several items still in progress or planned. Not submitted. |
+| AI-06 | Disclosure: decisions + review/testing | 🟡 | James/Liam | Thu 11:59P | Draft covers decisions (line 27) and review and testing (section 3, lines 38-48). Test counts and tags need a Thu refresh. Not submitted. |
+| AI-07 | Keep disclosure separate from product AI docs | 🟡 | James | Thu 11:59P | In-product AI kept as section 4 of the draft (lines 52-59) plus docs/ai/AI_ACCURACY_REPORT.md (30 inquiries). Monthly cost not stated yet. |
 | SVC-01 | Service pitch submitted (1 page) | ✅ | Liam | Mon 2P | Simpli Soap PDF in docs/; confirm portal receipt |
 | SVC-02 | Section 1: the person | ✅ | All | Mon 2P | — |
 | SVC-03 | Section 2: the problem | ✅ | All | Mon 2P | — |
@@ -322,8 +325,8 @@ Last updated: **Mon Nov 30, evening** (app scaffold being built right now). Sour
 | XCT-02 | FigJam team number 4-07 | ✅ | Liam | Mon 11:59P | Fixed |
 | XCT-03 | Cross-class overlap rule | ⬜ | Liam/Spencer/Parker | Tue–Thu | Same as 401-08 |
 | XCT-04 | English, plain, icon-friendly | ⬜ | Liam/Spencer/James | Thu 11:59P | — |
-| XCT-05 | Impact numbers from approved data | ⬜ | Liam/Spencer/James | Thu 11:59P | — |
-| XCT-06 | Submit live URL (custom DNS, HTTPS) | ⬜ | Parker/Liam | Thu 11:59P | — |
+| XCT-05 | Impact numbers from approved data | 🟡 | Liam/Spencer/James | Thu 11:59P | Test proves home numbers use approved entries only (app/tests/live-stats.test.js). Not yet checked on live srca.life. |
+| XCT-06 | Submit live URL (custom DNS, HTTPS) | 🟡 | Parker/Liam | Thu 11:59P | srca.life live on HTTPS with custom DNS (IS404_PDF.md:19-22, evidence/lb-listeners.txt). Portal submission is Thu. |
 | XCT-07 | All Thu turn-ins clean | ⬜ | All | Thu 11:59P | Submit by 9 PM target |
 | XCT-08 | All-developer, ~40 h each | 🟡 | Spencer | Mon–Thu | On track; log on Trello |
 | XCT-09 | Peer evaluations | ⬜ | All | Fri 11:59P | — |

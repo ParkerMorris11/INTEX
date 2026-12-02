@@ -11,7 +11,7 @@
 - **Weight / Demo Value:** Faculty test overnight Thursday by approving a field entry and refreshing Home/Pillars/Map (`CL-B02`), and judges will check About, Accountability, Businesses, and Contact for honesty (zero invented board members, dates, or partner claims). An accessible table twin on `/map` also protects the 8-pt Map and 7-pt WCAG 2.2 AA criteria.
 - **Suggested Timing:** **Wed AM** (purely functional content/data/accessibility pass — separate from Wednesday's brand-kit visual styling).
 
-## Current State (Verified on `feat/eb-runtime-config`)
+## Current State (Verified on `feat/eb-runtime-config`, merged as PR #9)
 - **Public routes (`app/src/routes/public/index.js`):** All 10 routes exist (`/`, `/our-work/:pillar`, `/map`, `/businesses`, `/accountability`, `/get-involved`, `/get-involved/:path`, `/contact`, `/about`, `/privacy`).
 - **Live stats (`app/src/services/stats.js`, `home.ejs`, `pillar.ejs`):** Already query `public_impact_stats` and `public_pillar_stats` from approved `field_entries` with `<time>` as-of dates. Baseline Nov 2026 numbers verified: 105 WASH stations / 450 people, 977 children in school, 65 widows & single mothers, 110 local staff.
 - **Gaps remaining:**

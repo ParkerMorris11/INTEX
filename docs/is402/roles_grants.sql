@@ -1,70 +1,112 @@
 -- =============================================================================
--- SR&C Least-Privilege PostgreSQL Roles & Grants (AWS RDS Bootstrap)
+-- SR&C Least-Privilege PostgreSQL Roles & Grants (AWS RDS Reference)
 -- Team 4-07 — IS 402 (402-22) & IS 404 Handoff Deliverable
--- Run ONCE as the RDS master user after creating the database.
--- Replace <MIGRATOR_PASS> and <APP_PASS> with AWS Secrets Manager values.
+--
+-- Idempotent and transactional: safe to re-run as the RDS master user after
+-- migrations. Matches the production grants applied by `app/src/db/bootstrap.js`
+-- (`applyGrants`).
+--
+-- Production note: `npm run db:bootstrap` runs outside Elastic Beanstalk as the
+-- RDS master user. It enables LOGIN on `srca_app`, sets its password via a
+-- client-side SCRAM-SHA-256 verifier from AWS Secrets Manager, and applies the
+-- exact grants below. When run standalone on a fresh DB, this script creates
+-- `srca_app` as NOLOGIN so no placeholder password is ever installed.
 -- =============================================================================
 
--- 1. Create dedicated roles (never run the Node app as the RDS master user)
-CREATE ROLE srca_migrator LOGIN PASSWORD '<MIGRATOR_PASS>';
-CREATE ROLE srca_app      LOGIN PASSWORD '<APP_PASS>';
+BEGIN;
 
--- 1b. Let the admin user act for srca_migrator. Required on managed Postgres
---     (RDS, Neon) where the master user is not a superuser: without it, step 5
---     fails with "permission denied to change default privileges" and step 6
---     cannot transfer ownership.
-GRANT srca_migrator TO CURRENT_USER;
+-- 1. Create the least-privilege runtime role if it does not already exist
+--    (never run the Node app as the RDS master user).
+--    Created as NOLOGIN here so re-running never sets a placeholder password;
+--    `npm run db:bootstrap` runs `ALTER ROLE srca_app WITH LOGIN PASSWORD ...`.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'srca_app') THEN
+    CREATE ROLE srca_app
+      NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+  END IF;
+END $$;
 
--- 2. Lock down public schema creation
+-- 2. Grant CONNECT on the current database and lock down public schema DDL.
+DO $$
+BEGIN
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO srca_app', current_database());
+END $$;
+
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+REVOKE CREATE ON SCHEMA public FROM srca_app;
 
--- 3. Migrator role: owns schema DDL (runs migrations only)
-GRANT USAGE, CREATE ON SCHEMA public TO srca_migrator;
-GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO srca_migrator;
-GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO srca_migrator;
-
--- 4. Runtime app role: strict DML only (no DDL, no DROP/TRUNCATE, audit_logs append-only)
+-- 3. Runtime app role: strict DML only (no DDL, no DROP/TRUNCATE, append-only audit_logs).
 GRANT USAGE ON SCHEMA public TO srca_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO srca_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO srca_app;
 
--- Enforce append-only security on audit_logs (in addition to DB triggers)
-REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_logs FROM srca_app;
--- No TRUNCATE on any table, and no access to the migration ledger (deploy-time only).
-REVOKE TRUNCATE ON ALL TABLES IN SCHEMA public FROM srca_app;
-REVOKE ALL ON TABLE schema_migrations FROM srca_app;
--- (On AWS, npm run db:bootstrap applies the same rules and also keeps srca_app
---  out of its srca_ops bookkeeping schema; it then checks the effective privileges.)
+-- Enforce append-only security on audit_logs (in addition to DB triggers).
+DO $$
+BEGIN
+  IF to_regclass('public.audit_logs') IS NOT NULL THEN
+    REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.audit_logs FROM srca_app;
+  END IF;
+END $$;
 
--- 5. Default privileges for future tables created by srca_migrator
-ALTER DEFAULT PRIVILEGES FOR ROLE srca_migrator IN SCHEMA public
+-- No TRUNCATE on any table in public.
+REVOKE TRUNCATE ON ALL TABLES IN SCHEMA public FROM srca_app;
+
+-- No direct access to the migration ledger (deploy-time / master-only).
+DO $$
+BEGIN
+  IF to_regclass('public.schema_migrations') IS NOT NULL THEN
+    REVOKE ALL ON TABLE public.schema_migrations FROM srca_app;
+  END IF;
+END $$;
+
+-- Allow app-role predeploy preflight to read applied migration filenames/checksums
+-- via the SECURITY DEFINER function added in migration 012.
+DO $$
+BEGIN
+  IF to_regprocedure('public.applied_migrations()') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.applied_migrations() TO srca_app;
+  END IF;
+END $$;
+
+-- Keep srca_app completely out of bootstrap's private bookkeeping schema.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'srca_ops') THEN
+    REVOKE ALL ON SCHEMA srca_ops FROM PUBLIC, srca_app;
+    REVOKE ALL ON ALL TABLES IN SCHEMA srca_ops FROM srca_app;
+  END IF;
+END $$;
+
+-- 4. Default privileges for future tables/sequences created by the current
+--    (master) role during future migrations.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO srca_app;
 
-ALTER DEFAULT PRIVILEGES FOR ROLE srca_migrator IN SCHEMA public
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO srca_app;
 
--- 6. Hand ownership of the existing schema objects to srca_migrator.
---    Why: Postgres only lets a table's OWNER run ALTER TABLE. srca_init.sql runs as
---    the master user, so without this step later migrations (009+) fail as
---    srca_migrator with "must be owner of table ...". Verified on PG 16 (see
---    docs/is402/SQL_VERIFICATION.md). On RDS the master user created
---    srca_migrator, so it may grant itself membership to transfer ownership.
-DO $$
-DECLARE r record;
-BEGIN
-  FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
-    EXECUTE format('ALTER TABLE public.%I OWNER TO srca_migrator', r.tablename);
-  END LOOP;
-  FOR r IN SELECT viewname FROM pg_views WHERE schemaname = 'public' LOOP
-    EXECUTE format('ALTER VIEW public.%I OWNER TO srca_migrator', r.viewname);
-  END LOOP;
-  FOR r IN SELECT p.oid::regprocedure AS sig FROM pg_proc p
-           JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' LOOP
-    EXECUTE format('ALTER ROUTINE %s OWNER TO srca_migrator', r.sig);
-  END LOOP;
-END $$;
--- Sequences owned by identity/serial columns move with their table automatically.
--- Re-apply the audit_logs restriction after the ownership change (owner grants are unaffected for srca_app).
-REVOKE UPDATE, DELETE, TRUNCATE ON TABLE audit_logs FROM srca_app;
-REVOKE TRUNCATE ON ALL TABLES IN SCHEMA public FROM srca_app;
-REVOKE ALL ON TABLE schema_migrations FROM srca_app;
+COMMIT;
+
+-- =============================================================================
+-- ILLUSTRATIVE ONLY — Separate `srca_migrator` role (NOT provisioned by
+-- `npm run db:bootstrap` in production, where migrations run as the RDS master
+-- user from an isolated operator runner). Keep for reference if a future
+-- environment splits DDL ownership from the RDS master user:
+--
+--   DO $$
+--   BEGIN
+--     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'srca_migrator') THEN
+--       CREATE ROLE srca_migrator
+--         NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+--     END IF;
+--   END $$;
+--   GRANT srca_migrator TO CURRENT_USER;
+--   GRANT USAGE, CREATE ON SCHEMA public TO srca_migrator;
+--   GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO srca_migrator;
+--   GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO srca_migrator;
+--   ALTER DEFAULT PRIVILEGES FOR ROLE srca_migrator IN SCHEMA public
+--     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO srca_app;
+--   ALTER DEFAULT PRIVILEGES FOR ROLE srca_migrator IN SCHEMA public
+--     GRANT USAGE, SELECT ON SEQUENCES TO srca_app;
+-- =============================================================================

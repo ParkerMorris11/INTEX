@@ -767,9 +767,11 @@ test('/contact serves conditional field markup, external inquiry-form.js, and st
   const page = await anon.get('/contact');
   assert.equal(page.status, 200);
 
-  // Conditional containers exist and start hidden for default inquiry_type="other".
-  assert.match(page.text, /<div[^>]*data-conditional="university_program"[^>]*\bhidden\b[^>]*>/);
-  assert.match(page.text, /<div[^>]*data-conditional="giving_range"[^>]*\bhidden\b[^>]*>/);
+  // Conditional containers exist and are rendered visible, so the form works
+  // without JS; inquiry-form.js hides them per inquiry_type (see inquiry-form-toggle.test.js).
+  assert.match(page.text, /<div[^>]*data-conditional="university_program"[^>]*>/);
+  assert.match(page.text, /<div[^>]*data-conditional="giving_range"[^>]*>/);
+  assert.doesNotMatch(page.text, /<div[^>]*data-conditional="[^"]*"[^>]*\bhidden\b[^>]*>/);
   assert.match(page.text, /name="university_program"/);
   assert.match(page.text, /name="giving_range"/);
 
@@ -789,6 +791,43 @@ test('/contact serves conditional field markup, external inquiry-form.js, and st
   const js = await anon.get('/js/inquiry-form.js');
   assert.equal(js.status, 200);
   assert.match(js.headers.get('content-type') || '', /javascript/i);
-  assert.match(js.text, /data-conditional="giving_range"/);
-  assert.match(js.text, /data-conditional="university_program"/);
+  assert.match(js.text, /data-conditional="/);
+  assert.match(js.text, /'giving_range'/);
+  assert.match(js.text, /'university_program'/);
+});
+
+// ===========================================================================
+// (g) /privacy retention and AI-boundary disclosures
+// ===========================================================================
+
+test('/privacy includes honest retention and AI-boundary disclosures with strict CSP', async () => {
+  const page = await anon.get('/privacy');
+  assert.equal(page.status, 200);
+
+  // Retention section: states schedule is pending confirmation and documents deletion contact.
+  assert.match(page.text, /<h2>How long we keep your information<\/h2>/);
+  assert.match(page.text, /pending confirmation with SR&amp;C leadership/i);
+  assert.match(page.text, /href="\/contact"/);
+  assert.match(page.text, /mailto:hello@srca\.life/);
+  assert.match(page.text, /until SR&amp;C staff delete them\. Nothing is deleted automatically yet\./);
+  // No invented retention period anywhere in the retention section.
+  const retention = page.text.split('<h2>How long we keep your information</h2>')[1].split('<h2>')[0];
+  assert.doesNotMatch(retention, /\b\d+\s*(days?|weeks?|months?|years?)\b/i);
+
+  // AI-boundary section: rules default, Bedrock off by default, categories/counts only, no beneficiary/child/photo data.
+  assert.match(page.text, /<h2>Automated helpers \(AI\)<\/h2>/);
+  assert.match(page.text, /Simple rules sort incoming inquiries by default/i);
+  assert.match(page.text, /Amazon Bedrock/i);
+  assert.match(page.text, /off by default/i);
+  assert.match(page.text, /categories and counts/i);
+  assert.match(page.text, /organization, and message text are never sent\./);
+  assert.match(page.text, /field notes, and photos are never sent to AI\./);
+  assert.match(page.text, /never assigns an owner, sends email, or publishes/i);
+
+  // CSP-safe: no inline event handlers or inline scripts.
+  assert.doesNotMatch(page.text, /\bon(change|click|submit|input)=/i);
+  assert.doesNotMatch(page.text, /<script(?![^>]*\bsrc=)[^>]*>/i);
+  const csp = page.headers.get('content-security-policy') || '';
+  assert.match(csp, /script-src[^;]*'self'/);
+  assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/);
 });

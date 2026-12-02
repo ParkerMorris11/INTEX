@@ -34,9 +34,10 @@
   var ZOOM = 6;
   var MIN_ZOOM = 6;
   var MAX_ZOOM = 11;
-  var SOLOMON_BOUNDS = [[-12.9, 154.5], [-5.2, 168.0]];
+  var RELIEF_BOUNDS = [[-12.554564, 154.6875], [-4.214943, 168.75]];
+  var SOLOMON_BOUNDS = RELIEF_BOUNDS;
+  var RELIEF_IMG = '/img/solomon-islands-relief.png';
   var DENSE_THRESHOLD = 18;
-  var ISLAND_SHADES = ['#5E955A', '#4F884C', '#69A065', '#477E44', '#589055'];
 
   var PROVINCES = [
     { name: 'Honiara', lat: -9.43, lng: 159.95 },
@@ -702,30 +703,29 @@
       maxBoundsViscosity: 1.0
     }).setView(CENTER, ZOOM, { animate: false });
 
+    L.imageOverlay(RELIEF_IMG, RELIEF_BOUNDS, { interactive: false }).addTo(map);
+
     fetch(geoUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })
       .then(function (geojson) {
-        var idx = 0;
         L.geoJSON(geojson, {
           interactive: false,
           style: function () {
-            var fill = ISLAND_SHADES[idx % ISLAND_SHADES.length];
-            idx += 1;
             return {
-              color: '#376634',
-              weight: 1.1,
-              opacity: 0.85,
-              fillColor: fill,
-              fillOpacity: 0.94
+              color: '#2F5B2F',
+              weight: 1,
+              opacity: 0.35,
+              dashArray: '3 4',
+              fillOpacity: 0
             };
           }
-        }).addTo(map).bringToBack();
+        }).addTo(map);
       })
       .catch(function () {
-        setStatus('The Solomon Islands map outline could not load right now. The table below lists every place.', { isError: true });
+        // Relief image still renders even if province outlines fail.
       });
 
     PROVINCES.forEach(function (pv) {

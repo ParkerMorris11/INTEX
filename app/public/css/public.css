@@ -1204,9 +1204,6 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
   background: var(--sand);
   font-family: var(--font-body);
 }
-.impact-map-page .leaflet-overlay-pane svg {
-  filter: drop-shadow(0 6px 14px rgba(56, 125, 72, 0.16));
-}
 .map-meta-bar {
   display: flex;
   flex-wrap: wrap;

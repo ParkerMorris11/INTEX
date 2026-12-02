@@ -76,6 +76,9 @@ test('/map renders accessible table twin, Natural Earth attribution, and vector 
   const geo = JSON.parse(geoRes.text);
   assert.equal(geo.type, 'FeatureCollection');
   assert.equal(geo.features.length, 10);
+
+  const reliefRes = await anon.get('/img/solomon-islands-relief.png');
+  assert.equal(reliefRes.status, 200);
 });
 
 test('/api/public/map excludes pending/private entries and rounds coordinates', async () => {

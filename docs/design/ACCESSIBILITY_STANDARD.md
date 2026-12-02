@@ -47,4 +47,4 @@
 | Reduced motion | OS setting on | No movement |
 | Screen reader smoke test | VoiceOver on 2 pages | Landmarks, headings and form labels read correctly |
 
-Evidence (screenshots and scores) goes in `docs/grading/` for IS 403 (403-09) and the client's WCAG requirement (CL-F08).
+Evidence (screenshots and scores) goes in `docs/archive/grading/` for IS 403 (403-09) and the client's WCAG requirement (CL-F08).

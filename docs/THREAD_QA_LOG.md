@@ -336,7 +336,7 @@ OKR objective: turn WASH and education field work into verified live proof that 
 - Monday FigJam: 87, then 95 after fixes, then ~94.
 - Estimated now and if finished: IS 401 ~31 to 92-96, IS 402 38 to 92-96, IS 403 67 to 90-95, IS 404 low until deployed.
 
-Files: `docs/grading/SCORECARD.md`, `FIGJAM_REVIEW_MON_NIGHT.md`, `BOARDS_REVIEW_MON_NIGHT_2.md`.
+Files: `docs/archive/grading/SCORECARD.md`, `FIGJAM_REVIEW_MON_NIGHT.md`, `BOARDS_REVIEW_MON_NIGHT_2.md`.
 
 **Q:** Thursday heads-up?
 **A:** The University Project Board is a client request sitting in Won't Have, so it needs a justification.
@@ -349,7 +349,7 @@ Files: `docs/grading/SCORECARD.md`, `FIGJAM_REVIEW_MON_NIGHT.md`, `BOARDS_REVIEW
 - Neon adds spending discipline: no NAT, and AI built but off.
 - The demo: airplane-mode entry, reconnect, approve, the map updates.
 
-Files: `docs/FABLE_WIN_PLAN.md`, `docs/BIG_PICTURE_DIRECTION.md`.
+Files: `docs/archive/FABLE_WIN_PLAN.md`, `docs/BIG_PICTURE_DIRECTION.md`.
 
 **Q:** How do the other students' tips change the plan?
 **A:**
@@ -359,7 +359,7 @@ Files: `docs/FABLE_WIN_PLAN.md`, `docs/BIG_PICTURE_DIRECTION.md`.
 - Add a data viz chart.
 - Record and rewatch the run-through Thursday night (Spencer).
 
-Saved in `docs/STUDENT_TIPS.md`.
+Saved in `docs/context/STUDENT_TIPS.md`.
 
 **Q:** What are the "done" checks?
 **A:**
@@ -380,7 +380,7 @@ Saved in `docs/STUDENT_TIPS.md`.
 - New helpers default to Opus at medium effort.
 
 **Q:** Neon rubric reviews?
-**A:** 10 read-only reviewers wrote to `docs/neon-review/`: WIN_STRATEGY, IS401-404, PUBLIC_SITE, ADMIN_PORTAL, FIELD_APP, CLIENT_AI_SECURITY and BRAND_PRESENTATION. The first 3 failed on Google verification and were relaunched.
+**A:** 10 read-only reviewers wrote to `docs/archive/neon-review/`: WIN_STRATEGY, IS401-404, PUBLIC_SITE, ADMIN_PORTAL, FIELD_APP, CLIENT_AI_SECURITY and BRAND_PRESENTATION. The first 3 failed on Google verification and were relaunched.
 
 **Q:** Figma limits?
 **A:** The Starter plan rate-limits MCP/API edits. After the cap, the AI edited FigJam through the browser tab logged in as Parker.
@@ -394,7 +394,7 @@ Saved in `docs/STUDENT_TIPS.md`.
 - The premium UI build (workflow `w2ndo1li2`) stays paused until Parker says "resume the build."
 
 **Q:** Simpli Soap service project?
-**A:** Done (due 2 PM Mon). The memo math checked out: startup $12,430, COGS $0.58/bar, break-even 3,750 bars/month. `docs/SERVICE_PROJECT_PITCH.md` was converted to USD (~8.4 SBD per USD). No portal receipt was verified.
+**A:** Done (due 2 PM Mon). The memo math checked out: startup $12,430, COGS $0.58/bar, break-even 3,750 bars/month. `docs/context/SERVICE_PROJECT_PITCH.md` was converted to USD (~8.4 SBD per USD). No portal receipt was verified.
 
 ---
 
@@ -508,7 +508,7 @@ Saved in `docs/STUDENT_TIPS.md`.
 
 ### Key docs
 
-`docs/COMMAND_CENTER.md`, `docs/BIG_PICTURE_DIRECTION.md`, `docs/FABLE_WIN_PLAN.md`, `docs/STUDENT_TIPS.md`, `docs/REQUIREMENTS_PROGRESS.md`, `docs/REPO_STRUCTURE.md`, `docs/WEBSITE_MASTER_PROMPT.md`, `docs/WEBSITE_LAYOUT.md`, `docs/SITE_CONTENT_INVENTORY.md`, `docs/AWS_STATUS_AND_NEXT_STEPS.md`, `docs/TONIGHT_PLAN.md`, `docs/sol-plan/`, `docs/neon-ui/`, `docs/neon-review/`, `docs/specs/` (James's specs), `docs/branding/`, `docs/design/research/`, `docs/grading/`, `docs/updates/`. Pending: `docs/MASTER_ACTION_PLAN.md`, `docs/design/research/GALLERY_PICK.md`.
+`docs/COMMAND_CENTER.md`, `docs/BIG_PICTURE_DIRECTION.md`, `docs/archive/FABLE_WIN_PLAN.md`, `docs/context/STUDENT_TIPS.md`, `docs/REQUIREMENTS_PROGRESS.md`, `docs/REPO_STRUCTURE.md`, `docs/WEBSITE_MASTER_PROMPT.md`, `docs/WEBSITE_LAYOUT.md`, `docs/SITE_CONTENT_INVENTORY.md`, `docs/AWS_STATUS_AND_NEXT_STEPS.md`, `docs/archive/TONIGHT_PLAN.md`, `docs/archive/sol-plan/`, `docs/neon-ui/`, `docs/archive/neon-review/`, `docs/specs/` (James's specs), `docs/branding/`, `docs/design/research/`, `docs/archive/grading/`, `docs/updates/`. Pending: `docs/MASTER_ACTION_PLAN.md`, `docs/design/research/GALLERY_PICK.md`.
 
 ---
 

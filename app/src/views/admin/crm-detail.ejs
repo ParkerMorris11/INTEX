@@ -179,6 +179,14 @@
         <input id="c-phone" name="phone" maxlength="50" value="<%= i.contact_phone || '' %>">
         <label for="c-org">Organization</label>
         <input id="c-org" name="organization_name" maxlength="150" value="<%= i.organization_name || '' %>">
+        <label for="c-role">Role / title</label>
+        <input id="c-role" name="organization_role" maxlength="100" value="<%= i.organization_role || '' %>">
+        <label for="c-country">Country / state</label>
+        <input id="c-country" name="country_state" maxlength="100" value="<%= i.country_state || '' %>">
+        <div class="checkbox-field">
+          <input type="checkbox" id="c-news" name="newsletter_opt_in" value="on"<%= i.newsletter_opt_in ? ' checked' : '' %>>
+          <label for="c-news">Newsletter opt-in</label>
+        </div>
         <button type="submit" class="btn btn-secondary">Save contact</button>
       </form>
     </section>

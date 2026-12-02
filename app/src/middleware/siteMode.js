@@ -15,6 +15,8 @@
  *   1. /field/*                          -> lite  (never sets a cookie or redirects)
  *   2. ?lite=1 or ?full=1 (GET/HEAD)     -> remember it in the srca_mode cookie, then
  *                                           303 to the same URL without that param
+ *                                           (the key must be literally lite/full: qs also
+ *                                           reads ?[lite]=1 as lite, which would loop)
  *   3. cookie srca_mode=lite|full        -> that mode
  *   4. CloudFront-Viewer-Country: SB     -> lite  (only set behind CloudFront; a spoofed
  *                                                  header can only make the page lighter)
@@ -51,10 +53,31 @@ function modeFromCookie(req) {
   return null;
 }
 
-/** 'lite' or 'full' when exactly one of ?lite=1 / ?full=1 is present (strict: '1' only, no arrays). */
-function modeFromQuery(query) {
-  const lite = query.lite === '1';
-  const full = query.full === '1';
+/** A raw query key, percent-decoded ('+' is a space). Malformed escapes stay as sent. */
+function decodeKey(rawKey) {
+  try {
+    return decodeURIComponent(rawKey.replace(/\+/g, ' '));
+  } catch (e) {
+    return rawKey;
+  }
+}
+
+/** The decoded keys exactly as written in the URL's query string, before qs reshapes them. */
+function rawQueryKeys(originalUrl) {
+  const q = originalUrl.indexOf('?');
+  if (q === -1) return new Set();
+  return new Set(originalUrl.slice(q + 1).split('&').map((pair) => decodeKey(pair.split('=')[0])));
+}
+
+/**
+ * 'lite' or 'full' when exactly one of ?lite=1 / ?full=1 is present (strict: '1' only, no arrays).
+ * The key must appear literally: qs turns `[lite]` / `%5Blite%5D` into `lite`, but urlWithout
+ * can't strip those, so honouring them would 303 back to the same URL forever.
+ */
+function modeFromQuery(query, originalUrl) {
+  const keys = rawQueryKeys(originalUrl);
+  const lite = query.lite === '1' && keys.has('lite');
+  const full = query.full === '1' && keys.has('full');
   if (lite === full) return null; // neither, or both (ambiguous): ignore
   return lite ? 'lite' : 'full';
 }
@@ -72,16 +95,7 @@ function urlWithout(pathname, originalUrl, key) {
   const kept = originalUrl
     .slice(q + 1)
     .split('&')
-    .filter((pair) => {
-      const rawKey = pair.split('=')[0];
-      let name = rawKey;
-      try {
-        name = decodeURIComponent(rawKey.replace(/\+/g, ' '));
-      } catch (e) {
-        // malformed escape: keep the pair as is
-      }
-      return name !== key;
-    });
+    .filter((pair) => decodeKey(pair.split('=')[0]) !== key);
   const rest = kept.join('&');
   return rest ? `${safePath}?${rest}` : safePath;
 }
@@ -112,7 +126,7 @@ function siteMode(req, res, next) {
 
   // Rule 2: an explicit choice in the URL. Only safe methods, so a form post can't set it.
   if (req.method === 'GET' || req.method === 'HEAD') {
-    const chosen = modeFromQuery(req.query);
+    const chosen = modeFromQuery(req.query, req.originalUrl);
     if (chosen) {
       res.cookie(COOKIE, chosen, {
         httpOnly: true,

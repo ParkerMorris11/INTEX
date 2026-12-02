@@ -529,7 +529,7 @@ Must print **strictly `< 307200` bytes (`< 300.0 KB`)**.
 
 ### 3.3 Real-Android 10-Entry Airplane Mode Acceptance Checklist
 
-Run on a physical Android phone (or Chrome DevTools Slow 3G + Offline emulation) before Thursday 11:59 PM and save screenshots to `docs/grading/shots-r2/`:
+Run on a physical Android phone (or Chrome DevTools Slow 3G + Offline emulation) before Thursday 11:59 PM and save screenshots to `docs/archive/grading/shots-r2/`:
 
 1. **Bundle & Slow-3G Check (Online):** Load `/field/login` and `/field/` with cache disabled on Slow 3G. Verify `< 300 KB` raw (`~180 KB` total on disk), `< 5 s` interactive, SW `srca-field-v3` active, `Only send on Wi-Fi` unchecked. Record baseline `/admin/review` pending count `P0` and `/api/public/stats` (`W0`, `S0`, `F0`).
 2. **Draft Autosave Survival Check:** Open `#/new`, pick `School fees`, tap `+` stepper to `4` children, type a note, **force-reload tab without saving**. Reopen `#/new` → verify `"Restored your unfinished draft"` banner and `4` children restored. Tap `"Start fresh"`.

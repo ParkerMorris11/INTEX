@@ -14,8 +14,9 @@
  *    consent is withdrawn.
  */
 
-// v2: navigation caching fix + consent "where may we use this photo" question.
-const CACHE_VERSION = 'srca-field-v2';
+// v3: one-person-per-photo consent guidance in form.js.
+// v4: safe update (no unconditional skipWaiting), no-CSRF login offline fallback.
+const CACHE_VERSION = 'srca-field-v4';
 const SHELL = [
   '/field/',
   '/field/css/field.css',
@@ -38,14 +39,22 @@ self.addEventListener('install', (event) => {
   // page as our app shell. We only keep real, non-redirected 200 answers.
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_VERSION);
+    const missing = [];
     await Promise.all(SHELL.map(async (url) => {
       try {
         // cache: 'reload' skips the HTTP cache so we never precache a stale file.
         const response = await fetch(new Request(url, { cache: 'reload' }));
         if (response.ok && !response.redirected) await cache.put(url, response);
-      } catch { /* offline during install: the fetch handler fills gaps later */ }
+        else missing.push(url);
+      } catch { missing.push(url); }
     }));
-    await self.skipWaiting();
+    // The page, CSS and JS must all be cached or the app can't start offline.
+    // Failing install keeps the old, complete worker and its cache; the browser
+    // tries the update again later. Icons and the manifest are nice-to-have.
+    const core = missing.filter((url) => url === '/field/' || url.endsWith('.js') || url.endsWith('.css'));
+    if (core.length) {
+      throw new Error(`Field app update incomplete: ${core.join(', ')}`);
+    }
   })());
 });
 
@@ -88,9 +97,15 @@ self.addEventListener('fetch', (event) => {
 
   if (!url.pathname.startsWith('/field')) return;
 
-  // The field login page: try the network, show the last copy if offline.
+  // The field login page carries a session-specific CSRF token, so never cache
+  // its HTML; on network failure, return a clean static offline notice.
   if (url.pathname.startsWith('/field/login')) {
-    event.respondWith(networkFirst(request, '/field/login').catch(() => caches.match('/field/')));
+    event.respondWith(
+      fetch(request).catch(() => new Response(
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline · SR&amp;C Field</title></head><body style="font:18px/1.5 system-ui,sans-serif;max-width:420px;margin:2rem auto;padding:0 1rem"><h1>You are offline</h1><p>Connect to mobile data or Wi-Fi to sign in.</p><p><a href="/field/">Return to SR&amp;C Field</a></p></body></html>',
+        { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
+      ))
+    );
     return;
   }
 
@@ -112,14 +127,16 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match('/field/'))
+        .catch(() => caches.open(CACHE_VERSION).then((c) => c.match('/field/')))
     );
     return;
   }
 
   // Static shell files: cache first, then network (and remember the answer).
+  // Read only this version's cache: caches.match() would also search a newer
+  // worker's waiting cache and could mix old app.js with new modules.
   event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+    caches.open(CACHE_VERSION).then((c) => c.match(request)).then((cached) => cached || fetch(request).then((response) => {
       if (response.ok) {
         const copy = response.clone();
         caches.open(CACHE_VERSION).then((c) => c.put(request, copy));

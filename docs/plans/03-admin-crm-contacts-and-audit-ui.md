@@ -11,8 +11,8 @@
 - **Weight / Demo Value:** PR #20 (`013_crm_contacts_notes.sql`, table `inquiry_contacts`, routes at `/admin/crm/:id/contacts`) already satisfies the additional-contacts gap — do **not** rebuild it. The remaining Admin/CRM gaps are the `/admin/audit` viewer page (currently `audit_logs` is DB-only), full 14-field CRM edit/CSV parity, and owner-reassignment notification. Closing these makes the Friday Admin demo and Thursday overnight faculty audit rock-solid.
 - **Suggested Timing:** **Tue Night / Wed AM**. Follow [BUILD_ORDER.md](BUILD_ORDER.md).
 
-## Current State (Verified on `feat/eb-runtime-config`)
-- **Highest existing migration on `main`:** `012_migration_status_fn.sql`. Open PRs already reserve `013`–`016`: `#20` (`013_crm_contacts_notes.sql`, table `inquiry_contacts` + `/admin/crm/:id/contacts`, note corrections, owner validation — supersedes Slice 1), `#23` (`014_email_outbox.sql`), `#25` (`015_crm_followups.sql`), and `#27` (`016_consent_coverage.sql`). Optional `06.3` owns `017_university_board.sql`. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
+## Current State (Verified on `feat/eb-runtime-config`, merged as PR #9; migration status updated for PRs #20, #23, #25)
+- **Highest existing migration on `main`:** `015_crm_followups.sql`. `013` (PR #20, `013_crm_contacts_notes.sql`, table `inquiry_contacts` + `/admin/crm/:id/contacts`, supersedes Slice 1), `014` (PR #23, `014_email_outbox.sql`) and `015` (PR #25) are merged; open PR #27 reserves `016_consent_coverage.sql`. Optional `06.3` owns `017_university_board.sql`. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
 - **Existing CRM (`app/src/routes/admin/index.js`, `app/src/views/admin/crm.ejs`, `crm-detail.ejs`):**
   - Has filters (`type`, `status`, `pillar`, `owner`, `overdue=1`), 5-business-day overdue flag, status transitions, notes add/delete, owner assign, triage override, contact edit, Master-only hard delete, and admin-only CSV export (`GET /admin/crm/export.csv`).
   - **Status of gaps:**
@@ -38,7 +38,7 @@
   - **Acceptance:** Remaining `03.1` acceptance (RBAC/Neon tests, idempotent bootstrap, audit logging) is covered by PR #20's review.
 
 - **Slice 2 — Read-only Audit Log Viewer UI (`/admin/audit`) (`~180 lines`)**
-  - **Goal:** Expose append-only `audit_logs` in the admin portal for admins with action-type filter and pagination (may depend on PR #20 merging).
+  - **Goal:** Expose append-only `audit_logs` in the admin portal for admins with action-type filter and pagination (PR #20 is merged).
   - **Files:** `app/src/routes/admin/index.js`, `app/src/views/admin/audit.ejs`, `app/src/views/layouts/admin-top.ejs`, `app/tests/audit-ui.test.js`.
   - **Tests:** `npm run check` confirming Admin gets `200` with recent events and Viewer/Field get `403`.
   - **Acceptance:** `/admin/audit` renders paginated audit history without leaking PII and blocks non-admin roles.
@@ -80,8 +80,8 @@
 - All existing + new tests pass on Node 22 against Neon test DB.
 
 ## Risks & Conflicts
-- **Migration numbering:** No new migration is needed in Plan 03 (`013_crm_contacts_notes.sql` is owned by PR #20; `014_email_outbox.sql` by PR #23; `015_crm_followups.sql` by PR #25; `016_consent_coverage.sql` by PR #27; optional `06.3` owns `017_university_board.sql`). Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
-- **Branch conflicts:** Touches `app/src/routes/admin/index.js` and `crm-detail.ejs` — wait for PR #20 to merge before `03.2`+ so `admin/index.js` stays conflict-free.
+- **Migration numbering:** No new migration is needed in Plan 03 (`013`–`015` are merged on `main` via PRs #20, #23, #25; `016_consent_coverage.sql` is reserved by open PR #27; optional `06.3` owns `017_university_board.sql`). Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
+- **Branch conflicts:** Touches `app/src/routes/admin/index.js` and `crm-detail.ejs` — PR #20 is merged; start `03.2`+ from current `origin/main` so `admin/index.js` stays conflict-free.
 
 ## Out of Scope
 - Visual restyling of admin pages (keep plain existing `admin.css`).

@@ -30,3 +30,7 @@ test('invalid dates, empty records, oversized ranges, staff-added numbers and co
   for(const change of [{units_count:4},{review_status:'returned'},{withdrawn:true},{is_public:false},{version_number:2}])
     assert.notEqual(d.hash(d.facts([{...original[0],...change}],'2026-01-01','2026-01-31')),baseline);
 });
+test('interval limit is 366 days between dates and the message says so',()=>{
+  assert.deepEqual(d.interval('2025-01-01','2026-01-02'),{start:'2025-01-01',end:'2026-01-02'});
+  assert.throws(()=>d.interval('2025-01-01','2026-01-03'),{status:400,message:/366 days/});
+});

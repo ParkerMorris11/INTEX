@@ -735,6 +735,9 @@ router.use(require('./draftReplies')({ canViewCrm, requireCrmEdit }));
 router.use(require('./donorUpdates'));
 router.use(require('./triageSpam')({ canViewCrm, requireCrmEdit }));
 router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
+// Team, reference data, email templates, university board, governance and
+// sync-conflict screens. Each route carries its own permission guard.
+router.use(require('./crudTables')({ flash, notFound, canViewCrm, requireCrmEdit }));
 
 router.get('/crm', canViewCrm, async (req, res, next) => {
   try {

@@ -1,0 +1,20 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <h1>Sync conflicts</h1>
+  <a class="btn btn-secondary" href="/admin/review">Back to review queue</a>
+</header>
+<% if (!conflicts.length) { %>
+  <p class="empty">No sync conflicts recorded.</p>
+<% } else { %>
+  <% conflicts.forEach(function (c) { %>
+    <section class="panel">
+      <h2>Entry #<%= c.field_entry_id %> (<%= c.entry_type %>) <span class="badge badge-grey"><%= c.resolution %></span></h2>
+      <p class="muted">Recorded <%= new Date(c.created_at).toISOString() %><%= c.resolved_by_name ? ' · Resolved by ' + c.resolved_by_name : '' %></p>
+      <div class="two-col">
+        <div class="live-box"><p class="muted">Server version</p><pre><%= JSON.stringify(c.server_snapshot, null, 2) %></pre></div>
+        <div class="live-box"><p class="muted">Phone payload</p><pre><%= JSON.stringify(c.client_payload, null, 2) %></pre></div>
+      </div>
+    </section>
+  <% }) %>
+<% } %>
+<%- include('../layouts/admin-bottom') %>

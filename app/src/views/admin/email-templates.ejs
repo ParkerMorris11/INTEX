@@ -1,0 +1,20 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <h1>Email templates</h1>
+  <a class="btn btn-secondary" href="/admin/users">Back to users &amp; roles</a>
+</header>
+<p class="muted">Allowed placeholders: <code>{{first_name}}</code>, <code>{{inquiry_type}}</code>, <code>{{organization}}</code>. Staff-approved receipt rules still apply.</p>
+<% templates.forEach(function (t) { %>
+<section class="panel">
+  <h2><%= t.template_key %> <% if (t.inquiry_type) { %><span class="badge badge-grey"><%= t.inquiry_type %></span><% } %></h2>
+  <form method="post" action="/admin/email-templates/<%= t.id %>" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="es-<%= t.id %>">Subject</label>
+    <input id="es-<%= t.id %>" name="subject" maxlength="200" required value="<%= t.subject %>">
+    <label for="eb-<%= t.id %>">Body</label>
+    <textarea id="eb-<%= t.id %>" name="body_text" rows="5" required><%= t.body_text %></textarea>
+    <button type="submit" class="btn btn-secondary">Save template</button>
+  </form>
+</section>
+<% }) %>
+<%- include('../layouts/admin-bottom') %>

@@ -1,0 +1,84 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <h1>University project board</h1>
+  <a class="btn btn-secondary" href="/admin/crm">Back to CRM</a>
+</header>
+
+<% if (canEdit) { %>
+<section class="panel">
+  <h2>Post a new student challenge</h2>
+  <form method="post" action="/admin/university/challenges" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="uc-pil">Pillar</label>
+    <select id="uc-pil" name="pillar_id">
+      <% pillars.forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %></option><% }) %>
+    </select>
+    <label for="uc-t">Title</label>
+    <input id="uc-t" name="title" maxlength="180" required>
+    <label for="uc-p">Problem statement</label>
+    <textarea id="uc-p" name="problem_statement" rows="2" required></textarea>
+    <label for="uc-o">Desired outcome</label>
+    <textarea id="uc-o" name="desired_outcome" rows="2" required></textarea>
+    <label for="uc-e">Eligibility</label>
+    <input id="uc-e" name="eligibility" maxlength="500" required>
+    <label for="uc-f">Funding info (optional)</label>
+    <input id="uc-f" name="funding_info" maxlength="150">
+    <label class="checkbox-row" for="uc-pub"><input id="uc-pub" type="checkbox" name="is_public" checked> Public</label>
+    <button type="submit" class="btn btn-secondary">Create challenge</button>
+  </form>
+</section>
+<% } %>
+
+<h2>Challenges</h2>
+<% challenges.forEach(function (c) { %>
+<section class="panel">
+  <h3><%= c.title %> (<%= c.pillar_name %>) <span class="badge badge-grey"><%= c.status %></span></h3>
+  <p><%= c.problem_statement %></p>
+  <% if (canEdit) { %>
+  <form method="post" action="/admin/university/challenges/<%= c.id %>" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="uct-<%= c.id %>">Title</label>
+    <input id="uct-<%= c.id %>" name="title" maxlength="180" required value="<%= c.title %>">
+    <label for="ucf-<%= c.id %>">Funding info</label>
+    <input id="ucf-<%= c.id %>" name="funding_info" maxlength="150" value="<%= c.funding_info || '' %>">
+    <label for="ucs-<%= c.id %>">Status</label>
+    <select id="ucs-<%= c.id %>" name="status">
+      <option value="Open"<%= c.status === 'Open' ? ' selected' : '' %>>Open</option>
+      <option value="In Progress"<%= c.status === 'In Progress' ? ' selected' : '' %>>In Progress</option>
+      <option value="Closed"<%= c.status === 'Closed' ? ' selected' : '' %>>Closed</option>
+    </select>
+    <label class="checkbox-row" for="ucp-<%= c.id %>"><input id="ucp-<%= c.id %>" type="checkbox" name="is_public"<%= c.is_public ? ' checked' : '' %>> Public</label>
+    <button type="submit" class="btn btn-small btn-secondary">Update challenge</button>
+  </form>
+  <form method="post" action="/admin/university/challenges/<%= c.id %>/delete">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button type="submit" class="btn btn-small btn-ghost" data-confirm="Delete this challenge?">Delete</button>
+  </form>
+  <% } %>
+</section>
+<% }) %>
+
+<h2>Applications</h2>
+<% if (!applications.length) { %><p class="empty">No student applications yet.</p><% } %>
+<% applications.forEach(function (a) { %>
+<section class="panel">
+  <h3><%= a.university_name %> — <%= a.challenge_title %> <span class="badge badge-grey"><%= a.status %></span></h3>
+  <p class="muted">Contact: <%= a.contact_name %></p>
+  <p><%= a.proposal_text %></p>
+  <% if (canEdit) { %>
+  <form method="post" action="/admin/university/applications/<%= a.id %>" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="uas-<%= a.id %>">Status</label>
+    <select id="uas-<%= a.id %>" name="status">
+      <% ['Applied', 'Under Review', 'Approved', 'Completed', 'Declined'].forEach(function (st) { %>
+        <option value="<%= st %>"<%= a.status === st ? ' selected' : '' %>><%= st %></option>
+      <% }) %>
+    </select>
+    <label for="uan-<%= a.id %>">Reviewer notes</label>
+    <textarea id="uan-<%= a.id %>" name="reviewer_notes" rows="2"><%= a.reviewer_notes || '' %></textarea>
+    <button type="submit" class="btn btn-small btn-secondary">Update application</button>
+  </form>
+  <% } %>
+</section>
+<% }) %>
+<%- include('../layouts/admin-bottom') %>

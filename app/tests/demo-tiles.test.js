@@ -14,9 +14,9 @@
  * Not repeated here: sending the same client_submission_id twice makes one
  * row (see field-sync.test.js, "the same client_submission_id twice makes one
  * row"). Signing out with entries waiting on the phone is DOM-bound in
- * field-app/js/app.js (entries stay on the phone); a login that expires
- * while offline is covered by field-client-sync.test.js (401 -> signedOut,
- * entries kept).
+ * field-app/js/app.js (entries stay on the phone). 401 handling in
+ * field-app/js/sync.js (a login that expires while offline) is NOT covered
+ * by any test today: item 6b was skipped here on purpose.
  *
  * What the demo WASH entry does today (units_count 1, people_served 37):
  *   tile "WASH stations built" (stations)      +1
@@ -168,6 +168,16 @@ test('returning an APPROVED entry takes its numbers and its published photo off 
   assert.deepEqual(await publicNumbers(), expected(start, { tile_wash: 1, wash_people_served: 37 }));
   assert.equal((await entryRow(id)).is_public, true);
 
+  // A blank note on an APPROVED entry changes nothing: still approved, still
+  // public, numbers unchanged, no audit row.
+  const blankFirst = await publisher.client.postForm(`/admin/review/${id}/return`, { feedback: '   ' });
+  assert.equal(blankFirst.status, 303);
+  const stillApproved = await entryRow(id);
+  assert.equal(stillApproved.review_status, 'approved');
+  assert.equal(stillApproved.is_public, true);
+  assert.deepEqual(await publicNumbers(), expected(start, { tile_wash: 1, wash_people_served: 37 }));
+  assert.equal(await h.auditCount('FIELD_ENTRY_RETURNED', { targetId: id }), 0);
+
   // Return the entry AFTER it was approved. The route accepts it.
   const back = await publisher.client.postForm(`/admin/review/${id}/return`, { feedback: 'TEST: please recount.' });
   assert.equal(back.status, 303);
@@ -182,7 +192,10 @@ test('returning an APPROVED entry takes its numbers and its published photo off 
   assert.equal(await h.auditCount('FIELD_ENTRY_RETURNED', { targetId: id }), 1, 'the return is audited');
 
   // A return needs a note: without one nothing changes (and nothing is audited twice).
+  const noteCols = 'SELECT review_status, reviewer_note, returned_at, returned_by, updated_at FROM field_entries WHERE id = $1';
+  const before = (await h.db.query(noteCols, [id])).rows[0];
   const noNote = await publisher.client.postForm(`/admin/review/${id}/return`, { feedback: '   ' });
   assert.equal(noNote.status, 303);
   assert.equal(await h.auditCount('FIELD_ENTRY_RETURNED', { targetId: id }), 1);
+  assert.deepEqual((await h.db.query(noteCols, [id])).rows[0], before, 'note, time and who returned it are untouched');
 });

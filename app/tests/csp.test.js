@@ -64,3 +64,13 @@ test('/field CSP stays strict', async () => {
   assert.equal(directive(csp, 'default-src'), "default-src 'self'");
   assert.doesNotMatch(csp, /cdnjs|unpkg|jsdelivr|unsafe-inline|nonce-/);
 });
+
+test('main CSP: the media host is allowed for video (media-src) and the poster (img-src), nothing else widened', async () => {
+  const csp = (await anon.get('/')).headers.get('content-security-policy') || '';
+  const host = 'https://media.srca.life'; // the default; tests do not set MEDIA_HOST
+  assert.match(directive(csp, 'media-src'), /'self'/);
+  assert.ok(directive(csp, 'media-src').split(/\s+/).includes(host), 'media-src names the media host');
+  assert.ok(directive(csp, 'img-src').split(/\s+/).includes(host), 'img-src names the media host');
+  assert.doesNotMatch(directive(csp, 'script-src'), /media\.srca\.life/);
+  assert.doesNotMatch(directive(csp, 'connect-src'), /media\.srca\.life/);
+});

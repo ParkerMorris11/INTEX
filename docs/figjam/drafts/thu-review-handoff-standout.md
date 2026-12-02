@@ -1,6 +1,6 @@
 # Thursday FigJam Draft: Review Table, Roadmap, Handoff Note, Stand-Out Plan, Retro and Individual Table (`401-77` to `401-89`)
 
-**TL;DR:** Paste-ready drafts for the rest of FigJam Section E, checked against `origin/main` @ `4e2b03f` on Wed Dec 2. Facts come from `main`, merged PRs and repo docs, and each one cites its file. Anything personal (retro stickies, hours, blockers, the honest self-evaluation) is a marked slot, not text. Nothing here counts as built unless it is on `main`. The matrix drafts are in [`thu-matrix-cols-3-5.md`](thu-matrix-cols-3-5.md).
+**TL;DR:** Paste-ready drafts for the rest of FigJam Section E, checked against `origin/main` @ `4e2b03f` on Wed Dec 2, then re-checked after merging `c3e10e0` (adds `docs/ops/COSTS.md`, `SES_SETUP.md`, `BACKUP_RESTORE.md`). Facts come from `main`, merged PRs and repo docs, and each one cites its file. Anything personal (retro stickies, hours, blockers, the honest self-evaluation) is a marked slot, not text. Nothing here counts as built unless it is on `main`. The matrix drafts are in [`thu-matrix-cols-3-5.md`](thu-matrix-cols-3-5.md).
 
 ---
 
@@ -97,7 +97,7 @@ Owners: Parker and Liam. Order is by risk to the client first. Each line says wh
 **What SR&C gets**
 - A working website at srca.life with a public site, a staff admin area, and an offline-capable field app. Production runs commit `7baee16`. Anything merged after that is on `main` but not live until a deploy is approved.
 - The full source code in the team's GitHub repository, plus plain-English docs.
-- Running cost: about $65 to $75 per month at AWS list price. Today's bill is covered by AWS course credits, so SR&C will pay this after the credits end. This is an estimate, not a Pricing Calculator result. (`docs/is404/IS404_PDF.md` section 6.)
+- Running cost: about $65 to $75 per month at AWS list price. Today's bill is covered by AWS course credits. If SR&C takes over the accounts, this is the estimate to plan for. Who owns each account is needs confirmation `[PERSON: PARKER AND SR&C, ACCOUNT OWNERSHIP]`. This is an estimate, not a Pricing Calculator result. (`docs/is404/IS404_PDF.md` section 6; `docs/ops/COSTS.md`, which also has the monthly table and an ownership checklist.)
 - AI features cost $0 today because the model is off.
 
 **Where the guides are**
@@ -105,6 +105,7 @@ Owners: Parker and Liam. Order is by risk to the client first. Each line says wh
 - Email setup and retries: `docs/admin/EMAIL_RUNBOOK.md`. CRM: `docs/admin/CRM_CONTACTS_NOTES.md`, `docs/admin/FOLLOW_UPS.md`.
 - AI features: `docs/ai/AI_PRODUCT_SPEC.md`.
 - Hosting and recovery: `docs/is404/IS404_HANDOFF_DRAFT.md`, `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`.
+- Running costs and account ownership: `docs/ops/COSTS.md`. Backups and the restore-test steps (the restore has not been run): `docs/ops/BACKUP_RESTORE.md`. Turning real email on (nothing has been run): `docs/ops/SES_SETUP.md`.
 - Security and data: `docs/SECURITY.md`, `docs/ops/DATA_RETENTION_MATRIX.md`. Build vs. buy: `docs/ops/BUILD_VS_BUY.md`. Giving options: `docs/ops/DONATIONS_OPTIONS.md`.
 - Non-developer test script: [`../../ops/NON_DEV_ACCEPTANCE_TEST.md`](../../ops/NON_DEV_ACCEPTANCE_TEST.md).
 - **Not written yet:** the staff admin guide (draft PR #59).
@@ -138,7 +139,7 @@ No new promises. This is the plan already written in the presentation pack. Sour
 
 1. **One thesis:** "Every public number has a receipt." (Slide 1.) A field entry is approved, and the Home number and map change in front of the judges.
 2. **Live offline demo:** a field entry in airplane mode, then sync, then admin approval, then Home and map update. The field segment belongs to James and needs a backup video. `[PERSON: JAMES, REAL ANDROID RESULT]` If the real phone run does not happen, we say so and show the simulation labelled as a simulation.
-3. **Tell SR&C's story first:** the field worker and the donor, not the tech. 90% of funds go to WASH and education (`docs/figjam/04_moscow_okr.md`).
+3. **Tell SR&C's story first:** the field worker and the donor, not the tech. the client's figure is that 90% of funds go to WASH and education (client claim from the brief, not measured by us; `docs/figjam/04_moscow_okr.md`).
 4. **Show honest scope:** the Scope Decisions and Honest Status slides use the No rows from the matrix. Say what is not built before a judge finds it.
 5. **Safe demo data:** use a local app with throwaway data or read-only live pages. Fallback screenshots and a recorded clip are ready if Wi-Fi drops (`DEMO_SCRIPT.md`).
 6. **All four teammates can answer any layer:** the cross-training Q&A bank, with timed rehearsals Thursday night and Friday morning.
@@ -181,7 +182,7 @@ These are personal. Each teammate writes their own. Leave them as slots.
 Use these to jog memory. They come from the PR record and the "What went wrong" section of [`../../worklog/2026-12-01.md`](../../worklog/2026-12-01.md). Do not paste them as stickies unless the writer agrees with them.
 
 **Things that went well (possible shout-outs)**
-- 94 PRs merged by Wed Dec 2 morning: 69 under Parker's account, 22 under James's, 3 under Spencer's (`gh pr list --state merged`).
+- 95 PRs merged as of `c3e10e0` on Wed Dec 2: 70 under Parker's account, 22 under James's, 3 under Spencer's (`gh pr list --state merged`).
 - James's field reliability stack (#41 to #45) and AI and security stacks (#69 to #71, #75, #76) landed in small, reviewable pieces.
 - Spencer's database additions and work log (#87, #88) and the "my entries from other devices" fix (#89).
 - The live site went from nothing to deployed in a day, with a runbook entry for each deploy (`docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`).
@@ -203,11 +204,11 @@ Use these to jog memory. They come from the PR record and the "What went wrong" 
 
 *Lead: Spencer. One row per teammate.* **Hours must match Trello time tracking. Do not guess.** Parker's GitHub account (`ParkerMorris11`) also carries the PRs his agents built, so its count is not Parker's personal output.
 
-PR counts below are merged PRs from `gh pr list --state merged --limit 200` on Wed Dec 2. Merged total: 94.
+PR counts below are merged PRs from `gh pr list --state merged --limit 200` as of `c3e10e0` on Wed Dec 2. Merged total: 95.
 
 | Name | Total hours `[PERSON: HOURS]` | Top 3 contributions (facts from merged PRs) | Blocker and how it was resolved |
 |---|---|---|---|
-| Parker (account `ParkerMorris11`, 69 merged PRs, agents included) | `[PERSON: HOURS]` | 1. Live AWS deploy and ops runbooks, with sanitized evidence for the IS 404 PDF (#9, #13, #18, #31 to #33, #40, #99, #106). 2. App baseline, security and secrets hardening (#1, #4, #47, #54). 3. Team rules, check script and docs: `AGENTS.md` habits, `npm run check`, work logs (#10, #62, #64). `[PERSON: PARKER CONFIRM CONTRIBUTIONS]` | `[PERSON: BLOCKER AND HOW IT WAS RESOLVED]` |
+| Parker (account `ParkerMorris11`, 70 merged PRs, agents included) | `[PERSON: HOURS]` | 1. Live AWS deploy and ops runbooks, with sanitized evidence for the IS 404 PDF (#9, #13, #18, #31 to #33, #40, #99, #106). 2. App baseline, security and secrets hardening (#1, #4, #47, #54). 3. Team rules, check script and docs: `AGENTS.md` habits, `npm run check`, work logs (#10, #62, #64). `[PERSON: PARKER CONFIRM CONTRIBUTIONS]` | `[PERSON: BLOCKER AND HOW IT WAS RESOLVED]` |
 | James (account `Jammezy`, 22 merged PRs) | `[PERSON: HOURS]` | 1. Field app reliability: retry, locks, account isolation, safe updates (#41 to #45). 2. AI drafts, donor fact sheets, override reports (#69 to #71) and the CRM stack (#20, #23, #25, #73). 3. Security tests, accessibility audit, docs and public content (#75 to #80, #82 to #85). `[PERSON: JAMES CONFIRM CONTRIBUTIONS]` | `[PERSON: BLOCKER AND HOW IT WAS RESOLVED]` |
 | Spencer (account `spencerr-warren`, 3 merged PRs) | `[PERSON: HOURS]` | 1. Migration 016, hybrid design additions (#87). 2. Hybrid schema work log (#88). 3. "Show my entries from other devices" in the field app (#89). Database design and the normalization workbook are also his lane in `docs/REQUIREMENTS_PROGRESS.md`. `[PERSON: SPENCER CONFIRM CONTRIBUTIONS]` | `[PERSON: BLOCKER AND HOW IT WAS RESOLVED]` |
 | Liam (no merged PRs on GitHub) | `[PERSON: HOURS]` | `[PERSON: LIAM CONFIRM CONTRIBUTIONS]` Owner of record for Monday FigJam work in `docs/REQUIREMENTS_PROGRESS.md`: the matrix, personas and Product Owner role. Verify against Trello and FigJam; do not copy this line without checking. | `[PERSON: BLOCKER AND HOW IT WAS RESOLVED]` |

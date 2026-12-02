@@ -4,8 +4,8 @@ Due Thu Dec 3, 11:59 PM MT · Present Fri Dec 4, 3:00–3:45 PM, TNRB 1216 · Pe
 ## Brand
 - [ ] Logo: full + compact icon, each in color / black / white
 - [ ] Icon legible as favicon/app icon; prints in one color
-- [ ] Color palette with accessible contrast
-- [ ] Free web fonts
+- [x] Color palette with accessible contrast
+- [x] Free web fonts
 - [ ] Photo style guidance
 - [ ] Respectful Solomon Islands cultural fit
 - [ ] Source files + SVG, PNG, PDF exports
@@ -69,14 +69,14 @@ Due Thu Dec 3, 11:59 PM MT · Present Fri Dec 4, 3:00–3:45 PM, TNRB 1216 · Pe
 - [ ] Inquiry triage: type, pillar, value, spam flag, suggested owner
 - [ ] Staff override, overrides logged for accuracy
 - [ ] Draft replies (never auto-sent)
-- [ ] Donor update drafts from approved field data; every figure links to its source entry
-- [ ] Human approves every AI output going outside SRCA
+- [x] Donor update drafts from approved field data; every figure links to its source entry
+- [x] Human approves every AI output going outside SRCA
 - [ ] No beneficiary PII or unconsented photos sent to AI
-- [ ] Doc: AI service, data sent, monthly cost, fallback if down
+- [x] Doc: AI service, data sent, monthly cost, fallback if down
 - [ ] Accuracy test on 30+ inquiries with results
 
 ## Technical / security / handoff
-- [ ] Build vs buy for CRM, site management, email (recommend + justify)
+- [x] Build vs buy for CRM, site management, email (recommend + justify)
 - [ ] Every paid service + monthly cost, within SRCA budget; SRCA owns accounts/domains
 - [x] HTTPS, role-based access, staff MFA
 - [ ] Audit log of changes and exports

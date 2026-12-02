@@ -1,9 +1,11 @@
 /**
  * rateLimit.js — slow down password guessing and form spam.
  *
- * These count per IP address in server memory. With 2 servers behind the load
- * balancer each keeps its own count, which is fine for this purpose: the hard
- * per-account lockout (5 wrong tries) lives in the database (see routes/auth).
+ * These count per IP address in server memory. If more than one server runs,
+ * each keeps its own count, which is fine for this purpose: the hard
+ * per-account lockout (5 wrong tries by default) lives in the database (see
+ * routes/auth). Behind a proxy the IP is only right when app.js sets 'trust
+ * proxy' (env.TRUST_PROXY); otherwise everyone shares the proxy's address.
  *
  * Field staff in the Solomon Islands may share one mobile-carrier IP, so the
  * login limit is generous; the per-account lockout is the strict one.

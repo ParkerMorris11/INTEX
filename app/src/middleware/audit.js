@@ -8,8 +8,9 @@
  * Inside a transaction, pass the client as the 6th argument so the audit row
  * commits or rolls back together with the change it describes.
  *
- * Design choice: logging never throws. A failed audit insert is printed to the
- * server log, but it does not break the user's action.
+ * Design choice: on its own, logging never throws. A failed audit insert is
+ * printed to the server log, but it does not break the user's action. The one
+ * exception is a call inside a transaction (client passed): see the catch below.
  */
 const db = require('../config/db');
 

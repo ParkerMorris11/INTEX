@@ -13,7 +13,7 @@ Private = srca-private-rt, local route only (no internet route, no NAT).
 Main route table: local only, no subnets associated.
 IGW: igw-0e2922dd30d42ebd8 "srca-igw". NAT gateways: none (by design). VPC endpoints: none.
 
-Custom domain: EB CNAME srca-prod.ap-southeast-2.elasticbeanstalk.com; ALB :443 cert covers srca.life + www.srca.life; :80 -> 301 HTTPS. Public HTTPS on https://srca.life passed earlier (prod-verify-report.md).
+Custom domain: EB CNAME srca-prod.ap-southeast-2.elasticbeanstalk.com; ALB :443 cert covers srca.life + www.srca.life; :80 -> 301 HTTPS. Public HTTPS on https://srca.life verified live (see post-deploy-hardening.txt).
 
 CloudFormation template on origin/main (30efa09): app/infra/cloudformation/srca-vpc.yaml (unchanged since a353ce7, PR #1)
 High-level match with live: YES — 10.20.0.0/16, 2 AZs, public 10.20.1/2.0/24 + private 10.20.11/12.0/24, IGW, no NAT,

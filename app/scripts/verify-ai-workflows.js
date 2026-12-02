@@ -99,7 +99,12 @@ async function main() {
   }
   console.log('PASS browser: local public/health smoke');
   const smoke = await promisify(execFile)(process.execPath,[path.join(__dirname,'smoke.js')],{
-    env:{...process.env,BASE_URL:base,SMOKE_EMAIL:staff.user.email,SMOKE_PASSWORD:staff.user.password}
+    env:{
+      ...process.env,
+      BASE_URL:base,
+      SMOKE_EMAIL:staff.user.email,
+      SMOKE_PASSWORD:staff.user.password
+    }
   });
   console.log(smoke.stdout);
 }

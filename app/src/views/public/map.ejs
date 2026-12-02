@@ -51,11 +51,11 @@
         <p>Reset view returns to the Solomon Islands overview and closes any open card, while keeping your selected filter. Choose <strong>All work</strong> to clear the filter.</p>
       </details>
 
-      <!-- map.js fills this box with a Leaflet map using OpenStreetMap tiles.
+      <!-- map.js fills this box with a Leaflet vector map of the Solomon Islands.
            The table below is the map's twin: the same places and details, readable
            by screen readers, keyboard users and anyone whose map doesn't load. -->
       <div class="map-stage">
-        <div id="impact-map" class="map-box" role="region" aria-label="Map of SR&amp;C work in the Solomon Islands (the same places are listed in the table below)" data-api="/api/public/map" data-has-fallback="<%= initialPins !== null ? 'true' : 'false' %>"></div>
+        <div id="impact-map" class="map-box" role="region" aria-label="Map of SR&amp;C work in the Solomon Islands (the same places are listed in the table below)" data-api="/api/public/map" data-geo="/data/solomon-islands.json" data-has-fallback="<%= initialPins !== null ? 'true' : 'false' %>"></div>
         <div id="map-mobile-card" class="map-mobile-card on-dark" hidden></div>
       </div>
 
@@ -120,7 +120,7 @@
       <noscript>
         <p class="notice">The interactive map needs JavaScript, but all approved records are listed in the table above. You can also see our live numbers on the <a href="/">home page</a>.</p>
       </noscript>
-      <p class="as-of">Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
+      <p class="as-of">Map coastlines: <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain).</p>
     </div>
   </section>
 </div>

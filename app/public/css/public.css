@@ -998,7 +998,7 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
 .prose { max-width: var(--measure-lead); }
 .prose h3 { margin-top: var(--space-32); }
 .prose h3:first-child { margin-top: 0; }
-.band .notice { max-width: 46rem; margin-bottom: var(--space-40); }
+.band .notice { display: block; max-width: 46rem; margin-bottom: var(--space-40); }
 .card__img { max-width: 100%; height: auto; border-radius: var(--radius-sm); }
 .door__btn { align-self: flex-start; margin-top: auto; }
 .field--single .field__item { max-width: 60rem; }

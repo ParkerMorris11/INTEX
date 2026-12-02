@@ -65,17 +65,17 @@ test('/field CSP stays strict', async () => {
   assert.doesNotMatch(csp, /cdnjs|unpkg|jsdelivr|unsafe-inline|nonce-/);
 });
 
-// 08.5: /field answers with the shell itself. A 301 to /field/ cost one extra
-// 2 s round trip on Slow 3G before first paint.
-test('/field serves the shell with no redirect and the strict field CSP', async () => {
-  const page = await anon.get('/field');
-  assert.equal(page.status, 200, '/field must not redirect');
-  assert.match(page.text, /<title>SR&amp;C Field<\/title>/);
-  const csp = page.headers.get('content-security-policy') || '';
-  assert.equal(directive(csp, 'script-src'), "script-src 'self'");
-  assert.equal(directive(csp, 'style-src'), "style-src 'self'");
-  assert.doesNotMatch(csp, /cdnjs|unpkg|jsdelivr|unsafe-inline|nonce-/);
+// 08.5: /field must stay a 301 to /field/. The service worker scope is
+// /field/, so a page served at /field would not be controlled by it (no offline
+// reload, no background sync messages). Do not serve the shell at /field unless
+// the scope and every sign-in link move together (needs Parker's OK).
+test('/field redirects to /field/ so the shell stays inside the service worker scope', async () => {
+  const bare = await anon.get('/field');
+  assert.equal(bare.status, 301);
+  assert.equal(new URL(bare.location, 'http://x').pathname, '/field/');
   const slash = await anon.get('/field/');
   assert.equal(slash.status, 200);
-  assert.equal(page.text, slash.text, '/field and /field/ serve the same shell');
+  assert.match(slash.text, /<title>SR&amp;C Field<\/title>/);
+  const csp = slash.headers.get('content-security-policy') || '';
+  assert.equal(directive(csp, 'script-src'), "script-src 'self'");
 });

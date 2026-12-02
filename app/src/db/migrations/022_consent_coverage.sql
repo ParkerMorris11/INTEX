@@ -78,7 +78,12 @@ CREATE FUNCTION consent_website_ready(entry_id INTEGER,asset_id INTEGER) RETURNS
             OR cr.consent_given_at IS NULL OR cr.consent_given_at>NOW() OR length(btrim(cr.person_name))=0
             OR cr.is_minor AND (NOT cr.guardian_permission OR length(btrim(COALESCE(cr.guardian_name,'')))=0
               OR length(btrim(COALESCE(cr.guardian_relationship,'')))=0)))))
-$$ LANGUAGE sql STABLE;
+$$ LANGUAGE sql STABLE
+-- A function in a view runs with the CALLER's rights. srca_readonly (016) may
+-- read the public views but no tables, so without SECURITY DEFINER its SELECT
+-- on publishable_media / public_map_pins would fail on consent_items. The
+-- function only returns a yes/no for one id; search_path is pinned.
+SECURITY DEFINER SET search_path FROM CURRENT;
 
 -- -----------------------------------------------------------------------------
 -- publishable_media. Same columns as 003/008. Rules, all required:

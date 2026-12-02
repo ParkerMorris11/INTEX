@@ -187,3 +187,24 @@ test('022 keeps legacy public photos and stories public, gates new items, and wi
   assert.equal(await isMediaPublic(ids.teamPhoto), true, 'unrelated legacy photo stays public');
   assert.equal(await isPin(ids.visit), true, 'numbers-only legacy entry stays on the map');
 });
+
+test('a views-only role (like srca_readonly) can still read both views after 022', async () => {
+  // Throwaway role with srca_readonly's shape: schema usage + SELECT on views, no tables.
+  const role = `gf_ro_${crypto.randomBytes(4).toString('hex')}`;
+  await q(`CREATE ROLE ${role} NOLOGIN`);
+  try {
+    await q(`GRANT USAGE ON SCHEMA ${schema} TO ${role}`);
+    await q(`GRANT SELECT ON publishable_media, public_map_pins TO ${role}`);
+    await q(`GRANT ${role} TO CURRENT_USER`);
+    await q(`SET ROLE ${role}`);
+    try {
+      assert.ok((await media()).some((r) => r.id === ids.teamPhoto), 'publishable_media readable');
+      assert.ok((await pins()).some((r) => r.entry_id === ids.visit), 'public_map_pins readable');
+    } finally {
+      await q('RESET ROLE');
+    }
+  } finally {
+    await q(`DROP OWNED BY ${role}`).catch(() => {});
+    await q(`DROP ROLE ${role}`).catch(() => {});
+  }
+});

@@ -47,3 +47,10 @@ test('bundled simple-requirements.md has 14 sections and 115 items', () => {
   assert.equal(new Set(ids).size, ids.length, 'ids must be unique');
   assert.ok(!md.toLowerCase().includes('parkq15'), 'source md must not contain a personal email');
 });
+
+test('checked flag: "- [x]" and "- [X]" are checked, "- [ ]" is not, and text excludes the checkbox', () => {
+  const data = parseSimpleRequirements('## A\n- [ ] One\n- [x] Two\n- [X] Three\n');
+  const items = data.sections[0].items;
+  assert.deepEqual(items.map((i) => i.checked), [false, true, true]);
+  assert.deepEqual(items.map((i) => i.text), ['One', 'Two', 'Three']);
+});

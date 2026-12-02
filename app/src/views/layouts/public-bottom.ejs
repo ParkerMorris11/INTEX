@@ -1,18 +1,71 @@
 <%# Public layout, bottom half. Closes <main> opened in public-top. %>
+<%
+  const footerPath = locals.currentPath || '';
+  const isFooterPage = (href) => footerPath === href;
+  const footerCols = [
+    {
+      heading: 'Our work',
+      links: [
+        { href: '/our-work/education', label: 'Education' },
+        { href: '/our-work/water-shelter', label: 'Water & Shelter' },
+        { href: '/our-work/jobs', label: 'Local Jobs' },
+        { href: '/businesses', label: 'Local businesses' },
+        { href: '/map', label: 'Impact Map' }
+      ]
+    },
+    {
+      heading: 'SR&C',
+      links: [
+        { href: '/about', label: 'About' },
+        { href: '/accountability', label: 'Accountability' },
+        { href: '/contact', label: 'Contact' },
+        { href: '/privacy', label: 'Privacy' }
+      ]
+    },
+    {
+      heading: 'Get involved',
+      links: [
+        { href: '/get-involved/donor', label: 'Give as a donor' },
+        { href: '/get-involved/university', label: 'Partner as a university' },
+        { href: '/get-involved/business', label: 'Partner as a business' }
+      ]
+    }
+  ];
+%>
   </main>
-  <footer class="site-footer">
-    <div class="container">
-      <ul>
-        <li><a href="/get-involved">Get Involved</a></li>
-        <li><a href="/contact">Contact</a></li>
-        <li><a href="/accountability">Accountability</a></li>
-        <li><a href="/privacy">Privacy</a></li>
-        <li><a href="/login">Staff login</a></li>
-      </ul>
-      <p>Solomon Rise &amp; Care (SR&amp;C) · srca.life</p>
+  <footer class="site-footer on-dark">
+    <div class="container footer-inner">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <img src="/img/brand/srandc-short-horizontal-white.svg" alt="Solomon Rise &amp; Care Association" width="92" height="44" loading="lazy" decoding="async">
+        </div>
+        <nav id="footer-nav" class="footer-nav" aria-label="Footer">
+          <% footerCols.forEach(function (col) { %>
+            <div class="footer-col">
+              <h2 class="footer-head"><%= col.heading %></h2>
+              <ul class="footer-links">
+                <% col.links.forEach(function (link) { %>
+                  <li>
+                    <a href="<%= link.href %>"<% if (isFooterPage(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a>
+                  </li>
+                <% }) %>
+              </ul>
+            </div>
+          <% }) %>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <div class="footer-meta">
+          <p>Solomon Rise &amp; Care Association (SR&amp;C) &middot; srca.life</p>
+          <p>All money amounts on this site are in US dollars (USD).</p>
+        </div>
+        <p class="footer-staff">
+          <a href="/login"<% if (isFooterPage('/login')) { %> aria-current="page"<% } %>>Staff sign in</a>
+        </p>
+      </div>
     </div>
   </footer>
-  <%# No inline scripts on public pages, so a strict CSP (script-src 'self' + cdnjs) works. %>
+  <script src="/js/site-nav.js" defer></script>
   <% if (locals.loadMap) { %>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>

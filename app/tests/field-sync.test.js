@@ -209,11 +209,30 @@ test('a field worker cannot see or edit another worker\'s entry', async () => {
   assert.ok(!list.json().entries.some((e) => e.id === entry.id));
 });
 
-// A tiny 1x1 JPEG for synthetic photo upload retry tests (no real beneficiary media).
 const TINY_JPEG = Buffer.from(
   '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=',
   'base64'
 );
+
+async function postDirectPhoto(c, entryId, photoUuid) {
+  const presign = await c.postJson(`/api/field/entries/${entryId}/photos/presign`, {
+    photo_uuid: photoUuid,
+    content_type: 'image/jpeg',
+    size: TINY_JPEG.length,
+  });
+  if (presign.status !== 200 || presign.json().mode !== 'direct') return presign;
+  const form = new FormData();
+  form.append('photo_uuid', photoUuid);
+  form.append('content_type', 'image/jpeg');
+  form.append('width', '1');
+  form.append('height', '1');
+  form.append('consent', JSON.stringify({ no_people: true, kind: 'site' }));
+  form.append('photo', new Blob([TINY_JPEG], { type: 'image/jpeg' }), `${photoUuid}.jpg`);
+  return c.request('POST', presign.json().upload_url, {
+    body: form,
+    headers: { 'x-csrf-token': presign.json().csrf_token, accept: 'application/json' },
+  });
+}
 
 /** Build 10 varied synthetic offline field entries with unique client_submission_ids. */
 function makeBatch10() {
@@ -370,4 +389,86 @@ test('10-entry batch photos: upload, presign resume, and direct replay persist e
     [entryIds]
   );
   assert.equal(consentRows[0].n, 5, 'only the 5 person photos have consent rows, with no duplicates');
+});
+
+test('photo_uuid is idempotent on the same entry and rejected across different entries/owners', async () => {
+  const entryA = await createEntry(worker.client);
+  const entryB = await createEntry(worker.client);
+  const entryOther = await createEntry(worker2.client);
+  const photoUuid = h.uuid();
+
+  const up1 = await postDirectPhoto(worker.client, entryA.id, photoUuid);
+  assert.equal(up1.status, 201, up1.text);
+
+  // Retrying presign for the same entry returns mode: 'done'
+  const againPresign = await worker.client.postJson(`/api/field/entries/${entryA.id}/photos/presign`, {
+    photo_uuid: photoUuid,
+    content_type: 'image/jpeg',
+    size: TINY_JPEG.length,
+  });
+  assert.equal(againPresign.status, 200);
+  assert.equal(againPresign.json().mode, 'done');
+
+  // Reusing the same photo_uuid on a different entry (same owner) is refused with 409
+  const crossEntry = await worker.client.postJson(`/api/field/entries/${entryB.id}/photos/presign`, {
+    photo_uuid: photoUuid,
+    content_type: 'image/jpeg',
+    size: TINY_JPEG.length,
+  });
+  assert.equal(crossEntry.status, 409);
+
+  // Reusing the same photo_uuid by another worker on their own entry is also refused with 409
+  const crossUser = await worker2.client.postJson(`/api/field/entries/${entryOther.id}/photos/presign`, {
+    photo_uuid: photoUuid,
+    content_type: 'image/jpeg',
+    size: TINY_JPEG.length,
+  });
+  assert.equal(crossUser.status, 409);
+
+  // Skipping presign and posting the bytes straight to entry B must hit the
+  // service-level check too (a resumed upload, or a client that ignores presign).
+  const tokenSource = await worker.client.postJson(`/api/field/entries/${entryB.id}/photos/presign`, {
+    photo_uuid: h.uuid(),
+    content_type: 'image/jpeg',
+    size: TINY_JPEG.length,
+  });
+  assert.equal(tokenSource.json().mode, 'direct');
+  const form = new FormData();
+  form.append('photo_uuid', photoUuid);
+  form.append('content_type', 'image/jpeg');
+  form.append('width', '1');
+  form.append('height', '1');
+  form.append('consent', JSON.stringify({ no_people: true, kind: 'site' }));
+  form.append('photo', new Blob([TINY_JPEG], { type: 'image/jpeg' }), `${photoUuid}.jpg`);
+  const directCross = await worker.client.request('POST', `/api/field/entries/${entryB.id}/photos`, {
+    body: form,
+    headers: { 'x-csrf-token': tokenSource.json().csrf_token, accept: 'application/json' },
+  });
+  assert.equal(directCross.status, 409, directCross.text);
+  assert.equal(directCross.json().error, 'photo_conflict');
+
+  const { rows } = await h.db.query('SELECT COUNT(*)::int AS n, MIN(entry_id) AS eid FROM field_entry_photos WHERE photo_uuid = $1', [photoUuid]);
+  assert.equal(rows[0].n, 1);
+  assert.equal(rows[0].eid, entryA.id);
+});
+
+test('an entry sent under another signed-in user is refused (wrong_user), never filed under them', async () => {
+  const csid = h.uuid();
+  // The phone saved this as worker, but the session cookie is now worker2's.
+  const post = await worker2.client.postJson('/api/field/entries', visit(csid, { expected_user_id: worker.user.id }));
+  assert.equal(post.status, 409, post.text);
+  assert.equal(post.json().error, 'wrong_user');
+  const { rows } = await h.db.query('SELECT id FROM field_entries WHERE client_submission_id = $1', [csid]);
+  assert.equal(rows.length, 0, 'nothing may be created under the wrong account');
+
+  // A reviewer's session must not edit a worker's entry on the worker's behalf either.
+  const entry = await createEntry(worker.client);
+  const put = await reviewer.client.putJson(`/api/field/entries/${entry.id}`, edit(entry, 1, { notes: 'changed', expected_user_id: worker.user.id }));
+  assert.equal(put.status, 409, put.text);
+  assert.equal((await entryRow(entry.id)).notes, entry.notes);
+
+  // The right user with the same field still works.
+  const ok = await worker.client.postJson('/api/field/entries', visit(h.uuid(), { expected_user_id: worker.user.id }));
+  assert.equal(ok.status, 201, ok.text);
+  h.trackEntry(ok.json().entry.id);
 });

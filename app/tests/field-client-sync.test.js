@@ -865,3 +865,59 @@ test('a 409 wrong_user stops the pass and leaves the entry unsent', async () => 
   assert.notEqual(after.sync_state, 'needs_fix');
   assert.equal(sync.getState().signedOut, true);
 });
+
+test('entries saved on another device are copied down, without touching local copies or other users', async () => {
+  const mineHere = 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1';
+  const fromLaptop = 'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2';
+  // An unsent local edit to an entry the server also knows about: must stay as-is.
+  await store.entries.put({
+    local_id: mineHere,
+    client_submission_id: mineHere,
+    owner_user_id: 7,
+    server_id: 201,
+    version_number: 1,
+    review_status: 'pending',
+    sync_state: 'synced',
+    dirty: false,
+    local_revision: 0,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01', notes: 'phone copy' },
+  });
+  const serverRow = (id, csid, notes, extra = {}) => ({
+    id, client_submission_id: csid, entry_type: 'visit', project_id: 1, pillar_id: 1,
+    entry_date: '2026-12-01', people_served: null, latitude: null, longitude: null,
+    location_note: null, notes, details: {}, version_number: 1, review_status: 'pending',
+    reviewer_note: null, recorded_at: '2026-12-01T01:00:00.000Z', updated_at: '2026-12-01T01:00:00.000Z', ...extra,
+  });
+  globalThis.fetch = async (url) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries?mine=1') {
+      return jsonRes(200, { entries: [
+        serverRow(201, mineHere, 'phone copy'),
+        serverRow(202, fromLaptop, 'made on the laptop', { review_status: 'returned', reviewer_note: 'Add GPS' }),
+      ] });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+
+  await sync.syncNow();
+
+  const copied = await store.entries.get(fromLaptop);
+  assert.ok(copied, 'laptop entry should now be on this device');
+  assert.equal(copied.owner_user_id, 7);
+  assert.equal(copied.server_id, 202);
+  assert.equal(copied.version_number, 1);
+  assert.equal(copied.review_status, 'returned');
+  assert.equal(copied.reviewer_note, 'Add GPS');
+  assert.equal(copied.dirty, false);
+  assert.equal(copied.sync_state, 'synced');
+  assert.equal(copied.data.notes, 'made on the laptop');
+  assert.equal((await store.entries.get(mineHere)).data.notes, 'phone copy');
+
+  // A second pass must not duplicate or reset anything, and the copy is not re-sent.
+  const before = await store.entries.all();
+  await sync.syncNow();
+  assert.equal((await store.entries.all()).length, before.length);
+  const summary = await sync.pendingSummary(7);
+  assert.equal(summary.count, 0);
+});

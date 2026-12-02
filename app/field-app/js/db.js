@@ -101,6 +101,18 @@ export const entries = {
       await done(s.put(next));
       return { applied: true, current: next };
     }),
+  /**
+   * Stores `entry` only if no record with its local_id exists yet, in one
+   * transaction. Used to copy entries made on another device onto this one
+   * without ever overwriting a local copy (which may hold unsent edits).
+   */
+  addIfAbsent: (entry) =>
+    withStore('entries', 'readwrite', async (s) => {
+      if (await done(s.get(entry.local_id))) return false;
+      entry.updated_at = new Date().toISOString();
+      await done(s.put(entry));
+      return true;
+    }),
 };
 
 export const photos = {

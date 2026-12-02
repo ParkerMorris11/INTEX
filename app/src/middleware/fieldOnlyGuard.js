@@ -14,6 +14,8 @@ function isFieldOnly(user) {
   return Boolean(user) && !isAdminUser(user);
 }
 
+// Only the login check is needed for others: each admin route then checks its
+// own permission. This guard just closes the door for field-only accounts.
 function fieldOnlyGuard(req, res, next) {
   if (!req.user) return requireLogin(req, res, next);
   if (isFieldOnly(req.user)) {

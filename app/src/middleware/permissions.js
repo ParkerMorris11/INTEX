@@ -28,7 +28,10 @@ const PERMISSIONS = Object.freeze([
 // Every key except field:submit_own opens some part of /admin.
 const ADMIN_PERMISSIONS = Object.freeze(PERMISSIONS.filter((p) => p !== 'field:submit_own'));
 
-/** Does this user hold the given permission key? */
+/**
+ * Does this user hold the given permission key? Missing user or malformed
+ * permissions mean "no", so a check can never throw its way into access.
+ */
 function hasPermission(user, key) {
   return Boolean(user && Array.isArray(user.permissions) && user.permissions.includes(key));
 }
@@ -68,6 +71,8 @@ function forbidden(req, res, message = 'You do not have access to this page.') {
 
 /** Block anyone who is not fully signed in (password + MFA). */
 function requireLogin(req, res, next) {
+  // req.user is only set by loadUser after the whole login (password and MFA).
+  // A half-finished login lives in session.pending and does not count.
   if (req.user) return next();
 
   // 401 (not a redirect) for APIs, so the field PWA can keep its outbox and ask

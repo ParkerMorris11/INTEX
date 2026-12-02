@@ -5,7 +5,7 @@ IS 403 `CL-F05` · IS 404 `404-01`
 ## TL;DR
 
 - **Backups exist.** RDS keeps automated daily backups for 7 days, encrypted, and deletion protection is on.
-- **A restore has not been tested.** The table at the bottom is blank and marked "not yet run". Do not claim a restore until it is filled in.
+- **A restore was tested on 2026-12-02.** It was Available in about 3 to 4 minutes, row counts matched, and it was cleaned up. The full evidence is in [`rds-restore-test-2026-12-02.md`](../is404/evidence/rds-restore-test-2026-12-02.md).
 - The test: restore the latest snapshot to a temporary database, check a few rows, delete it. Plan for roughly an hour by console (our estimate, not measured). The PDF estimates a real restore at minutes to about an hour.
 
 ## What exists today
@@ -37,16 +37,16 @@ Safe by design: it creates a **new, separate** database. It never touches `srca-
 9. Check Billing next day shows no `srca-restore-test` line.
 10. Fill in the results table and add a redacted screenshot to `docs/is404/evidence/`. No endpoints, account numbers or passwords.
 
-## Results (not yet run)
+## Results (run 2026-12-02)
 
 | Field | Result |
 |---|---|
-| Status | **not yet run** |
-| Date and tester | |
-| Snapshot used (name and time) | |
-| Restore time (click to Available) | |
-| Data recency (newest inquiry in restored copy vs live) | |
-| Row counts: inquiries / users / audit_logs | |
-| Migration count matches live | |
-| Test database deleted (time) | |
-| Notes | |
+| Status | **passed** |
+| Date and tester | 2026-12-02 00:20–04:45 MST, Claude Code agent with Parker's OK (paused 00:32–04:42 by a usage limit; the copy sat idle and private) |
+| Snapshot used (name and time) | `srca-db-pre-020-202612012343` (manual, Dec 1 23:43 MST). The newest automated one, `rds:srca-db-2026-12-01-15-02`, was also restored but could not be read with today's app password |
+| Restore time (click to Available) | 2 min 47 s to "Restored from snapshot"; confirmed Available within 4 min 06 s |
+| Data recency (newest inquiry in restored copy vs live) | same: inquiry id 4, 2026-11-30 16:47 UTC on both; newest field entry id 23 on both |
+| Row counts: inquiries / users / audit_logs | 4 / 5 / 16 on both |
+| Migration count matches live | 16 vs 18, as expected: 020 and 021 ran after the snapshot |
+| Test database deleted (time) | 04:45 MST, confirmed `DBInstanceNotFound`; no snapshot or backup left |
+| Notes | Full table-by-table comparison, commands and cleanup checks: [`rds-restore-test-2026-12-02.md`](../is404/evidence/rds-restore-test-2026-12-02.md) |

@@ -19,4 +19,6 @@ No secret values, environment property values, connection strings, account IDs, 
 | `post-deploy-hardening.txt` | Post-deploy verification (13:45 Immutable deploy, S1 `/health` + `DB_SECRET_ARN` removed, S2 IAM detach) |
 | `final-verification-2026-12-01.md` | 22:55–23:05 MST check of all 31 IS 404 items: status table, rubric-exact subnet/VPC output, SGs, RDS, IAM, drift re-run (`DRIFTED`, `DbSg` only), proposed AWS changes, Parker-only captures, and §5 the five security fixes applied 23:12–23:35 MST |
 | `eb-config-settings-2026-12-01.json` | `describe-configuration-settings` for `srca-prod` at 22:55 MST, every env value `<masked>`, account `<ACCT>` (interim evidence; not the saved-config YAML) |
+| `media-cdn-2026-12-02.md` | Dec 2 media host `media.srca.life` (CloudFront + private S3, video only; not in front of the main site): what was created, commands, checks, cost, removal |
+| `rds-restore-test-2026-12-02.md` | Dec 2 tested restore (402-22, CL-F05): snapshot restored to a private copy, about 3 to 4 min to Available, row counts vs production as `srca_app`, cleanup verified |
 | `prod-verify-2026-12-01-1635.md` | 16:35 MST re-check of then-live `srca-1723c91` (before the 16:47 `6fc6643` deploy): public site, TLS, headers, EB, RDS, SG chain (DbSg drift), and the `architecture-overview.png` labels vs live |

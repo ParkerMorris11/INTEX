@@ -1,5 +1,49 @@
 # IS 402 SQL verification record
 
+## 7. From-scratch re-verification on `main` @ `c3e10e0` (Wed Dec 2, 2026, ~12:20–1:00 AM MT) — latest
+
+**TL;DR:** every IS 402 script runs clean on an empty PostgreSQL 16 database. `srca_init.sql` builds exactly the schema that migrations `001`–`011` build (0 differing lines). All 18 migrations on `main` plus the seed build cleanly with the app's own bootstrap, and a second run changes nothing. No orphan rows. The ERD parity check passes.
+
+**Environment:** a private throwaway cluster made for this run only (`initdb` in a scratch folder, TCP port 55471, trust auth, `postgres (PostgreSQL) 16.15 (Homebrew)`). Not the shared test databases, not Neon, not RDS. It was stopped and deleted afterwards. Throwaway passwords were random, never printed and never committed.
+
+| # | Check | Command (short form) | Result |
+|---|---|---|---|
+| a1 | `srca_init.sql` on an empty database | `createdb v_init && psql -v ON_ERROR_STOP=1 -d v_init -f docs/is402/srca_init.sql` | exit **0**, **0 errors**. One harmless NOTICE (line 1311: `DROP CONSTRAINT IF EXISTS inquiries_consent_required ... skipping`). |
+| a2 | Objects it creates | catalog queries on `pg_tables`, `pg_views`, `pg_proc`, `pg_constraint`, `pg_trigger` | **34 tables** (33 domain tables + the `schema_migrations` ledger), **5 views**, **7 functions**, **60 foreign keys**, **83 CHECK constraints**, **24 triggers**, ledger **11 rows** (`001`–`011`). No roles are created. |
+| a3 | Same schema as migrations `001`–`011` | applied `001`–`011` to a second empty database (`v_mig011`) with the app's own `migrate()` from `app/src/db/migrate.js` (strict mode, a folder holding only those 11 files), then `pg_dump --schema-only --no-owner --no-privileges` of both, comments, `SET` lines and blank lines removed, `diff` | **0 differing lines.** The ledger table is in both (the script creates it with the same definition `migrate.js` uses), and the ledger rows (file names + SHA-256 checksums) are identical, so the checksums in `srca_init.sql` match the `001`–`011` files on `main` byte for byte. |
+| a4 | `srca_init.sql`, then the app's migrations | built `v_initfwd` from `srca_init.sql`, then ran `migrate()` on the full `migrations/` folder | applied the **7** later files (`012`–`016`, `020`, `021`) with no error; `pg_dump --schema-only` then equals a database built by `npm run db:migrate` alone (**0 differing lines**). |
+| b1 | `roles_grants.sql` runs and re-runs | `psql -v ON_ERROR_STOP=1 -d v_init -f docs/is402/roles_grants.sql` twice | both runs exit **0**, no warnings. Also exit 0 on the fully migrated database (`v_full`). |
+| b2 | `srca_app` privileges, from the catalog (`v_init`) | `pg_roles`, `information_schema.role_table_grants`, `has_*_privilege()`, `pg_default_acl`, `pg_namespace.nspacl` | `NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE`. `CONNECT` on the database, no `CREATE` on it. `USAGE` on schema `public`, no `CREATE`. `SELECT, INSERT, UPDATE, DELETE` on all 33 domain tables and 5 views, except `audit_logs` = `INSERT, SELECT` only. `schema_migrations`: nothing. `TRUNCATE`: 0 tables. `REFERENCES`/`TRIGGER`: none. `USAGE, SELECT` on all 26 sequences. Default privileges: `arwd` on future tables, `rU` on future sequences. `EXECUTE` on the 7 functions comes from PostgreSQL's default `PUBLIC` grant, not from this script. |
+| b3 | `srca_app` behaviour (inside `BEGIN ... ROLLBACK`, `SET ROLE srca_app`) | | `SELECT count(*) FROM pillars` → 3 (allowed). `INSERT INTO audit_logs` → `INSERT 0 1` (allowed). `UPDATE`/`DELETE audit_logs` → `permission denied`. `TRUNCATE inquiries` → `permission denied`. `CREATE TABLE` → `permission denied for schema public`. `SELECT FROM schema_migrations` → `permission denied`. `DROP TABLE users`, `ALTER TABLE users` → `must be owner`. |
+| b4 | On the fully migrated database (`v_full`) | same catalog checks | `srca_app` can read 63 of 64 tables and views (all but `schema_migrations`), has `EXECUTE` on `applied_migrations()` (migration `012`), cannot update `audit_logs` or create in `public`. `srca_readonly` (migration `016`) can `SELECT` exactly the 9 public views and 0 tables. |
+| c1 | All migrations on `main` from scratch, the app's own way | `createdb v_full`, then `npm run db:bootstrap` with only `BOOTSTRAP_DATABASE_URL` (throwaway URL), `DB_APP_PASSWORD` and `SEED_PASSWORD` set; `DATABASE_URL`, `APP_SECRET_ARN`, `DB_SECRET_ARN` unset; no `app/.env` file exists in the checkout | exit **0**. Applied **18** migrations (`001`–`016`, `020`, `021`), created `srca_app`, applied grants (its own built-in check passed), seeded both seed files. Result: **51 tables, 13 views, 11 functions, 94 foreign keys**, ledger 18 rows. Seed prints the public stats: 105 WASH stations, 450 people served, 977 children in school, 65 widows, 110 local staff. |
+| c2 | Second run changes nothing | re-ran `npm run db:bootstrap`; compared a fingerprint (row count + md5 of every row of every table except `session`) before and after | `Database is up to date`, `migrations applied: 0`, `role srca_app: unchanged`, seed accounts unchanged. Fingerprints **identical**. |
+| c3 | Plain path, twice | `MIGRATE_DATABASE_URL=… npm run db:migrate` then `SEED_DATABASE_URL=… npm run seed` on `v_plain`, then both again | first run: 18 migrations + seed; second run: `Database is up to date`, seed exit 0; fingerprints **identical**. |
+| d | ERD parity | `node docs/is402/tools/check-erd-parity.js` (needs `@dbml/core`; installed in a scratch folder, not in the repo, and passed with `NODE_PATH`) | `PASS: SRCA_ERD.dbml vs 11 migrations — tables 33/33, columns 347/347, refs 60/60 (1 one-to-one); nullability, PK and UNIQUE keys compared` |
+| e | `LIVE_CRUD_PROOF.sql` is read-only and runs | `PGOPTIONS='-c default_transaction_read_only=on' psql -v ON_ERROR_STOP=1 -f docs/is402/LIVE_CRUD_PROOF.sql` on `v_init` and on `v_full` | exit **0** on both, in a read-only session (so it cannot write). Ledger: 11 rows / `011_credential_version.sql` on `v_init`, 18 / `021_donor_update_drafts.sql` on `v_full`. Approved entries: education 1 (977 served), clean water 2 (515), job creation 1. Inquiries: 4 by type and status. Audit log: 0 rows. |
+| f1 | Foreign keys: no orphan rows | a read-only `DO` block that, for every FK in `public`, counts child rows whose non-null key has no parent, and flags any `NOT VALID` FK | `v_init`: 60 FKs checked, **0** with orphans, 0 not validated. `v_full`: 94 checked, **0**, 0. |
+
+**f2. Tables with zero rows**
+
+| Database | Empty tables |
+|---|---|
+| After `srca_init.sql` (`v_init`, 34 tables) | `accountability_documents`, `ai_call_logs`, `audit_logs`, `field_entry_conflicts`, `field_entry_photos`, `media_assets`, `session`, `team_and_partners`, `trusted_devices`, `university_applications`, **`user_roles`**, `user_sessions` (12) |
+| After the app's migrations + seed (`v_full`, 51 tables) | the same, minus `user_roles` (5 rows: the seed has a password hash, so it grants roles), plus the post-baseline tables `application_members`, `application_scores`, `crm_followups`, `donor_update_drafts`, `donor_updates`, `donor_update_figures`, `donor_update_figure_sources`, `email_outbox`, `funding_milestones`, `inquiry_contacts`, `inquiry_note_revisions`, `organizations`, `progress_reports` (24) |
+
+Filled after `srca_init.sql`: ai_settings 1, cms_revisions 4, cms_sections 4, consent_records 1, contacts 3, currency_rates 2, email_templates 4, field_entries 7 (4 approved, 2 pending, 1 returned), inquiries 4, inquiry_notes 1, inquiry_pillars 5, inquiry_support_types 4, permissions 8, pillars 3, projects_businesses 7, role_permissions 22, roles 7, schema_migrations 11, support_types 7, triage_rules 7, university_challenges 2, users 5. The seeded database has the same counts for these tables, plus countries 63, field_entry_versions 7, locations 8, rubric_criteria 5 and user_roles 5.
+
+**f3. What a plain run of `srca_init.sql` leaves empty or unusable**
+- **`user_roles` is empty** and all 5 `users` rows have the unusable hash `!no-password-set`. That is on purpose (no password in the repo). Run with `PGOPTIONS="-c srca.demo_password_hash=<bcrypt hash>"` and the same script gives **5 `user_roles` rows** and 5 usable bcrypt hashes (checked on `v_inithash`, exit 0).
+- The lookup tables (`roles` 7, `permissions` 8, `role_permissions` 22, `pillars` 3, `support_types` 7, `currency_rates` 2, `email_templates` 4, `triage_rules` 7) are all filled.
+- The only consent record is an adult, not withdrawn, linked to a story entry. There is **no minor-with-guardian** consent and **no withdrawn** consent in the sample data, and no photo (`media_assets`, `field_entry_photos` empty). The schema enforces both rules (CHECK `consent_minor_guardian`, the withdrawal trigger), but a grader will not see a sample row.
+- `team_and_partners`, `accountability_documents` (CMS content named in `402-18`) and `audit_logs` (`402-21`) have no rows.
+
+**Not checked here:** production. This run never touched AWS or RDS. What production runs is recorded in `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` §11.
+
+---
+
+**Older results (kept for history).** Sections 1–6 below are earlier runs from Nov 30 – Dec 1. Section 7 above supersedes them where they differ.
+
 **Run:** Mon Nov 30, 2026, ~11:45 PM MT on Parker's Mac, throwaway local cluster (`app/.localpg`, port 54329), postgres (PostgreSQL) 16.15 (Homebrew).
 Run on **two** empty databases:
 1. **Local PostgreSQL 16** (superuser) — same major version as the planned RDS.

@@ -28,6 +28,8 @@ function getToken(req) {
 
 /** Constant-time compare so the token can't be guessed byte by byte from timing. */
 function tokensMatch(a, b) {
+  // timingSafeEqual throws on different lengths, so check length first. An
+  // empty token never matches.
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length || !a) return false;
   return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 }
@@ -70,6 +72,8 @@ function reject(req, res) {
 /** Strict check for server-rendered forms (auth pages, /admin). */
 function verify(req, res, next) {
   if (SAFE_METHODS.has(req.method)) return next();
+  // No stored token means reject: a session that never rendered a form has
+  // nothing to match against.
   const expected = req.session && req.session.csrfToken;
   if (expected && tokensMatch(String(sentToken(req)), expected)) return next();
   return reject(req, res);

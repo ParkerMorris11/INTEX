@@ -20,7 +20,7 @@
 > | `srca_app` runtime role | ✅ live on RDS; exact grants and `db:preflight` as `srca_app` verified by the bootstrap runner (runbook G4/G5) |
 > | RDS TLS verified with CA bundle | 🔧 deployed (PR #8: bundle in `app/certs/`, verification on by default in production); `PGSSL_REJECT_UNAUTHORIZED` is set on EB, so confirm its value is not `false` before export |
 > | TOTP MFA | 🔧 deployed with the app (encryption at rest + replay guard, PR #4); admin MFA enforcement check is pending (S3, Thu Dec 3 AM, `post-deploy-hardening.txt`) |
-> | Automated backups + restore test | 🔧 automated backups live: 7-day retention, encrypted snapshots (`rds-srca-db.txt`). Restore test not done (report measured restore time and data recency) |
+> | Automated backups + restore test | ✅ automated backups live: 7-day retention, encrypted snapshots (`rds-srca-db.txt`). Restore tested Dec 2: Available in about 3 to 4 min, data as of the snapshot, all business row counts match (`rds-restore-test-2026-12-02.md`) |
 > | CloudWatch log streaming | ✅ live, 7-day retention (`cloudwatch-errors-last-2h.txt`) |
 > | GitHub PR merged to `main` | ✅ PR #1 merged (Tue Dec 1, 2026) |
 
@@ -47,7 +47,7 @@
 
 ### Reliability
 - **Load balancer health checks** ✅ *(live: health check path `/health` since Dec 1, `post-deploy-hardening.txt`)*: ALB spans `ap-southeast-2a` and `ap-southeast-2b`; `/health` returns 503 when the database is unreachable; 20-second connection draining (`DeregistrationDelay: 20`). With one instance, a deploy means a short outage.
-- **Automated Daily Backups** ✅ *(live, `rds-srca-db.txt`)*: RDS automated daily snapshots (7-day retention, encrypted). Restore test **not done yet** — run it Wed (restore snapshot to a temp instance, query a row, screenshot, delete the temp instance) and paste the evidence here.
+- **Automated Daily Backups** ✅ *(live, `rds-srca-db.txt`)*: RDS automated daily snapshots (7-day retention, encrypted). **Restore tested ✅ Dec 2** (`rds-restore-test-2026-12-02.md`): tonight's snapshot was restored to a new private, encrypted instance, which was Available in **about 3 to 4 minutes**. Read-only as `srca_app`, every business table's row count and newest id/timestamp matched production. The only differences are migrations 020/021 (run after the snapshot) and pruned login sessions. The copy, the runner and the temporary role were then deleted. The newest automated daily snapshot also restored in the same time.
 - **Offline-First Field Resilience** ✅ *(local, tested in `field-sync.test.js`)*: Field PWA stores entries and compressed photos in IndexedDB with idempotent UUIDs and durable conflict resolution (`field_entry_conflicts`) so intermittent connectivity never drops data.
 - **Centralized Logging** ✅ *(live, `cloudwatch-errors-last-2h.txt`)*: Elastic Beanstalk streams application and nginx logs to Amazon CloudWatch (7-day retention).
 
@@ -67,6 +67,8 @@
 3. The ALB forwards decrypted HTTP traffic over the VPC to the healthy **Elastic Beanstalk EC2** instance on port `80` (**nginx** reverse proxy), which proxies to **Node.js/Express** on port `8080` (`TRUST_PROXY=2`).
 4. On startup, the Node app reads the `srca_app` password from **AWS Secrets Manager** (`APP_SECRET_ARN`) using its scoped IAM instance role; env properties hold only ARNs and non-secret values. ✅ *Live (`eb-env-var-names.txt`).*
 5. Express executes parameterized SQL queries over **TLS-verified PostgreSQL (`5432`)** to the **RDS PostgreSQL 16** instance in the private subnet (Security Group restricts `5432` strictly to the EC2 SG) and returns the rendered HTML/JSON response back through nginx and the ALB.
+
+**Separate media host (added Dec 2):** `media.srca.life`: CloudFront in front of a private S3 bucket, serves the home-page video only; the app, load balancer and database path is unchanged. **CloudFront is NOT in front of the main site.** Details, checks and removal steps: `docs/is404/evidence/media-cdn-2026-12-02.md`.
 
 ---
 
@@ -112,6 +114,7 @@ Earlier builds ran `npm run db:bootstrap` in the predeploy hook on the web insta
   - Route 53 hosted zone (`srca.life`): ~$0.50/mo + ~$12/yr domain registration
   - AWS Secrets Manager (2–3 secrets): ~$1.20/mo
   - S3 + CloudWatch Logs (7-day retention) + SES transactional email: ~$1–$5/mo
+  - Media host `media.srca.life` (CloudFront + private S3, ~16 MB of video, not in front of the main site): ~$0–0.05/mo estimate, inside CloudFront's always-free tier (1 TB + 10M requests/mo)
   - AWS Bedrock AI Helper: **`$0/mo` (shipped OFF)**; `<$1/mo` if enabled at <500 calls/mo.
 
 ---

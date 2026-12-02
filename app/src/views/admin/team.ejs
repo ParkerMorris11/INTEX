@@ -1,4 +1,7 @@
 <%- include('../layouts/admin-top') %>
+<%
+  function cap(s) { return s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : ''; }
+%>
 <header class="page-head page-head-row">
   <div>
     <ol class="breadcrumb" aria-label="Breadcrumb">
@@ -10,67 +13,101 @@
       <h1>Team &amp; partners</h1>
       <%- include('_help', {
         label: 'About team & partner edits',
-        text: 'Edits save directly to the database. Someone with publish access uses Make public / Hide from public to control whether an entry appears on the About page.'
+        text: 'Edits save directly to the database. Someone with publish access uses Make public / Hide from public to control whether an entry appears on the About page.',
+        limit: 'Partner organizations can email their logo or photo to SR&C staff, and staff can upload it below (250 KB max, JPEG/PNG/WebP).'
       }) %>
     </div>
     <p class="page-lead">Manage leadership, board members, and partner organizations shown on the public About page.</p>
   </div>
   <a class="btn btn-secondary" href="/admin/site">Back to site editor</a>
 </header>
+
 <% if (can('cms:edit')) { %>
-<section class="panel">
-  <h2>Add team member, board member, or partner</h2>
-  <form method="post" action="/admin/team" class="stack">
+<details class="panel">
+  <summary><strong>Upload a local photo or partner logo</strong> <span class="muted">(JPEG, PNG, or WebP, up to 250 KB)</span></summary>
+  <p class="muted">Have a partner logo or headshot sent by email? Upload it from your computer here. Photos of people require consent coverage before they can be shown publicly.</p>
+  <form method="post" action="/admin/team/upload-photo?_csrf=<%= encodeURIComponent(csrfToken) %>" enctype="multipart/form-data" class="form-grid section-title">
+    <div>
+      <label for="tp-photo-file">Image file (250 KB max)</label>
+      <input id="tp-photo-file" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+    </div>
+    <div>
+      <label for="tp-photo-alt">Image description (alt text)</label>
+      <input id="tp-photo-alt" name="alt_text" maxlength="300" required placeholder="e.g. Partner Organization Logo">
+    </div>
+    <div class="span-all checkbox-field">
+      <input id="tp-org-logo" name="is_org_logo" type="checkbox">
+      <label for="tp-org-logo">This is an organization logo or non-person image (no individual person consent needed)</label>
+    </div>
+    <div class="span-all">
+      <button type="submit" class="btn btn-secondary">Upload image</button>
+    </div>
+  </form>
+</details>
+
+<section class="panel" aria-labelledby="new-tp-h">
+  <h2 id="new-tp-h">Add team member, board member, or partner</h2>
+  <form method="post" action="/admin/team" class="form-grid">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <label for="tp-type">Type</label>
-    <select id="tp-type" name="entity_type">
-      <option value="leadership">Leadership</option>
-      <option value="board">Board</option>
-      <option value="partner">Partner</option>
-    </select>
-    <label for="tp-name">Name</label>
-    <input id="tp-name" name="name" maxlength="150" required>
-    <label for="tp-role">Role or category</label>
-    <input id="tp-role" name="role_or_category" maxlength="120">
-    <label for="tp-bio">Bio or description</label>
-    <textarea id="tp-bio" name="bio_or_description" rows="2"></textarea>
-    <label for="tp-url">Website URL (https://...)</label>
-    <input id="tp-url" name="website_url" maxlength="255">
-    <label for="tp-media">Approved image (optional)</label>
-    <select id="tp-media" name="media_id">
-      <option value="">None</option>
-      <% mediaOptions.forEach(function (m) { %><option value="<%= m.id %>">#<%= m.id %> — <%= m.label %></option><% }) %>
-    </select>
-    <label for="tp-ord">Display order</label>
-    <input id="tp-ord" name="display_order" type="number" min="1" max="999" value="1">
-    <button type="submit" class="btn btn-secondary">Add entry</button>
+    <div>
+      <label for="tp-type">Type</label>
+      <select id="tp-type" name="entity_type">
+        <option value="leadership">Leadership</option>
+        <option value="board">Board</option>
+        <option value="partner">Partner</option>
+      </select>
+    </div>
+    <div><label for="tp-name">Name</label><input id="tp-name" name="name" maxlength="150" required></div>
+    <div><label for="tp-role">Role or category</label><input id="tp-role" name="role_or_category" maxlength="120"></div>
+    <div><label for="tp-url">Website URL (https://...)</label><input id="tp-url" name="website_url" maxlength="255"></div>
+    <div>
+      <label for="tp-media">Approved image (optional)</label>
+      <select id="tp-media" name="media_id">
+        <option value="">None</option>
+        <% mediaOptions.forEach(function (m) { %><option value="<%= m.id %>">#<%= m.id %> — <%= m.label %></option><% }) %>
+      </select>
+    </div>
+    <div><label for="tp-ord">Display order</label><input id="tp-ord" name="display_order" type="number" min="1" max="999" value="1"></div>
+    <div class="span-all"><label for="tp-bio">Bio or description</label><textarea id="tp-bio" name="bio_or_description" rows="2"></textarea></div>
+    <div class="span-all"><button type="submit" class="btn btn-primary">Add entry</button></div>
   </form>
 </section>
 <% } %>
+
 <% members.forEach(function (m) { %>
 <section class="panel">
-  <h3><%= m.name %> (<%= m.entity_type %>) <span class="badge <%= m.is_public ? 'badge-green' : 'badge-grey' %>"><%= m.is_public ? 'Public' : 'Hidden' %></span></h3>
-  <form method="post" action="/admin/team/<%= m.id %>" class="stack">
+  <div class="page-title-row">
+    <h3><%= m.name %> <span class="badge badge-blue"><%= cap(m.entity_type) %></span></h3>
+    <span class="badge <%= m.is_public ? 'badge-green' : 'badge-grey' %>"><%= m.is_public ? 'Public' : 'Hidden' %></span>
+  </div>
+  <form method="post" action="/admin/team/<%= m.id %>" class="form-grid">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <label for="tpt-<%= m.id %>">Type</label>
-    <select id="tpt-<%= m.id %>" name="entity_type">
-      <option value="leadership"<%= m.entity_type === 'leadership' ? ' selected' : '' %>>Leadership</option>
-      <option value="board"<%= m.entity_type === 'board' ? ' selected' : '' %>>Board</option>
-      <option value="partner"<%= m.entity_type === 'partner' ? ' selected' : '' %>>Partner</option>
-    </select>
-    <label for="tpn-<%= m.id %>">Name</label>
-    <input id="tpn-<%= m.id %>" name="name" maxlength="150" required value="<%= m.name %>">
-    <label for="tpr-<%= m.id %>">Role or category</label>
-    <input id="tpr-<%= m.id %>" name="role_or_category" maxlength="120" value="<%= m.role_or_category || '' %>">
-    <label for="tpb-<%= m.id %>">Bio or description</label>
-    <textarea id="tpb-<%= m.id %>" name="bio_or_description" rows="2"><%= m.bio_or_description || '' %></textarea>
-    <label for="tpu-<%= m.id %>">Website URL</label>
-    <input id="tpu-<%= m.id %>" name="website_url" maxlength="255" value="<%= m.website_url || '' %>">
-    <label for="tpo-<%= m.id %>">Display order</label>
-    <input id="tpo-<%= m.id %>" name="display_order" type="number" min="1" max="999" value="<%= m.display_order %>">
-    <% if (can('cms:edit')) { %><button type="submit" class="btn btn-secondary">Save</button><% } %>
+    <div>
+      <label for="tpt-<%= m.id %>">Type</label>
+      <select id="tpt-<%= m.id %>" name="entity_type">
+        <option value="leadership"<%= m.entity_type === 'leadership' ? ' selected' : '' %>>Leadership</option>
+        <option value="board"<%= m.entity_type === 'board' ? ' selected' : '' %>>Board</option>
+        <option value="partner"<%= m.entity_type === 'partner' ? ' selected' : '' %>>Partner</option>
+      </select>
+    </div>
+    <div><label for="tpn-<%= m.id %>">Name</label><input id="tpn-<%= m.id %>" name="name" maxlength="150" required value="<%= m.name %>"></div>
+    <div><label for="tpr-<%= m.id %>">Role or category</label><input id="tpr-<%= m.id %>" name="role_or_category" maxlength="120" value="<%= m.role_or_category || '' %>"></div>
+    <div><label for="tpu-<%= m.id %>">Website URL</label><input id="tpu-<%= m.id %>" name="website_url" maxlength="255" value="<%= m.website_url || '' %>"></div>
+    <div>
+      <label for="tpm-<%= m.id %>">Approved image (optional)</label>
+      <select id="tpm-<%= m.id %>" name="media_id">
+        <option value="">None</option>
+        <% if (m.media_id && !mediaOptions.some(function (opt) { return opt.id === m.media_id; })) { %>
+          <option value="<%= m.media_id %>" selected>#<%= m.media_id %> — <%= m.media_alt || 'Current image' %></option>
+        <% } %>
+        <% mediaOptions.forEach(function (opt) { %><option value="<%= opt.id %>"<%= m.media_id === opt.id ? ' selected' : '' %>>#<%= opt.id %> — <%= opt.label %></option><% }) %>
+      </select>
+    </div>
+    <div><label for="tpo-<%= m.id %>">Display order</label><input id="tpo-<%= m.id %>" name="display_order" type="number" min="1" max="999" value="<%= m.display_order %>"></div>
+    <div class="span-all"><label for="tpb-<%= m.id %>">Bio or description</label><textarea id="tpb-<%= m.id %>" name="bio_or_description" rows="2"><%= m.bio_or_description || '' %></textarea></div>
+    <% if (can('cms:edit')) { %><div class="span-all"><button type="submit" class="btn btn-secondary">Save</button></div><% } %>
   </form>
-  <div class="btn-row">
+  <div class="btn-row section-title">
     <% if (can('cms:publish')) { %>
       <form method="post" action="/admin/team/<%= m.id %>" class="inline-form">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -81,7 +118,7 @@
     <% if (can('cms:publish') || (can('cms:edit') && !m.is_public)) { %>
       <form method="post" action="/admin/team/<%= m.id %>/delete" class="inline-form">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <button type="submit" class="btn btn-small btn-ghost" data-confirm="Delete this record?">Delete</button>
+        <button type="submit" class="btn btn-small btn-ghost">Delete</button>
       </form>
     <% } %>
   </div>

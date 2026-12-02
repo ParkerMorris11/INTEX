@@ -7,7 +7,14 @@
 %>
 <%
   function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '–'; }
-  function label(t) { return String(t || '').replace(/_/g, ' / '); }
+  function titleWords(s) {
+    return String(s || '').replace(/_/g, ' ').replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
+  }
+  function label(t) {
+    if (!t) return '';
+    if (t === 'volunteer_mentor') return 'Volunteer / Mentor';
+    return titleWords(t);
+  }
   const i = inquiry;
   const ai = i.ai_triage_json || null;
   const sortedBy = { rules: 'Sorted by rules', ai: 'Suggested by AI', manual: 'Sorted by staff' }[i.triage_source] || 'Sorted by rules';
@@ -92,7 +99,7 @@
         <dt>Pillars ticked</dt><dd><%= ticked.length ? ticked.map(function (p) { return p.name; }).join(', ') : '–' %></dd>
         <dt>Routing pillar</dt><dd><%= i.pillar_name || 'General' %></dd>
         <% if (i.university_program) { %><dt>University program</dt><dd><%= i.university_program %></dd><% } %>
-        <% if (i.partnership_fit) { %><dt>Fit</dt><dd><%= String(i.partnership_fit).replace(/_/g, ' ') %></dd><% } %>
+        <% if (i.partnership_fit) { %><dt>Fit</dt><dd><%= titleWords(i.partnership_fit) %></dd><% } %>
         <% if (i.is_spam_suspected) { %><dt>Spam check</dt><dd><span class="badge badge-grey">Possible spam</span> <%= i.spam_reason || '' %></dd><% } %>
         <dt>Giving range (USD)</dt>
         <dd>

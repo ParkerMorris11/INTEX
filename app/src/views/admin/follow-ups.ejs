@@ -36,7 +36,7 @@
   <div>
     <label for="state">Status</label>
     <select id="state" name="state">
-      <% ['open','completed','cancelled','all'].forEach(function(s){ %><option <%= state===s?'selected':'' %>><%= s %></option><% }) %>
+      <% ['open','completed','cancelled','all'].forEach(function(s){ %><option value="<%= s %>" <%= state===s?'selected':'' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option><% }) %>
     </select>
   </div>
   <% if(!inquiryId){ %>
@@ -66,7 +66,7 @@
 <section class="panel">
   <div class="page-title-row">
     <h2><%= t.title %></h2>
-    <span class="badge <%= t.state === 'completed' ? 'badge-green' : (t.state === 'cancelled' ? 'badge-grey' : 'badge-blue') %>"><%= t.state %></span>
+    <span class="badge <%= t.state === 'completed' ? 'badge-green' : (t.state === 'cancelled' ? 'badge-grey' : 'badge-blue') %>"><%= t.state ? t.state.charAt(0).toUpperCase() + t.state.slice(1) : '' %></span>
     <% if(t.overdue){ %><span class="badge badge-red"><span aria-hidden="true">&#9650;</span> Overdue</span><% } %>
     <% if(t.is_financial){ %><span class="badge badge-amber">Financial — restricted</span><% } %>
   </div>

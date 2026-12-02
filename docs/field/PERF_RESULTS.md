@@ -70,24 +70,53 @@ traces are committed yet. Capture one screenshot per route (`/field`, `/`, `/map
 ### Inline CDP snippet (Node 22, zero dependencies)
 
 Start headless Chrome with `--remote-debugging-port=9222` on a fresh user-data
-dir per route, then run the CDP commands below against the page WebSocket URL:
+dir per route. Save the snippet **outside the repo** as `perf-cdp.mjs` and run
+`node perf-cdp.mjs http://127.0.0.1:<port><route>`. It applies the settings above,
+waits for load plus five quiet seconds, and prints transferred bytes, FCP and
+LCP. A CDP error aborts the run. A run that ends with a non-200 page, a failed or
+4xx/5xx request, or no quiet window within two minutes prints `valid: false`
+and exits 1; don't use it as evidence. It is a reconstruction of the method
+above, not the exact script behind the table, so expect small differences; the
+Network panel's **transferred** total can also differ slightly from this CDP sum.
 
 ```js
-// Usage: node -e "..." http://127.0.0.1:3000/field
-const targetUrl = process.argv[1];
+// Usage: node perf-cdp.mjs http://127.0.0.1:3000/field
+const targetUrl = process.argv[2];
+const CAP_MS = 120000;
 const pages = await (await fetch('http://127.0.0.1:9222/json/list')).json();
 const ws = new WebSocket(pages.find((p) => p.type === 'page').webSocketDebuggerUrl);
-let seq = 0, bytes = 0;
-const send = (method, params = {}) => new Promise((res) => {
+const inflight = new Map(); // requestId -> url
+const failed = [];
+let seq = 0, bytes = 0, loaded = false, last = Date.now(), docStatus = null;
+// Every CDP call rejects on a protocol error or after 30 s, so a failed setup aborts the run.
+const send = (method, params = {}) => new Promise((res, rej) => {
   const id = ++seq;
-  const onMsg = (e) => { const d = JSON.parse(e.data); if (d.id === id) { ws.removeEventListener('message', onMsg); res(d.result); } };
+  const timer = setTimeout(() => { ws.removeEventListener('message', onMsg); rej(new Error(`${method} timed out`)); }, 30000);
+  const onMsg = (e) => {
+    const d = JSON.parse(e.data);
+    if (d.id !== id) return;
+    clearTimeout(timer); ws.removeEventListener('message', onMsg);
+    d.error ? rej(new Error(`${method}: ${d.error.message}`)) : res(d.result);
+  };
   ws.addEventListener('message', onMsg);
   ws.send(JSON.stringify({ id, method, params }));
 });
 ws.addEventListener('message', (e) => {
   const { method, params } = JSON.parse(e.data);
-  if (method === 'Network.loadingFinished') bytes += params.encodedDataLength || 0;
-  if (method === 'Network.requestWillBeSent' && params.redirectResponse) bytes += params.redirectResponse.encodedDataLength || 0;
+  if (method === 'Network.requestWillBeSent') {
+    inflight.set(params.requestId, params.request.url); last = Date.now();
+    if (params.redirectResponse) bytes += params.redirectResponse.encodedDataLength || 0;
+  } else if (method === 'Network.responseReceived') {
+    if (params.type === 'Document') docStatus = params.response.status;
+    else if (params.response.status >= 400 && !params.response.url.endsWith('/favicon.ico')) failed.push(`${params.response.status} ${params.response.url}`);
+  } else if (method === 'Network.loadingFinished') {
+    bytes += params.encodedDataLength || 0; inflight.delete(params.requestId); last = Date.now();
+  } else if (method === 'Network.loadingFailed') {
+    failed.push(inflight.get(params.requestId) || params.requestId);
+    inflight.delete(params.requestId); last = Date.now();
+  } else if (method === 'Page.loadEventFired') {
+    loaded = true; last = Date.now();
+  }
 });
 await new Promise((r) => ws.addEventListener('open', r, { once: true }));
 await send('Page.enable');
@@ -96,10 +125,27 @@ await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, devi
 await send('Network.setCacheDisabled', { cacheDisabled: true });
 await send('Network.setBypassServiceWorker', { bypass: true });
 await send('Network.emulateNetworkConditions', { offline: false, latency: 2000, downloadThroughput: 50000, uploadThroughput: 50000 });
-await send('Page.navigate', { url: targetUrl });
-await new Promise((r) => setTimeout(r, 15000));
-const fcp = await send('Runtime.evaluate', { expression: "performance.getEntriesByName('first-contentful-paint')[0]?.startTime", returnByValue: true });
-console.log({ targetUrl, bytes, fcpMs: Math.round(fcp?.result?.value || 0) });
+const start = Date.now();
+const nav = await send('Page.navigate', { url: targetUrl });
+if (nav.errorText) throw new Error(`navigation failed: ${nav.errorText}`);
+// Load event, then five seconds with no pending or new request (2-minute cap).
+const quiet = () => loaded && inflight.size === 0 && Date.now() - last >= 5000;
+while (!quiet() && Date.now() - start < CAP_MS) await new Promise((r) => setTimeout(r, 250));
+const capture = { quietWindow: quiet(), bytes, docStatus, failed: [...failed] }; // snapshot before evaluating
+const paint = await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
+  const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null;
+  const lcp = await new Promise((r) => {
+    new PerformanceObserver((l) => { const e = l.getEntries(); r(e[e.length - 1].startTime); })
+      .observe({ type: 'largest-contentful-paint', buffered: true });
+    setTimeout(() => r(null), 1000);
+  });
+  return { fcp, lcp };
+})()` });
+const { fcp, lcp } = paint.result.value;
+const ms = (v) => (v == null ? null : Math.round(v));
+const valid = capture.quietWindow && capture.docStatus === 200 && capture.failed.length === 0;
+console.log({ targetUrl, ...capture, fcpMs: ms(fcp), lcpMs: ms(lcp), valid });
+if (!valid) process.exitCode = 1; // a non-200 page, failed request or no quiet window is not evidence
 ws.close();
 ```
 

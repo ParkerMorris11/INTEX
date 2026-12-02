@@ -88,8 +88,8 @@
   <% } %>
 
   <% if (inquiryType === 'university' || showTypeSelect) { %>
-  <div class="field" data-conditional="university_program"<% if (inquiryType !== 'university') { %> hidden<% } %>>
-    <label for="university_program">Program or class <span class="hint">(optional)</span></label>
+  <div class="field" data-conditional="university_program">
+    <label for="university_program">Program or class <span class="hint">(<%= showTypeSelect ? 'optional, university inquiries only' : 'optional' %>)</span></label>
     <input type="text" id="university_program" name="university_program" maxlength="150">
   </div>
   <% } %>
@@ -117,7 +117,7 @@
   <% } %>
 
   <% if (showGiving) { %>
-  <div class="field" data-conditional="giving_range"<% if (showTypeSelect && !['donor', 'funder'].includes(inquiryType)) { %> hidden<% } %>>
+  <div class="field" data-conditional="giving_range">
     <label for="giving_range">Giving range <span class="hint">(<%= showTypeSelect ? 'optional, donor or funder inquiries only, in US dollars' : 'optional, in US dollars' %>)</span></label>
     <select id="giving_range" name="giving_range">
       <option value="">Prefer not to say</option>

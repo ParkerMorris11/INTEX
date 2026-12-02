@@ -11,7 +11,7 @@
 - **Weight / Demo Value:** `CL-B10` is on the client wishlist, and `university_challenges` + `university_applications` tables already exist in `005_crm.sql` with 2 seeded challenges. **Important scope note:** Protect required rubric work by defaulting to Phase 2. **Do not start this plan until Parker/Liam confirm whether to build V1 or defer to Phase 2.**
 - **Suggested Timing:** Follow [BUILD_ORDER.md](BUILD_ORDER.md). Default to deferral unless Parker and Liam explicitly approve the gated slices before Thursday’s feature freeze.
 
-## Current State (Verified on `feat/eb-runtime-config`)
+## Current State (Verified on `feat/eb-runtime-config`, merged as PR #9)
 - **Database (`app/src/db/migrations/005_crm.sql`, `02_demo_data.sql`):**
   - `university_challenges` exists (`id`, `pillar_id`, `title`, `problem_statement`, `desired_outcome`, `eligibility`, `funding_info`, `status` [`Open`/`In Progress`/`Closed`], `is_public`, `created_by`, timestamps). Seeded with 2 DEMO challenges.
   - `university_applications` exists (`id`, `challenge_id`, `contact_id`, `inquiry_id`, `university_name`, `team_summary`, `proposal_text`, `status` [`Applied`/`Under Review`/`Approved`/`Completed`/`Declined`], `reviewer_notes`, timestamps, `UNIQUE(challenge_id, contact_id)`).
@@ -19,7 +19,7 @@
 - **Public & Admin Routes:** Zero `/university*` or `/admin/university*` routes or views exist. Only `/get-involved/university` pre-fills the general inquiry form.
 
 ## Files to Touch
-- `app/src/db/migrations/017_university_board.sql` (new — **only after open PRs `#20` (`013_crm_contacts_notes.sql`), `#23` (`014_email_outbox.sql`), `#25` (`015_crm_followups.sql`), and `#27` (`016_consent_coverage.sql`)**; adds `university_rubric_scores` and `university_milestones`)
+- `app/src/db/migrations/017_university_board.sql` (new — **only after open PR #27 (`016_consent_coverage.sql`); `013`–`015` (PRs #20, #23, #25) are already on `main`**; adds `university_rubric_scores` and `university_milestones`)
 - `app/src/routes/public/index.js` (add `GET /university` and `POST /university/:challengeId/apply` with CSRF, rate limit, honeypot, consent, email dedupe)
 - `app/src/routes/admin/index.js` (add `/admin/university` CRUD for challenges, application status + rubric scoring, milestone + progress report CRUD, all audit-logged)
 - `app/src/views/public/university.ejs` (new — plain open-problems board + apply form)
@@ -76,7 +76,7 @@
 - Either Option B (explicit Phase-2 deferral documented in Matrix + deck) is chosen, **or** Option A ships with passing Neon tests, strict RBAC (`403` for Viewer), CSRF/consent enforcement, and zero invented SR&C challenges.
 
 ## Risks & Conflicts
-- **Migration numbering:** `013`–`016` are reserved by open PRs `#20` (`013_crm_contacts_notes.sql`), `#23` (`014_email_outbox.sql`), `#25` (`015_crm_followups.sql`), and `#27` (`016_consent_coverage.sql`); optional `06.3` owns `017_university_board.sql`. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
+- **Migration numbering:** `013`–`015` are on `main` (PRs #20, #23, #25); `016_consent_coverage.sql` is reserved by open PR #27; optional `06.3` owns `017_university_board.sql`. Before creating a migration, run `ls app/src/db/migrations/` on current origin/main (and `gh pr list` for open migrations) and use the next free number.
 - **Scope creep risk:** Do **not** let this plan delay deploy, IS 402/404 evidence, Field PWA airplane-mode proof, or Friday rehearsal.
 - **Content honesty:** Label seeded challenges clearly as `Sample / Waiting on SR&C` — never invent real funding amounts or university partners.
 

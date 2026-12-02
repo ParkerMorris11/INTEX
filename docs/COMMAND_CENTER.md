@@ -1,5 +1,7 @@
 # INTEX Command Center — Team 4-07
 
+> **Status here is old (last updated Tue Dec 1, about 8:15 AM).** For what to build next use [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md). For requirement status use [`REQUIREMENTS_PROGRESS.md`](REQUIREMENTS_PROGRESS.md). The decision log below is still useful.
+
 Last updated: **Tue Dec 1, ~8:15 AM (pre-deploy fixes pushed to a branch)**. Update the percentages and checkboxes whenever something lands. Self-grades come from our own rubric, not official scores.
 
 ## ✅ Tue Dec 1, ~8:15 AM — pre-deploy fixes on `feat/eb-runtime-config` (not merged, not deployed)
@@ -45,7 +47,7 @@ Everything about building the app lives on the **[build board](BUILD_COMMAND_CEN
 - [x] Parker's Monday cards (MoSCoW, OKR) → **Accepted by Product Owner** with summary comments — Liam to accept → Done
 - [ ] ⚠️ Brand kit artifact (claude.ai/artifact/53D2UNasUsVnWZeAb5XfC6) keeps **SR&C** (correct) but its people-and-hand icon came from **Design.com's AI logo maker** (used as inspiration) — redraw it as an original vector by the team (or buy Design.com's exclusive license) before Thu so SRCA can own it (CL-A05)
 
-- [x] **Spencer:** AWS + offline-sync architecture plan; domain **srca.life** owned; decisions: Sydney, VPC 10.20.0.0/16, no NAT, **S3 presigned photo upload (settles D2)**, Bedrock (off), SES → [update](updates/SPENCER_UPDATE_2026-11-30.md)
+- [x] **Spencer:** AWS + offline-sync architecture plan; domain **srca.life** owned; decisions: Sydney, VPC 10.20.0.0/16, no NAT, **S3 presigned photo upload (settles D2)**, Bedrock (off), SES → [update](archive/updates/SPENCER_UPDATE_2026-11-30.md)
 - [ ] **Parker + Spencer tonight:** split AWS steps 0–9 (suggest Spencer 0–5, Parker 6–9); tell Spencer: Node/Express (IS 403), Sydney, srca.life is allowed (own domain OK at kickoff); name the registrar
 
 - [x] Parker's extra Monday work added as cards in **Accepted by Product Owner**: rubric (3), big-picture plan + command center (3), board polish + burndown setup (2), brand research (2) → **Spencer: raise burndown capacity to 176** (Edit sprint → Capacity)
@@ -101,27 +103,27 @@ Everything about building the app lives on the **[build board](BUILD_COMMAND_CEN
 - [x] **Parker Trello hours: 8.0 h logged today ✅ (verified in the Time Tracker UI)** — Monday cards 3.5 h · Express repo 1.0 · Login/MFA 0.5 · Architecture 0.5 · 3 new cards for tonight's real work: UI/UX design system + 9-page mockup 1.0 · Client content + photo inventory 0.75 · Rubric review squad + master plan 0.75 (tracker stores a private + shared copy; both written)
 - [x] **Parker Trello:** Express repo, Staff login/MFA, Architecture diagrams → In progress with work comments; 3 new pointed cards for tonight's work in In progress (ready for Liam's review) · ✅ 4 AWS cards reassigned to Spencer (Product Backlog, with status comment)
 
-- [ ] ⚠️ **Wireframes: need 4 (one per person), board now has only 2** (re-check 11:15 PM → [BOARDS_REVIEW_MON_NIGHT_2.md](grading/BOARDS_REVIEW_MON_NIGHT_2.md)) → Parker, James, Spencer each sketch 1 screen + upload before the PNG export → [FIGJAM_REVIEW_MON_NIGHT.md](grading/FIGJAM_REVIEW_MON_NIGHT.md)
+- [ ] ⚠️ **Wireframes: need 4 (one per person), board now has only 2** (re-check 11:15 PM → [BOARDS_REVIEW_MON_NIGHT_2.md](archive/grading/BOARDS_REVIEW_MON_NIGHT_2.md)) → Parker, James, Spencer each sketch 1 screen + upload before the PNG export → [FIGJAM_REVIEW_MON_NIGHT.md](archive/grading/FIGJAM_REVIEW_MON_NIGHT.md)
 
-## 🌙 Tonight (Mon 8:30 PM → Tue 4:15 AM) → [TONIGHT_PLAN.md](TONIGHT_PLAN.md)
+## 🌙 Tonight (Mon 8:30 PM → Tue 4:15 AM) → [archive/TONIGHT_PLAN.md](archive/TONIGHT_PLAN.md)
 - 🎯 Parker: UI/UX + content + connect the 3 products end to end · **Spencer owns all AWS** (VPC, RDS, Secrets, Beanstalk, HTTPS on srca.life)
 - 🎨 Neon · UI/UX direction → ✅ done: `docs/neon-ui/UI_DIRECTION.md` + `tokens.css` + 5 mockups (public home, admin dashboard, review queue, field list, field new entry; checked at 390 + 1280 px) + top 10 UI fixes
-- 🧭 ChatGPT Sol · app structure → ✅ done: `docs/sol-plan/APP_STRUCTURE.md` (sitemap, 77 routes, connection map 3 connected / 2 partial / 0 missing, Mermaid diagrams) + block plan merged into TONIGHT_PLAN (AWS first)
+- 🧭 ChatGPT Sol · app structure → ✅ done: `docs/archive/sol-plan/APP_STRUCTURE.md` (sitemap, 77 routes, connection map 3 connected / 2 partial / 0 missing, Mermaid diagrams) + block plan merged into TONIGHT_PLAN (AWS first)
 - 🔎 Workflow · pro nonprofit design research → ✅ `NONPROFIT_SITE_STUDY.md` + **`SRC_DESIGN_SPEC_V2.md`** in `docs/design/research/` · ✅ [MOCKUP_CRITIQUE.md](design/research/MOCKUP_CRITIQUE.md) (10 reasons v1 looked template-y) + **[home-v2.html](design/research/home-v2.html)** (Fraunces serif + Montserrat, navy stat band, rise-line motif, colour panels per pillar, no invented facts) · 39 live sites studied · moodboard of 6 live sites ✅ `docs/design/research/moodboard.html` · **bar: we compete with 43 teams → premium look, Neon v1 mockups rejected as generic**
 - 📚 Site content inventory → ✅ [SITE_CONTENT_INVENTORY.md](SITE_CONTENT_INVENTORY.md): 14 page groups, **~40% of content in hand** (copy + numbers yes; photos, people, legal, financials 0%), 28+ conflicts, 18 client asks · critic fixed 6 errors · ✉️ Devin email **draft only** → `updates/DEVIN_CONTENT_REQUEST_DRAFT.md` (review + send)
 - ⚠️ Copy to fix (not backed by sources): Jobs page 'businesses run by widows', WASH 'in villages' (deck: at members' homes), Education 'local schools and teachers', '450' → '450+', one pin-rounding rule across privacy/map pages
 - ☁️ AWS checked live (read-only, CloudShell) → [AWS_STATUS_AND_NEXT_STEPS.md](AWS_STATUS_AND_NEXT_STEPS.md) · ⚠️ change Parker's IAM password + turn on MFA (it was shared in chat)
 - 🧪 Local site test: all 21 public/field/API routes 200, 404 works, `/admin` → login, live stats + Leaflet map load, no console errors · map shows 1 pin (baseline has no GPS yet)
 - 🧰 Skills installed: **Impeccable** (design critique/polish, project `.claude/skills/`) + **Remix** (BuilderIO, `~/.claude/skills/`; its Design MCP needs `/mcp` → Authenticate) — reload Claude to use
-- ✅ Fix round 1 → all 4 review P0s + Neon's top 5 closed; **23/23 tests pass**; 43/43 smoke checks; Build Review 2 (`docs/grading/BUILD_REVIEW_2.md`) found 1 new P0 (Preview-as-Role read leak) → fixed + tested; `.ebignore` added
+- ✅ Fix round 1 → all 4 review P0s + Neon's top 5 closed; **23/23 tests pass**; 43/43 smoke checks; Build Review 2 (`docs/archive/grading/BUILD_REVIEW_2.md`) found 1 new P0 (Preview-as-Role read leak) → fixed + tested; `.ebignore` added
 - 📐 Complete website layout → ✅ [WEBSITE_LAYOUT.md](WEBSITE_LAYOUT.md) + `layout/` (50 sitemap rows, 19 public page types, 30 staff screens, Tue–Wed build order, 28 open SR&C items; 38 coverage + 36 design fixes applied)
 - 🧾 Master prompt for any AI/teammate → [WEBSITE_MASTER_PROMPT.md](WEBSITE_MASTER_PROMPT.md)
 - ⏸️ **PAUSED by Parker (~10:45 PM):** premium UI build workflow stopped mid-Build (some public/admin/field/auth view + CSS files may be partly restyled; resume from the script or re-run) · Sol layout review paused (not written)
 - ⏭️ Next: **premium UI build + connect** (judged design directions → build from WEBSITE_LAYOUT.md with real content) once the layout plan lands → then Sol review
 
-## 🧠 Neon review squad (10 × Gemini Neon, medium) → `docs/neon-review/` — ✅ all 10 done · self-scores now → projected: **IS 401 ~31 → 92–96** · **IS 402 38 → 92–96** (workbook, ERD, SQL script missing) · **IS 403 67 → 90–95** · IS 404 (not deployed) · no half-restyled files found
-> Shared brief: [`neon-review/_REVIEWER_BRIEF.md`](neon-review/_REVIEWER_BRIEF.md): win vs 43 teams, problem-first, official brief (`WEBSITE_BRIEF_ARCHIVE.md`) + this morning's kickoff (`KICKOFF_NOTES_AND_TRANSCRIPT.md`) are the source of truth. Read-only; each writes one file.
-- 🏆 Win strategy → ✅ [WIN_STRATEGY.md](neon-review/WIN_STRATEGY.md): win = one unbroken accountability spine (offline PWA → consent-gated review → live numbers + privacy-safe map on https://srca.life) + CFO-grade restraint (no NAT, AI built but off, smart scope cuts) · top moves: Monday hygiene + rotate IAM pw → deploy live by Tue night → IS 402 workbook/ERD/SQL → finish paused UI restyle → original logo + real-Android airplane test
+## 🧠 Neon review squad (10 × Gemini Neon, medium) → `docs/archive/neon-review/` — ✅ all 10 done · self-scores now → projected: **IS 401 ~31 → 92–96** · **IS 402 38 → 92–96** (workbook, ERD, SQL script missing) · **IS 403 67 → 90–95** · IS 404 (not deployed) · no half-restyled files found
+> Shared brief: [`archive/neon-review/_REVIEWER_BRIEF.md`](archive/neon-review/_REVIEWER_BRIEF.md): win vs 43 teams, problem-first, official brief (`context/WEBSITE_BRIEF_ARCHIVE.md`) + this morning's kickoff (`context/KICKOFF_NOTES_AND_TRANSCRIPT.md`) are the source of truth. Read-only; each writes one file.
+- 🏆 Win strategy → ✅ [WIN_STRATEGY.md](archive/neon-review/WIN_STRATEGY.md): win = one unbroken accountability spine (offline PWA → consent-gated review → live numbers + privacy-safe map on https://srca.life) + CFO-grade restraint (no NAT, AI built but off, smart scope cuts) · top moves: Monday hygiene + rotate IAM pw → deploy live by Tue night → IS 402 workbook/ERD/SQL → finish paused UI restyle → original logo + real-Android airplane test
 - 📋 IS 401 → `IS401_REVIEW.md` · 🗃️ IS 402 → `IS402_REVIEW.md` · 💻 IS 403 → `IS403_REVIEW.md` · ☁️ IS 404 → `IS404_REVIEW.md` (+ PDF skeleton)
 - 🌐 Public site → `PUBLIC_SITE_REVIEW.md` · 🛠️ Admin + RBAC → `ADMIN_PORTAL_REVIEW.md` · 📱 Field PWA → `FIELD_APP_REVIEW.md` (+ airplane-mode test script)
 - 🤖 AI + security + handoff → `CLIENT_AI_SECURITY_REVIEW.md` (threat model, build vs buy, costs) · 🎨 Brand + presentation → `BRAND_PRESENTATION_REVIEW.md` (20-min plan, 12 judge Qs)
@@ -139,9 +141,9 @@ Everything about building the app lives on the **[build board](BUILD_COMMAND_CEN
 - 🧭 Header options ✅ → **A · Clean white (44/50)** recommended: white bar above the photo, no dots, 5 tabs + yellow Donate, sand full-screen mobile menu; borrow: 'Menu' label (C), live stats in mobile menu (D), Staff sign-in link, inert background · C mega menu 41 · B navy 38 · D editorial 36 → [compare.html](design/research/headers/compare.html) · ⚠️ hero photo water-tank-3 shows the LDS Church donor label → pick another hero or confirm with SR&C
 - ✅ **Decisions (Parker, Mon night):** header **A · Clean white** · fonts **Fraunces + Montserrat** (League Spartan logo-only, system fonts in field app) · **brief's 3 pillars** (Housing Repair under Clean Water & Shelter; Humanitarian Assistance mentioned on About) · **resume the UI build after reviewing Neon's mockup**
 - ♿ **Flag colors kept + accessibility standard** → [design/ACCESSIBILITY_STANDARD.md](design/ACCESSIBILITY_STANDARD.md): allowed text/background pairs with ratios, yellow = Donate fill only (navy text), lagoon text = #07729F, navy/white focus rings, 13 WCAG 2.2 AA rules, check plan (axe 0 serious, Lighthouse ≥95, keyboard, 200% zoom, reduced motion, VoiceOver) — applies to the UI build + Neon mockup
-- 💡 Tips from past INTEX students → [STUDENT_TIPS.md](STUDENT_TIPS.md): **winner = most rubric points** + presentation · read rubrics point by point in videos · business-impact story + data viz · clean/simple ERD (common point loss) · deploy early · each person owns an area for Q&A · record + rewatch the run-through
+- 💡 Tips from past INTEX students → [context/STUDENT_TIPS.md](context/STUDENT_TIPS.md): **winner = most rubric points** + presentation · read rubrics point by point in videos · business-impact story + data viz · clean/simple ERD (common point loss) · deploy early · each person owns an area for Q&A · record + rewatch the run-through
 - 🖼️ Workflow · gallery pick (8 galleries: One Page Love, Websitevice, Awwwards, Dribbble, Double the Donation, 99designs, Orbit Media, High Mountain → shortlist 12 → 3 judges: donor trust / buildability / judge wow → screenshots) → ✅ done
-- 🦉 **Fable · how we win** (winning thesis, bold requirement changes, cut list, 20-min run of show, Tue–Fri plan by owner, 10 ways we lose) → ✅ [FABLE_WIN_PLAN.md](FABLE_WIN_PLAN.md)
+- 🦉 **Fable · how we win** (winning thesis, bold requirement changes, cut list, 20-min run of show, Tue–Fri plan by owner, 10 ways we lose) → ✅ [archive/FABLE_WIN_PLAN.md](archive/FABLE_WIN_PLAN.md)
 - 📅 Presentation slot: **Fri Dec 4, 3:00–3:45 PM, TNRB 1216** · everything due **Thu Dec 3, 11:59 PM**
 
 ## Running
@@ -150,22 +152,22 @@ Everything about building the app lives on the **[build board](BUILD_COMMAND_CEN
 - 🔤 Neon · name meaning research (Solomon / Rise / Care / old name "Bridge" → brand ideas) → `docs/branding/NAME_MEANING_RESEARCH.md` — ✅ done (5 concept seeds, 9 taglines, CARE International + Sol Bridge Ltd name-collision warnings); Sol review + hand-off once the Opus deep dive lands
 - 🌊 Opus (medium) · Solomon Islands story deep dive (what's unique: lagoons, kastom, safe vs sacred symbols, flag/motto, SRCA's own story arc → brand themes + About-page story) → `docs/branding/SOLOMON_STORY_DEEP_DIVE.md` — ✅ done (top 2: "Water close to home", "First light"; About-page story; fixed 5 earlier facts)
 - 🔎 ChatGPT Sol · reconcile + review both brand-story docs → `docs/branding/SOL_STORY_REVIEW.md` — ✅ done: lead "Water Close to Home", test "First Light", frangipani in reserve → handed to branding studio Round 2
-- ✅ Workflow · app scaffold build → `app/` boots, migrates + seeds twice from scratch, every smoke check passes (home shows 105 / 977 / 110 / 65 from approved entries; roles, field sync, inquiries work; field app 110 KB) → `app/BUILD_STATUS.md` · review → `docs/grading/BUILD_REVIEW_1.md` (4 P0s) · full requirements list → `docs/REQUIREMENTS_PROGRESS.md` (**25% overall**, 266 items)
+- ✅ Workflow · app scaffold build → `app/` boots, migrates + seeds twice from scratch, every smoke check passes (home shows 105 / 977 / 110 / 65 from approved entries; roles, field sync, inquiries work; field app 110 KB) → `app/BUILD_STATUS.md` · review → `docs/archive/grading/BUILD_REVIEW_1.md` (4 P0s) · full requirements list → `docs/REQUIREMENTS_PROGRESS.md` (**25% overall**, 266 items)
 - ✅ Workflow · fix round 1 → done (see Tonight)
 - 🎨 Neon · independent baseline build plan → `docs/neon-baseline/` (plan, sketches, `WHERE_I_DIFFER.md`) — ✅ done: flagged 5 cross-lane schema/route mismatches, Viewer can write to CRM, conflicts need their own table, invented pilot dates/revenue in seeds, tests next → being fixed in fix round 1
 - Chat: Users × 3 products game plan (public site / admin / field app separation → `docs/USERS_AND_PRODUCTS_PLAN.md`)
 - Chat: SRCA branding studio — **🎯 Logo-only; ⏸️ UI/mockups on hold. Round 2 story direction drawn (Sol story review = tiebreaker): ⭐ Water Close to Home (lead) · First Light v2 (alt) · Frangipani (reserve), no-orange palette → `docs/branding/concepts/round2-story-compare.html`. Sol review of the drawings 🚧 → appends to `docs/branding/SOL_BRAND_REVIEW.md`. Then Parker picks finalists**. Brief `docs/branding/BRAND_BRIEF.md` · concepts `docs/branding/concepts/` (compare page `round1-compare.html`) · patterns `docs/branding/PRO_GUIDELINE_PATTERNS.md` · Sol review will go to `docs/branding/SOL_BRAND_REVIEW.md`
 - Chat: INTEX big-picture project plan → wrote `WHOLE_PROJECT_ON_A_PAGE.md` + `BUILD_COMMAND_CENTER.md`
-- ✅ Sol review of the MFA + AI plan edits → `docs/grading/SOL_AI_PLAN_REVIEW.md` — *done, all 5 fixes applied*
+- ✅ Sol review of the MFA + AI plan edits → `docs/archive/grading/SOL_AI_PLAN_REVIEW.md` — *done, all 5 fixes applied*
 - ✅ UI/UX + nonprofit inspiration guide (7 lenses, ~90 pages, 14 screens, 3 Tue design prompts) → `docs/design/UI_UX_INSPIRATION.md` — *done; links fact-checked*
-- ✅ Sol check of the SRCA rename → `docs/grading/SOL_SRCA_RENAME_REVIEW.md` — *done, 3 fixes applied*
-- ✅ Sol review of the UI/UX guide → `docs/grading/SOL_UIUX_REVIEW.md` — *done, all 8 fixes applied; guide is final*
-- AI guidance: Sol → `docs/grading/SOL_AI_GUIDANCE.md` · Neon → `docs/grading/NEON_AI_GUIDANCE.md`
-- Second opinions on both: ChatGPT Sol → `docs/grading/SOL_BUILD_REVIEW.md` · Gemini Neon → `docs/grading/NEON_BUILD_REVIEW.md`
+- ✅ Sol check of the SRCA rename → `docs/archive/grading/SOL_SRCA_RENAME_REVIEW.md` — *done, 3 fixes applied*
+- ✅ Sol review of the UI/UX guide → `docs/archive/grading/SOL_UIUX_REVIEW.md` — *done, all 8 fixes applied; guide is final*
+- AI guidance: Sol → `docs/archive/grading/SOL_AI_GUIDANCE.md` · Neon → `docs/archive/grading/NEON_AI_GUIDANCE.md`
+- Second opinions on both: ChatGPT Sol → `docs/archive/grading/SOL_BUILD_REVIEW.md` · Gemini Neon → `docs/archive/grading/NEON_BUILD_REVIEW.md`
 - Chat: Simpli Soap memo review
 
 ## Key links
 - FigJam: https://www.figma.com/board/hft5SECR1xbEoyaEczGHqt
 - Trello: https://trello.com/b/xs9etxoz/2026f-intex-4-07
 - Build board: `docs/BUILD_COMMAND_CENTER.md` · Whole project: `docs/WHOLE_PROJECT_ON_A_PAGE.md`
-- Scorecard: `docs/grading/SCORECARD.md` · Direction: `docs/BIG_PICTURE_DIRECTION.md` · Rubric: `docs/rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md`
+- Scorecard: `docs/archive/grading/SCORECARD.md` · Direction: `docs/BIG_PICTURE_DIRECTION.md` · Rubric: `docs/rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md`

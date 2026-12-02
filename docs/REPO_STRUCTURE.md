@@ -1,5 +1,7 @@
 # SR&C App Repo: Structure Plan (draft for team review)
 
+> **Replaced (checked Tue Dec 1).** The real tree is in [`../AGENTS.md`](../AGENTS.md) §2. Where docs live now: [`README.md`](README.md). This file is the Nov 30 draft, kept for the record.
+
 **TL;DR**
 - **One Node.js + Express app** (required by IS 403) on one Elastic Beanstalk environment, with **3 products as 3 route groups**: public site `/`, admin portal `/admin` (desktop login at `/login`), and field PWA `/field` (light login at `/field/login`).
 - **Shared:** one PostgreSQL database (RDS), one login/MFA/role system, one S3 photo bucket. **Separate:** layouts and bundles, so the field app stays **< 300 KB** and never loads admin code.

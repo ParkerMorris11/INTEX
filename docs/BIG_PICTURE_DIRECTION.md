@@ -12,20 +12,20 @@
 
 **Verdict: GO WITH CHANGES.** Apply these to `/private/tmp/claude-501/-Users-parkermorris-Documents-Personal-INTEX/daa4b944-1304-42e1-afba-67eabc28126f/scratchpad/figjam/board_content.json`, then write.
 
-**0. Name (global).** Find-replace `SRCA` with `SR&C` in `matrix` and `moscow`. The client deck uses SR&C (`PRESENTATION_DECKS_DIGEST.md`); the written brief uses SRCA. Either is defensible, but the board must use one (see decision 3).
+**0. Name (global).** Find-replace `SRCA` with `SR&C` in `matrix` and `moscow`. The client deck uses SR&C (`context/PRESENTATION_DECKS_DIGEST.md`); the written brief uses SRCA. Either is defensible, but the board must use one (see decision 3).
 
 **1. Matrix — invented or overstated facts** (`00_DIRECTOR_BRIEF.md` bans invented facts)
 
 | Row | Change | To |
 |---|---|---|
-| 7 | "after 600+ failed microloans" | "after 600+ microloans that mostly failed" (`INTEX_MASTER_SUMMARY.md` line 53) |
+| 7 | "after 600+ failed microloans" | "after 600+ microloans that mostly failed" (`context/INTEX_MASTER_SUMMARY.md` line 53) |
 | 8 | "Foundations and NGOs reject charities that can't prove spending discipline (90% WASH/education) and clear governance." | "Foundations and NGOs won't fund a charity that can't show where the money goes and who governs it." |
 | 13 | "Partner leads get buried in personal email inboxes, causing SRCA to lose warm funders like World Vision." | "With no shared tracker, partner leads sit in personal inboxes, and warm interest from groups like World Vision could go cold." |
 | 15 | "Small US and Honiara teams get busy and forget to reply, letting high-trust partner interest go cold." | "With a small US and Honiara team, a new inquiry can slip by with no reminder, and partner interest goes cold." |
 | 25 | "Small staff spends hours reading inquiries manually and risks missing urgent NGO leads like World Vision." | "Once the site is live, a small staff would read and sort every inquiry by hand and could miss an urgent NGO lead." |
 
-- Row 8: the 90% is where Orchard Charities' money goes by program (`KICKOFF_NOTES_AND_TRANSCRIPT.md` Part 2, 04:25–07:12), not an efficiency ratio. Row 5 already uses it correctly.
-- Row 13: World Vision is a prospect asking for a website (`INTEX_MASTER_SUMMARY.md` line 45). No source says SR&C lost them.
+- Row 8: the 90% is where Orchard Charities' money goes by program (`context/KICKOFF_NOTES_AND_TRANSCRIPT.md` Part 2, 04:25–07:12), not an efficiency ratio. Row 5 already uses it correctly.
+- Row 13: World Vision is a prospect asking for a website (`context/INTEX_MASTER_SUMMARY.md` line 45). No source says SR&C lost them.
 - Row 25: SR&C has no site or inquiry form today.
 
 **2. Journey — make it Samuel Ini's, and put consent before the camera**
@@ -44,7 +44,7 @@
 **3. Pain #3 and 5 Whys — unverified process, missing education half**
 
 - `pains[2]`: "Paper notes and Messenger chats get re-typed by hand, causing missing receipts, duplicate records, and consent gaps." becomes "Paper notes and Messenger chats must be pieced together by hand, causing missing WASH and school-fee receipts, duplicate records, and consent gaps."
-- `whys` last line: after "syncs itself when signal returns" replace the full stop with "; the same simple form covers school-fee receipts." Corey's own example starts with registering children for school (`KICKOFF_NOTES_AND_TRANSCRIPT.md` Part 2).
+- `whys` last line: after "syncs itself when signal returns" replace the full stop with "; the same simple form covers school-fee receipts." Corey's own example starts with registering children for school (`context/KICKOFF_NOTES_AND_TRANSCRIPT.md` Part 2).
 
 **4. OKR and Product Goal — tie back to Sela, stop quoting Devin**
 
@@ -54,7 +54,7 @@
 **5. MoSCoW — three moves, two softenings**
 
 - Move from Must to Should, same wording: "• [Client] Lightweight CMS editor so non-dev staff edit public pages, business profiles, and stories without touching code."
-- Move from Must to Should and retag: "• [Client] Wi-Fi-only sync toggle + payload size display…" becomes "• [Nice-to-have] Wi-Fi-only sync toggle + payload size display…". It is a team idea from `SOLOMON_ISLANDS_RESEARCH.md` line 19, not in the wishlist. This overrules the director's earlier promotion (`FIGJAM_GAME_PLAN.md` §5).
+- Move from Must to Should and retag: "• [Client] Wi-Fi-only sync toggle + payload size display…" becomes "• [Nice-to-have] Wi-Fi-only sync toggle + payload size display…". It is a team idea from `context/SOLOMON_ISLANDS_RESEARCH.md` line 19, not in the wishlist. This overrules the director's earlier promotion (`FIGJAM_GAME_PLAN.md` §5).
 - "resumable background photo sync, and offline edit conflict UI (no silent overwrites)" becomes "auto-retry sync on reconnect, and offline edit conflict flags (no silent overwrites)".
 - "justified AWS Region (ap-southeast-2 Sydney)" becomes "justified AWS Region (planned: ap-southeast-2 Sydney)".
 - "custom DNS (is404.net)" becomes "custom DNS (is404.net subdomain or own domain)". Both region and DNS are still `[VERIFY]` in `rubric/R4_is404.md` §4.
@@ -62,19 +62,19 @@
 **6. Cards — only what must be right in tonight's screenshot**
 
 - "Fix FigJam team # (4-17→4-07) & copy Trello template" becomes "Copy Trello template & set up FigJam team box".
-- "Build Solomon Islands Impact Map (Map API + 10 provinces)" becomes "…(Map API + 9 provinces + Honiara)" (`SOLOMON_ISLANDS_RESEARCH.md` §8).
+- "Build Solomon Islands Impact Map (Map API + 10 provinces)" becomes "…(Map API + 9 provinces + Honiara)" (`context/SOLOMON_ISLANDS_RESEARCH.md` §8).
 - Add three cards:
   - `["Deploy hello-world + DB write to Beanstalk on custom HTTPS domain","404","3","Parker","Tue"]`
   - `["Build pitch deck + demo script","401","3","Liam","Wed"]`
   - `["Rehearse demo + cross-layer Q&A drill","401","2","Spencer","Thu"]`
 - Set the persona card owner to whoever built the live personas.
-- `sg` goes in Trello only. Monday's Trello box has no Sprint Goal field (`FIGJAM_BOARD_GUIDE.md` §B.7).
+- `sg` goes in Trello only. Monday's Trello box has no Sprint Goal field (`figjam/FIGJAM_BOARD_GUIDE.md` §B.7).
 
 **7. Live-board edits by humans (not in the JSON, about 3 minutes)**
 
 - Heading: "Sela Monlux (fictional) - A donor". Add "(fictional)" to Samuel Ini.
 - Sela: "gives ~$500/mo to charities through her business; wants to back SR&C". SR&C is family-funded with no site or donor channel today.
-- Samuel: "from Malaita, now lives near Honiara". Malaita is a separate province (`SOLOMON_ISLANDS_RESEARCH.md` §8).
+- Samuel: "from Malaita, now lives near Honiara". Malaita is a separate province (`context/SOLOMON_ISLANDS_RESEARCH.md` §8).
 - Replace the justification with: "Samuel does the work: his water-tank crew job is 'a job first, then a business' in action, and his offline entries are the proof. Sela stands for the outside donors and business owners SR&C needs beyond family funding: she backs what she can see in real numbers and gets a reply from. One pipeline (field entry, review, live site) serves both, starting with the WASH and education work that is 90% of today's funding."
 - Add one small note under the journey: "Assumed from kickoff; to confirm with SR&C."
 - Confirm six stickies + adult AI photo on both personas (401-18 to 401-25).
@@ -94,7 +94,7 @@ Corey's family gives $1M–$2M a year through Orchard Charities, and 90% of it g
 1. **Irreversible before-work screenshots** (IS 401 criterion 1, weight 15). Spencer pastes cards and takes burndown; Liam takes backlog. **Tonight, before the board write.** Tue–Thu: nobody clocks in until Spencer confirms the morning screenshot. Confirm both links open without a login wall.
 2. **Parker is the single point of failure, and the first deploy is planned for the day it is due.**
    - Parker stands up VPC, RDS, Beanstalk in 2 AZs, cert, DNS and redirect with a hello-world app **by Tuesday midnight**.
-   - Fallback: buy a domain if `is404.net` cannot do it **by Tuesday 6 PM**. This is explicitly allowed (`KICKOFF_NOTES_AND_TRANSCRIPT.md` Part 2, 00:00–01:30).
+   - Fallback: buy a domain if `is404.net` cannot do it **by Tuesday 6 PM**. This is explicitly allowed (`context/KICKOFF_NOTES_AND_TRANSCRIPT.md` Part 2, 00:00–01:30).
    - Spencer becomes second AWS admin and shadows one deploy **Tuesday**.
    - Liam takes the QA, zip and AI Disclosure card.
 3. **The demo centerpiece is first tested end to end on Thursday, and James owns all of it plus AI.** This is 20 of 100 presentation points.
@@ -189,7 +189,7 @@ Corey's family gives $1M–$2M a year through Orchard Charities, and 90% of it g
 1. **One thesis, one line.** "Samuel's job is the job-creation pillar; his entries are the proof; Sela and World Vision are who needs to see it." Every section, slide and answer traces to it.
 2. **No invented client facts.** Anything about how SR&C works today that is not in `docs/` is written as "would" or "could", or marked `[VERIFY]`. The director never strips a `[VERIFY]` tag without a source.
 3. **No motives attributed to Corey, Janis or Devin by name** unless it is in the kickoff notes. Say "SR&C needs".
-4. **Aim frustration at the tools, never the staff.** They are "very hardworking and eager to learn" (`KICKOFF_NOTES_AND_TRANSCRIPT.md`, 04:56–19:50).
+4. **Aim frustration at the tools, never the staff.** They are "very hardworking and eager to learn" (`context/KICKOFF_NOTES_AND_TRANSCRIPT.md`, 04:56–19:50).
 5. **The 90% figure describes where the money goes.** Never use it as an efficiency or overhead claim.
 6. **Tag honestly.** `[Client]` only for wishlist items; team ideas are `[Nice-to-have]`.
 7. **Preserve Neon's voice.** The director edits for fact, consistency and length (stickies about 25 words), not for style.

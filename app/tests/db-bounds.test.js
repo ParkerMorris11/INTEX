@@ -16,8 +16,10 @@ const { SESSION_LIMITS_SQL } = require('../src/db/bootstrap');
 before(() => h.start());
 after(() => h.stop());
 
-test('health ping is bounded: a 1 ms budget times out, and the pool still answers afterwards', async () => {
-  await assert.rejects(db.ping({ timeoutMs: 1 }), /timeout/i);
+test('health ping is bounded: a slow probe times out, and the pool still answers afterwards', async () => {
+  // A 1 ms budget on SELECT 1 raced a fast DB and sometimes passed (flaky);
+  // a 1 s sleep against a 100 ms budget always times out.
+  await assert.rejects(db.ping({ timeoutMs: 100, probe: 'SELECT pg_sleep(1)' }), /timeout/i);
   assert.ok((await db.ping({ timeoutMs: 5000 })) >= 0);
 });
 

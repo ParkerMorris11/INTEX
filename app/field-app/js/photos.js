@@ -154,7 +154,8 @@ export async function uploadPhoto(serverEntryId, photo, fetchWithTimeout) {
       body: photo.blob,
       credentials: 'omit', // S3 is another origin; never send our session cookie there
     }, 120000);
-    if (!put.ok) throw httpError(put, null);
+    // 403 on S3 PUT usually means the presigned URL expired; retry gets a fresh one.
+    if (!put.ok) throw httpError(put, null, { retryable403: true });
 
     const complete = await fetchWithTimeout(presign.complete_url, {
       method: 'POST',
@@ -184,17 +185,30 @@ export async function uploadPhoto(serverEntryId, photo, fetchWithTimeout) {
     body: form,
   }, 120000);
   if (up.status === 401) throw new AuthError();
-  if (!up.ok) throw httpError(up, await jsonOrNull(up));
+  // 403 on direct upload may be an expired CSRF token; retry gets a fresh token from presign.
+  if (!up.ok) throw httpError(up, await jsonOrNull(up), { retryable403: true });
 }
 
-function httpError(res, body) {
+export function parseRetryAfterMs(res) {
+  const raw = res && res.headers && typeof res.headers.get === 'function' ? res.headers.get('retry-after') : null;
+  if (!raw) return null;
+  const sec = Number(raw);
+  if (Number.isFinite(sec) && sec >= 0) return Math.min(600000, Math.max(1000, Math.round(sec * 1000)));
+  const at = Date.parse(raw);
+  if (!Number.isNaN(at)) return Math.min(600000, Math.max(1000, at - Date.now()));
+  return null;
+}
+
+function httpError(res, body, { retryable403 = false } = {}) {
   const msg = (body && (body.message || (body.messages && body.messages.join(' ')))) || `Server answered ${res.status}`;
   const err = new Error(msg);
   err.status = res.status;
+  err.retryAfterMs = parseRetryAfterMs(res);
   const isPermanent409 = res.status === 409 && body?.error === 'photo_conflict';
-  // 4xx (except timeouts, transient conflicts, and rate limits) won't fix itself by retrying.
+  // 4xx (except timeouts, transient conflicts, rate limits, and retryable 403s) won't fix itself by retrying.
   err.permanent = res.status >= 400 && res.status < 500
-    && (isPermanent409 || ![408, 409, 429].includes(res.status));
+    && (isPermanent409 || ![408, 409, 429].includes(res.status))
+    && !(retryable403 && res.status === 403);
   return err;
 }
 

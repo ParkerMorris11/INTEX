@@ -1,0 +1,29 @@
+<%- include('../layouts/admin-top') %>
+<% function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'never'; } %>
+<header class="page-head page-head-row">
+  <h1>Story history (Entry #<%= edition.field_entry_id %>)</h1>
+  <a class="btn btn-secondary" href="/admin/stories">Back to stories</a>
+</header>
+<ul class="note-list">
+  <% revisions.forEach(function (r) { const s = r.snapshot_json || {}; %>
+    <li class="panel">
+      <p><strong><%= r.revision_kind %></strong> <% if (r.entity_version) { %><span class="badge badge-grey">v<%= r.entity_version %></span><% } %> · <%= fmt(r.created_at) %><%= r.saved_by_name ? ' by ' + r.saved_by_name : '' %></p>
+      <div class="live-box">
+        <p><strong><%= s.title || '(no title)' %></strong></p>
+        <p class="message-body"><%= s.body || '' %></p>
+      </div>
+      <% if (can('cms:publish') && s.title && s.body) { %>
+        <form method="post" action="/admin/stories/<%= edition.field_entry_id %>/rollback/<%= r.id %>">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="version_number" value="<%= edition.version_number %>">
+          <button type="submit" class="btn btn-small btn-primary">Restore this version</button>
+        </form>
+      <% } %>
+    </li>
+  <% }) %>
+</ul>
+<div class="btn-row">
+  <% if (page > 1) { %><a class="btn btn-secondary" href="/admin/stories/<%= edition.field_entry_id %>/history?page=<%= page - 1 %>">Previous page</a><% } %>
+  <% if (hasMore) { %><a class="btn btn-secondary" href="/admin/stories/<%= edition.field_entry_id %>/history?page=<%= page + 1 %>">Next page</a><% } %>
+</div>
+<%- include('../layouts/admin-bottom') %>

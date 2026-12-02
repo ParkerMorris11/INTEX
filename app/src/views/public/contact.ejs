@@ -1,16 +1,10 @@
 <%- include('../layouts/public-top') %>
+<%- include('_page-hero', { heroKicker: 'Contact', heroTitle: 'Send us a message', heroLead: 'A real person on our team reads every message. We try to reply within 5 business days.' }) %>
 
-<section class="page-head">
-  <div class="container">
-    <span class="eyebrow">Contact</span>
-    <h1>Send us a message</h1>
-    <p class="lead">A real person on our team reads every message. We try to reply within 5 business days.</p>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container">
-    <div class="notice">
+<div class="page-cover">
+<section class="band band--sand form-band" aria-label="Contact form">
+  <div class="container form-band__inner">
+    <div class="notice" data-reveal>
       <h2>Named point of contact</h2>
       <p>Content pending from SR&amp;C: a confirmed contact name, role, and direct contact method will be listed here once approved. In the meantime, please use the form below.</p>
     </div>
@@ -18,5 +12,6 @@
     <%- include('_inquiry-form') %>
   </div>
 </section>
+</div>
 
 <%- include('../layouts/public-bottom') %>

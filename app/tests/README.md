@@ -55,6 +55,7 @@ Run one file: `DATABASE_URL=... node --test tests/rbac.test.js`
 | `triage.test.js` | 30 varied inquiries through the public form: every one gets an owner from the rules table (the same rule the database picks), donors/funders go to someone who can see giving ranges, the link-stuffed one is flagged as spam but still owned, 10 people x 3 posts = 10 contacts (email case and spaces ignored); the honeypot saves nothing; missing consent or email is a 400 |
 | `cms.test.js` | A saved draft is not on the home page; a Viewer can't publish; Publish puts it live; Roll back restores the earlier text |
 | `crm-contacts.test.js` | Secondary-contact persistence/reuse/unlinking, note corrections, stale edits, financial masking, owner eligibility, Viewer/field/preview/CSRF rejection (execution pending dependency setup) |
+| `route-security-walk.test.js` | Walks the real route table (every route, nested routers included) so a route added without a guard fails the suite: every non-GET route refuses a signed-in Master Admin's form with no CSRF token, and a JSON body without a token is only accepted on the `verifyApi` routes; every `/admin` route sends an anonymous caller to `/login` and gives a Field Worker 403 (one harmless known gap is listed in the file); every `/admin` write gives a Viewer with a valid token 403 and changes no table; every `/api/field` route refuses an anonymous caller. Prints how many routes it walked |
 
 ## How the tricky parts work
 

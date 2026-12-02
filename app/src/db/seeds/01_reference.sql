@@ -171,8 +171,8 @@ ON CONFLICT (currency_code) DO NOTHING;
 -- Support types offered on the Get Involved form.
 -- -----------------------------------------------------------------------------
 INSERT INTO support_types (support_key, label, display_order) VALUES
-  ('one_time_gift',        'One-time gift',             1),
-  ('recurring_gift',       'Recurring gift',            2),
+  ('one_time_gift',        'Interested in a one-time gift',     1),
+  ('recurring_gift',       'Interested in giving regularly',     2),
   ('grant_funding',        'Grant or foundation funding', 3),
   ('business_partnership', 'Business partnership',      4),
   ('student_project',      'University student project', 5),

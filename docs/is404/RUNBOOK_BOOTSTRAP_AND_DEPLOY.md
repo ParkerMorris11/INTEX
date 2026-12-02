@@ -222,7 +222,7 @@ Approved by Parker (t170u, 2:13 PM MT): apply CRM migrations `013–015` to `src
 5. `smoke` (`/health`, `/`, `/login`, `/field/` 200; `/admin`, `/admin/crm`, `/admin/follow-ups` 302→`/login`; HTTP→HTTPS 301; EB Green on new label; `DB_SECRET_ARN` absent & `EMAIL_DISPATCH_ENABLED` off; `npm run smoke`; `eb-hooks` 15 migrations; 0 `web.stdout` errors; ALB/target 5xx = 0 after deploy).
 6. `revert-policy` (reverts `DeploymentPolicy` to `AllAtOnce` if stuck at env level; confirms Green).
 7. **Failure handling**: Immutable discards new instances on failure (site stays on `srca-30efa09-20261201120737`). Any rollback deploy requires `ROLLBACK_TO_PREV=1` (Parker's OK). Never restore the RDS snapshot without Parker's explicit OK.
-8. **Follow-ups (not blocking today)**: Add `02_email_dispatch.sh` under `.platform/confighooks/postdeploy/` and/or re-check `EMAIL_DISPATCH_ENABLED` inside `dispatch-email-eb.js` so config-only EB env changes also toggle the cron; purge/cancel stale pending outbox rows before ever enabling dispatch. Note that PR #30 (align `.ebextensions/01_node.config` with live `srca-prod`) and PR #40 touched `.ebextensions/01_node.config` after `1723c91`, so the next release needs a deliberate config-aware rollout (with Parker's OK) and advancing `PREV_REF` before returning to Immutable-only deploys.
+8. **Follow-ups (not blocking today)**: Add `02_email_dispatch.sh` under `.platform/confighooks/postdeploy/` and/or re-check `EMAIL_DISPATCH_ENABLED` inside `dispatch-email-eb.js` so config-only EB env changes also toggle the cron; purge/cancel stale pending outbox rows before ever enabling dispatch.
 
 ### Result (Dec 1, 2026, 14:59–15:29 MST)
 

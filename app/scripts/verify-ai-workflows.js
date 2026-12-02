@@ -25,8 +25,11 @@ async function main() {
   const page = await browser.newPage();
   await page.setCookie(...[...staff.client.cookies].map(([name,value])=>({name,value,url:base})));
   await page.setViewport({width:360,height:800});
-  const go = path => page.goto(base+path,{waitUntil:'networkidle0'});
-  const click = selector => Promise.all([page.waitForNavigation({waitUntil:'networkidle0'}),page.click(selector)]);
+  const go = path => page.goto(base+path,{waitUntil:'load'});
+  const click = async selector => {
+    await page.bringToFront();
+    return Promise.all([page.waitForNavigation({waitUntil:'load'}),page.click(selector)]);
+  };
   const text = () => page.$eval('main',el=>el.innerText);
   const fill = (selector,value) => page.$eval(selector,(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));},value);
   async function layout(label) {
@@ -42,16 +45,17 @@ async function main() {
   assert.equal(await page.evaluate(()=>document.activeElement.value),'generate');
   await page.keyboard.press('Tab');
   await Promise.all([page.waitForNavigation({waitUntil:'networkidle0'}),page.keyboard.press('Enter')]);
-  await page.reload({waitUntil:'networkidle0'});
+  await page.reload({waitUntil:'load'});
   assert.match(await page.$eval('#draft-text',el=>el.value),/TEST browser saved wording/);
   const stale=await browser.newPage();
-  await stale.goto(base+replyPath,{waitUntil:'networkidle0'});
+  await stale.goto(base+replyPath,{waitUntil:'load'});
   await click('button[value="approve"]');
   assert.match(await text(),/Approved for manual use/);
   await fill('#draft-text','Changed after approval.');
   await click('button[value="save"]');
   assert.doesNotMatch(await text(),/Approved by staff/);
-  await Promise.all([stale.waitForNavigation({waitUntil:'networkidle0'}),stale.click('button[value="approve"]')]);
+  await stale.bringToFront();
+  await Promise.all([stale.waitForNavigation({waitUntil:'load'}),stale.click('button[value="approve"]')]);
   assert.match(await stale.$eval('main',el=>el.innerText),/Another staff member|changed|Reload/);
   await stale.close();
   await layout('reply form and keyboard save');

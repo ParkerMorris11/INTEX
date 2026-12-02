@@ -950,9 +950,15 @@ details summary { cursor: pointer; }
   width: 100%;
   border-radius: 4px;
   border: 1px solid var(--admin-border);
-  background: #EAF4F9;
+  background: #CBE7F8;
   position: relative;
   overflow: hidden;
+}
+.admin-map-canvas .leaflet-container {
+  background: #CBE7F8;
+}
+.admin-map-canvas .leaflet-image-layer {
+  mix-blend-mode: multiply;
 }
 .admin-map-fallback {
   display: flex;

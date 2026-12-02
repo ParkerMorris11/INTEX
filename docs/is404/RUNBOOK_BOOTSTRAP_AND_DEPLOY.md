@@ -234,3 +234,30 @@ Completed and verified (full log: `~/.srca-work/status/crm-deploy-log.md`; Claud
 - **Immutable deploy (15:18–15:27 MST):** Deployed `srca-1723c91-20261201150445` to `srca-prod` via `DeploymentPolicy=Immutable` (`POLICY_HONORED=y`; instance replaced `i-0ce0fab329107889e` → `i-06b05100b12369867`; 0 ERROR events). Backup version `srca-30efa09-20261201120737` remains registered (`PROCESSED`).
 - **Smoke (15:27–15:28 MST):** 15/15 PASS (`/health`, `/`, `/login`, `/field/` 200; `/admin`, `/admin/crm`, `/admin/follow-ups` 302→`/login`; HTTP→HTTPS 301; EB Ready/Green on new label; `DB_SECRET_ARN` absent & `EMAIL_DISPATCH_ENABLED` off; `npm run smoke` ok; `eb-hooks` `schema up to date (15 migrations)`; 0 `web.stdout` ERROR lines; ALB requests live; 0 ALB/target 5xx during deploy window and post-deploy).
 - **Policy revert (15:29 MST):** `DeploymentPolicy` reverted to `AllAtOnce`; `srca-prod` Ready/Green/Ok on `srca-1723c91-20261201150445`.
+
+---
+
+## 11. Migrations 020–021 + deploy `7baee16` (Dec 1–2, 2026, 11:41 PM–12:01 AM MT)
+
+Approved by Parker: "lets do this after AWS stuff" (about 11:25 PM MT Dec 1, after the AWS security fixes), then "done go" (11:39 PM MT) after being told what `020` does to existing rows. Scope: one deploy of exactly `7baee169971844635b6aefcd79415cad8cb2ea89` (`7baee16`, merge of PR #82); `main` had moved on and was not deployed. No IAM, SG, DNS, RDS or other EB config changes beyond the temporary `DeploymentPolicy=Immutable`.
+
+How it ran: [`bootstrap-migrations.sh`](bootstrap-migrations.sh) unchanged, with `RUN_ID=deploy-7baee16`, `EXPECT_MIGRATIONS=020,021`, `EXPECT_BEFORE=16`, `EXPECT_AFTER=18`, `PREV_LABEL=srca-6fc6643-20261201163725`, `PREV_REF=6fc6643`, `SNAP_PREFIX=srca-db-pre-020`, `NEW_TABLES=donor_update_drafts`, `NEW_SEQUENCES=donor_update_drafts_id_seq`. Runner as §2 (public subnet `srca-public-b`, `AppSg` only, no inbound, no key, temporary role). A small separate helper (not in the repo) added two runner steps, both as `srca_app`: a read-only `inspect` after `precheck`, and the label update after `revoke-master`. Times are MT by the operator Mac's clock.
+
+### Result
+
+- **G0 + bundle (23:41):** `srca-prod` Ready/Green/Ok on `srca-6fc6643-20261201163725` (rollback target), `AllAtOnce`. Bundle `srca-7baee16-20261201234108` = `git archive 7baee16:app` minus `tests/` (215 entries; `package.json`, `Procfile`, `.ebextensions`, `.platform`, migrations 001–016, 020, 021; no `.env`, no `node_modules`), sha256 `2ed037d3a8b3c0ee80f421ed5daec15036b9b9bc863d309842a4941b38f2bb0c`, non-overwriting upload.
+- **Runner + precheck (23:41–23:43):** runner `i-01fb99d84ad7dbcc1`; precheck PASS: 16 applied, `020`/`021` pending, app-role and seed passwords unchanged.
+- **Inspect (23:43, read-only):** ledger checksums match the bundle for all 16 applied files, including `016_hybrid_design_additions.sql` (`84cbea32…47ee14`, applied by a teammate around 6:09 PM). `inquiries`: 4 rows, `ai_draft_reply IS NOT NULL` = **0**, `ai_draft_status = 'approved_sent'` = **0**, so `020`'s two `UPDATE`s changed no rows.
+- **Snapshot (23:43–23:46):** `srca-db-pre-020-<yyyymmddHHMM>` (taken 23:43 MT), available + encrypted.
+- **Bootstrap (23:47):** G3 PASS: applied `020_reply_draft_versions.sql` and `021_donor_update_drafts.sql` only (`migrations applied: 2`); `srca_app` role and seed accounts unchanged.
+- **Verify (23:47):** G4/G5 PASS: ledger 18; `srca_app` has exactly `SELECT, INSERT, UPDATE, DELETE` on `donor_update_drafts` (not owner) and `USAGE, SELECT` on `donor_update_drafts_id_seq`; preflight as `srca_app`: `schema up to date (18 migrations)`.
+- **Master revoked (23:47):** verified `AccessDenied` on the runner.
+- **Labels (23:47, as `srca_app`, one transaction):** `support_types` rows matched by `support_key` + old label: `one_time_gift` "One-time gift" → "Interested in a one-time gift", `recurring_gift` "Recurring gift" → "Interested in giving regularly" (PR #84 seed wording). **2 rows**, committed. No other data changed.
+- **App boot (23:48):** G6 PASS: `/health` 200, `/admin/crm` and `/admin/follow-ups` 302 → `/login`. The seed admin now goes to `/mfa/verify` at sign-in, so the signed-in CRM checks were skipped (allowed by the gate).
+- **Cleanup (23:48):** G7 PASS: runner terminated; temp role, inline policy, instance profile and volume deleted; nothing tagged `srca-temp=deploy-7baee16` left.
+- **Immutable deploy (23:49–23:57):** `srca-7baee16-20261201234108`, `DeploymentPolicy=Immutable` in the same `update-environment` call (`POLICY_HONORED=y`); instance `i-0ce33a9a3085ef834` → `i-08f6430f238be0cb9`; Ready/Green/Ok; 0 ERROR events. One WARN: EB used the platform-default Node.js instead of `package.json` `engines` (known follow-up, §7).
+- **Smoke (23:57–23:59):** runbook smoke 15/15 PASS (`/health`, `/`, `/login`, `/field/` 200; `/admin`, `/admin/crm`, `/admin/follow-ups` 302 → `/login`; HTTP → HTTPS 301; EB Green on the new label; `DB_SECRET_ARN` absent, email dispatch off; `npm run smoke`; `eb-hooks` 18 migrations; 0 `web.stdout` errors; ALB requests live; 0 ALB/target 5xx during and after the deploy).
+- **Extra checks (00:00–00:01 Dec 2):** 8/8 PASS: `/health` 200 db up; `/` 200 with `/img/brand/` logo and `/favicon.svg` (PR #82); `/get-involved/donor` 200 with "We don't take gifts online yet"; `/field/` 200 and `sw.js` has `srca-field-v4`; `/admin` and `/admin/donor-updates` signed-out 302 → `/login`; `http://srca.life` 301 → https; `www` 301 → apex. (The first donor check reported FAIL because of a local regex-tool error, not the page; re-run passed.)
+- **Policy revert (00:00 Dec 2):** `DeploymentPolicy` back to `AllAtOnce`; `srca-prod` Ready/Green/Ok on `srca-7baee16-20261201234108`.
+
+Rollback target if ever needed (Parker's OK): `srca-6fc6643-20261201163725` (`PROCESSED`). It runs fine on the 18-migration database because its preflight checks only its own 001–015.

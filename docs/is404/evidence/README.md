@@ -8,13 +8,15 @@ No secret values, environment property values, connection strings, account IDs, 
 | `eb-environment.txt` | Baseline EB status/health, platform, CNAME, instances, ASG, IMDS/SSH |
 | `eb-health.txt` | Baseline enhanced health summary |
 | `eb-env-var-names.txt` | Baseline env property NAMES only (note: `DB_SECRET_ARN` later removed in S1) |
-| `eb-instance-role.txt` | Instance role, policy names, master-secret `implicitDeny` (WorkerTier/Docker later detached in S2) |
+| `eb-instance-role.txt` | Instance role, policy names, master-secret `implicitDeny` (WorkerTier/Docker later detached in S2; `AmazonSSMManagedInstanceCore` attached 16:41 MST and detached 23:14 MST, see `final-verification-2026-12-01.md` §5) |
 | `lb-listeners.txt` | ALB, 443 HTTPS + ACM cert (`srca.life`, `www`), 80 -> 301 HTTPS, 2 AZs |
 | `rds-srca-db.txt` | Postgres 16.13, private, encrypted, 7-day backups, deletion protection, single-AZ |
-| `rds-sg-ingress.txt` | 5432 only from `AppSg` (**stale since 14:40 MST**: live source is now the EB SG, see `prod-verify-2026-12-01-1635.md`) |
+| `rds-sg-ingress.txt` | 5432 only from `AppSg`. Was stale 14:40–23:29 MST (live source was the EB SG); **true again since 23:29 MST**, see `final-verification-2026-12-01.md` §5 |
 | `vpc-subnets.txt` | VPC 10.20.0.0/16, 2 public + 2 private subnets in 2 AZs, IGW, no NAT |
 | `cloudwatch-errors-last-2h.txt` | 7 EB log groups (7-day retention), 0 errors/5xx |
 | `cfn-stack.txt` | CloudFormation `srca-network`: `CREATE_COMPLETE` 2026-11-30, outputs |
-| `cfn-drift.txt` | Drift detection 2026-12-01 12:08: `IN_SYNC`, 13/13 supported resources in sync (**stale since the 14:40 MST DbSg change**, see `prod-verify-2026-12-01-1635.md`) |
+| `cfn-drift.txt` | Drift detection 2026-12-01 12:08: `IN_SYNC`, 13/13 supported resources in sync (the 22:59 MST re-run showed `DRIFTED`, `DbSg` `MODIFIED`; after the fix the 23:32 MST re-run is `IN_SYNC` 13/13 again, see `final-verification-2026-12-01.md` §5) |
 | `post-deploy-hardening.txt` | Post-deploy verification (13:45 Immutable deploy, S1 `/health` + `DB_SECRET_ARN` removed, S2 IAM detach) |
+| `final-verification-2026-12-01.md` | 22:55–23:05 MST check of all 31 IS 404 items: status table, rubric-exact subnet/VPC output, SGs, RDS, IAM, drift re-run (`DRIFTED`, `DbSg` only), proposed AWS changes, Parker-only captures, and §5 the five security fixes applied 23:12–23:35 MST |
+| `eb-config-settings-2026-12-01.json` | `describe-configuration-settings` for `srca-prod` at 22:55 MST, every env value `<masked>`, account `<ACCT>` (interim evidence; not the saved-config YAML) |
 | `prod-verify-2026-12-01-1635.md` | 16:35 MST re-check of then-live `srca-1723c91` (before the 16:47 `6fc6643` deploy): public site, TLS, headers, EB, RDS, SG chain (DbSg drift), and the `architecture-overview.png` labels vs live |

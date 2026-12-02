@@ -40,7 +40,7 @@ source "$STATE"
 REPO=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 APP=srca ENV=srca-prod DB=srca-db
 ROLE=${ROLE:-srca-temp-$RUN_ID} TAGK=srca-temp TAGV=${TAGV:-$RUN_ID}
-SUBNET=subnet-05768f4f818acdc36 APPSG=sg-0c927f707bf655a39 RUNNER_SG=${RUNNER_SG:-sg-08c2a84f86b53a4b6} VPC=vpc-077ce199d817f3709
+SUBNET=subnet-05768f4f818acdc36 APPSG=sg-0c927f707bf655a39 RUNNER_SG=${RUNNER_SG:-$APPSG} VPC=vpc-077ce199d817f3709
 MASK="s/${EXPECT_ACCT}/<ACCT>/g"   # mask the real account id only (labels/snapshot ids also hold 12+ digit runs)
 
 log(){ printf -- '- %s %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$*" | sed -E "$MASK" | tee -a "$LOG"; }

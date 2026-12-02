@@ -64,3 +64,28 @@ test('/field CSP stays strict', async () => {
   assert.equal(directive(csp, 'default-src'), "default-src 'self'");
   assert.doesNotMatch(csp, /cdnjs|unpkg|jsdelivr|unsafe-inline|nonce-/);
 });
+
+test('security headers on /, /login, and signed-in /admin', async () => {
+  const { client: admin } = await h.signedIn('csp-headers', ['Viewer']);
+
+  const responses = [
+    ['GET /', await anon.get('/')],
+    ['GET /login', await anon.get('/login')],
+    ['GET /admin', await admin.get('/admin')],
+  ];
+
+  for (const [label, res] of responses) {
+    assert.equal(res.status, 200, `${label} should return 200`);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff', `${label} missing nosniff`);
+    assert.equal(res.headers.get('x-powered-by'), null, `${label} must not send x-powered-by`);
+    assert.equal(
+      res.headers.get('referrer-policy'),
+      'strict-origin-when-cross-origin',
+      `${label} unexpected referrer-policy`
+    );
+
+    const csp = res.headers.get('content-security-policy') || '';
+    assert.equal(directive(csp, 'frame-ancestors'), "frame-ancestors 'none'", `${label} missing frame-ancestors`);
+    assert.equal(directive(csp, 'object-src'), "object-src 'none'", `${label} missing object-src`);
+  }
+});

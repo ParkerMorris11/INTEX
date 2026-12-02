@@ -96,10 +96,14 @@ test('the totals effect equals the counts of the entries approved since the time
   assert.equal(e.approved_seed_rows, 0);
 });
 
-test('seeded rows are not listed after the seed, and are marked SEEDED when the time is earlier', async () => {
+test('rows from before the time are left out, and seeded rows are marked SEEDED when the time is earlier', async () => {
   const recent = await report.buildReport(client, since);
-  assert.ok(!recent.field_entries_created.rows.some((x) => x.seeded), 'no seeded entries since just now');
-  assert.ok(!recent.inquiries.rows.some((x) => x.seeded));
+  // Other test files share this database and may load the seed again while this
+  // one runs, so "no seeded row at all" is not safe to assert. What must hold:
+  // nothing older than the given time is listed.
+  for (const x of [...recent.field_entries_created.rows, ...recent.inquiries.rows]) {
+    assert.ok(new Date(x.at) >= since, 'nothing from before the given time is listed');
+  }
 
   const early = await report.buildReport(client, new Date('2020-01-01T00:00:00Z'));
   const seededEntries = early.field_entries_created.rows.filter((x) => x.seeded);

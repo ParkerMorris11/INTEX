@@ -6,3 +6,8 @@ sg-0aea5f6db16840eb8 srca-network-DbSg "Database - only accept PostgreSQL from t
 Account-wide: this is the ONLY security group with a 5432 rule.
 Chain verified: internet -> AlbSg (80/443) -> AppSg + EB SG (tcp 80 from AlbSg only) -> DbSg (5432 from AppSg only).
 Note: the EB-managed SG sg-08c2a84f86b53a4b6 is NOT allowed to 5432; DB reachability comes via AppSg (confirmed working: app log "connected to srca as srca_app").
+
+Update 2026-12-01 23:29 MST: from 14:40 MST the live source had been the EB SG instead. It was put back:
+  23:27 MST added   tcp 5432 from sg-0c927f707bf655a39 (AppSg)   -> /health 200 db up for 2 min
+  23:29 MST revoked tcp 5432 from sg-08c2a84f86b53a4b6 (EB SG)   -> /health 200 db up for 2 min
+Live inbound now: tcp 5432 from sg-0c927f707bf655a39 (AppSg) only. Drift re-run 23:32 MST: IN_SYNC 13/13.

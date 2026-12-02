@@ -69,6 +69,8 @@ function verifyTotpStep(code, plaintextSecret) {
 }
 
 const ISSUER = 'SR&C';
+// session.pending = { userId, entry, startedAt, credVersion } holds a login whose
+// password was right but whose MFA code is not checked yet. It is not a sign-in.
 const PENDING_TTL_MS = 10 * 60 * 1000; // a half-finished login expires after 10 minutes
 const FIELD_SESSION_MS = 14 * 24 * 60 * 60 * 1000; // field staff: long sessions (they may be offline for days)
 const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000; // desktop admins: one working day
@@ -89,6 +91,8 @@ router.use(['/login', '/field/login', '/mfa', '/api/auth', '/logout', '/account'
 // ---------------------------------------------------------------------------
 
 /** Only allow redirects to our own paths (blocks "open redirect" tricks like //evil.com). */
+// A single leading slash is not enough: "//evil.com" and "/\evil.com" are read
+// by browsers as other hosts.
 function safeLocalPath(p) {
   return typeof p === 'string' && p.startsWith('/') && !p.startsWith('//') && !p.startsWith('/\\') ? p : null;
 }
@@ -278,8 +282,11 @@ async function passwordStep(req, res, entry) {
   }
 
   // Checked before the password so a locked account can't keep being guessed.
+  // This is also why a locked account answers 429 even for the right password.
   if (await isLockedOut(account.id)) return { error: LOCKED_MESSAGE, locked: true };
 
+  // Inactive accounts still pay for a bcrypt compare and get the generic error,
+  // so a deactivated account looks the same as a wrong password.
   const passwordOk = await bcrypt.compare(password, account.password_hash || DUMMY_HASH);
   if (!passwordOk || !account.is_active) {
     const locked = await recordFailure(req, account.id, 'LOGIN_FAILED', account.is_active ? 'bad_password' : 'inactive');
@@ -291,6 +298,8 @@ async function passwordStep(req, res, entry) {
 
   const hasMfa = Boolean(account.mfa_enabled && account.totp_secret);
 
+  // The trusted-device skip only applies once MFA is enrolled, so a first-time
+  // user can never bypass setup with a cookie.
   // Trusted browser + MFA already set up: skip the code (D1: once per device).
   if (hasMfa && (await isTrustedDevice(req, user.id))) {
     return { redirect: await completeLogin(req, res, user, entry) };
@@ -405,7 +414,8 @@ router.get('/mfa/setup', async (req, res, next) => {
     if (!account) return res.redirect('/login');
     if (account.mfa_enabled && account.totp_secret) return res.redirect('/mfa/verify');
 
-    // The new secret waits in the session until the user proves it works.
+    // The new secret waits in the session (not the database) until the user
+    // proves it works, so an abandoned setup leaves no half-enrolled account.
     if (!pending.setupSecret) pending.setupSecret = totp.generateSecret();
     const otpauthUrl = totp.keyuri(account.email, ISSUER, pending.setupSecret);
     const qrDataUrl = await QRCode.toDataURL(otpauthUrl, { margin: 1, width: 200 });
@@ -508,6 +518,7 @@ router.post('/mfa/verify', loginLimiter, csrf.verify, async (req, res, next) => 
     const account = rows[0];
     if (!account || !account.totp_secret) return res.redirect('/mfa/setup');
 
+    // People may type a space in the middle of the code.
     const code = String(req.body.code || '').replace(/\s/g, '');
     const plaintextSecret = decryptTotpSecret(account.totp_secret);
     const step = verifyTotpStep(code, plaintextSecret);

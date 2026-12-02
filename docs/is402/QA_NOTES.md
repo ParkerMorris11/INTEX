@@ -41,3 +41,5 @@ Honest answer: "Stories are field entries of a special type, so they follow the 
 No. Searching `app/src/routes` and `app/src/services` shows `projects_businesses` is only read (public Our Work and Businesses pages, the map, stats, the field app's project list, the review screen). Nothing inserts, updates or deletes it. The rows come from `app/src/db/seeds/01_reference.sql`. `docs/admin/CRUD_COVERAGE.md` says the same ("No admin edit screen on `main` yet").
 
 Honest answer: "The table is used by the public site and the field app, but business profiles are changed by the seed or a database edit, not by an admin screen. We did not build that screen on `main`. Do not claim it unless a pull request for it has merged."
+
+Re-checked Wed Dec 2 (~12:45 AM MT, `main` @ `c3e10e0`): still true. Business editing is part of the admin stack being integrated (draft PR #56, migration number reserved). Update this answer only after that work merges.

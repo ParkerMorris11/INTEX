@@ -14,9 +14,9 @@ jobs:
           - slice: reply-drafts
             ref: 219c8def193093e6fee6f68e1e206c24f68a37ea
           - slice: donor-updates
-            ref: 9d0c466e554099712a59eeb16127bdab8fbe24ee
+            ref: 79e32f07948c8365fbddb791148d1b664e081957
           - slice: triage-reporting
-            ref: 96bb231eb8c9280b381eee180bead0272397ebfe
+            ref: d68f0a81ffc19c84a5253fb3c9a9d7d408bd4b63
           - slice: product-documentation
             ref: ${{ github.sha }}
     runs-on: ubuntu-latest

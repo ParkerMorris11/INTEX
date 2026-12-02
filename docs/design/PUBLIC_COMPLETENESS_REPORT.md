@@ -1,7 +1,7 @@
 # Public Completeness, Accessibility & Scope Report
 
 **Date:** 2026-12-01  
-**Branch / SHA context:** The automated checks in section 2 and 3 were run on 2026-12-01 against a local build that combined the public slices of #82, #83 and #84 (off `main@c6eb576`). Those PRs are now merged. The matrix in section 1 was re-checked on 2026-12-02 against the views and routes on `main@7baee16`. Production still runs `6fc6643`, so none of this is deployed yet. "On main" below means merged, not live.  
+**Branch / SHA context:** The automated checks in sections 2 and 3 were run on 2026-12-01 against a local build that combined the public slices of #82, #83 and #84 (off `main@c6eb576`). Those PRs are now merged. The matrix in section 1 was re-checked on 2026-12-02 against the views and routes on `main@7baee16`. Production still runs `6fc6643`, so none of this is deployed yet. "On main" below means merged, not live.  
 **Rubric IDs:** `403-02`, `403-06`, `403-09`, `CL-A01`–`CL-A05`, `CL-B02`–`CL-B12`, `CL-F08`
 
 ---

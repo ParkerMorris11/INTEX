@@ -29,9 +29,10 @@
 <% report.source_snapshot.metrics.forEach(m=>{ %>
 <section class="panel"><h3><%= m.label %>: <%= m.total %></h3><p><%= m.calculation %>; field: <%= m.column %>.</p>
 <% if(!m.sources.length){ %><p>No eligible records; reported total is zero.</p><% } else { %>
-<table><caption>Every contributing record for <%= m.label %></caption><thead><tr><th>Source</th><th>Entry date</th><th>Project ID</th><th>Approved at</th><th>Contribution</th></tr></thead><tbody>
+<div class="table-wrap" role="region" aria-label="<%= m.label %> source records" tabindex="0">
+<table class="data-table"><caption>Every contributing record for <%= m.label %></caption><thead><tr><th>Source</th><th>Entry date</th><th>Project ID</th><th>Approved at</th><th>Contribution</th></tr></thead><tbody>
 <% m.sources.forEach(s=>{ %><tr><td><a href="/admin/donor-updates/source/<%= s.id %>">Entry #<%= s.id %></a></td><td><%= s.date %></td><td><%= s.projectId || 'General program' %></td><td><%= s.approvedAt %></td><td><%= s.value %></td></tr><% }) %>
-</tbody></table><% } %></section><% }) %>
+</tbody></table></div><% } %></section><% }) %>
 <% } %>
 </div>
 <% if(!external){ %><p class="donor-print-notice">Open “Recheck sources for copy / print” after approval to print the report.</p><% } %>

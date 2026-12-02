@@ -151,7 +151,7 @@ Last updated: **Tue Dec 1, 10:15 PM MT**, against `origin/main` @ `42b6622`, plu
 | 402-19 | University board (or justify defer) | ✅ | Spencer/Liam | Thu 11:59P | university_challenges and university_applications tables in migration 005 (data covered). Board UI is plan 06, not built |
 | 402-20 | AI triage/override/draft data | 🟡 | James/Spencer | Thu 11:59P | triage_rules, ai_settings, ai_call_logs, inquiry draft-reply columns (006); overrides go to audit_logs. No donor update tables yet (plan 07) |
 | 402-21 | Audit log | ✅ | Parker/Spencer | Thu 11:59P | audit_logs table (001), logAudit used for CSV export and mutations; srca_app cannot update, delete or truncate it |
-| 402-22 | DB roles + least-privilege grants | 🟡 | Parker/Spencer | Thu 11:59P | Grants verified (8 checks), prod runs as srca_app via db:bootstrap (PR 13). Backup restore test NOT done yet (IS 404 handoff) |
+| 402-22 | DB roles + least-privilege grants | ✅ | Parker/Spencer | Thu 11:59P | Grants verified (8 checks), prod runs as srca_app via db:bootstrap (PR 13). Restore tested Dec 2: tonight's snapshot restored to a private copy, Available in about 3 to 4 min, all business row counts match prod as srca_app, copy deleted (`docs/is404/evidence/rds-restore-test-2026-12-02.md`) |
 
 <a id="is403"></a>
 ## IS 403 — Class requirements — 71%
@@ -236,7 +236,7 @@ Last updated: **Tue Dec 1, 10:15 PM MT**, against `origin/main` @ `42b6622`, plu
 | CL-F02 | Running costs + client ownership | 🟡 | Parker | Thu 11:59P | AWS cost table in docs/is404/IS404_PDF.md section 6. Still need COSTS.md with domain, SES, S3, AI and account hand-over. |
 | CL-F03 | Audit log | 🟡 | Parker | Thu 11:59P | Audit rows written on main (app/src/middleware/audit.js). Governance viewer is in open draft PR #58; action filter and nav link in open draft PR #74. |
 | CL-F04 | Short threat model | 🟡 | Parker | Thu 11:59P | Concise threat model is in docs/SECURITY.md in open PR #76, not on main (review pending) |
-| CL-F05 | Daily backups + tested restore | 🟡 | Parker | Thu 11:59P | Backup settings are documented. No restore-test write-up yet; needs Spencer to restore to a throwaway instance. |
+| CL-F05 | Daily backups + tested restore | ✅ | Parker | Thu 11:59P | Automated daily backups (7 days, encrypted) and a tested restore on Dec 2: snapshot restored to a private copy in about 3 to 4 min, row counts verified, cleaned up (`docs/is404/evidence/rds-restore-test-2026-12-02.md`) |
 | CL-F06 | Privacy policy page | ✅ | Liam | Thu 11:59P | /privacy live (route plus privacy.ejs); PR 34 merged retention and AI wording. |
 | CL-F07 | Form consent + data minimization | 🟡 | Spencer/Parker | Thu 11:59P | Consent required on every form (`inquiries.js`). `docs/ops/DATA_RETENTION_MATRIX.md` is in open PR #79, not on main (review pending) |
 | CL-F08 | WCAG 2.2 AA verification | 🟡 | Liam | Thu 11:59P | Public pages pass axe (docs/design/ACCESSIBILITY_AUDIT.md). Admin report ADMIN_A11Y_REPORT.md is in open PR #77, not on main. Field app and PRs #55 to #58 pending. |

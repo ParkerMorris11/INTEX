@@ -26,7 +26,7 @@
 | `404-14` | EB env properties reference Secrets Manager | `APP_SECRET_ARN` only (`DB_SECRET_ARN` removed in S1); [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt) | **Done** |
 | `404-15` | Merged `feature` → `main` GitHub PR | PR #1 (`67c656c`), plus #18, #19, #21, #24, #26, #31, #32, #33, #40, #47, #48, #49, #51, #54, #60, #61 | **Done** *(screenshot in §1)* |
 | `404-16` | PDF: clickable live custom URL | §1 (<https://srca.life>) | **Done** |
-| `404-17` | PDF: full EB Saved Configuration text | §1.1: saved configuration `is404-final`, saved 2026-12-02 10:05 MST, full text pasted with account IDs masked | **Done** |
+| `404-17` | PDF: full EB Saved Configuration text | §1.1: saved configuration `is404-final`, saved 2026-12-02 11:01 MST, full text pasted with account IDs masked | **Done** |
 | `404-18` | PDF: complete CloudShell `describe-subnets` output | §1.2: output text plus CloudShell screenshot taken 2026-12-02 in `ap-southeast-2` | **Done** |
 | `404-19` | PDF: complete CloudShell `describe-vpcs` output | §1.2: output text plus CloudShell screenshot taken 2026-12-02 in `ap-southeast-2` | **Done** |
 | `404-20` | PDF: RDS Databases table screenshot (5 columns) | §1.3: console screenshots taken 2026-12-02 | **Done** |
@@ -54,25 +54,28 @@
 ![Merged PR #1](/Users/parkermorris/.srca-work/is404-evidence/pr1-merged.png)
 
 ### 1.1 Saved Elastic Beanstalk Configuration (`404-17`)
-*Full saved configuration `is404-final`, saved 2026-12-02 10:05 MST from the live `srca-prod` environment. Account IDs are masked as `[redacted]`. It holds no plaintext secrets. It shows `EnvironmentType: LoadBalanced`, `HealthCheckPath: /health`, two subnets in two AZs, the HTTPS listener on 443 with its certificate, and `APP_SECRET_ARN` (a reference to Secrets Manager) with no `DB_SECRET_ARN`.*
+*Full saved configuration `is404-final`, saved 2026-12-02 11:01 MST from the live `srca-prod` environment. Account IDs are masked as `[redacted]`. It holds no plaintext secrets. It shows `EnvironmentType: LoadBalanced`, `HealthCheckPath: /health`, two subnets in two AZs, the HTTPS listener on 443 with its certificate, and `APP_SECRET_ARN` (a reference to Secrets Manager) with no `DB_SECRET_ARN`. It was saved again after the last environment update of the day, so it includes the email settings and `MFA_EXEMPT_EMAILS` (the graders' demo account signs in without an authenticator; every other account keeps MFA).*
 
 ```text
 EnvironmentConfigurationMetadata:
-  DateCreated: '1796231111000'
-  DateModified: '1796231111000'
+  DateCreated: '1796234487000'
+  DateModified: '1796234487000'
 Platform:
   PlatformArn: arn:aws:elasticbeanstalk:ap-southeast-2::platform/Node.js 22 running
     on 64bit Amazon Linux 2023/6.12.4
 OptionSettings:
   aws:elasticbeanstalk:command:
-    DeploymentPolicy: AllAtOnce
+    DeploymentPolicy: Immutable
   aws:ec2:instances:
     InstanceTypes: t3.micro
   aws:elasticbeanstalk:application:environment:
     PHOTO_STORAGE: db
     APP_SECRET_ARN: arn:aws:secretsmanager:ap-southeast-2:[redacted]:secret:srca/app-S9PmcO
     AWS_REGION: ap-southeast-2
+    MFA_EXEMPT_EMAILS: grader@srca.life
     NODE_ENV: production
+    EMAIL_DISPATCH_ENABLED: true
+    SES_FROM_EMAIL: no-reply@srca.life
     DB_HOST: srca-db.cjm8cok4k7jn.ap-southeast-2.rds.amazonaws.com
   aws:elasticbeanstalk:environment:
     ServiceRole: aws-elasticbeanstalk-service-role

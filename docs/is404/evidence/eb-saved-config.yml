@@ -1,19 +1,22 @@
 EnvironmentConfigurationMetadata:
-  DateCreated: '1796231111000'
-  DateModified: '1796231111000'
+  DateCreated: '1796234487000'
+  DateModified: '1796234487000'
 Platform:
   PlatformArn: arn:aws:elasticbeanstalk:ap-southeast-2::platform/Node.js 22 running
     on 64bit Amazon Linux 2023/6.12.4
 OptionSettings:
   aws:elasticbeanstalk:command:
-    DeploymentPolicy: AllAtOnce
+    DeploymentPolicy: Immutable
   aws:ec2:instances:
     InstanceTypes: t3.micro
   aws:elasticbeanstalk:application:environment:
     PHOTO_STORAGE: db
     APP_SECRET_ARN: arn:aws:secretsmanager:ap-southeast-2:[redacted]:secret:srca/app-S9PmcO
     AWS_REGION: ap-southeast-2
+    MFA_EXEMPT_EMAILS: grader@srca.life
     NODE_ENV: production
+    EMAIL_DISPATCH_ENABLED: true
+    SES_FROM_EMAIL: no-reply@srca.life
     DB_HOST: srca-db.cjm8cok4k7jn.ap-southeast-2.rds.amazonaws.com
   aws:elasticbeanstalk:environment:
     ServiceRole: aws-elasticbeanstalk-service-role

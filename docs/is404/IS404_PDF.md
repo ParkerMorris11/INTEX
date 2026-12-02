@@ -40,7 +40,7 @@
 | `404-28` | PDF: health check & troubleshooting runbook | §4 Health Check, Monitoring & Troubleshooting | **Done** |
 | `404-29` | PDF: all DB roles & all grants per role | §5 DB Roles & Grants (all 22 migrations `001`–`022`, incl. CRM `013`–`015`, `srca_readonly` `016`, CMS/stories/consent `017`–`019`, `022`, and AI drafts `020`–`021`) | **Done** |
 | `404-30` | PDF: monthly cost range + assumptions | §6 Monthly Cost Estimate & Assumptions | **Done** |
-| `404-31` | Extra credit (+1 pt): CloudFormation VPC IaC | §7 (`app/infra/cloudformation/srca-vpc.yaml`, `srca-network`; drift re-run 23:32 MST: `IN_SYNC`, 13/13, after `DbSg` was put back to `AppSg`) | **Partly** *(attach full YAML text in final PDF export)* |
+| `404-31` | Extra credit (+1 pt): CloudFormation VPC IaC | §7 (`app/infra/cloudformation/srca-vpc.yaml`, `srca-network`; drift re-run 23:32 MST: `IN_SYNC`, 13/13, after `DbSg` was put back to `AppSg`) | **Done** *(full YAML in Appendix B)* |
 
 > The console captures in section 1 were taken on 2026-12-02 from the AWS console in `ap-southeast-2`.
 
@@ -162,7 +162,9 @@ Tags:
 ### 1.3 AWS Aurora & RDS Console Screenshots (`404-20`, `404-12`)
 *Uncropped console screenshots (Appendix A.3): `srca-db`, `Available`, `Instance`, `PostgreSQL 16.13`, `ap-southeast-2b`; private (`Publicly accessible: No`), `db.t4g.micro`, Single-AZ, encrypted (verified in [`rds-srca-db.txt`](evidence/rds-srca-db.txt) and [`rds-instances-2026-12-02.txt`](evidence/rds-instances-2026-12-02.txt)). The PNGs below are stored in Parker's local private evidence folder (uncommitted because console screenshots display the AWS account number) and are embedded when exporting the final submission PDF; verify all five RDS table columns are legible in the exported PDF before upload.*
 
-![RDS Databases table](/Users/parkermorris/.srca-work/is404-evidence/rds-databases-table.png)
+![RDS Databases table: DB identifier, Status, Role, Engine, Region & AZ](evidence/rds-databases-table-2026-12-02.png)
+
+*Captured 2026-12-02 16:54 MST from the RDS console in `ap-southeast-2`, cropped to the table (no account ID in frame). All five required columns are readable: `srca-db`, `Available`, `Instance`, `PostgreSQL`, `ap-southeast-2b`.*
 
 ![RDS Connectivity and Security](/Users/parkermorris/.srca-work/is404-evidence/rds-connectivity.png)
 
@@ -281,7 +283,7 @@ Actuals (Cost Explorer console, not captured in `evidence/`): Nov 2026 usage $18
 - **Stack:** `srca-network` in `ap-southeast-2` (`CREATE_COMPLETE` 2026-11-30 23:00 UTC, 18 resources: VPC `10.20.0.0/16`, 2 public + 2 private subnets across 2 AZs, IGW, route tables, `AlbSg`/`AppSg`/`DbSg`, and RDS DB subnet group; [`cfn-stack.txt`](evidence/cfn-stack.txt)).
 - **Canonical repo template:** [`app/infra/cloudformation/srca-vpc.yaml`](../../app/infra/cloudformation/srca-vpc.yaml) — body is byte-identical to the deployed stack (`get-template --template-stage Original`), with only a 5-line comment header added. Both `aws cloudformation validate-template` and `cfn-lint` pass with 0 findings.
 - **Live drift detection (2026-12-01 12:08 MST):** **`IN_SYNC`** — 13 of 13 supported resources in sync, 0 drifted ([`cfn-drift.txt`](evidence/cfn-drift.txt)). **Re-run 2026-12-01 22:59 MST: `DRIFTED`.** 12 resources are `IN_SYNC`. `DbSg` is `MODIFIED`: `/SecurityGroupIngress/0/SourceSecurityGroupId` is expected `AppSg` and is actually the EB-managed instance SG, after the 14:40 MST change outside CloudFormation (see §2 Security). **Fixed 23:27–23:29 MST** (with Parker's OK): `AppSg` rule added, EB-SG rule revoked. **Re-run 2026-12-01 23:32 MST: `IN_SYNC`**, 13 of 13 resources in sync, 0 drifted ([`final-verification-2026-12-01.md`](evidence/final-verification-2026-12-01.md) §5).
-- *(Appendix: attach full text of `app/infra/cloudformation/srca-vpc.yaml` when exporting the final submission PDF.)*
+- **Full template text:** [Appendix B](#appendix-b-full-cloudformation-template-404-31) below, copied from `app/infra/cloudformation/srca-vpc.yaml`.
 
 ---
 
@@ -334,3 +336,147 @@ aws ec2 describe-subnets --filters Name=vpc-id,Values="$VPC_ID" \
    - **Connectivity & security** tab — showing `Publicly accessible: No`, VPC (`srca-vpc`), DB subnet group / subnet IDs, and the CloudFormation-generated DB security group.
    - **Configuration** tab — showing DB engine/version (`16.13`), instance class (`db.t4g.micro`), Multi-AZ (`No`), and encryption (`Enabled`).
 3. Paste all screenshots into **Section 1.3**.
+
+---
+
+## Appendix B: Full CloudFormation Template (`404-31`)
+
+Full text of `app/infra/cloudformation/srca-vpc.yaml` (stack `srca-network`, `ap-southeast-2`). It creates the VPC, subnets, internet gateway, route tables and security groups. The database and Elastic Beanstalk resources are not part of it.
+
+```yaml
+# srca-vpc.yaml: the template DEPLOYED as CloudFormation stack `srca-network`
+# (ap-southeast-2, CREATE_COMPLETE 2026-11-30). Everything below this header is
+# byte-identical to `aws cloudformation get-template --stack-name srca-network`
+# (checked 2026-12-01; drift detection: IN_SYNC). Keep it that way: edit the
+# proposed next revision in srca-vpc-next.yaml instead. See README.md.
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: SRCA foundational network (VPC, subnets, routing, security groups)
+
+Resources:
+  # The VPC. 10.20.0.0/16 does NOT overlap the IS404 lab range 10.10.0.0/16.
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.20.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{Key: Name, Value: srca-vpc}]
+
+  # Internet Gateway = the VPC's door to the public internet
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{Key: Name, Value: srca-igw}]
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: {VpcId: !Ref Vpc, InternetGatewayId: !Ref Igw}
+
+  # Public subnets (load balancer + web servers), one per AZ
+  PublicA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{Key: Name, Value: srca-public-a}]
+  PublicB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.2.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{Key: Name, Value: srca-public-b}]
+
+  # Private subnets (database only), one per AZ. RDS requires two AZs.
+  DbA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.11.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{Key: Name, Value: srca-db-a}]
+  DbB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.12.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      Tags: [{Key: Name, Value: srca-db-b}]
+
+  # Public route table: send internet-bound traffic out the IGW
+  PublicRt:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{Key: Name, Value: srca-public-rt}]
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties:
+      RouteTableId: !Ref PublicRt
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref Igw
+  PublicARt:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref PublicA, RouteTableId: !Ref PublicRt}
+  PublicBRt:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref PublicB, RouteTableId: !Ref PublicRt}
+
+  # Private route table: deliberately has NO internet route
+  PrivateRt:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{Key: Name, Value: srca-private-rt}]
+  DbARt:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref DbA, RouteTableId: !Ref PrivateRt}
+  DbBRt:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref DbB, RouteTableId: !Ref PrivateRt}
+
+  # Security groups = firewalls. Each one only trusts the layer in front of it.
+  AlbSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Load balancer - HTTP/HTTPS from the internet
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+      Tags: [{Key: Name, Value: srca-alb-sg}]
+  AppSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Web servers - only accept traffic from the load balancer
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, SourceSecurityGroupId: !Ref AlbSg}
+      Tags: [{Key: Name, Value: srca-app-sg}]
+  DbSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Database - only accept PostgreSQL from the web servers
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref AppSg}
+      Tags: [{Key: Name, Value: srca-db-sg}]
+
+  DbSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: SRCA database subnets
+      SubnetIds: [!Ref DbA, !Ref DbB]
+
+Outputs:
+  VpcId: {Value: !Ref Vpc}
+  PublicSubnets: {Value: !Join [',', [!Ref PublicA, !Ref PublicB]]}
+  AlbSgId: {Value: !Ref AlbSg}
+  AppSgId: {Value: !Ref AppSg}
+  DbSgId: {Value: !Ref DbSg}
+  DbSubnetGroupName: {Value: !Ref DbSubnetGroup}
+```

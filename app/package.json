@@ -23,7 +23,8 @@
     "check": "node scripts/check.js",
     "scrub": "node scripts/scrub-check.js",
     "eval:ai": "node scripts/evaluate_ai_triage.js",
-    "rubric": "node scripts/eval_rubric.js"
+    "rubric": "node scripts/eval_rubric.js",
+    "activity:since": "node scripts/activity-since.js"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.700.0",

@@ -1,0 +1,16 @@
+<%#
+  Page hero for the inner pages (Our Work, About, Get Involved, Contact). Same pattern as the home
+  hero (.hero .on-dark) with no video: a calm navy block with the page title. The page must pass
+  heroHeader: true so the header floats over it in full mode.
+  Locals: heroKicker (HTML-safe text), heroKickerHref (optional link), heroTitle, heroLead.
+%>
+<section class="hero hero--page on-dark" aria-labelledby="page-title">
+  <div class="hero__scrim" aria-hidden="true"></div>
+  <div class="container hero__inner">
+    <div class="hero__copy">
+      <p class="kicker"><% if (locals.heroKickerHref) { %><a href="<%= heroKickerHref %>"><%= heroKicker %></a><% } else { %><%= heroKicker %><% } %></p>
+      <h1 id="page-title" class="hero__title" data-reveal><%= heroTitle %></h1>
+      <% if (locals.heroLead) { %><p class="hero__lead" data-reveal data-reveal-step="1"><%= heroLead %></p><% } %>
+    </div>
+  </div>
+</section>

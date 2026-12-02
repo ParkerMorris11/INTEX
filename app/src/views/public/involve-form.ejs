@@ -1,18 +1,13 @@
 <%- include('../layouts/public-top') %>
+<%- include('_page-hero', { heroKicker: 'Get involved', heroKickerHref: '/get-involved', heroTitle: path.title, heroLead: path.intro }) %>
 
-<section class="page-head">
-  <div class="container">
-    <span class="eyebrow"><a href="/get-involved">Get involved</a></span>
-    <h1><%= path.title %></h1>
-    <p class="lead"><%= path.intro %></p>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container">
+<div class="page-cover">
+<section class="band band--sand form-band" aria-label="<%= path.title %> form">
+  <div class="container form-band__inner">
     <%# The form is pre-filled with this path's inquiry type (donor / university / business) %>
     <%- include('_inquiry-form') %>
   </div>
 </section>
+</div>
 
 <%- include('../layouts/public-bottom') %>

@@ -33,11 +33,23 @@
   ];
 %>
   </main>
-  <footer class="site-footer on-dark">
+  <footer class="site-footer on-dark" id="site-footer">
+    <div class="footer-flag" aria-hidden="true"></div>
     <div class="container footer-inner">
-      <div class="footer-top">
-        <div class="footer-brand">
-          <img src="/img/brand/srandc-short-horizontal-white.svg" alt="Solomon Rise &amp; Care Association" width="92" height="44" loading="lazy" decoding="async">
+      <div class="footer-main">
+        <div class="footer-contact">
+          <img class="footer-logo" src="/img/brand/srandc-short-horizontal-white.svg" alt="Solomon Rise &amp; Care Association" width="92" height="44" loading="lazy" decoding="async">
+          <div class="footer-address">
+            <%# Only facts already on the site: the name, and the Honiara team (About page). %>
+            <p>Solomon Rise &amp; Care Association (SR&amp;C)<br>Honiara, Solomon Islands</p>
+            <p><a href="/contact"<% if (isFooterPage('/contact')) { %> aria-current="page"<% } %>>Send us a message</a></p>
+            <%# [SLOT: email address. Add only when SR&C confirms it should show on every page.] %>
+            <%# [SLOT: phone number. Add only a confirmed one.] %>
+            <%# [SLOT: postal or street address. Add only a confirmed one, inside an <address> tag.] %>
+            <%# [SLOT: named point of contact. Pending approval, as the Contact page says.] %>
+            <%# [SLOT: social links. Real SR&C accounts only.] %>
+            <%# [SLOT: newsletter signup. Add only when a real signup route exists.] %>
+          </div>
         </div>
         <nav id="footer-nav" class="footer-nav" aria-label="Footer">
           <% footerCols.forEach(function (col) { %>
@@ -54,18 +66,32 @@
           <% }) %>
         </nav>
       </div>
+
+      <%# The big typed brand name. Decorative: the logo above already says the name. %>
+      <p class="footer-wordmark" aria-hidden="true" data-reveal>SR&amp;C</p>
+
       <div class="footer-bottom">
         <div class="footer-meta">
-          <p>Solomon Rise &amp; Care Association (SR&amp;C) &middot; srca.life</p>
+          <p>&copy; <%= new Date().getFullYear() %> Solomon Rise &amp; Care Association (SR&amp;C) &middot; srca.life</p>
           <p>All money amounts on this site are in US dollars (USD).</p>
         </div>
-        <p class="footer-staff">
-          <a href="/login"<% if (isFooterPage('/login')) { %> aria-current="page"<% } %>>Staff sign in</a>
-        </p>
+        <div class="footer-legal">
+          <%- include('_mode-links') %>
+          <p class="footer-staff">
+            <a href="/privacy"<% if (isFooterPage('/privacy')) { %> aria-current="page"<% } %>>Privacy</a>
+            <a href="/login"<% if (isFooterPage('/login')) { %> aria-current="page"<% } %>>Staff sign in</a>
+          </p>
+        </div>
       </div>
     </div>
   </footer>
+  <%# The light version never upgrades and never moves, so it does not download the two scripts
+      that do that (enhance.js, motion.js). It keeps site-nav.js for the menus. %>
+  <% const liteOnly = !['auto', 'full'].includes(locals.siteMode); %>
+  <% if (!liteOnly) { %><script src="/js/enhance.js" defer fetchpriority="low"></script><% } %>
   <script src="/js/site-nav.js" defer></script>
+  <%# Scroll reveals, count-up, hero headline, hero video, late font loading. Acts in full mode only. %>
+  <% if (!liteOnly) { %><script src="/js/motion.js" defer fetchpriority="low"></script><% } %>
   <% if (locals.loadMap) { %>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>

@@ -1,21 +1,49 @@
 <%- include('../layouts/admin-top') %>
 <%#
-  Dashboard. Each card only appears if the person has the permission for it
-  (the route only computes those numbers in that case). A null value means
-  the query failed and shows "Unavailable" rather than zero.
+  Dashboard. Each card and widget only appears if the person has the permission
+  for it (the route only computes those numbers in that case). A null value
+  means the query failed and shows "Unavailable" rather than zero.
 %>
 <%
   function isAvail(n) { return n !== null && n !== undefined && !Number.isNaN(Number(n)); }
   function show(n) { return isAvail(n) ? Number(n).toLocaleString('en-US') : 'Unavailable'; }
   function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'no approvals yet'; }
+  function fmtShortDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'; }
+
+  const inquiryStatusSummary = locals.inquiryStatusSummary;
+  const recentInquiries = locals.recentInquiries;
+  const entriesAwaitingReview = locals.entriesAwaitingReview;
+
+  const hasAttention = [
+    cards.pending,
+    cards.conflicts,
+    cards.openInquiries,
+    cards.overdue,
+    cards.drafts
+  ].some(function (v) { return v !== undefined; });
+
+  const STATUS_COLORS = {
+    'New': '#0051BA',
+    'Contacted': '#0A8FC7',
+    'In Conversation': '#B07A00',
+    'Partner-Donor': '#1B6B33',
+    'Closed': '#56636F',
+    'Other': '#8FA3C2',
+  };
+
+  function statusBadgeClass(st) {
+    if (st === 'New') return 'badge-blue';
+    if (st === 'Contacted') return 'badge-amber';
+    if (st === 'In Conversation') return 'badge-amber';
+    if (st === 'Partner-Donor') return 'badge-green';
+    return 'badge-grey';
+  }
+
+  const CIRCUMFERENCE = 263.89378; // 2 * Math.PI * 42
 %>
-<header class="page-head">
+<header class="page-head dashboard-head">
   <div class="page-head-row">
     <div>
-      <ol class="breadcrumb" aria-label="Breadcrumb">
-        <li><a href="/admin">Staff portal</a></li>
-        <li aria-current="page">Dashboard</li>
-      </ol>
       <h1>Welcome back<%= user && user.name ? ', ' + user.name.split(' ')[0] : '' %></h1>
       <p class="page-lead">Review what needs attention today and jump straight into your work queues.</p>
     </div>
@@ -36,100 +64,409 @@
 <%- include('_help', {
   banner: true,
   label: 'How to use this page',
-  text: 'Each card shows live work waiting for your role. Click any card under Needs attention to open that queue.',
+  text: 'Each widget shows live work waiting for your role. Click any item under Needs attention to open that queue.',
   steps: [
     'Start with Overdue inquiries or Sync conflicts if any are highlighted.',
     'Check My follow-ups for internal tasks assigned to you.',
     'Review Verified impact for the latest approved field totals.'
   ],
-  limit: 'Counts reflect what is saved in the database right now. If a card says Unavailable, refresh the page to try again.'
+  limit: 'Counts reflect what is saved in the database right now. If an item says Unavailable, refresh the page to try again.'
 }) %>
 
-<section aria-labelledby="todo-heading">
-  <h2 id="todo-heading">Needs attention</h2>
-  <div class="card-grid">
+<% if (hasAttention) { %>
+<section class="attention-section" aria-labelledby="todo-heading">
+  <div class="attention-header">
+    <h2 id="todo-heading">Needs attention</h2>
+    <%- include('_help', {
+      label: 'How attention counts work',
+      text: 'Counts only show queues your role can open. Overdue inquiries use the 5-business-day reply rule; sync conflicts count distinct entries with unresolved conflicts; website drafts count unpublished page-section edits.'
+    }) %>
+  </div>
+  <div class="attention-strip">
     <% if (cards.pending !== undefined) { %>
-      <a class="stat-card" href="/admin/review">
-        <span class="stat-value<%= isAvail(cards.pending) ? '' : ' stat-value-unavailable' %>"><%= show(cards.pending) %></span>
-        <span class="stat-label">field entries waiting for review</span>
-        <% if (!isAvail(cards.pending)) { %><span class="muted">Refresh to retry.</span><% } %>
+      <a class="attention-chip" href="/admin/review">
+        <span class="attention-value<%= isAvail(cards.pending) ? '' : ' stat-value-unavailable' %>"><%= show(cards.pending) %></span>
+        <span class="attention-label">field entries waiting for review</span>
       </a>
-      <a class="stat-card<%= cards.conflicts ? ' stat-warn' : '' %>" href="/admin/conflicts">
-        <% if (cards.conflicts > 0) { %>
-          <span class="stat-priority-tag stat-priority-tag--warn"><span aria-hidden="true">&#9888;</span> Needs resolution</span>
-        <% } %>
-        <span class="stat-value<%= isAvail(cards.conflicts) ? '' : ' stat-value-unavailable' %>"><%= show(cards.conflicts) %></span>
-        <span class="stat-label">sync conflicts to resolve</span>
-        <% if (!isAvail(cards.conflicts)) { %><span class="muted">Refresh to retry.</span><% } %>
+      <a class="attention-chip<%= cards.conflicts ? ' attention-chip--warn' : '' %>" href="/admin/conflicts">
+        <span class="attention-value<%= isAvail(cards.conflicts) ? '' : ' stat-value-unavailable' %>"><%= show(cards.conflicts) %></span>
+        <span class="attention-label">
+          <% if (cards.conflicts > 0) { %><span class="stat-priority-tag stat-priority-tag--warn"><span aria-hidden="true">&#9888;</span> Needs resolution · </span><% } %>
+          sync conflicts to resolve
+        </span>
       </a>
     <% } %>
     <% if (cards.openInquiries !== undefined) { %>
-      <a class="stat-card" href="/admin/crm">
-        <span class="stat-value<%= isAvail(cards.openInquiries) ? '' : ' stat-value-unavailable' %>"><%= show(cards.openInquiries) %></span>
-        <span class="stat-label">open inquiries</span>
-        <% if (!isAvail(cards.openInquiries)) { %><span class="muted">Refresh to retry.</span><% } %>
+      <a class="attention-chip" href="/admin/crm">
+        <span class="attention-value<%= isAvail(cards.openInquiries) ? '' : ' stat-value-unavailable' %>"><%= show(cards.openInquiries) %></span>
+        <span class="attention-label">open inquiries</span>
       </a>
-      <a class="stat-card<%= cards.overdue ? ' stat-alert' : '' %>" href="/admin/crm?overdue=1">
-        <% if (cards.overdue > 0) { %>
-          <span class="stat-priority-tag stat-priority-tag--alert"><span aria-hidden="true">&#9650;</span> Overdue</span>
-        <% } %>
-        <span class="stat-value<%= isAvail(cards.overdue) ? '' : ' stat-value-unavailable' %>"><%= show(cards.overdue) %></span>
-        <span class="stat-label">overdue inquiries (no reply in 5+ business days)</span>
-        <% if (!isAvail(cards.overdue)) { %><span class="muted">Refresh to retry.</span><% } %>
+      <a class="attention-chip<%= cards.overdue ? ' attention-chip--alert' : '' %>" href="/admin/crm?overdue=1">
+        <span class="attention-value<%= isAvail(cards.overdue) ? '' : ' stat-value-unavailable' %>"><%= show(cards.overdue) %></span>
+        <span class="attention-label">
+          <% if (cards.overdue > 0) { %><span class="stat-priority-tag stat-priority-tag--alert"><span aria-hidden="true">&#9650;</span> Overdue · </span><% } %>
+          overdue inquiries (5+ business days)
+        </span>
       </a>
     <% } %>
     <% if (cards.drafts !== undefined) { %>
-      <a class="stat-card" href="/admin/site?state=draft">
-        <span class="stat-value<%= isAvail(cards.drafts) ? '' : ' stat-value-unavailable' %>"><%= show(cards.drafts) %></span>
-        <span class="stat-label">website drafts not yet published</span>
-        <% if (!isAvail(cards.drafts)) { %><span class="muted">Refresh to retry.</span><% } %>
+      <a class="attention-chip" href="/admin/site?state=draft">
+        <span class="attention-value<%= isAvail(cards.drafts) ? '' : ' stat-value-unavailable' %>"><%= show(cards.drafts) %></span>
+        <span class="attention-label">website drafts not yet published</span>
       </a>
     <% } %>
   </div>
 </section>
-
-<% if (cards.followUps !== undefined) { %>
-<section class="panel section-title" aria-labelledby="followups-h">
-  <h2 id="followups-h">My follow-ups</h2>
-  <% if (!cards.followUps) { %>
-    <p class="muted">Follow-up counts are unavailable right now. Refresh the page or <a href="/admin/follow-ups">open My follow-ups</a>.</p>
-  <% } else { %>
-    <p class="num">
-      <a href="/admin/follow-ups"><%= show(cards.followUps.open) %> open follow-ups</a> ·
-      <a href="/admin/follow-ups?overdue=1">
-        <% if (cards.followUps.overdue > 0) { %><span class="badge badge-red"><span aria-hidden="true">&#9650;</span> <%= show(cards.followUps.overdue) %> overdue</span><% } else { %><%= show(cards.followUps.overdue) %> overdue<% } %>
-      </a>
-    </p>
-  <% } %>
-</section>
 <% } %>
 
-<section aria-labelledby="impact-heading">
-  <div class="page-title-row section-title">
-    <h2 id="impact-heading">Verified impact</h2>
-    <%- include('_help', {
-      label: 'How verified impact is counted',
-      text: 'These figures come from approved field entries. Repeated help may count the same person more than once.',
-      limit: 'Pending or returned field entries are excluded until a reviewer approves them.'
-    }) %>
-  </div>
-  <p class="muted">Counted only from approved field entries. Last approval: <%= fmtDate(asOf) %>.</p>
-  <div class="card-grid">
-    <div class="stat-card stat-static">
-      <span class="stat-value<%= isAvail(cards.approvedThisMonth) ? '' : ' stat-value-unavailable' %>"><%= show(cards.approvedThisMonth) %></span>
-      <span class="stat-label">entries approved this month</span>
-      <% if (!isAvail(cards.approvedThisMonth)) { %><span class="muted">Refresh to retry.</span><% } %>
+<div class="dashboard-grid">
+  <%# ---------- Row 1, Left: Chart / Work overview (4/12) ---------- %>
+  <section class="widget-panel dashboard-chart" aria-labelledby="chart-heading">
+    <div class="widget-header">
+      <div class="widget-title-wrap">
+        <svg class="widget-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="8" cy="8" r="6"/><path d="M8 2v6l4.2 4.2"/>
+        </svg>
+        <h2 id="chart-heading"><%= inquiryStatusSummary !== undefined ? 'Inquiry status' : 'Work overview' %></h2>
+      </div>
+      <div class="widget-controls">
+        <% if (inquiryStatusSummary !== undefined) { %>
+          <%- include('_help', {
+            label: 'About inquiry status',
+            text: 'Each inquiry is counted once under its current status. This chart includes closed inquiries.'
+          }) %>
+          <a class="widget-link" href="/admin/crm">View inquiries</a>
+        <% } else if (can('field:review_all')) { %>
+          <a class="widget-link" href="/admin/review">Review queue</a>
+        <% } else if (can('cms:edit') || can('cms:publish')) { %>
+          <a class="widget-link" href="/admin/site">Edit website</a>
+        <% } %>
+      </div>
     </div>
-    <div class="stat-card stat-static">
-      <span class="stat-value<%= isAvail(cards.peopleServedApproved) ? '' : ' stat-value-unavailable' %>"><%= show(cards.peopleServedApproved) %></span>
-      <span class="stat-label">people served (all approved entries)</span>
-      <% if (!isAvail(cards.peopleServedApproved)) { %><span class="muted">Refresh to retry.</span><% } %>
+    <div class="widget-body">
+      <% if (inquiryStatusSummary !== undefined) { %>
+        <% if (inquiryStatusSummary === null) { %>
+          <p class="stat-value-unavailable">Unavailable</p>
+          <p class="muted">Inquiry status counts could not be loaded right now. Refresh to try again.</p>
+        <% } else if (inquiryStatusSummary.total === 0) { %>
+          <p class="widget-scope">All inquiry statuses · <span class="num">0 total</span></p>
+          <div class="donut-wrap">
+            <svg class="donut-svg" viewBox="0 0 120 120" width="132" height="132" aria-hidden="true">
+              <circle cx="60" cy="60" r="42" fill="none" stroke="#E2E7EC" stroke-width="18" />
+            </svg>
+            <p class="muted">No inquiries yet.</p>
+          </div>
+        <% } else { %>
+          <p class="widget-scope">All inquiry statuses · <span class="num"><%= inquiryStatusSummary.total.toLocaleString('en-US') %> total</span></p>
+          <div class="donut-wrap">
+            <svg class="donut-svg" viewBox="0 0 120 120" width="132" height="132" aria-hidden="true">
+              <circle cx="60" cy="60" r="42" fill="none" stroke="#E2E7EC" stroke-width="18" />
+              <%
+                let offset = 0;
+                inquiryStatusSummary.slices.forEach(function (slice) {
+                  if (slice.count <= 0) return;
+                  const frac = slice.count / inquiryStatusSummary.total;
+                  const len = frac * CIRCUMFERENCE;
+                  const dashArray = len.toFixed(2) + ' ' + CIRCUMFERENCE.toFixed(2);
+                  const dashOffset = (-offset).toFixed(2);
+                  offset += len;
+                  const color = STATUS_COLORS[slice.status] || '#8FA3C2';
+              %>
+                <circle
+                  cx="60" cy="60" r="42"
+                  fill="none"
+                  stroke="<%= color %>"
+                  stroke-width="18"
+                  stroke-dasharray="<%= dashArray %>"
+                  stroke-dashoffset="<%= dashOffset %>"
+                  transform="rotate(-90 60 60)"
+                />
+              <% }); %>
+            </svg>
+            <ul class="donut-legend">
+              <% inquiryStatusSummary.slices.forEach(function (slice) {
+                const color = STATUS_COLORS[slice.status] || '#8FA3C2';
+              %>
+                <li>
+                  <span class="legend-label-wrap">
+                    <span class="legend-dot" style="background-color: <%= color %>;" aria-hidden="true"></span>
+                    <% if (slice.filterable) { %>
+                      <a href="/admin/crm?status=<%= encodeURIComponent(slice.status) %>"><%= slice.status %></a>
+                    <% } else { %>
+                      <span><%= slice.status %></span>
+                    <% } %>
+                  </span>
+                  <span class="legend-values num">
+                    <strong><%= slice.count.toLocaleString('en-US') %></strong>
+                    <span class="muted">(<%= slice.pct %>%)</span>
+                  </span>
+                </li>
+              <% }); %>
+            </ul>
+          </div>
+        <% } %>
+      <% } else { %>
+        <p class="widget-scope">Authorized portal summary</p>
+        <ul class="overview-list">
+          <% if (cards.pending !== undefined) { %>
+            <li><a href="/admin/review">Pending field entries</a><strong class="num"><%= show(cards.pending) %></strong></li>
+            <li><a href="/admin/conflicts">Open sync conflicts</a><strong class="num"><%= show(cards.conflicts) %></strong></li>
+          <% } %>
+          <% if (cards.drafts !== undefined) { %>
+            <li><a href="/admin/site?state=draft">Unpublished site drafts</a><strong class="num"><%= show(cards.drafts) %></strong></li>
+          <% } %>
+          <li><span>Approved entries this month</span><strong class="num"><%= show(cards.approvedThisMonth) %></strong></li>
+          <li><span>People served (approved)</span><strong class="num"><%= show(cards.peopleServedApproved) %></strong></li>
+        </ul>
+      <% } %>
     </div>
-  </div>
-</section>
+  </section>
 
-<section aria-labelledby="ops-heading">
-  <h2 id="ops-heading" class="section-title">Backups</h2>
-  <p class="note-box"><%= backupNote %></p>
-</section>
+  <%# ---------- Row 1, Right: Public Impact Map Preview (8/12) ---------- %>
+  <section class="widget-panel dashboard-map" aria-labelledby="map-heading">
+    <div class="widget-header">
+      <div class="widget-title-wrap">
+        <svg class="widget-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M1.5 3.5l4.5-1.5 4 1.5 4.5-1.5v10.5l-4.5 1.5-4-1.5-4.5 1.5z"/>
+          <path d="M6 2v10.5M10 3.5V14"/>
+        </svg>
+        <h2 id="map-heading">Public impact map — Solomon Islands</h2>
+      </div>
+      <div class="widget-controls">
+        <%- include('_help', {
+          label: 'About this map preview',
+          text: 'This preview uses public records and approximate locations. It may contain fewer records than staff reports.'
+        }) %>
+        <a class="widget-link" href="/map">Open full impact map</a>
+      </div>
+    </div>
+    <div class="widget-body widget-body--map">
+      <div id="admin-impact-map" class="admin-map-canvas" data-api="/api/public/map" data-geo="/data/solomon-islands.json">
+        <div class="admin-map-fallback">
+          <p id="admin-map-status" class="admin-map-status" role="status" aria-live="polite">Loading public impact map…</p>
+          <noscript>
+            <p class="muted">Map preview requires JavaScript. <a href="/map">Open the full impact map</a> to view the accessible record table.</p>
+          </noscript>
+        </div>
+      </div>
+      <p class="widget-footnote muted">Public-safe records with rounded locations. Counts may differ from Verified impact totals.</p>
+    </div>
+  </section>
+
+  <%# ---------- Row 2, Left: Recent Work Table (9/12) ---------- %>
+  <section class="widget-panel dashboard-recent" aria-labelledby="recent-heading">
+    <% if (recentInquiries !== undefined) { %>
+      <div class="widget-header">
+        <div class="widget-title-wrap">
+          <svg class="widget-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 6.5h12M6 6.5V13"/>
+          </svg>
+          <h2 id="recent-heading">Recent inquiries</h2>
+        </div>
+        <div class="widget-controls">
+          <a class="widget-link" href="/admin/crm">View all inquiries</a>
+        </div>
+      </div>
+      <div class="widget-body widget-body--table">
+        <% if (recentInquiries === null) { %>
+          <div class="widget-empty">
+            <p class="stat-value-unavailable">Unavailable</p>
+            <p class="muted">Recent inquiries could not be loaded right now. Refresh to try again.</p>
+          </div>
+        <% } else if (recentInquiries.length === 0) { %>
+          <p class="widget-empty muted">No inquiries have been received yet.</p>
+        <% } else { %>
+          <div class="table-wrap dashboard-table-wrap" tabindex="0" role="region" aria-label="Recent inquiries">
+            <table class="data-table dashboard-table">
+              <caption class="visually-hidden">Five most recently received inquiries</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Contact / organization</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Received</th>
+                  <th scope="col">Owner</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% recentInquiries.forEach(function (inq) { %>
+                  <tr>
+                    <td>
+                      <a class="table-primary-link" href="/admin/crm/<%= inq.id %>"><%= inq.contact_name || 'Unnamed contact' %></a>
+                      <% if (inq.organization_name) { %>
+                        <div class="table-subtext"><%= inq.organization_name %></div>
+                      <% } %>
+                    </td>
+                    <td><%= inq.inquiry_type || '—' %></td>
+                    <td class="num"><%= fmtShortDate(inq.created_at) %></td>
+                    <td><%= inq.owner_name || 'Unassigned' %></td>
+                    <td>
+                      <span class="badge <%= statusBadgeClass(inq.status) %>"><%= inq.status %></span>
+                      <% if (inq.overdue) { %>
+                        <span class="badge badge-red">Overdue</span>
+                      <% } %>
+                      <% if (inq.is_spam_suspected) { %>
+                        <span class="badge badge-grey">Suspected spam</span>
+                      <% } %>
+                    </td>
+                    <td><a class="btn btn-secondary btn-small" href="/admin/crm/<%= inq.id %>">View</a></td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+    <% } else if (entriesAwaitingReview !== undefined) { %>
+      <div class="widget-header">
+        <div class="widget-title-wrap">
+          <svg class="widget-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M3 2h10v12H3z"/><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3"/>
+          </svg>
+          <h2 id="recent-heading">Entries awaiting review</h2>
+        </div>
+        <div class="widget-controls">
+          <a class="widget-link" href="/admin/review">Open review queue</a>
+        </div>
+      </div>
+      <div class="widget-body widget-body--table">
+        <% if (entriesAwaitingReview === null) { %>
+          <div class="widget-empty">
+            <p class="stat-value-unavailable">Unavailable</p>
+            <p class="muted">Review queue entries could not be loaded right now. Refresh to try again.</p>
+          </div>
+        <% } else if (entriesAwaitingReview.length === 0) { %>
+          <p class="widget-empty muted">No field entries are waiting for review right now.</p>
+        <% } else { %>
+          <div class="table-wrap dashboard-table-wrap" tabindex="0" role="region" aria-label="Entries awaiting review">
+            <table class="data-table dashboard-table">
+              <caption class="visually-hidden">Up to five field entries awaiting review</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Entry</th>
+                  <th scope="col">Program / project</th>
+                  <th scope="col">Reported</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">View</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% entriesAwaitingReview.forEach(function (entry) { %>
+                  <tr>
+                    <td>
+                      <a class="table-primary-link" href="/admin/review#entry-<%= entry.id %>">#<%= entry.id %> · <%= entry.entry_type || 'Field entry' %></a>
+                    </td>
+                    <td><%= entry.project_name || entry.pillar_name || '—' %></td>
+                    <td class="num"><%= fmtShortDate(entry.entry_date) %></td>
+                    <td>
+                      <span class="badge badge-amber"><%= entry.review_status %></span>
+                      <% if (entry.open_conflicts > 0) { %>
+                        <span class="badge badge-red">Conflict</span>
+                      <% } %>
+                    </td>
+                    <td><a class="btn btn-secondary btn-small" href="/admin/review#entry-<%= entry.id %>">View</a></td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+    <% } else { %>
+      <div class="widget-header">
+        <div class="widget-title-wrap">
+          <svg class="widget-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M6 3H3v10h10v-3M9 2h5v5M14 2L7.5 8.5"/>
+          </svg>
+          <h2 id="recent-heading">Quick links</h2>
+        </div>
+      </div>
+      <div class="widget-body">
+        <ul class="quick-links-list">
+          <% if (can('cms:edit') || can('cms:publish')) { %>
+            <li><a href="/admin/site">Page sections</a> <span class="muted">— Edit and publish public page copy</span></li>
+            <li><a href="/admin/businesses">Businesses &amp; projects</a> <span class="muted">— Manage local businesses and projects</span></li>
+            <li><a href="/admin/stories">Stories</a> <span class="muted">— Manage public impact stories</span></li>
+            <li><a href="/admin/documents">Accountability documents</a> <span class="muted">— Manage public reports</span></li>
+          <% } %>
+          <% if (can('consent:manage')) { %>
+            <li><a href="/admin/consent">Consent records</a> <span class="muted">— Review photo and story consent</span></li>
+          <% } %>
+          <% if (can('roles:manage')) { %>
+            <li><a href="/admin/users">Users</a> <span class="muted">— Manage staff accounts and roles</span></li>
+          <% } %>
+          <li><a href="/map">Public impact map</a> <span class="muted">— View the full public map</span></li>
+        </ul>
+      </div>
+    <% } %>
+  </section>
+
+  <%# ---------- Row 2, Right: Summary Stack (3/12) ---------- %>
+  <div class="dashboard-summary">
+    <% if (cards.followUps !== undefined) { %>
+      <section class="summary-card summary-card--blue" aria-labelledby="followups-h">
+        <div class="summary-card-head">
+          <h2 id="followups-h">My follow-ups</h2>
+          <%- include('_help', {
+            label: 'About my follow-ups',
+            text: 'These are internal tasks. Completing a task does not record a reply to an inquiry.'
+          }) %>
+        </div>
+        <% if (!cards.followUps) { %>
+          <p class="stat-value-unavailable">Unavailable</p>
+          <p class="muted">Follow-up counts are unavailable right now. Refresh or <a href="/admin/follow-ups">open My follow-ups</a>.</p>
+        <% } else { %>
+          <div class="summary-metrics">
+            <a class="summary-metric" href="/admin/follow-ups">
+              <span class="summary-metric-num num"><%= show(cards.followUps.open) %></span>
+              <span class="summary-metric-label">open follow-ups</span>
+            </a>
+            <a class="summary-metric" href="/admin/follow-ups?overdue=1">
+              <% if (cards.followUps.overdue > 0) { %>
+                <span class="badge badge-red"><span aria-hidden="true">&#9650;</span> <%= show(cards.followUps.overdue) %> overdue</span>
+              <% } else { %>
+                <span class="summary-metric-num num"><%= show(cards.followUps.overdue) %></span>
+                <span class="summary-metric-label">overdue</span>
+              <% } %>
+            </a>
+          </div>
+        <% } %>
+      </section>
+    <% } %>
+
+    <section class="summary-card summary-card--green" aria-labelledby="impact-heading">
+      <div class="summary-card-head">
+        <h2 id="impact-heading">Verified impact</h2>
+        <%- include('_help', {
+          label: 'How verified impact is counted',
+          text: 'These figures come from approved field entries. Repeated help may count the same person more than once.',
+          limit: 'Pending or returned field entries are excluded until a reviewer approves them.'
+        }) %>
+      </div>
+      <div class="summary-metrics">
+        <div class="summary-metric">
+          <span class="summary-metric-num num<%= isAvail(cards.approvedThisMonth) ? '' : ' stat-value-unavailable' %>"><%= show(cards.approvedThisMonth) %></span>
+          <span class="summary-metric-label">entries approved this month</span>
+        </div>
+        <div class="summary-metric">
+          <span class="summary-metric-num num<%= isAvail(cards.peopleServedApproved) ? '' : ' stat-value-unavailable' %>"><%= show(cards.peopleServedApproved) %></span>
+          <span class="summary-metric-label">people served (all approved entries)</span>
+        </div>
+      </div>
+      <p class="summary-footnote muted">Last approval: <%= fmtDate(asOf) %>.</p>
+    </section>
+
+    <section class="summary-card summary-card--neutral" aria-labelledby="ops-heading">
+      <div class="summary-card-head">
+        <h2 id="ops-heading">Backups</h2>
+        <%- include('_help', {
+          label: 'About this backup note',
+          text: 'This is the configured operations note, not a live backup-status check.'
+        }) %>
+      </div>
+      <p class="backup-note-text"><%= backupNote %></p>
+    </section>
+  </div>
+</div>
 <%- include('../layouts/admin-bottom') %>

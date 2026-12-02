@@ -29,6 +29,17 @@
 
 <section class="panel">
   <h2>Audit log (append-only, page <%= page %>)</h2>
+  <form method="get" action="/admin/governance" class="inline-form">
+    <label for="audit-action-filter">Action</label>
+    <select id="audit-action-filter" name="action_type">
+      <option value="">All actions</option>
+      <% (actionTypes || []).forEach(function (at) { %>
+        <option value="<%= at %>"<%= actionFilter === at ? ' selected' : '' %>><%= at %></option>
+      <% }) %>
+    </select>
+    <button type="submit" class="btn btn-small btn-secondary">Filter</button>
+    <% if (actionFilter) { %><a class="btn btn-small btn-ghost" href="/admin/governance">Clear</a><% } %>
+  </form>
   <table>
     <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead>
     <tbody>
@@ -43,8 +54,9 @@
     </tbody>
   </table>
   <div class="btn-row">
-    <% if (page > 1) { %><a class="btn btn-secondary" href="/admin/governance?page=<%= page - 1 %>">Previous</a><% } %>
-    <% if (hasMoreAudit) { %><a class="btn btn-secondary" href="/admin/governance?page=<%= page + 1 %>">Next</a><% } %>
+    <% const filterQs = actionFilter ? '&action_type=' + encodeURIComponent(actionFilter) : ''; %>
+    <% if (page > 1) { %><a class="btn btn-secondary" href="/admin/governance?page=<%= page - 1 %><%= filterQs %>">Previous</a><% } %>
+    <% if (hasMoreAudit) { %><a class="btn btn-secondary" href="/admin/governance?page=<%= page + 1 %><%= filterQs %>">Next</a><% } %>
   </div>
 </section>
 

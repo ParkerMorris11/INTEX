@@ -22,6 +22,7 @@
     { href: '/admin/consent', label: 'Consent', show: can('consent:manage') },
     { href: '/admin/users', label: 'Users', show: can('roles:manage') },
     { href: '/admin/roles', label: 'Roles', show: can('roles:manage') },
+    { href: '/admin/governance', label: 'Governance & audit', show: can('roles:manage') },
     { href: '/admin/settings/triage', label: 'Inquiry routing', show: can('roles:manage') },
     { href: '/admin/settings/ai', label: 'AI helper', show: !!locals.isMaster }
   ];

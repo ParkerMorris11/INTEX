@@ -107,7 +107,12 @@ test('reference data (pillars, support_types, currency_rates), email_templates, 
   assert.equal((await admin.client.postForm(`/admin/university/challenges/${uc.id}/delete`)).status, 303);
 
   // Governance, email templates, conflicts load with 200 for admin and 403 for viewer.
-  assert.equal((await admin.client.get('/admin/governance')).status, 200);
+  const govAll = await admin.client.get('/admin/governance');
+  assert.equal(govAll.status, 200);
+  assert.match(govAll.text, /\/admin\/governance/);
+  const govFiltered = await admin.client.get('/admin/governance?action_type=UNIVERSITY_CHALLENGE_CREATED&page=1');
+  assert.equal(govFiltered.status, 200);
+  assert.match(govFiltered.text, /UNIVERSITY_CHALLENGE_CREATED/);
   assert.equal((await admin.client.get('/admin/email-templates')).status, 200);
   assert.equal((await admin.client.get('/admin/conflicts')).status, 200);
   assert.equal((await viewer.client.get('/admin/governance')).status, 403);

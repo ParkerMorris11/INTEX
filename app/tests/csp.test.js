@@ -64,3 +64,18 @@ test('/field CSP stays strict', async () => {
   assert.equal(directive(csp, 'default-src'), "default-src 'self'");
   assert.doesNotMatch(csp, /cdnjs|unpkg|jsdelivr|unsafe-inline|nonce-/);
 });
+
+// 08.5: /field answers with the shell itself. A 301 to /field/ cost one extra
+// 2 s round trip on Slow 3G before first paint.
+test('/field serves the shell with no redirect and the strict field CSP', async () => {
+  const page = await anon.get('/field');
+  assert.equal(page.status, 200, '/field must not redirect');
+  assert.match(page.text, /<title>SR&amp;C Field<\/title>/);
+  const csp = page.headers.get('content-security-policy') || '';
+  assert.equal(directive(csp, 'script-src'), "script-src 'self'");
+  assert.equal(directive(csp, 'style-src'), "style-src 'self'");
+  assert.doesNotMatch(csp, /cdnjs|unpkg|jsdelivr|unsafe-inline|nonce-/);
+  const slash = await anon.get('/field/');
+  assert.equal(slash.status, 200);
+  assert.equal(page.text, slash.text, '/field and /field/ serve the same shell');
+});

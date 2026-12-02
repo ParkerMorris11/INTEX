@@ -167,6 +167,18 @@ const FIELD_CSP = [
   "base-uri 'self'",
 ].join('; ');
 
+// Serve the shell at /field itself, with no redirect. The static handler below
+// would answer /field with a 301 to /field/, and at Slow 3G latency that extra
+// round trip cost about 2 s before first paint (docs/field/PERF_RESULTS.md,
+// 08.5). Every URL inside the shell is absolute, so /field and /field/ behave
+// the same. Same CSP and same no-HTTP-cache rule as the static handler.
+app.get('/field', (req, res, next) => {
+  res.set('Content-Security-Policy', FIELD_CSP);
+  res.sendFile(path.join(fieldDir, 'index.html'), { maxAge: 0 }, (err) => {
+    if (err) next(err);
+  });
+});
+
 app.use(
   '/field',
   express.static(fieldDir, {

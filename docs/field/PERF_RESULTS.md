@@ -1,7 +1,7 @@
 # Cold-cache Slow 3G results (08.1)
 
 All four pages transferred less than 1 MB, both in the first run and in the
-re-measure below. `/field` misses the 5 s target on first paint (about 6.3 s).
+re-measure below. `/field` missed the 5 s target on first paint (about 6.3 s); fixed in 08.5, see below.
 `/`, `/contact` and the first paint of `/map` come in under 5 s, but with
 little margin (4.4–4.9 s). The re-measure adds largest contentful paint (LCP):
 `/map` misses at about **11.0 s** because its largest element is an
@@ -67,6 +67,59 @@ or serve `/field` without a redirect; not fixed in this evidence PR).
   only flagged failure, with HTTP 200 on the page and a quiet window in all
   three runs. Any other failure would make a run invalid. All `/`, `/map` and
   `/contact` runs were `valid: true`.
+
+## 08.5 fix: `/field` first paint (December 2, 2026)
+
+**TL;DR:** The `/field` miss was the redirect, as suspected. `/field` now
+answers 200 with the shell, so the page paints at about 4.45 s instead of
+about 6.45 s. That passes the 5 s target, with about 0.5 s of margin. The field
+app loads no video and no large downloads.
+
+**Cause found.** `/field` was answered by the static file handler with a `301`
+to `/field/`. At 2,000 ms latency that is one wasted round trip before the
+browser can even ask for the page. Measuring `/field/` directly (no redirect)
+on the same build gave 4.43 s, so the redirect accounts for about 2.0 s of the
+miss. Nothing in `index.html` (the stylesheet, the module script, the
+modulepreload links) needed changing to get under 5 s; the shell is 2 round
+trips (page, then CSS) at this latency.
+
+**What changed.** `app/src/app.js` has one new route, `GET /field`, that sends
+the same `index.html` with the same strict field Content-Security-Policy and
+no HTTP cache. `/field/` and every file under it are served as before. No file
+the service worker pre-caches changed, so `CACHE_VERSION` stays `srca-field-v4`.
+The service worker already treats `/field` and `/field/` as the shell.
+Test: `app/tests/csp.test.js` ("/field serves the shell with no redirect and
+the strict field CSP").
+
+**Method.** The CDP snippet below, unchanged. Build: `origin/main` at `4e2b03f`
+(before) and the 08.5 branch (after), same machine, same evening. Local server
+on a throwaway local Postgres (migrated and seeded), 127.0.0.1 only, no login.
+Chrome 157 headless, 390 x 844, Slow 3G (2,000 ms, 50,000 B/s), cache disabled,
+service worker bypassed, a fresh browser profile per run, three cold runs. The
+median is shown, with the range in brackets.
+
+| `/field` | Transferred bytes (CDP) | FCP | LCP | < 5.000 s |
+| --- | ---: | ---: | ---: | --- |
+| Before (301 to `/field/`) | 46,698 | 6.456 s (6.440-6.464) | 6.456 s (6.440-6.464) | **Miss** |
+| After (200 at `/field`) | 46,091 | 4.456 s (4.444-4.456) | 4.456 s (4.444-4.456) | Pass |
+| Reference: open `/field/` directly | 46,091 | 4.440 s (4.428-4.440) | 4.440 s (4.428-4.440) | Pass |
+
+All six `/field` runs and the three reference runs had HTTP 200 on the page, a
+quiet window, and one flagged request: `GET /api/field/me` returning 401, the
+expected signed-out answer (same narrow exception as above). Bytes are lower
+by one redirect response. The numbers are a little higher than the 6.28 s
+earlier in the day because this is a different run on a different local
+server; the before/after pair is the fair comparison.
+
+**What is left.** The margin is about 0.5 s on emulated Slow 3G. This was
+measured on a local server, not on srca.life, and it has not been measured
+on a real phone. After the next deploy, repeat the run against the live site
+(needs confirmation). The 5 s target is met only for first paint of the
+signed-out shell; the field app still needs a service worker visit to open
+offline.
+
+**Downloads.** The field app loads no video and no large downloads: the
+first load is 46 kB (page, one stylesheet, six scripts, manifest and icon).
 
 ## Network-tab screenshots (`CL-D02`)
 

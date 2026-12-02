@@ -1,47 +1,128 @@
 <%- include('../layouts/public-top') %>
+<%
+  const initialPins = Array.isArray(locals.initialPins) ? locals.initialPins : null;
+  const formatPinDate = (iso) => {
+    if (!iso) return null;
+    const d = new Date(iso + 'T00:00:00Z');
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  };
+%>
 
-<section class="page-head">
-  <div class="container">
-    <span class="eyebrow">Impact map</span>
-    <h1>Where we work</h1>
-    <p class="lead">Each pin is a field report that our staff checked and approved. To keep families safe, pins are placed near the spot, not on it: about 1 km away for water stations and businesses, and about 10 km for visits to families.</p>
-  </div>
-</section>
-
-<section class="section">
-  <div class="container">
-    <!-- map.js fills this box with a Leaflet map using OpenStreetMap tiles.
-         The table below is the map's twin: the same places and details, readable
-         by screen readers, keyboard users and anyone whose map doesn't load. -->
-    <div id="impact-map" class="map-box" role="region" aria-label="Map of SR&amp;C work in the Solomon Islands (the same places are listed in the table below)" data-api="/api/public/map"></div>
-    <p id="map-status" class="as-of" role="status" aria-live="polite"></p>
-
-    <div class="table-wrap" role="region" aria-labelledby="map-table-caption" tabindex="0">
-      <table class="table map-table">
-        <caption id="map-table-caption">Every place on the map
-          <small>Same information as the map. Places are rounded to protect families.</small>
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Place</th>
-            <th scope="col">Work</th>
-            <th scope="col">Area</th>
-            <th scope="col" class="num">WASH stations</th>
-            <th scope="col" class="num">People served</th>
-            <th scope="col">Status</th>
-            <th scope="col">Reported</th>
-          </tr>
-        </thead>
-        <tbody id="map-table-body">
-          <%# map.js fills the rows. Without JavaScript the noscript note below explains why it is empty. %>
-        </tbody>
-      </table>
+<div class="impact-map-page">
+  <section class="page-head">
+    <div class="container">
+      <span class="eyebrow">Impact map</span>
+      <h1>Where we work</h1>
+      <p class="lead">Explore the work our team has checked and approved. Select a marker to learn more.</p>
     </div>
-    <noscript>
-      <p class="notice">The map and its table of places need JavaScript. You can still see our live numbers on the <a href="/">home page</a>.</p>
-    </noscript>
-    <p class="as-of">Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
-  </div>
-</section>
+  </section>
+
+  <section class="section map-section">
+    <div class="container map-container">
+      <div class="map-toolbar">
+        <fieldset class="map-filters">
+          <legend class="sr-only">Filter map by program</legend>
+          <label class="map-chip">
+            <input type="radio" name="map-pillar" value="all" checked>
+            <span>All work</span>
+          </label>
+          <label class="map-chip">
+            <input type="radio" name="map-pillar" value="education">
+            <span>Education</span>
+          </label>
+          <label class="map-chip">
+            <input type="radio" name="map-pillar" value="water-shelter">
+            <span>Water &amp; Shelter</span>
+          </label>
+          <label class="map-chip">
+            <input type="radio" name="map-pillar" value="jobs">
+            <span>Local Jobs</span>
+          </label>
+        </fieldset>
+        <div class="map-toolbar__actions">
+          <button type="button" id="map-reset-view" class="map-reset-btn" hidden>Reset view</button>
+          <a href="#map-records" class="map-jump-link">View all map records</a>
+        </div>
+      </div>
+
+      <details class="map-help">
+        <summary>How map controls work</summary>
+        <p>Reset view returns to the Solomon Islands overview and closes any open card, while keeping your selected filter. Choose <strong>All work</strong> to clear the filter.</p>
+      </details>
+
+      <!-- map.js fills this box with a Leaflet map using OpenStreetMap tiles.
+           The table below is the map's twin: the same places and details, readable
+           by screen readers, keyboard users and anyone whose map doesn't load. -->
+      <div class="map-stage">
+        <div id="impact-map" class="map-box" role="region" aria-label="Map of SR&amp;C work in the Solomon Islands (the same places are listed in the table below)" data-api="/api/public/map" data-has-fallback="<%= initialPins !== null ? 'true' : 'false' %>"></div>
+        <div id="map-mobile-card" class="map-mobile-card on-dark" hidden></div>
+      </div>
+
+      <div class="map-meta-bar">
+        <p id="map-status" class="as-of map-status" role="status" aria-live="polite"><% if (initialPins === null) { %>Approved map records are unavailable right now. Please try again soon.<% } else { %><%= initialPins.length %> <%= initialPins.length === 1 ? 'record' : 'records' %> shown.<% } %></p>
+        <p class="map-privacy-note">Locations are approximate, rounded to protect families: about 1 km for water stations and businesses, and about 10 km for visits to families.</p>
+      </div>
+
+      <div id="map-records" class="table-wrap" role="region" aria-labelledby="map-table-caption" tabindex="0">
+        <table class="table map-table">
+          <caption id="map-table-caption">Every place on the map
+            <small>Same information as the map. Locations are approximate, rounded to protect families.</small>
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Place</th>
+              <th scope="col">Work</th>
+              <th scope="col">Area</th>
+              <th scope="col" class="num">WASH stations</th>
+              <th scope="col" class="num">People served</th>
+              <th scope="col">Status</th>
+              <th scope="col">Reported</th>
+              <th scope="col">Details</th>
+            </tr>
+          </thead>
+          <tbody id="map-table-body">
+            <% if (initialPins === null) { %>
+              <tr data-fallback-state="error">
+                <td colspan="8">Approved map records are unavailable right now. Please try again soon.</td>
+              </tr>
+            <% } else if (initialPins.length === 0) { %>
+              <tr data-fallback-state="empty">
+                <td colspan="8">No approved public records to show yet.</td>
+              </tr>
+            <% } else { %>
+              <% initialPins.forEach(function (pin) {
+                   const title = pin.title || pin.pillar_name || 'SR&C field report';
+                   const work = pin.kind === 'business' ? 'Local business' : (pin.pillar_name || 'SR&C project');
+                   const units = pin.entry_type === 'wash_station' && pin.units_count != null
+                     ? Number(pin.units_count).toLocaleString('en-US')
+                     : null;
+                   const people = pin.people_served != null
+                     ? Number(pin.people_served).toLocaleString('en-US')
+                     : null;
+                   const formattedDate = formatPinDate(pin.date);
+              %>
+                <tr data-record-key="<%= pin.kind %>:<%= pin.id %>" data-pillar="<%= pin.pillar || '' %>">
+                  <th scope="row"><%= title %></th>
+                  <td><%= work %></td>
+                  <td><%= pin.area || '\u2014' %></td>
+                  <td class="num"><%= units != null ? units : '\u2014' %></td>
+                  <td class="num"><%= people != null ? people : '\u2014' %></td>
+                  <td><%= pin.status || '\u2014' %></td>
+                  <td><% if (pin.date) { %><time datetime="<%= pin.date %>"><%= formattedDate %></time><% } else { %>&mdash;<% } %></td>
+                  <td>&mdash;</td>
+                </tr>
+              <% }); %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+      <noscript>
+        <p class="notice">The interactive map needs JavaScript, but all approved records are listed in the table above. You can also see our live numbers on the <a href="/">home page</a>.</p>
+      </noscript>
+      <p class="as-of">Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
+    </div>
+  </section>
+</div>
 
 <%- include('../layouts/public-bottom') %>

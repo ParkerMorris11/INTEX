@@ -5,6 +5,8 @@
 (function () {
   'use strict';
 
+  document.documentElement.classList.add('js');
+
   var header = document.querySelector('.site-header');
   if (!header) return;
 

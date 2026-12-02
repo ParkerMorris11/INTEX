@@ -1,6 +1,13 @@
 <%- include('../layouts/admin-top') %>
 <header class="page-head page-head-row">
-  <h1>Story preview: <%= story.draft_title %></h1>
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li><a href="/admin/stories">Stories</a></li>
+      <li aria-current="page">Story preview</li>
+    </ol>
+    <h1>Story preview: <%= story.draft_title %></h1>
+  </div>
   <a class="btn btn-secondary" href="/admin/stories">Back to stories</a>
 </header>
 <div class="notice">

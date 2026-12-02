@@ -1,16 +1,59 @@
 <%- include('../layouts/admin-top') %>
-<h1>Donor updates</h1>
-<p>Local fact sheets from approved public counts. No stories, photos, or automatic email.</p>
-<% if(error){ %><p role="alert"><%= error %></p><% } %>
-<form method="post" action="/admin/donor-updates/generate" class="stack">
-  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <label for="start">Start date (inclusive)</label><input id="start" name="start" type="date" required value="<%= form.start || '' %>">
-  <label for="end">End date (inclusive, up to 366 days after start)</label><input id="end" name="end" type="date" required value="<%= form.end || '' %>">
-  <label for="pillar">Program pillar</label><select id="pillar" name="pillar_id"><option value="">All pillars</option>
-  <% pillars.forEach(p=>{ %><option value="<%= p.id %>" <%= String(form.pillar_id)===String(p.id)?'selected':'' %>><%= p.name %></option><% }) %></select>
-  <button class="btn">Generate draft fact sheet</button>
-</form>
-<h2>Recent drafts</h2>
-<% if(!reports.length){ %><p>No saved drafts yet.</p><% } %>
-<ul><% reports.forEach(r=>{ %><li><a href="/admin/donor-updates/<%= r.id %>">Draft #<%= r.id %></a> generated <%= r.created_at.toISOString() %></li><% }) %></ul>
+<header class="page-head">
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li aria-current="page">Donor updates</li>
+  </ol>
+  <div class="page-title-row">
+    <h1>Donor updates</h1>
+    <%- include('_help', {
+      label: 'About donor fact sheets',
+      text: 'Fact sheets are calculated from approved field entries for the chosen date range. Every figure links back to its source entry.',
+      limit: 'Aggregate counts can include repeated support for the same person. No stories, photos, or automatic emails are included.'
+    }) %>
+  </div>
+  <p class="page-lead">Generate local fact sheets from approved public counts. No stories, photos, or automatic email.</p>
+</header>
+
+<%- include('_help', {
+  banner: true,
+  label: 'How to use this page',
+  text: 'Pick an inclusive date range (up to 366 days) and an optional pillar to generate a draft fact sheet.',
+  steps: [
+    'Generate a draft fact sheet and review the sourced figures.',
+    'Edit private review wording if needed, save, and approve the saved version.',
+    'Use "Recheck sources for copy / print" right before copying or printing.'
+  ],
+  limit: 'If source entries change after approval, you must regenerate and approve again.'
+}) %>
+
+<% if(error){ %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+
+<section class="panel" aria-labelledby="gen-donor-h">
+  <h2 id="gen-donor-h">Generate draft fact sheet</h2>
+  <form method="post" action="/admin/donor-updates/generate" class="form-grid">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div><label for="start">Start date (inclusive)</label><input id="start" name="start" type="date" required value="<%= form.start || '' %>"></div>
+    <div><label for="end">End date (inclusive, up to 366 days)</label><input id="end" name="end" type="date" required value="<%= form.end || '' %>"></div>
+    <div>
+      <label for="pillar">Program pillar</label>
+      <select id="pillar" name="pillar_id">
+        <option value="">All pillars</option>
+        <% pillars.forEach(p=>{ %><option value="<%= p.id %>" <%= String(form.pillar_id)===String(p.id)?'selected':'' %>><%= p.name %></option><% }) %>
+      </select>
+    </div>
+    <div class="span-all"><button type="submit" class="btn btn-primary">Generate draft fact sheet</button></div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="recent-drafts-h">
+  <h2 id="recent-drafts-h">Recent drafts</h2>
+  <% if(!reports.length){ %><p class="empty">No saved drafts yet.</p><% } else { %>
+    <ul>
+      <% reports.forEach(r=>{ %>
+        <li class="num"><a href="/admin/donor-updates/<%= r.id %>">Draft #<%= r.id %></a> · generated <%= r.created_at.toISOString() %> (UTC)</li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
 <%- include('../layouts/admin-bottom') %>

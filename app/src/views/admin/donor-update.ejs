@@ -1,39 +1,78 @@
 <%- include('../layouts/admin-top') %>
 <link rel="stylesheet" href="/css/donor-updates.css<%= locals.assetVersion ? '?v=' + locals.assetVersion : '' %>">
 <div class="<%= external ? 'donor-use' : 'donor-review' %>">
-<h1>Draft—review before sharing</h1>
-<p><a href="/admin/donor-updates">Donor updates</a></p>
-<p>Interval: <%= report.start %> through <%= report.end %> (inclusive). Pillar: <%= report.pillar_id || 'All' %>.</p>
-<p>Generated: <%= report.generated_at.toISOString() %>. Version: <%= report.version_number %>.</p>
-<% if(error){ %><p role="alert"><%= error %></p><p><a href="/admin/donor-updates/<%= report.id %>">Reload current draft</a> after saving your edit elsewhere.</p><% } %>
-<% if(stale){ %><p role="alert">Sources changed. Prior approval is invalid for use. Regenerate and approve again.</p><% } %>
-<% if(report.approved_at && !stale){ %><p>Saved version <%= report.approved_version %> approved by staff #<%= report.approved_by %> at <%= report.approved_at.toISOString() %>. Not sent or published.</p><% } %>
-<p>Staff wording below is unverified prose. Only figures in the source table are calculated from records. Keep numerical claims in that table.</p>
-<% if(external){ %><p>Sources rechecked for manual use. Select and copy the wording and figures, or use your browser's Print command. Reopen and recheck before later use.</p><blockquote><%= report.introduction %></blockquote><% } else { %>
-<p>Fixed opening included in copy / print:</p><blockquote><%= shareIntroduction %></blockquote>
-<form method="post" action="/admin/donor-updates/<%= report.id %>" class="stack">
-  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <input type="hidden" name="version" value="<%= submittedVersion %>">
-  <label for="introduction">Private review wording (unverified; not included in copy / print report)</label>
-  <textarea id="introduction" name="introduction" maxlength="4000" rows="6"><%= edit %></textarea>
-  <button name="action" value="save" class="btn">Save wording</button>
-  <button name="action" value="regenerate" class="btn">Regenerate figures / clear approval</button>
-  <label><input type="checkbox" name="reviewed"> I reviewed all sources and staff wording for sharing.</label>
-  <button name="action" value="approve" class="btn">Approve saved version</button>
-  <button name="action" value="use" class="btn">Recheck sources for copy / print</button>
-</form>
+<header class="page-head">
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li><a href="/admin/donor-updates">Donor updates</a></li>
+    <li aria-current="page">Draft #<%= report.id %></li>
+  </ol>
+  <div class="page-title-row">
+    <h1>Draft—review before sharing</h1>
+    <%- include('_help', {
+      label: 'About approval & copy / print',
+      text: 'Only figures in the source table come from approved records. Private review wording is not included in the copy/print report.',
+      limit: 'If sources change, prior approval becomes invalid and you must regenerate.'
+    }) %>
+  </div>
+  <p class="page-lead num">Interval: <%= report.start %> through <%= report.end %> (inclusive). Pillar: <%= report.pillar_id || 'All' %>. Generated: <%= report.generated_at.toISOString() %> (UTC). Version: <%= report.version_number %>.</p>
+</header>
+
+<% if(error){ %><div class="flash flash-error" role="alert"><%= error %> <a href="/admin/donor-updates/<%= report.id %>">Reload current draft</a> after saving your edit elsewhere.</div><% } %>
+<% if(stale){ %><div class="flash flash-error" role="alert">Sources changed. Prior approval is invalid for use. Regenerate and approve again.</div><% } %>
+<% if(report.approved_at && !stale){ %><p class="note-box num">Saved version <%= report.approved_version %> approved by staff #<%= report.approved_by %> at <%= report.approved_at.toISOString() %> (UTC). Not sent or published.</p><% } %>
+
+<p class="muted">Staff wording below is unverified prose. Only figures in the source table are calculated from records. Keep numerical claims in that table.</p>
+
+<% if(external){ %>
+  <p class="note-box">Sources rechecked for manual use. Select and copy the wording and figures, or use your browser's Print command. Reopen and recheck before later use.</p>
+  <blockquote><%= report.introduction %></blockquote>
+<% } else { %>
+  <p>Fixed opening included in copy / print:</p>
+  <blockquote><%= shareIntroduction %></blockquote>
+  <form method="post" action="/admin/donor-updates/<%= report.id %>" class="panel stack no-print">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="version" value="<%= submittedVersion %>">
+    <label for="introduction">Private review wording (unverified; not included in copy / print report)</label>
+    <textarea id="introduction" name="introduction" maxlength="4000" rows="6"><%= edit %></textarea>
+    <div class="checkbox-field">
+      <input type="checkbox" id="reviewed-check" name="reviewed">
+      <label for="reviewed-check">I reviewed all sources and staff wording for sharing.</label>
+    </div>
+    <div class="btn-row">
+      <button type="submit" name="action" value="save" class="btn btn-secondary">Save wording</button>
+      <button type="submit" name="action" value="approve" class="btn btn-primary">Approve saved version</button>
+      <button type="submit" name="action" value="use" class="btn btn-secondary">Recheck sources for copy / print</button>
+      <button type="submit" name="action" value="regenerate" class="btn btn-ghost">Regenerate figures / clear approval</button>
+    </div>
+  </form>
 <% } %>
+
 <h2>Sourced figures</h2>
-<% if(stale){ %><p>Figures and source links are hidden until regeneration.</p><% } else { %>
-<p>Aggregate reports can count repeated support for the same person. They do not prove unique beneficiaries. Employment uses the latest eligible snapshot per project as of interval end, even when recorded before interval start.</p>
-<% report.source_snapshot.metrics.forEach(m=>{ %>
-<section class="panel"><h3><%= m.label %>: <%= m.total %></h3><p><%= m.calculation %>; field: <%= m.column %>.</p>
-<% if(!m.sources.length){ %><p>No eligible records; reported total is zero.</p><% } else { %>
-<div class="table-wrap" role="region" aria-label="<%= m.label %> source records" tabindex="0">
-<table class="data-table"><caption>Every contributing record for <%= m.label %></caption><thead><tr><th>Source</th><th>Entry date</th><th>Project ID</th><th>Approved at</th><th>Contribution</th></tr></thead><tbody>
-<% m.sources.forEach(s=>{ %><tr><td><a href="/admin/donor-updates/source/<%= s.id %>">Entry #<%= s.id %></a></td><td><%= s.date %></td><td><%= s.projectId || 'General program' %></td><td><%= s.approvedAt %></td><td><%= s.value %></td></tr><% }) %>
-</tbody></table></div><% } %></section><% }) %>
+<% if(stale){ %>
+  <p class="empty">Figures and source links are hidden until regeneration.</p>
+<% } else { %>
+  <p class="muted">Aggregate reports can count repeated support for the same person. They do not prove unique beneficiaries. Employment uses the latest eligible snapshot per project as of interval end, even when recorded before interval start.</p>
+  <% report.source_snapshot.metrics.forEach(m=>{ %>
+  <section class="panel">
+    <h3 class="num"><%= m.label %>: <%= m.total %></h3>
+    <p class="muted"><%= m.calculation %>; field: <%= m.column %>.</p>
+    <% if(!m.sources.length){ %>
+      <p class="empty">No eligible records; reported total is zero.</p>
+    <% } else { %>
+      <div class="table-wrap" role="region" aria-label="<%= m.label %> source records" tabindex="0">
+        <table class="data-table">
+          <caption>Every contributing record for <%= m.label %></caption>
+          <thead><tr><th scope="col">Source</th><th scope="col">Entry date</th><th scope="col">Project ID</th><th scope="col">Approved at</th><th scope="col" class="num-right">Contribution</th></tr></thead>
+          <tbody>
+            <% m.sources.forEach(s=>{ %><tr><td><a href="/admin/donor-updates/source/<%= s.id %>">Entry #<%= s.id %></a></td><td class="num"><%= s.date %></td><td class="num"><%= s.projectId || 'General program' %></td><td class="num"><%= s.approvedAt %></td><td class="num-right"><%= s.value %></td></tr><% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+  <% }) %>
 <% } %>
 </div>
-<% if(!external){ %><p class="donor-print-notice">Open “Recheck sources for copy / print” after approval to print the report.</p><% } %>
+<% if(!external){ %><p class="donor-print-notice">Open "Recheck sources for copy / print" after approval to print the report.</p><% } %>
 <%- include('../layouts/admin-bottom') %>

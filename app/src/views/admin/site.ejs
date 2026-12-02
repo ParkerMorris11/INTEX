@@ -9,8 +9,21 @@
 %>
 <% function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'never'; } %>
 <header class="page-head page-head-row">
-  <h1>Site editor</h1>
-  <%# The sidebar lives in layouts/admin-top (another lane), so the documents manager is linked from here. %>
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li aria-current="page">Site editor</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Site editor</h1>
+      <%- include('_help', {
+        label: 'How drafts & publishing work',
+        text: 'Save draft keeps the live page unchanged. Preview it, then a staff member with publish access can publish it.',
+        limit: 'Team & partners and Accountability documents save visibility changes directly when toggled.'
+      }) %>
+    </div>
+    <p class="page-lead">Edit public page sections as drafts, preview changes privately, and publish when ready.</p>
+  </div>
   <div class="btn-row">
     <a class="btn btn-secondary" href="/admin/businesses">Businesses &amp; projects</a>
     <a class="btn btn-secondary" href="/admin/stories">Stories</a>
@@ -20,10 +33,45 @@
   </div>
 </header>
 
-<details class="help-banner" open>
-  <summary>Drafts and publishing</summary>
-  <p>Saving a draft never changes the live website. Someone with publish access checks the draft and clicks Publish; every version is kept so it can be inspected or restored.</p>
-</details>
+<%- include('_help', {
+  banner: true,
+  label: 'How to use this page',
+  text: 'Saving a draft never changes the live website. Someone with publish access checks the draft and clicks Publish; every version is kept so it can be inspected or restored.',
+  steps: [
+    'Use the filters below to jump to a specific page or view only unpublished drafts.',
+    'Edit a section and click Save draft, then Preview draft to check it privately.',
+    'Click Publish when ready, or open Full history to inspect or restore a previous version.'
+  ]
+}) %>
+
+<% const sf = locals.filters || {}; %>
+<form method="get" action="/admin/site" class="filters">
+  <div>
+    <label for="sf-q">Search section</label>
+    <input id="sf-q" name="q" type="search" maxlength="80" value="<%= sf.q || '' %>" placeholder="Title or key">
+  </div>
+  <div>
+    <label for="sf-page">Page</label>
+    <select id="sf-page" name="page">
+      <option value="">All pages</option>
+      <% (locals.pages || []).forEach(function (pg) { %>
+        <option value="<%= pg %>"<%= sf.page === pg ? ' selected' : '' %>><%= pg %></option>
+      <% }) %>
+    </select>
+  </div>
+  <div>
+    <label for="sf-state">State</label>
+    <select id="sf-state" name="state">
+      <option value="">All sections</option>
+      <option value="draft"<%= sf.state === 'draft' ? ' selected' : '' %>>Unpublished drafts</option>
+      <option value="published"<%= sf.state === 'published' ? ' selected' : '' %>>Published</option>
+    </select>
+  </div>
+  <div class="filter-buttons">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a class="btn btn-ghost" href="/admin/site">Clear</a>
+  </div>
+</form>
 
 <% if (can('cms:edit') && availableSlots && availableSlots.length) { %>
   <section class="panel" aria-labelledby="new-section-heading">

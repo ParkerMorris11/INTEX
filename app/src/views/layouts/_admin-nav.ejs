@@ -1,0 +1,30 @@
+<%#
+  Shared admin navigation groups and account links.
+  Included in both the desktop sidebar and the mobile <details> menu so every
+  destination and permission check lives in one place.
+%>
+<nav aria-label="Admin sections">
+  <% navGroups.forEach(function (group) { %>
+    <div class="nav-group">
+      <p class="nav-group-label"><%= group.title %></p>
+      <ul>
+        <% group.items.forEach(function (item) { %>
+          <li><a href="<%= item.href %>"<% if (isActive(item)) { %> aria-current="page"<% } %>><%= item.label %></a></li>
+        <% }) %>
+      </ul>
+    </div>
+  <% }) %>
+</nav>
+<div class="admin-userbox">
+  <% if (locals.user) { %>
+    <p class="admin-username"><%= user.name %></p>
+    <p class="admin-roles"><%= (user.roles || []).map(function (r) { return typeof r === 'string' ? r : (r.role_name || r.name); }).join(', ') %></p>
+  <% } %>
+  <a href="/">Public site</a>
+  <% if (can('field:submit_own')) { %><a href="/field/">Open field app</a><% } %>
+  <a href="/account/password">Change password</a>
+  <form method="post" action="/logout">
+    <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+    <button type="submit" class="btn-link">Sign out</button>
+  </form>
+</div>

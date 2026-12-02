@@ -1,6 +1,20 @@
 <%- include('../layouts/admin-top') %>
 <header class="page-head page-head-row">
-  <h1>Team &amp; partners</h1>
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li><a href="/admin/site">Site editor</a></li>
+      <li aria-current="page">Team &amp; partners</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Team &amp; partners</h1>
+      <%- include('_help', {
+        label: 'About team & partner edits',
+        text: 'Edits save directly to the database. Someone with publish access uses Make public / Hide from public to control whether an entry appears on the About page.'
+      }) %>
+    </div>
+    <p class="page-lead">Manage leadership, board members, and partner organizations shown on the public About page.</p>
+  </div>
   <a class="btn btn-secondary" href="/admin/site">Back to site editor</a>
 </header>
 <% if (can('cms:edit')) { %>

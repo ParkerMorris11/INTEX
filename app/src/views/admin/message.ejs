@@ -1,8 +1,14 @@
 <%- include('../layouts/admin-top') %>
 <%# Simple admin message page (used for "not found" inside the portal). %>
 <header class="page-head">
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li aria-current="page"><%= locals.heading || 'Notice' %></li>
+  </ol>
   <h1><%= locals.heading || 'Notice' %></h1>
 </header>
-<p><%= locals.message || '' %></p>
-<p><a href="/admin">Back to the dashboard</a></p>
+<section class="panel">
+  <p><%= locals.message || '' %></p>
+  <p><a class="btn btn-secondary" href="/admin">Back to the dashboard</a></p>
+</section>
 <%- include('../layouts/admin-bottom') %>

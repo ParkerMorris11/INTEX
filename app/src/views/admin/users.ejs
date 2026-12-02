@@ -11,11 +11,24 @@
 %>
 <% function fmt(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'never'; } %>
 <header class="page-head page-head-row">
-  <h1>Users</h1>
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li aria-current="page">Users</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Users</h1>
+      <%- include('_help', {
+        label: 'About user accounts & MFA',
+        text: 'Accounts are deactivated rather than deleted so historical audit logs and notes stay attributed. New users set up their authenticator app on first sign-in.',
+        limit: 'Only a Master Admin can grant, remove, or edit Master Admin accounts.'
+      }) %>
+    </div>
+    <p class="page-lead">Create staff accounts, manage roles, deactivate accounts, or reset MFA and passwords.</p>
+  </div>
   <div class="btn-row">
-    <a class="btn btn-secondary" href="/admin/reference-data">Reference data</a>
-    <a class="btn btn-secondary" href="/admin/email-templates">Email templates</a>
-    <a class="btn btn-secondary" href="/admin/governance">Governance &amp; logs</a>
+    <a class="btn btn-secondary" href="/admin/roles">Roles</a>
+    <a class="btn btn-secondary" href="/admin/governance">Governance &amp; audit</a>
   </div>
 </header>
 

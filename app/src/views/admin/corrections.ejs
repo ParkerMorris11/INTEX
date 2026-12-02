@@ -1,80 +1,107 @@
 <%- include('../layouts/admin-top') %>
 <header class="page-head page-head-row">
-  <h1>Result corrections</h1>
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li aria-current="page">Result corrections</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Result corrections</h1>
+      <%- include('_help', {
+        label: 'How result corrections work',
+        text: 'The prior approved entry stays live while a correction is pending. Only a reviewer with field-review permission can approve a correction.',
+        changes: 'Approving a correction replaces the source values once without duplicate counting.'
+      }) %>
+    </div>
+    <p class="page-lead">Propose or review corrections to already-approved field entries.</p>
+  </div>
   <a class="btn btn-secondary" href="/admin/review">Back to review queue</a>
 </header>
-<details class="help-banner" open>
-  <summary>Correction policy</summary>
-  <p>The prior approved entry stays live while a correction is pending. Only a reviewer with field-review permission can approve a correction, which replaces the source values once without duplicate counting.</p>
-</details>
 
-<h2>Pending &amp; reviewed corrections</h2>
-<% if (!corrections.length) { %>
-  <p class="empty">No corrections proposed yet.</p>
-<% } else { %>
-  <ul class="note-list">
-    <% corrections.forEach(function (c) { %>
-      <li class="panel">
-        <p>
-          <strong>Entry #<%= c.field_entry_id %> (<%= c.entry_type %>)</strong>
-          <span class="badge <%= c.status === 'approved' ? 'badge-green' : (c.status === 'rejected' ? 'badge-red' : 'badge-amber') %>"><%= c.status %></span>
-          · Proposed by <%= c.proposed_by_name %> · Expected v<%= c.expected_entry_version %> (current v<%= c.current_entry_version %>)
-        </p>
-        <p>Reason: <%= c.reason %></p>
-        <p class="muted">
-          Proposed values: date=<%= c.proposed_entry_date ? new Date(c.proposed_entry_date).toISOString().slice(0,10) : '-' %>,
-          units=<%= c.proposed_units_count != null ? c.proposed_units_count : '-' %>,
-          people=<%= c.proposed_people_served != null ? c.proposed_people_served : '-' %>,
-          employees=<%= c.proposed_active_employees != null ? c.proposed_active_employees : '-' %>,
-          hours=<%= c.proposed_hours_worked != null ? c.proposed_hours_worked : '-' %>
-        </p>
-        <% if (c.status === 'pending' && can('field:review_all')) { %>
-          <div class="btn-row">
-            <form method="post" action="/admin/review/corrections/<%= c.id %>/approve" class="inline-form">
-              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-              <button type="submit" class="btn btn-small btn-primary">Approve correction</button>
-            </form>
-            <form method="post" action="/admin/review/corrections/<%= c.id %>/reject" class="inline-form">
-              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-              <input type="text" name="review_note" placeholder="Return note" maxlength="300">
-              <button type="submit" class="btn btn-small btn-ghost">Return</button>
-            </form>
+<section aria-labelledby="pending-corr-h">
+  <h2 id="pending-corr-h">Pending &amp; reviewed corrections</h2>
+  <% if (!corrections.length) { %>
+    <div class="panel"><p class="empty">No corrections proposed yet.</p></div>
+  <% } else { %>
+    <ul class="note-list">
+      <% corrections.forEach(function (c) { %>
+        <li class="panel">
+          <div class="page-title-row">
+            <strong>Entry #<%= c.field_entry_id %> (<%= c.entry_type %>)</strong>
+            <span class="badge <%= c.status === 'approved' ? 'badge-green' : (c.status === 'rejected' ? 'badge-red' : 'badge-amber') %>"><%= c.status %></span>
+            <span class="muted num">Proposed by <%= c.proposed_by_name %> · Expected v<%= c.expected_entry_version %> (current v<%= c.current_entry_version %>)</span>
+          </div>
+          <p><strong>Reason:</strong> <%= c.reason %></p>
+          <p class="muted num">
+            Proposed values: date=<%= c.proposed_entry_date ? new Date(c.proposed_entry_date).toISOString().slice(0,10) : '-' %>,
+            units=<%= c.proposed_units_count != null ? c.proposed_units_count : '-' %>,
+            people=<%= c.proposed_people_served != null ? c.proposed_people_served : '-' %>,
+            employees=<%= c.proposed_active_employees != null ? c.proposed_active_employees : '-' %>,
+            hours=<%= c.proposed_hours_worked != null ? c.proposed_hours_worked : '-' %>
+          </p>
+          <% if (c.status === 'pending' && can('field:review_all')) { %>
+            <div class="btn-row">
+              <form method="post" action="/admin/review/corrections/<%= c.id %>/approve" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn btn-small btn-primary">Approve correction</button>
+              </form>
+              <form method="post" action="/admin/review/corrections/<%= c.id %>/reject" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <label for="rn-<%= c.id %>" class="visually-hidden">Return note</label>
+                <input id="rn-<%= c.id %>" type="text" name="review_note" placeholder="Return note" maxlength="300">
+                <button type="submit" class="btn btn-small btn-ghost">Return</button>
+              </form>
+            </div>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<section aria-labelledby="propose-corr-h">
+  <h2 id="propose-corr-h" class="section-title">Propose a correction on an approved entry</h2>
+  <% approvedEntries.forEach(function (e) { %>
+    <section class="panel">
+      <h3>Entry #<%= e.id %> — <%= e.entry_type %> (<%= e.pillar_name %><%= e.project_name ? ' · ' + e.project_name : '' %>) · v<%= e.version_number %></h3>
+      <form method="post" action="/admin/review/<%= e.id %>/corrections" class="form-grid">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="expected_entry_version" value="<%= e.version_number %>">
+        <div>
+          <label for="cd-<%= e.id %>">Entry date</label>
+          <input id="cd-<%= e.id %>" name="entry_date" type="date" value="<%= new Date(e.entry_date).toISOString().slice(0, 10) %>">
+        </div>
+        <% if (e.units_count != null) { %>
+          <div>
+            <label for="cu-<%= e.id %>">Units count</label>
+            <input id="cu-<%= e.id %>" name="units_count" type="number" min="0" value="<%= e.units_count %>">
           </div>
         <% } %>
-      </li>
-    <% }) %>
-  </ul>
-<% } %>
-
-<h2>Propose a correction on an approved entry</h2>
-<% approvedEntries.forEach(function (e) { %>
-  <section class="panel">
-    <h3>Entry #<%= e.id %> — <%= e.entry_type %> (<%= e.pillar_name %><%= e.project_name ? ' · ' + e.project_name : '' %>) · v<%= e.version_number %></h3>
-    <form method="post" action="/admin/review/<%= e.id %>/corrections" class="stack">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <input type="hidden" name="expected_entry_version" value="<%= e.version_number %>">
-      <label for="cd-<%= e.id %>">Entry date</label>
-      <input id="cd-<%= e.id %>" name="entry_date" type="date" value="<%= new Date(e.entry_date).toISOString().slice(0, 10) %>">
-      <% if (e.units_count != null) { %>
-        <label for="cu-<%= e.id %>">Units count</label>
-        <input id="cu-<%= e.id %>" name="units_count" type="number" min="0" value="<%= e.units_count %>">
-      <% } %>
-      <% if (e.people_served != null) { %>
-        <label for="cp-<%= e.id %>">People served</label>
-        <input id="cp-<%= e.id %>" name="people_served" type="number" min="0" value="<%= e.people_served %>">
-      <% } %>
-      <% if (e.active_employees != null) { %>
-        <label for="ce-<%= e.id %>">Active employees</label>
-        <input id="ce-<%= e.id %>" name="active_employees" type="number" min="0" value="<%= e.active_employees %>">
-      <% } %>
-      <% if (e.hours_worked != null) { %>
-        <label for="ch-<%= e.id %>">Hours worked</label>
-        <input id="ch-<%= e.id %>" name="hours_worked" type="number" step="0.01" min="0" value="<%= e.hours_worked %>">
-      <% } %>
-      <label for="cr-<%= e.id %>">Reason for correction</label>
-      <input id="cr-<%= e.id %>" name="reason" maxlength="1000" required>
-      <button type="submit" class="btn btn-secondary">Propose correction</button>
-    </form>
-  </section>
-<% }) %>
+        <% if (e.people_served != null) { %>
+          <div>
+            <label for="cp-<%= e.id %>">People served</label>
+            <input id="cp-<%= e.id %>" name="people_served" type="number" min="0" value="<%= e.people_served %>">
+          </div>
+        <% } %>
+        <% if (e.active_employees != null) { %>
+          <div>
+            <label for="ce-<%= e.id %>">Active employees</label>
+            <input id="ce-<%= e.id %>" name="active_employees" type="number" min="0" value="<%= e.active_employees %>">
+          </div>
+        <% } %>
+        <% if (e.hours_worked != null) { %>
+          <div>
+            <label for="ch-<%= e.id %>">Hours worked</label>
+            <input id="ch-<%= e.id %>" name="hours_worked" type="number" step="0.01" min="0" value="<%= e.hours_worked %>">
+          </div>
+        <% } %>
+        <div class="span-all">
+          <label for="cr-<%= e.id %>">Reason for correction</label>
+          <input id="cr-<%= e.id %>" name="reason" maxlength="1000" required>
+        </div>
+        <div class="span-all"><button type="submit" class="btn btn-secondary">Propose correction</button></div>
+      </form>
+    </section>
+  <% }) %>
+</section>
 <%- include('../layouts/admin-bottom') %>

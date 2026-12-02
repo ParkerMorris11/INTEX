@@ -1,7 +1,20 @@
 <%- include('../layouts/admin-top') %>
 <% function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'never'; } %>
 <header class="page-head page-head-row">
-  <h1>History: <%= section.page_slug %> / <%= section.section_key %></h1>
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li><a href="/admin/site">Site editor</a></li>
+      <li aria-current="page">History: <%= section.page_slug %> / <%= section.section_key %></li>
+    </ol>
+    <div class="page-title-row">
+      <h1>History: <%= section.page_slug %> / <%= section.section_key %></h1>
+      <%- include('_help', {
+        label: 'About restoring a version',
+        text: 'Restoring a version publishes that version again right away. Current version guard: v' + section.version_number + '.'
+      }) %>
+    </div>
+  </div>
   <a class="btn btn-secondary" href="/admin/site">Back to site editor</a>
 </header>
 

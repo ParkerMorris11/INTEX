@@ -12,10 +12,23 @@
 %>
 <% function fmt(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '–'; } %>
 <% const d = doc || {}; const editing = !!doc; %>
-<header class="page-head">
-  <p><a href="/admin/site">&larr; Site editor</a></p>
-  <h1>Accountability documents</h1>
-  <p class="muted">These are listed on the public <a href="/accountability">Accountability page</a> when they are set to show on the website.</p>
+<header class="page-head page-head-row">
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li><a href="/admin/site">Site editor</a></li>
+      <li aria-current="page">Accountability documents</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Accountability documents</h1>
+      <%- include('_help', {
+        label: 'About external document links',
+        text: 'Documents link to an external https:// file URL (not an uploaded file here). New documents stay hidden until someone with publish access sets "Show on the website".'
+      }) %>
+    </div>
+    <p class="page-lead">Listed on the public <a href="/accountability">Accountability page</a> when set to show on the website.</p>
+  </div>
+  <a class="btn btn-secondary" href="/admin/site">Back to site editor</a>
 </header>
 
 <section class="panel" aria-labelledby="doc-form-h">

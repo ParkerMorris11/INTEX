@@ -1,12 +1,9 @@
 <%- include('../layouts/admin-top') %>
 <%#
-  One inquiry. Left column: the message and notes. Right column: status,
-  owner, sorting (type/pillar), and an editable first-reply template.
-  Nothing on this page sends email automatically: staff copy the template
-  into their own mail, then tick "I replied" when they add a note.
-  Editing contact details and deleting notes need CRM edit rights; deleting
-  the whole inquiry needs crm:view_financials (Master Admin). Every delete has
-  a confirm tick box, because the admin portal runs no JavaScript.
+  One inquiry. Top summary strip + subnavigation, left column: message, facts,
+  notes, and related inquiries. Right column: status, owner, sorting, contact
+  details, spam/reply draft, and separated delete panel.
+  Nothing on this page sends email automatically.
 %>
 <%
   function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '–'; }
@@ -17,23 +14,64 @@
   const editable = !!locals.canEditCrm;
 %>
 <header class="page-head">
-  <p><a href="/admin/crm">&larr; All inquiries</a></p>
-  <h1>Inquiry #<%= i.id %> · <%= i.contact_name %></h1>
-  <p><a href="/admin/crm/<%= i.id %>/contacts">Primary and additional contacts</a></p>
-  <p><a href="/admin/crm/<%= i.id %>/email">Email status and retry</a></p>
-  <p><a href="/admin/crm/<%= i.id %>/tasks">Follow-up tasks</a></p>
-  <p>
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li><a href="/admin/crm">Inquiries</a></li>
+    <li aria-current="page">Inquiry #<%= i.id %></li>
+  </ol>
+  <div class="page-title-row">
+    <h1>Inquiry #<%= i.id %> · <%= i.contact_name %></h1>
     <span class="badge badge-blue"><%= i.status %></span>
-    <% if (i.overdue) { %><span class="badge badge-red">Overdue</span><% } %>
+    <% if (i.overdue) { %><span class="badge badge-red"><span aria-hidden="true">&#9650;</span> Overdue</span><% } %>
     <span class="badge badge-grey"><%= sortedBy %></span>
-    <span class="muted">Received <%= fmt(i.created_at) %> · reply due by <%= replyDue ? fmt(replyDue) : '–' %></span>
-  </p>
+    <% if (i.is_spam_suspected) { %><span class="badge badge-grey">Possible spam</span><% } %>
+  </div>
+  <nav aria-label="Inquiry sections">
+    <ul class="subnav">
+      <li><a href="/admin/crm/<%= i.id %>" aria-current="page">Inquiry details</a></li>
+      <li><a href="/admin/crm/<%= i.id %>/contacts">Contacts</a></li>
+      <li><a href="/admin/crm/<%= i.id %>/tasks">Follow-up tasks</a></li>
+      <li><a href="/admin/crm/<%= i.id %>/email">Email status</a></li>
+      <li><a href="/admin/crm/<%= i.id %>/draft-reply">Reply draft</a></li>
+    </ul>
+  </nav>
 </header>
+
+<% if (!editable) { %>
+  <p class="note-box"><strong>Read-only view:</strong> Your role can view inquiries but not change them.</p>
+<% } %>
+
+<dl class="summary-strip" aria-label="Inquiry summary">
+  <div class="summary-strip-item">
+    <dt>Owner</dt>
+    <dd><%= i.owner_name || 'Unassigned' %></dd>
+  </div>
+  <div class="summary-strip-item">
+    <dt>Received</dt>
+    <dd class="num"><%= fmt(i.created_at) %></dd>
+  </div>
+  <div class="summary-strip-item">
+    <dt>Reply due by</dt>
+    <dd class="num"><%= replyDue ? fmt(replyDue) : '–' %></dd>
+  </div>
+  <div class="summary-strip-item">
+    <dt>Type &amp; routing pillar</dt>
+    <dd><%= label(i.inquiry_type) %> · <%= i.pillar_name || 'General' %></dd>
+  </div>
+  <div class="summary-strip-item">
+    <dt>Contact</dt>
+    <dd><a href="mailto:<%= i.contact_email %>"><%= i.contact_email %></a><% if (i.organization_name) { %><br><span class="muted"><%= i.organization_name %></span><% } %></dd>
+  </div>
+  <div class="summary-strip-item">
+    <dt>Giving range (USD)</dt>
+    <dd><%= i.giving_masked ? 'Hidden (needs financial access)' : (i.giving_range || '–') %></dd>
+  </div>
+</dl>
 
 <div class="two-col">
   <div>
     <section class="panel" aria-labelledby="msg-h">
-      <h2 id="msg-h">Message</h2>
+      <h2 id="msg-h">Message &amp; details</h2>
       <p class="message-body"><%= i.message %></p>
       <dl class="facts">
         <dt>Email</dt><dd><a href="mailto:<%= i.contact_email %>"><%= i.contact_email %></a></dd>
@@ -42,25 +80,46 @@
         <% if (i.organization_role) { %><dt>Role</dt><dd><%= i.organization_role %></dd><% } %>
         <% if (i.country_state) { %><dt>Country / state</dt><dd><%= i.country_state %></dd><% } %>
         <dt>Wants to help with</dt><dd><%= i.support_labels && i.support_labels.length ? i.support_labels.join(', ') : '–' %></dd>
-        <dt>Newsletter</dt><dd><%= i.newsletter_opt_in ? 'Opted in' : 'Not opted in' %></dd>
+        <dt>Newsletter</dt>
+        <dd>
+          <%= i.newsletter_opt_in ? 'Opted in' : 'Not opted in' %>
+          <%- include('_help', {
+            label: 'About newsletter permission',
+            text: 'Newsletter permission is separate from permission to respond to this inquiry.'
+          }) %>
+        </dd>
         <dt>Type</dt><dd><%= label(i.inquiry_type) %></dd>
         <dt>Pillars ticked</dt><dd><%= ticked.length ? ticked.map(function (p) { return p.name; }).join(', ') : '–' %></dd>
         <dt>Routing pillar</dt><dd><%= i.pillar_name || 'General' %></dd>
         <% if (i.university_program) { %><dt>University program</dt><dd><%= i.university_program %></dd><% } %>
         <% if (i.partnership_fit) { %><dt>Fit</dt><dd><%= String(i.partnership_fit).replace(/_/g, ' ') %></dd><% } %>
         <% if (i.is_spam_suspected) { %><dt>Spam check</dt><dd><span class="badge badge-grey">Possible spam</span> <%= i.spam_reason || '' %></dd><% } %>
-        <dt>Giving range (USD)</dt><dd><%= i.giving_masked ? 'Hidden (needs financial access)' : (i.giving_range || '–') %></dd>
-        <dt>Auto-reply</dt><dd><%= i.receipt_provider_accepted ? 'Accepted by SES ' + fmt(i.auto_reply_sent_at) : i.auto_reply_sent_at ? 'Historical receipt timestamp (unverified): ' + fmt(i.auto_reply_sent_at) : 'Not accepted by SES' %> <span class="muted">(doesn't count as a reply)</span></dd>
+        <dt>Giving range (USD)</dt>
+        <dd>
+          <%= i.giving_masked ? 'Hidden (needs financial access)' : (i.giving_range || '–') %>
+          <%- include('_help', {
+            label: 'About giving range',
+            text: 'This is the amount the person said they may give, in USD. It is not a recorded donation.'
+          }) %>
+        </dd>
+        <dt>Auto-reply</dt><dd><%= i.receipt_provider_accepted ? 'Accepted by SES ' + fmt(i.auto_reply_sent_at) : i.auto_reply_sent_at ? 'Historical receipt timestamp (unverified): ' + fmt(i.auto_reply_sent_at) : 'Not accepted by SES' %> <span class="muted">(doesn't count as a staff reply)</span></dd>
         <dt>Last staff reply</dt><dd><%= fmt(i.last_human_response_at) %></dd>
       </dl>
     </section>
 
     <section class="panel" aria-labelledby="notes-h">
-      <h2 id="notes-h">Notes</h2>
+      <div class="page-title-row">
+        <h2 id="notes-h">Internal staff notes</h2>
+        <%- include('_help', {
+          label: 'About internal notes',
+          text: 'These notes are for staff. Financial notes are visible only to staff with financial access.',
+          limit: 'Checking "I replied to this person" records that you replied in your own email client; it does not send an email.'
+        }) %>
+      </div>
       <% if (editable) { %>
       <form method="post" action="/admin/crm/<%= i.id %>/note" class="stack">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <label for="note">Add a note</label>
+        <label for="note">Add an internal staff note</label>
         <textarea id="note" name="note" rows="3" maxlength="4000" required></textarea>
         <div class="checkbox-field">
           <input type="checkbox" id="replied" name="replied">
@@ -69,7 +128,7 @@
         <% if (can('crm:view_financials')) { %>
           <div class="checkbox-field">
             <input type="checkbox" id="is_financial" name="is_financial">
-            <label for="is_financial">Financial note (hidden from staff without donor access)</label>
+            <label for="is_financial">Financial note (restricted — hidden from staff without financial access)</label>
           </div>
         <% } %>
         <button type="submit" class="btn btn-primary">Save note</button>
@@ -83,7 +142,12 @@
                var canDelete = editable && (seesMoney || (!n.is_financial && String(n.author_user_id) === String(currentUserId))); %>
             <li>
               <p><%= n.note_body %></p>
-              <p class="muted"><% if (n.note_kind === 'human_reply') { %><span class="badge badge-green">Replied</span> <% } %><% if (n.is_financial) { %><span class="badge badge-amber">Financial</span> <% } %><%= n.author_name || 'Staff' %> · <%= fmt(n.created_at) %></p>
+              <p class="muted">
+                <span class="badge badge-grey">Internal staff note</span>
+                <% if (n.note_kind === 'human_reply') { %><span class="badge badge-green">Staff reply logged</span> <% } %>
+                <% if (n.is_financial) { %><span class="badge badge-amber">Financial — restricted</span> <% } %>
+                <%= n.author_name || 'Staff' %> · <%= fmt(n.created_at) %>
+              </p>
               <% if (canDelete) { %>
                 <p><a href="/admin/crm/<%= i.id %>/notes/<%= n.id %>/edit">Edit note</a><% if (n.edited_at) { %> · Edited <%= fmt(n.edited_at) %><% } %></p>
                 <form method="post" action="/admin/crm/<%= i.id %>/notes/<%= n.id %>/delete" class="inline-form">
@@ -91,7 +155,7 @@
                   <input type="hidden" name="version_number" value="<%= n.version_number %>">
                   <div class="checkbox-field">
                     <input type="checkbox" id="del-note-<%= n.id %>" name="confirm" required>
-                    <label for="del-note-<%= n.id %>">Confirm</label>
+                    <label for="del-note-<%= n.id %>">Confirm delete</label>
                   </div>
                   <button type="submit" class="btn btn-small btn-ghost">Delete note</button>
                 </form>
@@ -105,6 +169,7 @@
     <% if (related.length) { %>
       <section class="panel" aria-labelledby="rel-h">
         <h2 id="rel-h">Other inquiries from this contact</h2>
+        <p class="muted">Up to 20 most recent inquiries matched to this contact record.</p>
         <ul>
           <% related.forEach(function (r) { %>
             <li><a href="/admin/crm/<%= r.id %>">#<%= r.id %></a> · <%= label(r.inquiry_type) %> · <%= r.status %> · <%= fmt(r.created_at) %></li>
@@ -115,9 +180,7 @@
   </div>
 
   <div>
-    <% if (!editable) { %>
-      <p class="note-box">Your role can view inquiries but not change them.</p>
-    <% } else { %>
+    <% if (editable) { %>
     <section class="panel" aria-labelledby="status-h">
       <h2 id="status-h">Status</h2>
       <form method="post" action="/admin/crm/<%= i.id %>/status" class="stack">
@@ -131,7 +194,13 @@
     </section>
 
     <section class="panel" aria-labelledby="owner-h">
-      <h2 id="owner-h">Owner</h2>
+      <div class="page-title-row">
+        <h2 id="owner-h">Owner</h2>
+        <%- include('_help', {
+          label: 'About inquiry owners',
+          text: 'The owner follows up on this inquiry. Changing the owner can queue an alert email to that staff member.'
+        }) %>
+      </div>
       <form method="post" action="/admin/crm/<%= i.id %>/owner" class="stack">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="expected_owner_id" value="<%= i.owner_user_id || '' %>">
@@ -145,7 +214,13 @@
     </section>
 
     <section class="panel" aria-labelledby="sort-h">
-      <h2 id="sort-h">Sorting</h2>
+      <div class="page-title-row">
+        <h2 id="sort-h">Sorting</h2>
+        <%- include('_help', {
+          label: 'About routing & AI suggestions',
+          text: 'Type and pillar help route the inquiry. Staff can correct suggestions, and changes are logged.'
+        }) %>
+      </div>
       <p class="muted"><%= sortedBy %>. Changes are logged so we can see how often suggestions are overridden.</p>
       <% if (ai) { %>
         <p class="muted">AI suggested: <%= ai.inquiry_type || '–' %> · <%= ai.pillar_slug || '–' %><%= ai.is_spam ? ' · possible spam' : '' %>. The owner always comes from the routing rules.</p>
@@ -167,9 +242,30 @@
       </form>
     </section>
 
-    <section class="panel" aria-labelledby="contact-h">
-      <h2 id="contact-h">Contact details</h2>
-      <p class="muted">Fix a typo or add a phone number. This changes the contact on all of their inquiries.</p>
+    <section class="panel" aria-labelledby="reply-h">
+      <div class="page-title-row">
+        <h2 id="reply-h">Reply draft &amp; spam check</h2>
+        <%- include('_help', {
+          label: 'How reply drafts work',
+          text: 'Save your edits, review the saved version, then approve it for manual use. Nothing is sent automatically.'
+        }) %>
+      </div>
+      <form method="post" action="/admin/crm/<%= i.id %>/spam" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="previous" value="<%= i.is_spam_suspected ? 'true' : 'false' %>">
+        <label for="spam-flag">Suspected spam (staff correction; never deletes the inquiry)</label>
+        <select id="spam-flag" name="spam"><option value="false" <%= !i.is_spam_suspected ? 'selected' : '' %>>Not suspected spam</option><option value="true" <%= i.is_spam_suspected ? 'selected' : '' %>>Suspected spam</option></select>
+        <button type="submit" class="btn btn-secondary">Save spam flag</button>
+      </form>
+      <p><a class="btn btn-secondary" href="/admin/crm/<%= i.id %>/draft-reply">Open saved reply draft and approval</a></p>
+      <p class="muted">Edit and send this from your own email. It is never sent automatically.</p>
+      <label for="reply" class="visually-hidden">First reply template</label>
+      <textarea id="reply" rows="8"><%= template %></textarea>
+    </section>
+
+    <details class="panel">
+      <summary><strong>Edit contact details</strong> <span class="muted">(affects all inquiries for this contact)</span></summary>
+      <p class="muted">Fix a typo or add a phone number. <strong>Warning:</strong> This changes the contact on all of their inquiries.</p>
       <form method="post" action="/admin/crm/<%= i.id %>/contact" class="stack">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="contact_version" value="<%= i.contact_version %>">
@@ -191,22 +287,7 @@
         </div>
         <button type="submit" class="btn btn-secondary">Save contact</button>
       </form>
-    </section>
-
-    <section class="panel" aria-labelledby="reply-h">
-      <h2 id="reply-h">First reply template</h2>
-      <form method="post" action="/admin/crm/<%= i.id %>/spam" class="stack">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <input type="hidden" name="previous" value="<%= i.is_spam_suspected ? 'true' : 'false' %>">
-        <label for="spam-flag">Suspected spam (staff correction; never deletes the inquiry)</label>
-        <select id="spam-flag" name="spam"><option value="false" <%= !i.is_spam_suspected ? 'selected' : '' %>>Not suspected spam</option><option value="true" <%= i.is_spam_suspected ? 'selected' : '' %>>Suspected spam</option></select>
-        <button class="btn">Save spam flag</button>
-      </form>
-      <p><a href="/admin/crm/<%= i.id %>/draft-reply">Open saved reply draft and approval</a></p>
-      <p class="muted">Edit and send this from your own email. It is never sent automatically.</p>
-      <label for="reply" class="visually-hidden">Reply template</label>
-      <textarea id="reply" rows="10"><%= template %></textarea>
-    </section>
+    </details>
     <% } %>
 
     <% if (can('crm:view_financials')) { %>
@@ -228,4 +309,3 @@
   </div>
 </div>
 <%- include('../layouts/admin-bottom') %>
-

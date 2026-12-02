@@ -1,12 +1,23 @@
 <%- include('../layouts/admin-top') %>
-<h1>Edit note</h1>
-<p><a href="/admin/crm/<%= inquiryId %>">Back to inquiry</a></p>
-<p>Editing only corrects the note. It does not record a new reply or send email.</p>
+<header class="page-head">
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li><a href="/admin/crm">Inquiries</a></li>
+    <li><a href="/admin/crm/<%= inquiryId %>">Inquiry #<%= inquiryId %></a></li>
+    <li aria-current="page">Edit note</li>
+  </ol>
+  <h1>Edit internal staff note</h1>
+  <p class="page-lead">Editing only corrects the note text. It does not record a new reply or send email.</p>
+</header>
+
 <form method="post" class="panel stack">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <input type="hidden" name="version_number" value="<%= note.version_number %>">
   <label for="note">Note</label>
   <textarea id="note" name="note" rows="6" maxlength="4000" required><%= note.note_body %></textarea>
-  <button class="btn btn-primary">Save correction</button>
+  <div class="btn-row">
+    <button type="submit" class="btn btn-primary">Save correction</button>
+    <a class="btn btn-ghost" href="/admin/crm/<%= inquiryId %>">Cancel</a>
+  </div>
 </form>
 <%- include('../layouts/admin-bottom') %>

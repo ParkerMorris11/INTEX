@@ -7,51 +7,149 @@
   edit rights only; the Viewer role never sees it and gets 403 if it posts).
 %>
 <%
-  function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; }
+  function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : ''; }
   function label(t) { return String(t || '').replace(/_/g, ' / '); }
   function statusClass(s) { return s === 'Closed' ? 'badge-grey' : (s === 'New' ? 'badge-amber' : (s === 'Partner-Donor' ? 'badge-green' : 'badge-blue')); }
   const f = filters || {};
-  const qs = Object.keys(f).filter(function (k) { return f[k]; }).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(f[k]); }).join('&');
+  const draft = newInquiryDraft || {};
+
+  function buildQs(overrides) {
+    const merged = {
+      q: f.q || '',
+      type: f.type || '',
+      status: f.status || '',
+      pillar: f.pillar || '',
+      owner: f.owner || '',
+      mine: f.mine || '',
+      overdue: f.overdue || '',
+      spam: f.spam || '',
+      from: f.from || '',
+      to: f.to || '',
+      sort: f.sort && f.sort !== 'newest' ? f.sort : '',
+      per_page: f.per_page && Number(f.per_page) !== 25 ? String(f.per_page) : '',
+      page: f.page && Number(f.page) > 1 ? String(f.page) : '',
+    };
+    if (overrides) {
+      Object.keys(overrides).forEach(function (k) { merged[k] = overrides[k]; });
+    }
+    return Object.keys(merged)
+      .filter(function (k) { return merged[k] !== '' && merged[k] !== null && merged[k] !== undefined; })
+      .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(merged[k]); })
+      .join('&');
+  }
+  function urlWith(overrides) {
+    const qs = buildQs(overrides);
+    return '/admin/crm' + (qs ? '?' + qs : '');
+  }
+
+  const exportQs = buildQs({ page: '' });
+  const hasMoreFilters = Boolean(f.from || f.to || f.spam || (f.sort && f.sort !== 'newest') || (f.per_page && Number(f.per_page) !== 25));
+
+  const chips = [];
+  if (f.q) chips.push({ label: 'Search: "' + f.q + '"', href: urlWith({ q: '', page: '' }) });
+  if (f.type) chips.push({ label: 'Type: ' + label(f.type), href: urlWith({ type: '', page: '' }) });
+  if (f.status) chips.push({ label: 'Status: ' + f.status, href: urlWith({ status: '', page: '' }) });
+  if (f.pillar) {
+    const pObj = pillars.find(function (p) { return p.slug === f.pillar; });
+    chips.push({ label: 'Pillar: ' + (pObj ? pObj.name : f.pillar), href: urlWith({ pillar: '', page: '' }) });
+  }
+  if (f.mine === '1') chips.push({ label: 'Assigned to me', href: urlWith({ mine: '', page: '' }) });
+  if (f.owner === 'unassigned') {
+    chips.push({ label: 'Owner: Unassigned', href: urlWith({ owner: '', page: '' }) });
+  } else if (f.owner) {
+    const oObj = owners.find(function (o) { return String(o.id) === String(f.owner); });
+    chips.push({ label: 'Owner: ' + (oObj ? oObj.full_name : f.owner), href: urlWith({ owner: '', page: '' }) });
+  }
+  if (f.overdue === '1') chips.push({ label: 'Overdue only', href: urlWith({ overdue: '', page: '' }) });
+  if (f.spam === 'flagged') chips.push({ label: 'Possible spam: Flagged', href: urlWith({ spam: '', page: '' }) });
+  if (f.spam === 'not_flagged') chips.push({ label: 'Possible spam: Not flagged', href: urlWith({ spam: '', page: '' }) });
+  if (f.from) chips.push({ label: 'From (UTC): ' + f.from, href: urlWith({ from: '', page: '' }) });
+  if (f.to) chips.push({ label: 'To (UTC): ' + f.to, href: urlWith({ to: '', page: '' }) });
+
+  const hasAnyFilter = chips.length > 0;
+  const perPage = Number(f.per_page) || 25;
+  const page = Number(f.page) || 1;
+  const total = Number(totalCount) || 0;
+  const startRow = total > 0 ? ((page - 1) * perPage) + 1 : 0;
+  const endRow = total > 0 ? Math.min(page * perPage, total) : 0;
+
+  function ariaSortFor(col) {
+    if (col === 'received') return f.sort === 'oldest' ? 'ascending' : (f.sort === 'newest' ? 'descending' : 'none');
+    if (col === 'name') return f.sort === 'name' ? 'ascending' : 'none';
+    return 'none';
+  }
+  function sortHref(col) {
+    if (col === 'received') return urlWith({ sort: f.sort === 'newest' ? 'oldest' : 'newest', page: '' });
+    if (col === 'name') return urlWith({ sort: 'name', page: '' });
+    return urlWith({ page: '' });
+  }
 %>
 <header class="page-head page-head-row">
   <div>
-    <h1>Inquiries</h1>
-    <p class="muted"><%= inquiries.length %> shown. Replies are due within 5 business days.</p>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li aria-current="page">Inquiries</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Inquiries</h1>
+      <%- include('_help', {
+        label: 'How reply deadlines work',
+        text: 'A staff reply is due within 5 business days (Monday–Friday). Automatic acknowledgements and completed follow-up tasks do not count as a staff reply.',
+        changes: 'Open an inquiry and add a note with "I replied to this person" checked to clear the overdue flag.'
+      }) %>
+    </div>
+    <p class="page-lead">Review, filter, and assign incoming inquiries. Replies are due within 5 business days.</p>
   </div>
   <div class="btn-row">
     <a class="btn btn-secondary" href="/admin/university">University board</a>
     <% if (can('crm:view_financials')) { %>
-      <a class="btn btn-secondary" href="/admin/crm/export.csv<%= qs ? '?' + qs : '' %>">Export CSV</a>
+      <a class="btn btn-secondary" href="/admin/crm/export.csv<%= exportQs ? '?' + exportQs : '' %>">Export CSV</a>
+      <%- include('_help', {
+        label: 'About CSV export',
+        text: 'Exports all matching inquiries across every page, not just the rows visible on screen. Financial access is required and the export is recorded in the audit log.'
+      }) %>
     <% } %>
   </div>
 </header>
 
+<%- include('_help', {
+  banner: true,
+  label: 'How to use this page',
+  text: 'Use the quick views or filters to find inquiries that need a reply. Click a contact name or #ID to open the full inquiry.',
+  steps: [
+    'Use Search inquiries to match an inquiry ID, contact name, email, or organization.',
+    'Combine filters with Apply filters, or click Overdue / Assigned to me for common queues.',
+    'If you have edit access, open Log an inquiry to record a phone call, email, or in-person contact.'
+  ],
+  limit: 'Search does not look inside private staff notes or hidden financial fields.'
+}) %>
+
 <% if (locals.canEditCrm) { %>
-<details class="panel" id="new-inquiry">
-  <summary><strong>Log an inquiry</strong> <span class="muted">(someone phoned, emailed or met the team)</span></summary>
+<details class="panel" id="new-inquiry"<%= newInquiryDraft ? ' open' : '' %>>
+  <summary><strong>Log an inquiry</strong> <span class="muted">(someone phoned, emailed, or met the team)</span></summary>
   <form method="post" action="/admin/crm" class="form-grid">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <div><label for="ni-name">Full name</label><input id="ni-name" name="full_name" maxlength="150" required></div>
-    <div><label for="ni-email">Email</label><input id="ni-email" name="email" type="email" maxlength="255" required></div>
-    <div><label for="ni-phone">Phone (optional)</label><input id="ni-phone" name="phone" maxlength="50"></div>
-    <div><label for="ni-org">Organization (required for funders, universities, businesses)</label><input id="ni-org" name="organization" maxlength="150"></div>
+    <div><label for="ni-name">Full name</label><input id="ni-name" name="full_name" maxlength="150" required value="<%= draft.full_name || '' %>"></div>
+    <div><label for="ni-email">Email</label><input id="ni-email" name="email" type="email" maxlength="255" required value="<%= draft.email || '' %>"></div>
+    <div><label for="ni-phone">Phone (optional)</label><input id="ni-phone" name="phone" maxlength="50" value="<%= draft.phone || '' %>"></div>
+    <div><label for="ni-org">Organization (required for funders, universities, businesses)</label><input id="ni-org" name="organization" maxlength="150" value="<%= draft.organization || '' %>"></div>
     <div>
       <label for="ni-type">Type</label>
       <select id="ni-type" name="inquiry_type">
-        <% types.forEach(function (t) { %><option value="<%= t %>"><%= label(t) %></option><% }) %>
+        <% types.forEach(function (t) { %><option value="<%= t %>"<%= draft.inquiry_type === t ? ' selected' : '' %>><%= label(t) %></option><% }) %>
       </select>
     </div>
     <div>
       <label for="ni-pillar">Pillar</label>
       <select id="ni-pillar" name="pillar_id">
         <option value="">None / general</option>
-        <% pillars.forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %></option><% }) %>
+        <% pillars.forEach(function (p) { %><option value="<%= p.id %>"<%= String(draft.pillar_id || '') === String(p.id) ? ' selected' : '' %>><%= p.name %></option><% }) %>
       </select>
     </div>
     <div>
       <label for="ni-source">How they got in touch</label>
       <select id="ni-source" name="source">
-        <% Object.keys(manualSources).forEach(function (k) { %><option value="<%= k %>"><%= manualSources[k] %></option><% }) %>
+        <% Object.keys(manualSources).forEach(function (k) { %><option value="<%= k %>"<%= draft.source === k ? ' selected' : '' %>><%= manualSources[k] %></option><% }) %>
       </select>
     </div>
     <% if (can('crm:view_financials')) { %>
@@ -59,27 +157,43 @@
         <label for="ni-giving">Giving range (USD)</label>
         <select id="ni-giving" name="giving_range">
           <option value="">Not discussed</option>
-          <% givingRanges.forEach(function (g) { %><option value="<%= g %>"><%= g %></option><% }) %>
+          <% givingRanges.forEach(function (g) { %><option value="<%= g %>"<%= draft.giving_range === g ? ' selected' : '' %>><%= g %></option><% }) %>
         </select>
       </div>
     <% } %>
-    <div class="span-all"><label for="ni-msg">What they asked about</label><textarea id="ni-msg" name="message" rows="3" maxlength="4000" required></textarea></div>
+    <div class="span-all"><label for="ni-msg">What they asked about</label><textarea id="ni-msg" name="message" rows="3" maxlength="4000" required><%= draft.message || '' %></textarea></div>
     <div>
       <label for="ni-consent-method">How they agreed to be contacted</label>
       <select id="ni-consent-method" name="consent_method" required>
         <option value="">Choose one</option>
-        <% Object.keys(consentMethods).forEach(function (k) { %><option value="<%= k %>"><%= consentMethods[k] %></option><% }) %>
+        <% Object.keys(consentMethods).forEach(function (k) { %><option value="<%= k %>"<%= draft.consent_method === k ? ' selected' : '' %>><%= consentMethods[k] %></option><% }) %>
       </select>
     </div>
-    <div class="span-all">
-      <label><input type="checkbox" name="consent_attested" required> This person agreed to be contacted by SR&amp;C. (Your name and the time are recorded.)</label>
+    <div class="span-all checkbox-field">
+      <input type="checkbox" id="ni-consent-att" name="consent_attested" required>
+      <label for="ni-consent-att">This person agreed to be contacted by SR&amp;C. (Your name and the time are recorded. Existing emails link to the same contact.)</label>
     </div>
-    <div><button type="submit" class="btn btn-primary">Save inquiry</button></div>
+    <div class="span-all"><button type="submit" class="btn btn-primary">Save inquiry</button></div>
   </form>
 </details>
 <% } %>
 
+<nav class="quick-views" aria-label="Quick views">
+  <a class="quick-view-link" href="/admin/crm"<%= !hasAnyFilter ? ' aria-current="true"' : '' %>>All inquiries</a>
+  <a class="quick-view-link" href="/admin/crm?overdue=1"<%= f.overdue === '1' && chips.length === 1 ? ' aria-current="true"' : '' %>>Overdue</a>
+  <a class="quick-view-link" href="/admin/crm?owner=unassigned"<%= f.owner === 'unassigned' && chips.length === 1 ? ' aria-current="true"' : '' %>>Unassigned</a>
+  <a class="quick-view-link" href="/admin/crm?mine=1"<%= f.mine === '1' && chips.length === 1 ? ' aria-current="true"' : '' %>>Assigned to me</a>
+</nav>
+
+<% if (f.filterError) { %>
+  <div class="flash flash-error" role="alert"><%= f.filterError %></div>
+<% } %>
+
 <form class="filters" method="get" action="/admin/crm">
+  <div class="filter-search">
+    <label for="f-q">Search inquiries (ID, name, email, or organization)</label>
+    <input id="f-q" name="q" type="search" maxlength="100" value="<%= f.q || '' %>" placeholder="e.g. #42, Jane, or Honiara">
+  </div>
   <div>
     <label for="f-type">Type</label>
     <select id="f-type" name="type">
@@ -113,22 +227,95 @@
     <input type="checkbox" id="f-overdue" name="overdue" value="1"<%= f.overdue === '1' ? ' checked' : '' %>>
     <label for="f-overdue">Overdue only</label>
   </div>
+  <div class="checkbox-field">
+    <input type="checkbox" id="f-mine" name="mine" value="1"<%= f.mine === '1' ? ' checked' : '' %>>
+    <label for="f-mine">Assigned to me</label>
+  </div>
+
+  <details class="filter-more"<%= hasMoreFilters ? ' open' : '' %>>
+    <summary>More filters, sort &amp; page size</summary>
+    <div class="filter-more-grid">
+      <div>
+        <label for="f-from">Received from (UTC)</label>
+        <input id="f-from" name="from" type="date" value="<%= f.from || '' %>">
+      </div>
+      <div>
+        <label for="f-to">Received to (UTC)</label>
+        <input id="f-to" name="to" type="date" value="<%= f.to || '' %>">
+      </div>
+      <div>
+        <label for="f-spam">Possible spam</label>
+        <select id="f-spam" name="spam">
+          <option value="">All</option>
+          <option value="flagged"<%= f.spam === 'flagged' ? ' selected' : '' %>>Flagged only</option>
+          <option value="not_flagged"<%= f.spam === 'not_flagged' ? ' selected' : '' %>>Not flagged</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-sort">Sort by</label>
+        <select id="f-sort" name="sort">
+          <option value="newest"<%= f.sort === 'newest' ? ' selected' : '' %>>Newest received</option>
+          <option value="oldest"<%= f.sort === 'oldest' ? ' selected' : '' %>>Oldest received</option>
+          <option value="due"<%= f.sort === 'due' ? ' selected' : '' %>>Reply due</option>
+          <option value="name"<%= f.sort === 'name' ? ' selected' : '' %>>Contact name (A–Z)</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-per-page">Rows per page</label>
+        <select id="f-per-page" name="per_page">
+          <option value="25"<%= perPage === 25 ? ' selected' : '' %>>25</option>
+          <option value="50"<%= perPage === 50 ? ' selected' : '' %>>50</option>
+          <option value="100"<%= perPage === 100 ? ' selected' : '' %>>100</option>
+        </select>
+      </div>
+    </div>
+  </details>
+
   <div class="filter-buttons">
-    <button type="submit" class="btn btn-primary">Filter</button>
-    <a href="/admin/crm">Clear</a>
+    <button type="submit" class="btn btn-primary">Apply filters</button>
+    <a class="btn btn-ghost" href="/admin/crm">Clear all</a>
   </div>
 </form>
 
-<% if (!inquiries.length) { %>
-  <p class="empty">No inquiries match these filters.</p>
+<% if (chips.length) { %>
+  <div class="filter-chips" aria-label="Active filters">
+    <span class="muted">Active:</span>
+    <% chips.forEach(function (chip) { %>
+      <a class="filter-chip" href="<%= chip.href %>" title="Remove filter"><%= chip.label %> <span aria-hidden="true">&times;</span></a>
+    <% }) %>
+  </div>
+<% } %>
+
+<% if (queryError) { %>
+  <div class="panel">
+    <p class="flash flash-error" role="alert"><%= queryError %></p>
+    <p><a class="btn btn-secondary" href="<%= urlWith({}) %>">Try again</a></p>
+  </div>
+<% } else if (!total) { %>
+  <div class="panel">
+    <% if (hasAnyFilter) { %>
+      <p class="empty">No inquiries match these filters.</p>
+      <p><a class="btn btn-secondary" href="/admin/crm">Clear all filters</a></p>
+    <% } else { %>
+      <p class="empty">No inquiries yet.</p>
+      <% if (locals.canEditCrm) { %>
+        <p><a class="btn btn-primary" href="#new-inquiry">Log the first inquiry</a></p>
+      <% } %>
+    <% } %>
+  </div>
 <% } else { %>
-  <div class="table-wrap">
+  <p class="muted num">Showing <%= startRow %>–<%= endRow %> of <%= total.toLocaleString('en-US') %> matching inquiries.</p>
+  <div class="table-wrap" role="region" aria-label="Inquiries table" tabindex="0">
     <table class="data-table">
       <caption class="visually-hidden">Inquiries</caption>
       <thead>
         <tr>
-          <th scope="col">Received</th>
-          <th scope="col">Contact</th>
+          <th scope="col" aria-sort="<%= ariaSortFor('name') %>">
+            <a href="<%= sortHref('name') %>">Contact &amp; ID</a>
+          </th>
+          <th scope="col" aria-sort="<%= ariaSortFor('received') %>">
+            <a href="<%= sortHref('received') %>">Received (UTC)</a>
+          </th>
           <th scope="col">Type</th>
           <th scope="col">Pillar</th>
           <th scope="col">Giving range (USD)</th>
@@ -139,15 +326,18 @@
       <tbody>
         <% inquiries.forEach(function (i) { %>
           <tr>
-            <td><a href="/admin/crm/<%= i.id %>">#<%= i.id %></a><br><span class="muted"><%= fmtDate(i.created_at) %></span></td>
-            <td><%= i.contact_name %><br><span class="muted"><%= i.organization_name || i.contact_email %></span></td>
+            <td>
+              <a href="/admin/crm/<%= i.id %>"><strong><%= i.contact_name %></strong> <span class="num">#<%= i.id %></span></a><br>
+              <span class="muted"><%= i.organization_name || i.contact_email %></span>
+            </td>
+            <td class="num"><%= fmtDate(i.created_at) %></td>
             <td><%= label(i.inquiry_type) %></td>
             <td><%= i.pillar_name || '–' %></td>
             <td><%= i.giving_masked ? 'Hidden' : (i.giving_range || '–') %></td>
             <td><%= i.owner_name || 'Unassigned' %></td>
             <td>
               <span class="badge <%= statusClass(i.status) %>"><%= i.status %></span>
-              <% if (i.overdue) { %><span class="badge badge-red">Overdue</span><% } %>
+              <% if (i.overdue) { %><span class="badge badge-red"><span aria-hidden="true">&#9650;</span> Overdue</span><% } %>
               <% if (i.is_spam_suspected) { %><span class="badge badge-grey">Possible spam</span><% } %>
             </td>
           </tr>
@@ -155,5 +345,19 @@
       </tbody>
     </table>
   </div>
+
+  <% if (totalPages > 1) { %>
+    <nav class="pagination" aria-label="Pagination">
+      <p class="muted num">Page <%= page %> of <%= totalPages %></p>
+      <div class="pagination-links">
+        <% if (page > 1) { %>
+          <a class="btn btn-secondary btn-small" href="<%= urlWith({ page: page - 1 }) %>">&larr; Previous</a>
+        <% } %>
+        <% if (page < totalPages) { %>
+          <a class="btn btn-secondary btn-small" href="<%= urlWith({ page: page + 1 }) %>">Next &rarr;</a>
+        <% } %>
+      </div>
+    </nav>
+  <% } %>
 <% } %>
 <%- include('../layouts/admin-bottom') %>

@@ -8,8 +8,18 @@
 %>
 <% function label(t) { return t ? String(t).replace(/_/g, ' / ') : 'Any'; } %>
 <header class="page-head">
-  <h1>Inquiry routing</h1>
-  <p class="muted">New inquiries go to the owner of the most specific matching rule. Lower priority numbers win ties.</p>
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li aria-current="page">Inquiry routing</li>
+  </ol>
+  <div class="page-title-row">
+    <h1>Inquiry routing</h1>
+    <%- include('_help', {
+      label: 'How routing rules work',
+      text: 'Each new inquiry\'s type and pillar are matched against this table to pick its owner. Blank means "any". A specific type beats "any type", a specific pillar beats "any pillar", and lower priority numbers win ties.'
+    }) %>
+  </div>
+  <p class="page-lead">New inquiries go to the owner of the most specific matching rule. Lower priority numbers win ties.</p>
 </header>
 
 <div class="table-wrap">

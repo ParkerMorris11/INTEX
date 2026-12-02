@@ -2,68 +2,128 @@
 <%#
   Dashboard. Each card only appears if the person has the permission for it
   (the route only computes those numbers in that case). A null value means
-  the query failed (e.g. a table isn't migrated yet) and shows as a dash.
+  the query failed and shows "Unavailable" rather than zero.
 %>
 <%
-  function show(n) { return n === null || n === undefined ? '–' : Number(n).toLocaleString('en-US'); }
+  function isAvail(n) { return n !== null && n !== undefined && !Number.isNaN(Number(n)); }
+  function show(n) { return isAvail(n) ? Number(n).toLocaleString('en-US') : 'Unavailable'; }
   function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'no approvals yet'; }
 %>
 <header class="page-head">
-  <h1>Welcome back<%= user && user.name ? ', ' + user.name.split(' ')[0] : '' %></h1>
-  <p class="muted">Here is what needs attention today.</p>
+  <div class="page-head-row">
+    <div>
+      <ol class="breadcrumb" aria-label="Breadcrumb">
+        <li><a href="/admin">Staff portal</a></li>
+        <li aria-current="page">Dashboard</li>
+      </ol>
+      <h1>Welcome back<%= user && user.name ? ', ' + user.name.split(' ')[0] : '' %></h1>
+      <p class="page-lead">Review what needs attention today and jump straight into your work queues.</p>
+    </div>
+    <div class="btn-row">
+      <% if (locals.canEditCrm) { %>
+        <a class="btn btn-primary" href="/admin/crm#new-inquiry">Log inquiry</a>
+      <% } %>
+      <% if (can('field:review_all')) { %>
+        <a class="btn btn-secondary" href="/admin/review">Review entries</a>
+      <% } %>
+      <% if (can('cms:edit') || can('cms:publish')) { %>
+        <a class="btn btn-secondary" href="/admin/site">Edit website</a>
+      <% } %>
+    </div>
+  </div>
 </header>
 
+<%- include('_help', {
+  banner: true,
+  label: 'How to use this page',
+  text: 'Each card shows live work waiting for your role. Click any card under Needs attention to open that queue.',
+  steps: [
+    'Start with Overdue inquiries or Sync conflicts if any are highlighted.',
+    'Check My follow-ups for internal tasks assigned to you.',
+    'Review Verified impact for the latest approved field totals.'
+  ],
+  limit: 'Counts reflect what is saved in the database right now. If a card says Unavailable, refresh the page to try again.'
+}) %>
+
 <section aria-labelledby="todo-heading">
-  <h2 id="todo-heading" class="section-title">To do</h2>
+  <h2 id="todo-heading">Needs attention</h2>
   <div class="card-grid">
     <% if (cards.pending !== undefined) { %>
       <a class="stat-card" href="/admin/review">
-        <span class="stat-value"><%= show(cards.pending) %></span>
+        <span class="stat-value<%= isAvail(cards.pending) ? '' : ' stat-value-unavailable' %>"><%= show(cards.pending) %></span>
         <span class="stat-label">field entries waiting for review</span>
+        <% if (!isAvail(cards.pending)) { %><span class="muted">Refresh to retry.</span><% } %>
       </a>
-      <a class="stat-card<%= cards.conflicts ? ' stat-warn' : '' %>" href="/admin/review">
-        <span class="stat-value"><%= show(cards.conflicts) %></span>
+      <a class="stat-card<%= cards.conflicts ? ' stat-warn' : '' %>" href="/admin/conflicts">
+        <% if (cards.conflicts > 0) { %>
+          <span class="stat-priority-tag stat-priority-tag--warn"><span aria-hidden="true">&#9888;</span> Needs resolution</span>
+        <% } %>
+        <span class="stat-value<%= isAvail(cards.conflicts) ? '' : ' stat-value-unavailable' %>"><%= show(cards.conflicts) %></span>
         <span class="stat-label">sync conflicts to resolve</span>
+        <% if (!isAvail(cards.conflicts)) { %><span class="muted">Refresh to retry.</span><% } %>
       </a>
     <% } %>
     <% if (cards.openInquiries !== undefined) { %>
       <a class="stat-card" href="/admin/crm">
-        <span class="stat-value"><%= show(cards.openInquiries) %></span>
+        <span class="stat-value<%= isAvail(cards.openInquiries) ? '' : ' stat-value-unavailable' %>"><%= show(cards.openInquiries) %></span>
         <span class="stat-label">open inquiries</span>
+        <% if (!isAvail(cards.openInquiries)) { %><span class="muted">Refresh to retry.</span><% } %>
       </a>
       <a class="stat-card<%= cards.overdue ? ' stat-alert' : '' %>" href="/admin/crm?overdue=1">
-        <span class="stat-value"><%= show(cards.overdue) %></span>
+        <% if (cards.overdue > 0) { %>
+          <span class="stat-priority-tag stat-priority-tag--alert"><span aria-hidden="true">&#9650;</span> Overdue</span>
+        <% } %>
+        <span class="stat-value<%= isAvail(cards.overdue) ? '' : ' stat-value-unavailable' %>"><%= show(cards.overdue) %></span>
         <span class="stat-label">overdue inquiries (no reply in 5+ business days)</span>
+        <% if (!isAvail(cards.overdue)) { %><span class="muted">Refresh to retry.</span><% } %>
       </a>
     <% } %>
     <% if (cards.drafts !== undefined) { %>
-      <a class="stat-card" href="/admin/site">
-        <span class="stat-value"><%= show(cards.drafts) %></span>
+      <a class="stat-card" href="/admin/site?state=draft">
+        <span class="stat-value<%= isAvail(cards.drafts) ? '' : ' stat-value-unavailable' %>"><%= show(cards.drafts) %></span>
         <span class="stat-label">website drafts not yet published</span>
+        <% if (!isAvail(cards.drafts)) { %><span class="muted">Refresh to retry.</span><% } %>
       </a>
     <% } %>
   </div>
 </section>
 
-<% if (cards.followUps) { %>
-<section class="panel" aria-labelledby="followups-h">
+<% if (cards.followUps !== undefined) { %>
+<section class="panel section-title" aria-labelledby="followups-h">
   <h2 id="followups-h">My follow-ups</h2>
-  <p><a href="/admin/follow-ups"><%= show(cards.followUps.open) %> open follow-ups</a> ·
-    <a href="/admin/follow-ups?overdue=1"><%= show(cards.followUps.overdue) %> overdue</a></p>
+  <% if (!cards.followUps) { %>
+    <p class="muted">Follow-up counts are unavailable right now. Refresh the page or <a href="/admin/follow-ups">open My follow-ups</a>.</p>
+  <% } else { %>
+    <p class="num">
+      <a href="/admin/follow-ups"><%= show(cards.followUps.open) %> open follow-ups</a> ·
+      <a href="/admin/follow-ups?overdue=1">
+        <% if (cards.followUps.overdue > 0) { %><span class="badge badge-red"><span aria-hidden="true">&#9650;</span> <%= show(cards.followUps.overdue) %> overdue</span><% } else { %><%= show(cards.followUps.overdue) %> overdue<% } %>
+      </a>
+    </p>
+  <% } %>
 </section>
 <% } %>
 
 <section aria-labelledby="impact-heading">
-  <h2 id="impact-heading" class="section-title">Verified impact</h2>
-  <p class="muted">Counted only from approved field entries. As of <%= fmtDate(asOf) %>.</p>
+  <div class="page-title-row section-title">
+    <h2 id="impact-heading">Verified impact</h2>
+    <%- include('_help', {
+      label: 'How verified impact is counted',
+      text: 'These figures come from approved field entries. Repeated help may count the same person more than once.',
+      limit: 'Pending or returned field entries are excluded until a reviewer approves them.'
+    }) %>
+  </div>
+  <p class="muted">Counted only from approved field entries. Last approval: <%= fmtDate(asOf) %>.</p>
   <div class="card-grid">
     <div class="stat-card stat-static">
-      <span class="stat-value"><%= show(cards.approvedThisMonth) %></span>
+      <span class="stat-value<%= isAvail(cards.approvedThisMonth) ? '' : ' stat-value-unavailable' %>"><%= show(cards.approvedThisMonth) %></span>
       <span class="stat-label">entries approved this month</span>
+      <% if (!isAvail(cards.approvedThisMonth)) { %><span class="muted">Refresh to retry.</span><% } %>
     </div>
     <div class="stat-card stat-static">
-      <span class="stat-value"><%= show(cards.peopleServedApproved) %></span>
+      <span class="stat-value<%= isAvail(cards.peopleServedApproved) ? '' : ' stat-value-unavailable' %>"><%= show(cards.peopleServedApproved) %></span>
       <span class="stat-label">people served (all approved entries)</span>
+      <% if (!isAvail(cards.peopleServedApproved)) { %><span class="muted">Refresh to retry.</span><% } %>
     </div>
   </div>
 </section>

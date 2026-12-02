@@ -1,55 +1,144 @@
 <%- include('../layouts/admin-top') %>
-<h1><%= inquiryId ? 'Follow-ups for inquiry #' + inquiryId : 'My follow-ups' %></h1>
-<% if(inquiryId){ %><p><a href="/admin/crm/<%= inquiryId %>">Back to inquiry</a></p><% } %>
-<p>Due dates use Solomon Islands time (Pacific/Guadalcanal). A task is overdue after its due date.
-Completing a task does not log a reply to the contact.</p>
-<form method="get" class="panel stack">
-<label for="state">Status</label><select id="state" name="state">
-<% ['open','completed','cancelled','all'].forEach(function(s){ %><option <%= state===s?'selected':'' %>><%= s %></option><% }) %>
-</select>
-<% if(!inquiryId){ %><label for="scope">Assignee</label><select id="scope" name="scope">
-<option value="mine" <%= mine?'selected':'' %>>Mine</option><option value="all" <%= !mine?'selected':'' %>>All visible tasks</option>
-</select><% } %>
-<label><input type="checkbox" name="overdue" value="1" <%= overdue?'checked':'' %>> Overdue only</label>
-<button class="btn btn-secondary">Filter</button></form>
-<% if(!tasks.length){ %><p>No follow-ups match these filters.</p><% } %>
+<header class="page-head">
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <% if (inquiryId) { %>
+      <li><a href="/admin/crm">Inquiries</a></li>
+      <li><a href="/admin/crm/<%= inquiryId %>">Inquiry #<%= inquiryId %></a></li>
+      <li aria-current="page">Follow-up tasks</li>
+    <% } else { %>
+      <li aria-current="page">My follow-ups</li>
+    <% } %>
+  </ol>
+  <div class="page-title-row">
+    <h1><%= inquiryId ? 'Follow-ups for inquiry #' + inquiryId : 'My follow-ups' %></h1>
+    <%- include('_help', {
+      label: 'About follow-up tasks',
+      text: 'A follow-up is an internal task. Completing it does not record a reply to the person.',
+      limit: 'Due dates use Solomon Islands time (Pacific/Guadalcanal). A task is overdue after its due date.'
+    }) %>
+  </div>
+  <p class="page-lead">Track internal reminders and due dates in Solomon Islands time (Pacific/Guadalcanal).</p>
+  <% if (inquiryId) { %>
+    <nav aria-label="Inquiry sections">
+      <ul class="subnav">
+        <li><a href="/admin/crm/<%= inquiryId %>">Inquiry details</a></li>
+        <li><a href="/admin/crm/<%= inquiryId %>/contacts">Contacts</a></li>
+        <li><a href="/admin/crm/<%= inquiryId %>/tasks" aria-current="page">Follow-up tasks</a></li>
+        <li><a href="/admin/crm/<%= inquiryId %>/email">Email status</a></li>
+        <li><a href="/admin/crm/<%= inquiryId %>/draft-reply">Reply draft</a></li>
+      </ul>
+    </nav>
+  <% } %>
+</header>
+
+<form method="get" class="filters">
+  <div>
+    <label for="state">Status</label>
+    <select id="state" name="state">
+      <% ['open','completed','cancelled','all'].forEach(function(s){ %><option <%= state===s?'selected':'' %>><%= s %></option><% }) %>
+    </select>
+  </div>
+  <% if(!inquiryId){ %>
+  <div>
+    <label for="scope">Assignee</label>
+    <select id="scope" name="scope">
+      <option value="mine" <%= mine?'selected':'' %>>Mine</option>
+      <option value="all" <%= !mine?'selected':'' %>>All visible tasks</option>
+    </select>
+  </div>
+  <% } %>
+  <div class="checkbox-field">
+    <input type="checkbox" id="f-task-overdue" name="overdue" value="1" <%= overdue?'checked':'' %>>
+    <label for="f-task-overdue">Overdue only</label>
+  </div>
+  <div class="filter-buttons">
+    <button type="submit" class="btn btn-primary">Apply filters</button>
+    <a class="btn btn-ghost" href="<%= inquiryId ? '/admin/crm/' + inquiryId + '/tasks' : '/admin/follow-ups' %>">Clear</a>
+  </div>
+</form>
+
+<% if(!tasks.length){ %>
+  <div class="panel"><p class="empty">No follow-ups match these filters.</p></div>
+<% } %>
+
 <% tasks.forEach(function(t){ %>
 <section class="panel">
-<h2><%= t.title %></h2>
-<p><a href="/admin/crm/<%= t.inquiry_id %>">Inquiry #<%= t.inquiry_id %></a> · <%= t.assignee %> · Due <%= t.due_text %> · <%= t.state %><%= t.overdue?' · Overdue':'' %><%= t.is_financial?' · Financial':'' %></p>
-<p><%= t.private_note||'' %></p>
-<% if(t.completed_at){ %><p>Completed by <%= t.completed_by_name %> at <%= t.completed_at.toISOString() %></p><% } %>
-<% if(canEditCrm){ %>
-<form method="post" action="/admin/crm/<%= t.inquiry_id %>/tasks/<%= t.id %>" class="stack">
-<input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="version_number" value="<%= t.version_number %>">
-<label for="title-<%= t.id %>">Title</label><input id="title-<%= t.id %>" name="title" required maxlength="160" value="<%= t.title %>">
-<label for="note-<%= t.id %>">Private note</label><textarea id="note-<%= t.id %>" name="private_note" maxlength="1000"><%= t.private_note||'' %></textarea>
-<label for="due-<%= t.id %>">Due date</label><input id="due-<%= t.id %>" type="date" name="due_date" value="<%= t.due_text %>" required>
-<label for="owner-<%= t.id %>">Assigned to</label><select id="owner-<%= t.id %>" name="assigned_to" required>
-<% if(!owners.some(function(o){return o.id===t.assigned_to&&(!t.is_financial||o.can_financial);})){ %><option value="">Choose active staff</option><% } %>
-<% owners.filter(function(o){return !t.is_financial||o.can_financial;}).forEach(function(o){ %><option value="<%= o.id %>" <%= o.id===t.assigned_to?'selected':'' %>><%= o.full_name %><%= o.can_financial?' (financial access)':'' %></option><% }) %></select>
-<% if(can('crm:view_financials')){ %><label><input type="checkbox" name="is_financial" <%= t.is_financial?'checked':'' %>> Financial task (restricted)</label><% } %>
-<button class="btn btn-secondary" name="action" value="save">Save details</button>
-<% if(t.state==='open'){ %><button class="btn btn-primary" name="action" value="complete" formnovalidate>Mark complete</button><% }else{ %><button class="btn btn-secondary" name="action" value="reopen" formnovalidate>Reopen</button><% } %>
-<% if(t.state!=='cancelled'){ %><button class="btn btn-ghost" name="action" value="cancel" formnovalidate>Cancel task</button><% } %>
-</form><% } %>
-</section><% }) %>
-<nav aria-label="Follow-up pages">
-<% const filters='&state='+state+'&scope='+(mine?'mine':'all')+'&overdue='+(overdue?'1':'0'); %>
-<% if(page>1){ %><a href="?page=<%= page-1 %><%= filters %>">Previous</a><% } %>
-<% if(more){ %><a href="?page=<%= page+1 %><%= filters %>">Next</a><% } %>
+  <div class="page-title-row">
+    <h2><%= t.title %></h2>
+    <span class="badge <%= t.state === 'completed' ? 'badge-green' : (t.state === 'cancelled' ? 'badge-grey' : 'badge-blue') %>"><%= t.state %></span>
+    <% if(t.overdue){ %><span class="badge badge-red"><span aria-hidden="true">&#9650;</span> Overdue</span><% } %>
+    <% if(t.is_financial){ %><span class="badge badge-amber">Financial — restricted</span><% } %>
+  </div>
+  <p class="muted num">
+    <a href="/admin/crm/<%= t.inquiry_id %>">Inquiry #<%= t.inquiry_id %></a> · Assigned to <%= t.assignee %> · Due <%= t.due_text %> (Solomon Islands)
+  </p>
+  <% if(t.private_note){ %><p><%= t.private_note %></p><% } %>
+  <% if(t.completed_at){ %><p class="muted num">Completed by <%= t.completed_by_name %> at <%= t.completed_at.toISOString() %></p><% } %>
+  <% if(canEditCrm){ %>
+  <form method="post" action="/admin/crm/<%= t.inquiry_id %>/tasks/<%= t.id %>" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="version_number" value="<%= t.version_number %>">
+    <div class="form-grid">
+      <div><label for="title-<%= t.id %>">Title</label><input id="title-<%= t.id %>" name="title" required maxlength="160" value="<%= t.title %>"></div>
+      <div><label for="due-<%= t.id %>">Due date (Solomon Islands)</label><input id="due-<%= t.id %>" type="date" name="due_date" value="<%= t.due_text %>" required></div>
+      <div>
+        <label for="owner-<%= t.id %>">Assigned to</label>
+        <select id="owner-<%= t.id %>" name="assigned_to" required>
+          <% if(!owners.some(function(o){return o.id===t.assigned_to&&(!t.is_financial||o.can_financial);})){ %><option value="">Choose active staff</option><% } %>
+          <% owners.filter(function(o){return !t.is_financial||o.can_financial;}).forEach(function(o){ %><option value="<%= o.id %>" <%= o.id===t.assigned_to?'selected':'' %>><%= o.full_name %><%= o.can_financial?' (financial access)':'' %></option><% }) %>
+        </select>
+      </div>
+      <div class="span-all"><label for="note-<%= t.id %>">Private note</label><textarea id="note-<%= t.id %>" name="private_note" maxlength="1000"><%= t.private_note||'' %></textarea></div>
+      <% if(can('crm:view_financials')){ %>
+        <div class="span-all checkbox-field">
+          <input type="checkbox" id="fin-<%= t.id %>" name="is_financial" <%= t.is_financial?'checked':'' %>>
+          <label for="fin-<%= t.id %>">Financial task (restricted)</label>
+        </div>
+      <% } %>
+    </div>
+    <div class="btn-row">
+      <button type="submit" class="btn btn-secondary" name="action" value="save">Save details</button>
+      <% if(t.state==='open'){ %><button type="submit" class="btn btn-primary" name="action" value="complete" formnovalidate>Mark complete</button><% }else{ %><button type="submit" class="btn btn-secondary" name="action" value="reopen" formnovalidate>Reopen</button><% } %>
+      <% if(t.state!=='cancelled'){ %><button type="submit" class="btn btn-ghost" name="action" value="cancel" formnovalidate>Cancel task</button><% } %>
+    </div>
+  </form>
+  <% } %>
+</section>
+<% }) %>
+
+<% if(page > 1 || more){ %>
+<nav class="pagination" aria-label="Follow-up pages">
+  <div class="pagination-links">
+    <% const filterQs='&state='+encodeURIComponent(state)+'&scope='+(mine?'mine':'all')+'&overdue='+(overdue?'1':'0'); %>
+    <% if(page>1){ %><a class="btn btn-secondary btn-small" href="?page=<%= page-1 %><%= filterQs %>">&larr; Previous</a><% } %>
+    <% if(more){ %><a class="btn btn-secondary btn-small" href="?page=<%= page+1 %><%= filterQs %>">Next &rarr;</a><% } %>
+  </div>
 </nav>
+<% } %>
+
 <% if(inquiryId&&canEditCrm){ %>
-<section class="panel"><h2>New follow-up</h2>
-<form method="post" action="/admin/crm/<%= inquiryId %>/tasks" class="stack">
-<input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="request_token" value="<%= requestToken %>">
-<label for="new-title">Title</label><input id="new-title" name="title" required maxlength="160">
-<label for="new-note">Private note</label><textarea id="new-note" name="private_note" maxlength="1000"></textarea>
-<label for="new-due">Due date</label><input id="new-due" type="date" name="due_date" required>
-<label for="new-owner">Assigned to</label><select id="new-owner" name="assigned_to" required>
-<% owners.forEach(function(o){ %><option value="<%= o.id %>" <%= o.id===user.id?'selected':'' %>><%= o.full_name %><%= o.can_financial?' (financial access)':'' %></option><% }) %></select>
-<p>For a financial task, choose someone marked “financial access”.</p>
-<% if(can('crm:view_financials')){ %><label><input type="checkbox" name="is_financial"> Financial task (restricted)</label><% } %>
-<button class="btn btn-primary">Create follow-up</button>
-</form></section><% } %>
+<section class="panel" aria-labelledby="new-followup-h">
+  <h2 id="new-followup-h">New follow-up</h2>
+  <form method="post" action="/admin/crm/<%= inquiryId %>/tasks" class="form-grid">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="request_token" value="<%= requestToken %>">
+    <div><label for="new-title">Title</label><input id="new-title" name="title" required maxlength="160"></div>
+    <div><label for="new-due">Due date (Solomon Islands)</label><input id="new-due" type="date" name="due_date" required></div>
+    <div>
+      <label for="new-owner">Assigned to</label>
+      <select id="new-owner" name="assigned_to" required>
+        <% owners.forEach(function(o){ %><option value="<%= o.id %>" <%= o.id===user.id?'selected':'' %>><%= o.full_name %><%= o.can_financial?' (financial access)':'' %></option><% }) %>
+      </select>
+    </div>
+    <div class="span-all"><label for="new-note">Private note</label><textarea id="new-note" name="private_note" maxlength="1000"></textarea></div>
+    <p class="muted span-all">For a financial task, choose someone marked "financial access".</p>
+    <% if(can('crm:view_financials')){ %>
+      <div class="span-all checkbox-field">
+        <input type="checkbox" id="new-is-financial" name="is_financial">
+        <label for="new-is-financial">Financial task (restricted)</label>
+      </div>
+    <% } %>
+    <div class="span-all"><button type="submit" class="btn btn-primary">Create follow-up</button></div>
+  </form>
+</section>
+<% } %>
 <%- include('../layouts/admin-bottom') %>

@@ -14,7 +14,7 @@
 <%# Two About sections come from the admin Site Editor (CMS), matching
     cms_sections keys for page 'about': story and approach. Unpublished or
     hidden sections fall back to the built-in text. %>
-<section class="band" aria-labelledby="history-heading">
+<section class="band" aria-label="History">
   <div class="container">
     <!-- Clearly marked placeholder: SR&C fills in its own story and team.
          We don't make up history, names or titles. -->
@@ -23,7 +23,7 @@
     </div>
 
     <header class="band__head" data-reveal>
-      <h2 id="history-heading" class="band__title">History</h2>
+      <h2>History</h2>
     </header>
     <div class="prose" data-reveal>
     <% if (cmsData.story) { %>
@@ -43,10 +43,10 @@
   </div>
 </section>
 
-<section class="band band--sand" aria-labelledby="leadership-heading">
+<section class="band band--sand" aria-label="Board and leadership">
   <div class="container">
     <header class="band__head" data-reveal>
-      <h2 id="leadership-heading" class="band__title">Board &amp; leadership</h2>
+      <h2>Board &amp; leadership</h2>
     </header>
     <% if (leaders.length) { %>
       <div class="card-grid">
@@ -66,19 +66,19 @@
   </div>
 </section>
 
-<section class="band" aria-labelledby="legal-heading">
+<section class="band" aria-label="Legal status">
   <div class="container">
     <header class="band__head" data-reveal>
-      <h2 id="legal-heading" class="band__title">Legal status</h2>
+      <h2>Legal status</h2>
     </header>
     <p data-reveal>Content pending from SR&amp;C: formal registration details, country of registration, and tax-exempt status are waiting on client confirmation.</p>
   </div>
 </section>
 
-<section class="band band--mist" aria-labelledby="partners-heading">
+<section class="band band--mist" aria-label="Partners">
   <div class="container">
     <header class="band__head" data-reveal>
-      <h2 id="partners-heading" class="band__title">Partners</h2>
+      <h2>Partners</h2>
     </header>
     <% if (partners.length) { %>
       <div class="card-grid">
@@ -98,10 +98,10 @@
   </div>
 </section>
 
-<section class="band" aria-labelledby="areas-heading">
+<section class="band" aria-label="Our three areas of work">
   <div class="container">
     <header class="band__head" data-reveal>
-      <h2 id="areas-heading" class="band__title">Our three areas of work</h2>
+      <h2>Our three areas of work</h2>
     </header>
     <ul class="plain-list point-list">
       <li data-reveal data-reveal-step="0"><a href="/our-work/education">Education</a>: helping kids stay in school.</li>

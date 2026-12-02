@@ -629,6 +629,7 @@ html[data-mode="full"] .mobile-panel.is-open .mobile-nav__list > li:nth-child(7)
   max-width: 46rem;
   margin-bottom: var(--space-48);
 }
+.band__head > h2,
 .band__title {
   margin: 0 0 var(--space-16);
   font-size: var(--text-h2);
@@ -644,6 +645,7 @@ html[data-mode="full"] .mobile-panel.is-open .mobile-nav__list > li:nth-child(7)
   line-height: var(--leading-lead);
   color: var(--slate);
 }
+.band--navy .band__head > h2,
 .band--navy .band__title { color: var(--white); }
 .band--navy .band__lead { color: var(--text-on-dark-muted); }
 

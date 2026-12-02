@@ -31,7 +31,7 @@ const PAGES = [
 
 for (const path of PAGES) {
   test(`lite ${path}: 200, one h1, skip link, Lite and Full links, no media host`, async () => {
-    const page = await anon.get(path, { headers: { cookie: 'srca_mode=lite' } });
+    const page = await h.client().get(path, { headers: { cookie: 'srca_mode=lite' } });
     assert.equal(page.status, 200);
     assert.match(page.text, /<html[^>]*data-mode="lite"/);
     assert.equal((page.text.match(/<h1[\s>]/g) || []).length, 1, 'exactly one h1');

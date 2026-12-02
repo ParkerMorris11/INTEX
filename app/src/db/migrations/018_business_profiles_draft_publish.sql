@@ -1,6 +1,16 @@
 -- =============================================================================
 -- 018_business_profiles_draft_publish.sql — Separate draft/published snapshots,
 -- optimistic concurrency, media link, and revision history for projects_businesses.
+--
+-- The base columns (name, summary, province_or_area, public_latitude, ...,
+-- is_active, display_order) now hold the staff DRAFT. Public pages read only
+-- the published_* copy, and only when is_public AND published_at IS NOT NULL.
+--
+-- What it does to existing rows: adds nullable columns (plus draft_is_public
+-- and version_number with constant defaults, so no table rewrite) and copies
+-- each PUBLIC row's current values into its published_* copy, so every
+-- business or project that is public today stays public with the same text.
+-- Non-public rows get no published copy. Nothing is deleted.
 -- =============================================================================
 
 ALTER TABLE projects_businesses
@@ -16,6 +26,8 @@ ALTER TABLE projects_businesses
   ADD COLUMN IF NOT EXISTS published_latitude NUMERIC(8,5) CHECK (published_latitude BETWEEN -90 AND 90),
   ADD COLUMN IF NOT EXISTS published_longitude NUMERIC(8,5) CHECK (published_longitude BETWEEN -180 AND 180),
   ADD COLUMN IF NOT EXISTS published_media_id INTEGER REFERENCES media_assets(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS published_is_active BOOLEAN,
+  ADD COLUMN IF NOT EXISTS published_display_order INTEGER,
   ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS published_by INTEGER REFERENCES users(id) ON DELETE RESTRICT,
   ADD COLUMN IF NOT EXISTS updated_by INTEGER REFERENCES users(id) ON DELETE RESTRICT,
@@ -32,6 +44,8 @@ UPDATE projects_businesses
        published_sustainability_notes = CASE WHEN is_public THEN sustainability_notes ELSE NULL END,
        published_latitude = CASE WHEN is_public THEN public_latitude ELSE NULL END,
        published_longitude = CASE WHEN is_public THEN public_longitude ELSE NULL END,
+       published_is_active = CASE WHEN is_public THEN is_active ELSE NULL END,
+       published_display_order = CASE WHEN is_public THEN display_order ELSE NULL END,
        published_at = CASE WHEN is_public THEN COALESCE(published_at, updated_at, NOW()) ELSE NULL END;
 
 CREATE TABLE IF NOT EXISTS project_business_revisions (
@@ -45,3 +59,15 @@ CREATE TABLE IF NOT EXISTS project_business_revisions (
   created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_pb_revisions_entity ON project_business_revisions(project_business_id, created_at DESC);
+
+-- Public view from 016_hybrid_design_additions read the base (now draft)
+-- columns. Same columns, names and types (srca_readonly keeps its grant); it
+-- now reads only the published copy.
+CREATE OR REPLACE VIEW public_businesses AS
+SELECT bp.business_id, pb.published_name AS name, bp.slug, pb.published_summary AS summary,
+       pb.published_area AS province_or_area,
+       l.name AS location_name, bp.as_of_date, bp.active_employees, bp.progress_pct
+FROM business_progress bp
+JOIN projects_businesses pb ON pb.id = bp.business_id
+LEFT JOIN locations l ON l.id = pb.location_id
+WHERE pb.is_public AND pb.published_at IS NOT NULL AND pb.published_is_active;

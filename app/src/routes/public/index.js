@@ -250,10 +250,10 @@ function safeProject(r) {
 async function publicProjects({ kind, pillarSlug } = {}) {
   const { rows } = await db.query(
     `SELECT pb.id, pb.slug,
-            COALESCE(pb.published_name, pb.name) AS name,
-            COALESCE(pb.published_summary, pb.summary) AS summary,
-            COALESCE(pb.published_area, pb.province_or_area) AS province_or_area,
-            COALESCE(pb.published_sustainability_status, pb.sustainability_status) AS sustainability_status,
+            pb.published_name AS name,
+            pb.published_summary AS summary,
+            pb.published_area AS province_or_area,
+            pb.published_sustainability_status AS sustainability_status,
             pb.published_start_date AS start_date,
             pb.published_sustainability_notes AS sustainability_notes,
             pm.id AS media_id, pm.alt_text AS media_alt,
@@ -263,13 +263,13 @@ async function publicProjects({ kind, pillarSlug } = {}) {
               ORDER BY fe.entry_date DESC, fe.approved_at DESC LIMIT 1) AS computed_employees,
             pb.record_kind, p.slug AS pillar_slug, p.name AS pillar_name
        FROM projects_businesses pb
-       JOIN pillars p ON p.id = COALESCE(pb.published_pillar_id, pb.pillar_id)
+       JOIN pillars p ON p.id = pb.published_pillar_id
        LEFT JOIN publishable_media pm ON pm.id = pb.published_media_id
       WHERE pb.is_public = TRUE
-        AND pb.is_active = TRUE
         AND pb.published_at IS NOT NULL
+        AND pb.published_is_active = TRUE
         AND ($1::text IS NULL OR pb.record_kind = $1)
-      ORDER BY pb.display_order, name
+      ORDER BY pb.published_display_order, name
       LIMIT 500`,
     [kind || null]
   );

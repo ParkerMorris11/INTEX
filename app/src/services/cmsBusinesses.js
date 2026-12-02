@@ -5,9 +5,11 @@
  *
  * Working columns (name, summary, pillar_id, province_or_area, start_date,
  * sustainability_status, sustainability_notes, public_latitude/longitude,
- * draft_media_id, draft_is_public) hold the draft.
- * Public routes read ONLY published_* columns when is_public = TRUE AND
- * published_at IS NOT NULL.
+ * draft_media_id, draft_is_public, is_active, display_order) hold the draft.
+ * Public routes read ONLY published_* columns (never the working columns, not
+ * even as a fallback) when is_public = TRUE AND published_at IS NOT NULL.
+ * is_active still drives the internal field-app project list right away; the
+ * public site uses published_is_active.
  */
 
 const db = require('../config/db');
@@ -75,7 +77,11 @@ function parseInput(body, isCreate = false) {
   const rawMedia = b.media_id !== undefined ? String(b.media_id).trim() : '';
   const mediaId = rawMedia ? toId(rawMedia) : null;
   if (rawMedia && !mediaId) throw new BusinessError(400, 'Invalid image selection.');
-  const isActive = b.is_active === undefined ? true : (b.is_active === 'on' || b.is_active === 'true' || b.is_active === true);
+  // The create form has no "active" box (new rows start active). On the edit
+  // form an unticked checkbox sends nothing, which must mean inactive.
+  const isActive = isCreate && b.is_active === undefined
+    ? true
+    : (b.is_active === 'on' || b.is_active === 'true' || b.is_active === true);
   const draftIsPublic = b.draft_is_public === 'on' || b.draft_is_public === 'true' || b.draft_is_public === true;
   const displayOrder = Math.min(999, Math.max(1, Number.parseInt(b.display_order, 10) || 1));
 
@@ -130,9 +136,9 @@ function snapshotPublished(row) {
     public_latitude: row.published_latitude !== null ? Number(row.published_latitude) : null,
     public_longitude: row.published_longitude !== null ? Number(row.published_longitude) : null,
     media_id: row.published_media_id,
-    is_active: row.is_active,
+    is_active: row.published_is_active,
     is_public: row.is_public,
-    display_order: row.display_order,
+    display_order: row.published_display_order,
   };
 }
 
@@ -298,6 +304,7 @@ async function publishBusiness(req, idRaw, body) {
               published_sustainability_notes = sustainability_notes,
               published_latitude = public_latitude, published_longitude = public_longitude,
               published_media_id = draft_media_id, is_public = draft_is_public,
+              published_is_active = is_active, published_display_order = display_order,
               published_at = NOW(), published_by = $2, version_number = version_number + 1
         WHERE id = $1
         RETURNING *`,
@@ -335,6 +342,7 @@ async function unpublishBusiness(req, idRaw, body) {
               published_area = NULL, published_start_date = NULL,
               published_sustainability_status = NULL, published_sustainability_notes = NULL,
               published_latitude = NULL, published_longitude = NULL, published_media_id = NULL,
+              published_is_active = NULL, published_display_order = NULL,
               version_number = version_number + 1
         WHERE id = $1
         RETURNING *`,
@@ -409,11 +417,12 @@ async function rollbackBusiness(req, idRaw, revisionIdRaw, body) {
           SET pillar_id = $2, name = $3, province_or_area = $4, summary = $5, start_date = $6,
               sustainability_status = $7, sustainability_notes = $8,
               public_latitude = $9, public_longitude = $10,
-              draft_media_id = $11, draft_is_public = $12, display_order = $13,
+              draft_media_id = $11, draft_is_public = $12, display_order = $13, is_active = $15,
               published_pillar_id = $2, published_name = $3, published_area = $4, published_summary = $5,
               published_start_date = $6, published_sustainability_status = $7,
               published_sustainability_notes = $8, published_latitude = $9, published_longitude = $10,
               published_media_id = $11, is_public = $12,
+              published_display_order = $13, published_is_active = $15,
               published_at = NOW(), published_by = $14, updated_by = $14,
               version_number = version_number + 1
         WHERE id = $1
@@ -421,7 +430,8 @@ async function rollbackBusiness(req, idRaw, revisionIdRaw, body) {
       [id, s.pillar_id, s.name, s.province_or_area, s.summary, s.start_date || null,
         s.sustainability_status || null, s.sustainability_notes || null,
         s.public_latitude ?? null, s.public_longitude ?? null,
-        mediaId, s.is_public !== false, s.display_order || current.display_order, req.user.id]
+        mediaId, s.is_public !== false, s.display_order || current.display_order, req.user.id,
+        s.is_active === undefined || s.is_active === null ? current.is_active : s.is_active !== false]
     );
     const updated = rows[0];
     await client.query(

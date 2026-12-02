@@ -167,22 +167,22 @@ async function getMapPins() {
 
   const businessPins = await db.query(
     `SELECT pb.id,
-            COALESCE(pb.published_name, pb.name) AS name,
-            COALESCE(pb.published_area, pb.province_or_area) AS province_or_area,
-            COALESCE(pb.published_sustainability_status, pb.sustainability_status) AS sustainability_status,
+            pb.published_name AS name,
+            pb.published_area AS province_or_area,
+            pb.published_sustainability_status AS sustainability_status,
             p.slug AS pillar_slug, p.name AS pillar_name,
-            ROUND(COALESCE(pb.published_latitude, pb.public_latitude), 2)::float  AS lat,
-            ROUND(COALESCE(pb.published_longitude, pb.public_longitude), 2)::float AS lng,
+            ROUND(pb.published_latitude, 2)::float  AS lat,
+            ROUND(pb.published_longitude, 2)::float AS lng,
             pm.id AS photo_media_id
        FROM projects_businesses pb
-       JOIN pillars p ON p.id = COALESCE(pb.published_pillar_id, pb.pillar_id)
+       JOIN pillars p ON p.id = pb.published_pillar_id
        LEFT JOIN publishable_media pm ON pm.id = pb.published_media_id
       WHERE pb.record_kind = 'business'
         AND pb.is_public = TRUE
-        AND pb.is_active = TRUE
         AND pb.published_at IS NOT NULL
-        AND COALESCE(pb.published_latitude, pb.public_latitude) IS NOT NULL
-        AND COALESCE(pb.published_longitude, pb.public_longitude) IS NOT NULL`
+        AND pb.published_is_active = TRUE
+        AND pb.published_latitude IS NOT NULL
+        AND pb.published_longitude IS NOT NULL`
   );
 
   const pins = entryPins.rows.map((r) => {

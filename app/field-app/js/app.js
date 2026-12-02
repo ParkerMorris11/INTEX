@@ -59,7 +59,7 @@ function projectName(id) {
 // Header: offline banner, sign-in banner, pending count + upload size
 // ---------------------------------------------------------------------------
 async function renderHeader(s = sync.getState()) {
-  const { count, photoCount, failedPhotoCount, bytes } = await sync.pendingSummary();
+  const { count, photoCount, failedPhotoCount, bytes } = await sync.pendingSummary(me ? me.id : null);
   const parts = [];
   if (count) parts.push(`${count} ${count === 1 ? 'entry' : 'entries'}`);
   if (photoCount) parts.push(`${photoCount} photo${photoCount === 1 ? '' : 's'}`);
@@ -96,7 +96,9 @@ async function renderHeader(s = sync.getState()) {
 // Screens
 // ---------------------------------------------------------------------------
 async function showList() {
-  const [entries, photos] = await Promise.all([store.entries.all(), store.photos.all()]);
+  const [allEntries, photos] = await Promise.all([store.entries.all(), store.photos.all()]);
+  const entries = me ? allEntries.filter((e) => e.owner_user_id === me.id) : [];
+  const otherCount = me ? allEntries.length - entries.length : 0;
   entries.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
 
   const items = entries.map((e) => {
@@ -104,7 +106,6 @@ async function showList() {
     const rb = reviewBadge(e);
     const ps = photos.filter((p) => p.entry_local_id === e.local_id);
     const sent = ps.filter((p) => p.status === 'uploaded').length;
-    const otherUser = me && e.owner_user_id !== me.id;
     const href = e.sync_state === 'conflict' ? `#/conflict/${e.local_id}` : `#/entry/${e.local_id}`;
     return h('li', {},
       h('a', { class: 'entry-card', href },
@@ -117,14 +118,21 @@ async function showList() {
         e.progress ? h('div', { class: 'entry-meta' }, e.progress) : null,
         rb ? h('span', { class: `badge small ${rb[1]}` }, rb[0]) : null,
         e.review_status === 'returned' && e.reviewer_note ? h('p', { class: 'note' }, `Admin says: ${e.reviewer_note}`) : null,
-        e.last_error && e.sync_state !== 'synced' ? h('p', { class: 'note' }, e.last_error) : null,
-        otherUser ? h('p', { class: 'note' }, `Saved by ${e.owner_name || 'another user'} — they must sign in to send it.`) : null));
+        e.last_error && e.sync_state !== 'synced' ? h('p', { class: 'note' }, e.last_error) : null));
   });
+
+  let otherNotice = null;
+  if (!me && allEntries.length > 0) {
+    otherNotice = h('p', { class: 'help' }, `${allEntries.length} ${allEntries.length === 1 ? 'entry is' : 'entries are'} saved on this phone. Sign in to view or send ${allEntries.length === 1 ? 'it' : 'them'}.`);
+  } else if (otherCount > 0) {
+    otherNotice = h('p', { class: 'help' }, `${otherCount} ${otherCount === 1 ? 'entry' : 'entries'} from another worker ${otherCount === 1 ? 'is' : 'are'} saved on this phone. They must sign in to view or send ${otherCount === 1 ? 'it' : 'them'}.`);
+  }
 
   main.replaceChildren(
     h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry'),
     h('h2', {}, 'My entries'),
-    items.length ? h('ul', { class: 'entry-list' }, items) : h('p', { class: 'empty' }, 'No entries yet. Tap "New entry" to start.'));
+    items.length ? h('ul', { class: 'entry-list' }, items) : h('p', { class: 'empty' }, 'No entries yet. Tap "New entry" to start.'),
+    otherNotice);
 }
 
 async function showForm(localId) {
@@ -135,10 +143,10 @@ async function showForm(localId) {
     return;
   }
   const entry = localId ? await store.entries.get(localId) : null;
-  if (localId && !entry) { location.hash = '#/'; return; }
+  if (localId && (!entry || entry.owner_user_id !== me.id)) { location.hash = '#/'; return; }
   const existingPhotos = entry ? await store.photos.forEntry(entry.local_id) : [];
-  // Approved entries are locked; other people's entries are view-only on a shared phone.
-  const readOnly = Boolean(entry && (entry.review_status === 'approved' || entry.owner_user_id !== me.id));
+  // Approved entries are locked from edits.
+  const readOnly = Boolean(entry && entry.review_status === 'approved');
 
   const wrap = h('div', {});
   main.replaceChildren(h('h2', {}, entry ? (readOnly ? 'Entry (view only)' : 'Edit entry') : 'New entry'), wrap);
@@ -165,9 +173,7 @@ async function showForm(localId) {
       record.attempts = 0;
       record.next_try_at = null;
       record.last_error = null;
-      await store.entries.put(record);
-      for (const p of newPhotos) await store.photos.put({ ...p, entry_local_id: id });
-      for (const uuid of removed) await store.photos.remove(uuid);
+      await store.saveEntryWithPhotos(record, newPhotos, removed);
 
       store.requestPersistence();
       sync.requestBackgroundSync();
@@ -179,13 +185,15 @@ async function showForm(localId) {
 
 async function showConflict(localId) {
   const entry = await store.entries.get(localId);
-  if (!entry || entry.sync_state !== 'conflict' || !entry.server_copy) { location.hash = '#/'; return; }
+  // Same rule as the form: only the signed-in owner may see or settle it.
+  if (!me || !entry || entry.owner_user_id !== me.id
+    || entry.sync_state !== 'conflict' || !entry.server_copy) { location.hash = '#/'; return; }
   const wrap = h('div', {});
   main.replaceChildren(wrap);
   renderConflict(wrap, {
     entry, ref,
-    onKeepMine: async () => { await store.entries.put(keepMine(entry)); location.hash = '#/'; sync.syncNow({ force: true }); },
-    onUseServer: async () => { await store.entries.put(useServer(entry)); location.hash = '#/'; sync.syncNow({ force: true }); },
+    onKeepMine: async () => { await store.saveEntryWithPhotos(keepMine(entry)); location.hash = '#/'; sync.syncNow({ force: true }); },
+    onUseServer: async () => { await store.saveEntryWithPhotos(useServer(entry)); location.hash = '#/'; sync.syncNow({ force: true }); },
     onBack: () => { location.hash = '#/'; },
   });
 }
@@ -204,14 +212,16 @@ async function route() {
 // Sign out with an unsynced-work guard (phones are shared between staff)
 // ---------------------------------------------------------------------------
 signOutBtn.addEventListener('click', async () => {
-  const { count, photoCount } = await sync.pendingSummary();
+  const { count, photoCount } = await sync.pendingSummary(me ? me.id : null);
   if (count || photoCount) {
     const ok = confirm(`You have ${count} unsynced entries and ${photoCount} photos on this phone. ` +
       'Signing out before they sync may delay your records. They will stay on this phone and send next time you sign in. Sign out anyway?');
     if (!ok) return;
   }
-  // Logout route belongs to the auth lane. We never clear IndexedDB here.
-  // JSON body: the auth lane's csrf.verifyApi accepts same-origin JSON without a form token.
+  // Clear cached user identity so another person on a shared phone cannot
+  // record entries under the previous user while offline. Never clear entries/photos.
+  await store.meta.set('me', null).catch(() => {});
+  me = null;
   try {
     await fetch('/logout', {
       method: 'POST',
@@ -230,9 +240,18 @@ wifiToggle.addEventListener('change', () => sync.setWifiOnly(wifiToggle.checked)
 // Start-up
 // ---------------------------------------------------------------------------
 async function start() {
-  me = (await store.meta.get('me')) || null;
-  ref = (await store.meta.get('reference')) || null;
-  wifiToggle.checked = await sync.getWifiOnly();
+  try {
+    // Another open tab may be mid-sync; only reset "syncing"/"uploading" leftovers
+    // when we can take the sync lock (if we can't, that tab owns them).
+    await sync.runExclusive(() => store.recoverStuckStates());
+    me = (await store.meta.get('me')) || null;
+    ref = (await store.meta.get('reference')) || null;
+    wifiToggle.checked = await sync.getWifiOnly();
+  } catch {
+    pendingEl.textContent = 'Storage unavailable';
+    main.replaceChildren(h('p', { class: 'empty' }, 'Offline storage is blocked in this browser (e.g. Private Browsing). Use a normal browser window.'));
+    return;
+  }
 
   sync.onChange(async (s) => {
     const fresh = await store.meta.get('me');

@@ -208,3 +208,24 @@ test('a field worker cannot see or edit another worker\'s entry', async () => {
   assert.equal(list.status, 200);
   assert.ok(!list.json().entries.some((e) => e.id === entry.id));
 });
+
+test('an entry sent under another signed-in user is refused (wrong_user), never filed under them', async () => {
+  const csid = h.uuid();
+  // The phone saved this as worker, but the session cookie is now worker2's.
+  const post = await worker2.client.postJson('/api/field/entries', visit(csid, { expected_user_id: worker.user.id }));
+  assert.equal(post.status, 409, post.text);
+  assert.equal(post.json().error, 'wrong_user');
+  const { rows } = await h.db.query('SELECT id FROM field_entries WHERE client_submission_id = $1', [csid]);
+  assert.equal(rows.length, 0, 'nothing may be created under the wrong account');
+
+  // A reviewer's session must not edit a worker's entry on the worker's behalf either.
+  const entry = await createEntry(worker.client);
+  const put = await reviewer.client.putJson(`/api/field/entries/${entry.id}`, edit(entry, 1, { notes: 'changed', expected_user_id: worker.user.id }));
+  assert.equal(put.status, 409, put.text);
+  assert.equal((await entryRow(entry.id)).notes, entry.notes);
+
+  // The right user with the same field still works.
+  const ok = await worker.client.postJson('/api/field/entries', visit(h.uuid(), { expected_user_id: worker.user.id }));
+  assert.equal(ok.status, 201, ok.text);
+  h.trackEntry(ok.json().entry.id);
+});

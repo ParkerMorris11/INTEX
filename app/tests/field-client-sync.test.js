@@ -35,7 +35,7 @@ function makeIdbShim() {
     return req;
   }
 
-  function makeStore(name, pending) {
+  function makeStore(name, pending, snapshot) {
     const map = stores.get(name);
     const kp = keyPaths[name];
     const track = (fn) => {
@@ -47,6 +47,11 @@ function makeIdbShim() {
       getAll: () => track(() => [...map.values()].map((v) => structuredClone(v))),
       get: (k) => track(() => (map.has(k) ? structuredClone(map.get(k)) : undefined)),
       put: (val, key) => track(() => {
+        if (val && val.simulateQuotaError) {
+          const err = new Error('QuotaExceededError');
+          err.name = 'QuotaExceededError';
+          throw err;
+        }
         const k = kp ? val[kp] : key;
         map.set(k, structuredClone(val));
         return k;
@@ -69,17 +74,24 @@ function makeIdbShim() {
     transaction: (names) => {
       const list = Array.isArray(names) ? names : [names];
       const pending = [];
+      const snapshots = new Map(list.map((n) => [n, new Map(stores.get(n))]));
+      let aborted = false;
       const tx = {
         oncomplete: null,
         onerror: null,
         onabort: null,
+        abort: () => {
+          aborted = true;
+          for (const [n, snap] of snapshots) stores.set(n, snap);
+          if (tx.onabort) tx.onabort();
+        },
         objectStore: (n) => {
           if (!list.includes(n)) throw new Error(`Store ${n} not in transaction`);
-          return makeStore(n, pending);
+          return makeStore(n, pending, snapshots.get(n));
         },
       };
       setImmediate(() => {
-        if (tx.oncomplete) tx.oncomplete();
+        if (!aborted && tx.oncomplete) tx.oncomplete();
       });
       return tx;
     },
@@ -374,6 +386,187 @@ test('423 Locked preserves local data with locked state and visible error', asyn
   assert.match(entry.last_error, /Approved on server/);
 });
 
+test('atomic saveEntryWithPhotos rolls back entry if photo write hits QuotaExceededError', async () => {
+  const entryId = '88888888-8888-4888-8888-888888888888';
+  const entry = {
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    sync_state: 'local',
+    dirty: true,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01' },
+  };
+  const badPhoto = {
+    photo_uuid: '99999999-9999-4999-8999-999999999999',
+    simulateQuotaError: true,
+  };
+
+  await assert.rejects(
+    () => store.saveEntryWithPhotos(entry, [badPhoto], []),
+    /QuotaExceededError/
+  );
+  assert.equal(await store.entries.get(entryId), undefined, 'entry must not persist if photo fails');
+  assert.equal((await store.photos.forEntry(entryId)).length, 0);
+});
+
+test('recoverStuckStates restores syncing/uploading items without losing blobs or consent', async () => {
+  const entryId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const photoUuid = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  await store.entries.put({
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    sync_state: 'syncing',
+    progress: 'Sending entry…',
+    dirty: true,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01' },
+  });
+  await store.photos.put({
+    photo_uuid: photoUuid,
+    entry_local_id: entryId,
+    status: 'uploading',
+    blob: new Blob(['kept'], { type: 'image/jpeg' }),
+    consent: { no_people: true, kind: 'receipt' },
+  });
+
+  await store.recoverStuckStates();
+  const e = await store.entries.get(entryId);
+  const p = (await store.photos.forEntry(entryId))[0];
+  assert.equal(e.sync_state, 'local');
+  assert.equal(e.progress, null);
+  assert.equal(p.status, 'waiting');
+  assert.ok(p.blob !== null, 'blob preserved');
+  assert.equal(p.consent.kind, 'receipt');
+});
+
+test('concurrent local edit during in-flight POST preserves newer data and dirty flag', async () => {
+  const entryId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const initial = {
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    sync_state: 'local',
+    dirty: true,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01', notes: 'first draft' },
+  };
+  await store.saveEntryWithPhotos(initial, [], []);
+
+  let editedMidFlight = false;
+  globalThis.fetch = async (url, opts) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (url === '/api/field/entries' && opts.method === 'POST') {
+      // User edits the entry while the POST is in flight!
+      const cur = await store.entries.get(entryId);
+      cur.data.notes = 'newer edit while offline/syncing';
+      cur.dirty = true;
+      cur.sync_state = 'local';
+      await store.saveEntryWithPhotos(cur, [], []);
+      editedMidFlight = true;
+      return jsonRes(201, { entry: { id: 301, client_submission_id: entryId, version_number: 1, review_status: 'pending' } });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+
+  await sync.syncNow();
+  assert.equal(editedMidFlight, true);
+  const after = await store.entries.get(entryId);
+  assert.equal(after.data.notes, 'newer edit while offline/syncing', 'newer edit must not be overwritten');
+  assert.equal(after.dirty, true, 'dirty flag must remain true so newer edit sends on next PUT');
+  assert.equal(after.server_id, 301, 'server_id attached for next PUT');
+  // The save's own syncNow() returned early (a pass was running), so this pass
+  // must leave a timer that sends the PUT.
+  assert.ok(activeTimers().some((t) => t.ms < 5000), 'a prompt retry is scheduled for the newer edit');
+});
+
+test('pendingSummary(ownerId) isolates counts and bytes per user on a shared phone', async () => {
+  await store.entries.put({
+    local_id: 'user-a-1',
+    client_submission_id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+    owner_user_id: 1,
+    sync_state: 'local',
+    dirty: true,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01', notes: 'secret A' },
+  });
+  await store.photos.put({
+    photo_uuid: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    entry_local_id: 'user-a-1',
+    status: 'waiting',
+    size: 50000,
+  });
+  await store.entries.put({
+    local_id: 'user-b-1',
+    client_submission_id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+    owner_user_id: 2,
+    sync_state: 'local',
+    dirty: true,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01' },
+  });
+
+  const sumB = await sync.pendingSummary(2);
+  assert.equal(sumB.count, 1);
+  assert.equal(sumB.photoCount, 0);
+  assert.equal(sumB.otherUserEntries, 1);
+  assert.ok(sumB.bytes < 50000, 'must not include User A photo bytes');
+});
+
+test('editing an entry while its photos upload keeps the edit and pauses the remaining photos', async () => {
+  const entryId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const base = {
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    server_id: 401,
+    version_number: 1,
+    review_status: 'pending',
+    sync_state: 'photos_waiting',
+    dirty: false,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01', notes: 'sent version' },
+  };
+  const photo = (n) => ({
+    photo_uuid: `eeeeeeee-eeee-4eee-8eee-00000000000${n}`,
+    entry_local_id: entryId,
+    type: 'image/jpeg',
+    size: 3,
+    blob: new Blob(['abc'], { type: 'image/jpeg' }),
+    consent: { no_people: true, kind: 'site' },
+    status: 'waiting',
+    attempts: 0,
+  });
+  await store.saveEntryWithPhotos(base, [photo(1), photo(2)], []);
+
+  let uploads = 0;
+  globalThis.fetch = async (url, opts) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (url === '/api/field/entries/401/photos/presign') {
+      return jsonRes(200, { mode: 'direct', upload_url: '/api/field/entries/401/photos', csrf_token: 't' });
+    }
+    if (url === '/api/field/entries/401/photos' && opts.method === 'POST') {
+      uploads += 1;
+      if (uploads === 1) {
+        // The user saves an edit while photo 1 is still uploading.
+        const cur = await store.entries.get(entryId);
+        cur.data.notes = 'edited during upload';
+        cur.dirty = true;
+        cur.sync_state = 'local';
+        await store.saveEntryWithPhotos(cur, [], []);
+      }
+      return jsonRes(201, { ok: true });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+
+  // The entry starts clean, so this pass only uploads photos; the edit lands mid-loop.
+  await sync.syncNow();
+  const after = await store.entries.get(entryId);
+  assert.equal(after.data.notes, 'edited during upload', 'photo loop must not overwrite a newer edit');
+  assert.equal(after.dirty, true);
+  assert.equal(uploads, 1, 'remaining photos wait until the edited entry is sent');
+});
+
 test('a waiting photo under a conflicted entry does not wake the retry timer', async () => {
   const entryId = '88888888-8888-4888-8888-888888888888';
   await store.entries.put({
@@ -489,6 +682,59 @@ test('pullStatuses clears local locked state when server un-approves an entry', 
   assert.equal(entry.last_error, null);
 });
 
+test('photo deleted mid-upload is not resurrected when upload finishes', async () => {
+  const entryId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  const photoUuid = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+  await store.entries.put({
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    server_id: 109,
+    version_number: 1,
+    local_revision: 1,
+    sync_state: 'photos_waiting',
+    dirty: false,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01' },
+  });
+  await store.photos.put({
+    photo_uuid: photoUuid,
+    entry_local_id: entryId,
+    status: 'waiting',
+    attempts: 0,
+    size: 10,
+    mime_type: 'image/jpeg',
+    blob: new Blob(['x'], { type: 'image/jpeg' }),
+  });
+
+  globalThis.fetch = async (url) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (url === '/api/field/entries/109/photos/presign') {
+      // Simulate user deleting the photo while presign/upload is in flight
+      await store.photos.remove(photoUuid);
+      return jsonRes(200, { mode: 'done' });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+
+  await sync.syncNow();
+  const photos = await store.photos.forEntry(entryId);
+  assert.equal(photos.length, 0, 'deleted photo must not be resurrected after upload');
+  const entry = await store.entries.get(entryId);
+  assert.equal(entry.sync_state, 'synced');
+});
+
+test('acquireLease defaults to 150s (> 120s upload timeout) and syncNow releases lease in finally', async () => {
+  const before = Date.now();
+  const ok = await store.meta.acquireLease('sync_lock', 'tab-a');
+  assert.equal(ok, true);
+  const lease = await store.meta.get('sync_lock');
+  assert.ok(lease.expires_at >= before + 145000, 'default lease TTL must exceed 120s upload timeout');
+  await store.meta.releaseLease('sync_lock', 'tab-a');
+  assert.equal(await store.meta.get('sync_lock'), undefined);
+});
+
 test('a failing /me with Retry-After gates elapsed item deadlines (no 1.5 s hammering)', async () => {
   await store.entries.put({
     local_id: 'e-gated',
@@ -546,4 +792,76 @@ test('a photo set back to waiting while a pass is running still gets a retry tim
   const timers = activeTimers();
   assert.equal(timers.length, 1, 'the retried photo must not be stranded');
   assert.ok(timers[0].ms >= 1500 && timers[0].ms < 5000, `prompt retry expected, got ${timers[0].ms}ms`);
+});
+
+test('saving a form opened before the first POST finished keeps the new server_id, so the edit is still sent', async () => {
+  const entryId = 'f0f0f0f0-f0f0-4f0f-8f0f-f0f0f0f0f0f0';
+  await store.saveEntryWithPhotos({
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    server_id: null,
+    sync_state: 'local',
+    dirty: true,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01', notes: 'first' },
+  }, [], []);
+  const formSnapshot = await store.entries.get(entryId); // the form opens here
+
+  globalThis.fetch = async (url, opts) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (url === '/api/field/entries' && opts.method === 'POST') {
+      return jsonRes(201, { entry: { id: 501, client_submission_id: entryId, version_number: 1, review_status: 'pending' } });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+  await sync.syncNow(); // POST lands; the stored row now has server_id 501
+
+  // The still-open form saves its stale snapshot.
+  formSnapshot.data = { ...formSnapshot.data, notes: 'second' };
+  formSnapshot.dirty = true;
+  formSnapshot.sync_state = 'local';
+  await store.saveEntryWithPhotos(formSnapshot, [], []);
+
+  const after = await store.entries.get(entryId);
+  assert.equal(after.server_id, 501, 'must PUT the edit, not re-POST into the duplicate path');
+  assert.equal(after.version_number, 1);
+  assert.equal(after.data.notes, 'second');
+  assert.equal(after.dirty, true);
+  assert.equal(after.local_revision, 2);
+
+  // A second form opened from the same old snapshot must not reuse revision 2.
+  const otherSnapshot = { ...formSnapshot, local_revision: 1, data: { ...formSnapshot.data, notes: 'third' } };
+  await store.saveEntryWithPhotos(otherSnapshot, [], []);
+  assert.equal((await store.entries.get(entryId)).local_revision, 3, 'revision bumps from the stored row, not the snapshot');
+});
+
+test('a 409 wrong_user stops the pass and leaves the entry unsent', async () => {
+  const entryId = 'f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1';
+  await store.entries.put({
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    sync_state: 'local',
+    dirty: true,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01' },
+  });
+  let sentBody = null;
+  globalThis.fetch = async (url, opts) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries' && opts.method === 'POST') {
+      sentBody = JSON.parse(opts.body);
+      return jsonRes(409, { error: 'wrong_user', message: 'Signed in as a different user.' });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+  await sync.syncNow();
+  assert.equal(sentBody.expected_user_id, 7);
+  const after = await store.entries.get(entryId);
+  assert.equal(after.server_id ?? null, null);
+  assert.equal(after.dirty, true);
+  assert.notEqual(after.sync_state, 'needs_fix');
+  assert.equal(sync.getState().signedOut, true);
 });

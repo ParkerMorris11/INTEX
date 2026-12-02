@@ -78,12 +78,23 @@ function backoffMs(attempts) {
   return Math.min(600000, 5000 * 2 ** Math.min(attempts, 7)) + Math.floor(Math.random() * 2000);
 }
 
-/** How many entries/photos are waiting and how many bytes they'll cost to send. */
-export async function pendingSummary() {
+/** How many entries/photos are waiting for the current user and how many bytes they'll cost. */
+export async function pendingSummary(ownerId) {
+  const meId = ownerId !== undefined ? ownerId : (await store.meta.get('me'))?.id ?? null;
   const [entries, photos] = await Promise.all([store.entries.all(), store.photos.all()]);
+  const ownedIds = new Set();
   let count = 0;
   let bytes = 0;
+  let otherUserEntries = 0;
   for (const e of entries) {
+    if (meId !== null && e.owner_user_id !== meId) {
+      if (needsSend(e) || e.sync_state === 'conflict' || e.sync_state === 'needs_fix' || e.sync_state === 'error' || e.sync_state === 'photos_waiting') {
+        otherUserEntries += 1;
+      }
+      continue;
+    }
+    if (meId === null) continue;
+    ownedIds.add(e.local_id);
     if (needsSend(e) || e.sync_state === 'conflict' || e.sync_state === 'needs_fix' || e.sync_state === 'locked' || e.sync_state === 'error') {
       count += 1;
       bytes += new Blob([JSON.stringify(e.data)]).size;
@@ -92,10 +103,11 @@ export async function pendingSummary() {
   let photoCount = 0;
   let failedPhotoCount = 0;
   for (const p of photos) {
+    if (!ownedIds.has(p.entry_local_id)) continue;
     if (p.status === 'error') { failedPhotoCount += 1; }
     else if (p.status !== 'uploaded') { photoCount += 1; bytes += p.size || 0; }
   }
-  return { count, photoCount, failedPhotoCount, bytes };
+  return { count, photoCount, failedPhotoCount, bytes, otherUserEntries };
 }
 
 /** Who is signed in right now (server truth). Cached so offline entries can be tagged. */
@@ -151,12 +163,17 @@ export function serverToData(s) {
 }
 
 async function sendEntry(e) {
-  e.sync_state = 'syncing';
-  e.progress = 'Sending entry…';
-  await store.entries.put(e);
+  const sentRevision = e.local_revision || 0;
+  await store.entries.updateIfRevision(e.local_id, sentRevision, (cur) => {
+    cur.sync_state = 'syncing';
+    cur.progress = 'Sending entry…';
+    return cur;
+  });
   emit();
 
-  const body = { ...e.data, client_submission_id: e.client_submission_id };
+  // expected_user_id: the server refuses (409 wrong_user) if the session cookie
+  // now belongs to someone else, e.g. another tab signed in mid-pass.
+  const body = { ...e.data, client_submission_id: e.client_submission_id, expected_user_id: e.owner_user_id };
   let res;
   if (!e.server_id) {
     res = await fetchWithTimeout('/api/field/entries', {
@@ -176,41 +193,60 @@ async function sendEntry(e) {
   const json = await res.json().catch(() => null);
 
   if (res.status === 401) throw new AuthError();
-  if (res.ok && json && json.entry) {
-    applyServer(e, json.entry);
-    e.resolution = null;
-    e.dirty = false;
-    e.attempts = 0;
-    e.last_error = null;
-    e.sync_state = 'synced';
-  } else if (res.status === 409 && json && json.server) {
-    e.sync_state = 'conflict';
-    e.server_copy = json.server;
-  } else if (res.status === 423 && json && json.server) {
-    // Approved while we were offline. The approved server copy becomes the
-    // entry's data (applyServer moves version_number up to it, so keeping our
-    // older numbers would later resend them over a reviewer's correction).
-    // The edit that didn't apply is kept in unapplied_data, never thrown away.
-    e.unapplied_data = e.data;
-    applyServer(e, json.server);
-    e.data = serverToData(json.server);
-    e.server_copy = json.server;
-    e.resolution = null;
-    e.dirty = false;
-    e.sync_state = 'locked';
-    e.last_error = 'Approved on server before your offline edit arrived. Your local changes were not applied.';
-  } else if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
-    // The server rejected the content; retrying the same thing won't help.
-    e.sync_state = 'needs_fix';
-    e.last_error = (json && (json.messages ? json.messages.join(' ') : json.message)) || `Rejected (${res.status})`;
-  } else {
+  // Signed in as someone else now: stop this pass without touching the entry.
+  if (res.status === 409 && json && json.error === 'wrong_user') throw new AuthError();
+  if (!(res.ok && json && json.entry) && !(res.status === 409 && json && json.server)
+    && !(res.status === 423 && json && json.server)
+    && !(res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)) {
     const err = new Error((json && json.message) || `Server answered ${res.status}`);
     err.status = res.status;
     err.retryAfterMs = parseRetryAfterMs(res);
     throw err;
   }
-  e.progress = null;
-  await store.entries.put(e);
+
+  const outcome = await store.entries.updateIfRevision(e.local_id, sentRevision, (cur) => {
+    if (res.ok && json && json.entry) {
+      applyServer(cur, json.entry);
+      cur.resolution = null;
+      cur.dirty = false;
+      cur.attempts = 0;
+      cur.last_error = null;
+      cur.sync_state = 'synced';
+    } else if (res.status === 409 && json && json.server) {
+      cur.sync_state = 'conflict';
+      cur.server_copy = json.server;
+    } else if (res.status === 423 && json && json.server) {
+      // Approved while we were offline. The approved server copy becomes the
+      // entry's data (applyServer moves version_number up to it, so keeping our
+      // older numbers would later resend them over a reviewer's correction).
+      // The edit that didn't apply is kept in unapplied_data, never thrown away.
+      cur.unapplied_data = cur.data;
+      applyServer(cur, json.server);
+      cur.data = serverToData(json.server);
+      cur.server_copy = json.server;
+      cur.resolution = null;
+      cur.dirty = false;
+      cur.sync_state = 'locked';
+      cur.last_error = 'Approved on server before your offline edit arrived. Your local changes were not applied.';
+    } else {
+      cur.sync_state = 'needs_fix';
+      cur.last_error = (json && (json.messages ? json.messages.join(' ') : json.message)) || `Rejected (${res.status})`;
+    }
+    cur.progress = null;
+    return cur;
+  });
+
+  // If the user edited the entry while this request was in flight, preserve
+  // their newer local data and dirty flag, and only attach server_id/version.
+  if (!outcome.applied && outcome.current && res.ok && json && json.entry) {
+    const cur = outcome.current;
+    await store.entries.updateIfRevision(e.local_id, cur.local_revision || 0, (latest) => {
+      if (!latest.server_id) latest.server_id = json.entry.id;
+      latest.version_number = json.entry.version_number;
+      latest.progress = null;
+      return latest;
+    });
+  }
   emit();
 }
 
@@ -221,9 +257,11 @@ async function sendPhotos(e, me) {
     // Update entry state if permanent failures remain.
     const failed = allPhotos.filter((p) => p.status === 'error');
     if (failed.length && e.sync_state !== 'error' && e.sync_state !== 'locked') {
-      e.sync_state = 'error';
-      e.last_error = 'A photo was rejected — open the entry to fix or retry.';
-      await store.entries.put(e);
+      await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
+        cur.sync_state = 'error';
+        cur.last_error = 'A photo was rejected — open the entry to fix or retry.';
+        return cur;
+      });
     }
     return;
   }
@@ -236,10 +274,12 @@ async function sendPhotos(e, me) {
       p.last_error = 'Entry was approved on the server — new photos cannot be added.';
       await store.photos.put(p);
     }
-    e.progress = null;
-    e.sync_state = 'locked';
-    e.last_error = 'Entry was approved on the server — pending photos could not be added.';
-    await store.entries.put(e);
+    await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
+      cur.progress = null;
+      cur.sync_state = 'locked';
+      cur.last_error = 'Entry was approved on the server — pending photos could not be added.';
+      return cur;
+    });
     emit();
     return;
   }
@@ -249,11 +289,17 @@ async function sendPhotos(e, me) {
   for (const p of retryable) {
     i += 1;
     if (p.next_try_at && p.next_try_at > Date.now()) continue;
-    e.sync_state = 'syncing';
-    e.progress = `Uploading photo ${i} of ${total}`;
-    await store.entries.put(e);
+    // Never write the stale `e` back: the user may have edited the entry while
+    // an earlier photo was uploading. If they did, stop here; the next pass
+    // sends the newer entry first, then the remaining photos.
+    const marked = await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
+      cur.sync_state = 'syncing';
+      cur.progress = `Uploading photo ${i} of ${total}`;
+      return cur;
+    });
+    if (!marked.applied) break;
     p.status = 'uploading';
-    await store.photos.put(p);
+    if (!(await store.photos.putIfExists(p))) continue;
     emit();
     try {
       await uploadPhoto(e.server_id, p, fetchWithTimeout);
@@ -262,28 +308,30 @@ async function sendPhotos(e, me) {
       p.last_error = null;
       p.next_try_at = null;
     } catch (err) {
-      if (err instanceof AuthError) { p.status = 'waiting'; await store.photos.put(p); throw err; }
+      if (err instanceof AuthError) { p.status = 'waiting'; await store.photos.putIfExists(p); throw err; }
       p.attempts = (p.attempts || 0) + 1;
       p.status = err.permanent ? 'error' : 'waiting';
       p.last_error = err.name === 'AbortError' ? 'Connection too slow — will retry.' : err.message;
       const delay = err.retryAfterMs || backoffMs(p.attempts);
       p.next_try_at = err.permanent ? null : Date.now() + delay;
     }
-    await store.photos.put(p);
+    await store.photos.putIfExists(p);
     emit();
   }
   const left = (await store.photos.forEntry(e.local_id)).filter((p) => p.status !== 'uploaded');
   const failed = left.filter((p) => p.status === 'error');
-  e.progress = null;
-  if (e.sync_state === 'syncing') {
-    if (failed.length) e.sync_state = 'error';
-    else if (left.length) e.sync_state = 'photos_waiting';
-    else e.sync_state = 'synced';
-  }
-  if (failed.length) e.last_error = 'A photo was rejected — open the entry to fix or retry.';
-  else if (left.length) e.last_error = 'Entry saved on server; some photos are waiting to upload.';
-  else e.last_error = null;
-  await store.entries.put(e);
+  await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
+    cur.progress = null;
+    if (cur.sync_state === 'syncing') {
+      if (failed.length) cur.sync_state = 'error';
+      else if (left.length) cur.sync_state = 'photos_waiting';
+      else cur.sync_state = 'synced';
+    }
+    if (failed.length) cur.last_error = 'A photo was rejected — open the entry to fix or retry.';
+    else if (left.length) cur.last_error = 'Entry saved on server; some photos are waiting to upload.';
+    else if (cur.sync_state !== 'locked') cur.last_error = null;
+    return cur;
+  });
 }
 
 /** Pulls review status (and admin edits) for my entries that aren't being edited here. */
@@ -297,16 +345,22 @@ async function pullStatuses(me) {
     const s = byCsid.get(e.client_submission_id);
     if (!s || e.owner_user_id !== me.id) continue;
     if (e.dirty || e.sync_state === 'conflict') continue; // local edits win until sent
-    const changed = s.version_number !== e.version_number || s.review_status !== e.review_status || (s.reviewer_note || null) !== e.reviewer_note;
     const unlocked = e.sync_state === 'locked' && s.review_status !== 'approved';
+    if (e.sync_state === 'locked' && !unlocked) continue;
+    const changed = s.version_number !== e.version_number || s.review_status !== e.review_status || (s.reviewer_note || null) !== e.reviewer_note;
     if (!changed && !unlocked) continue;
-    if (s.version_number > (e.version_number || 0)) e.data = serverToData(s); // an admin edited it
-    applyServer(e, s);
-    if (unlocked) {
-      e.sync_state = 'synced';
-      e.last_error = null;
-    }
-    await store.entries.put(e);
+    await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
+      if (cur.dirty || cur.sync_state === 'conflict') return null;
+      const curUnlocked = cur.sync_state === 'locked' && s.review_status !== 'approved';
+      if (cur.sync_state === 'locked' && !curUnlocked) return null;
+      if (s.version_number > (cur.version_number || 0)) cur.data = serverToData(s); // an admin edited it
+      applyServer(cur, s);
+      if (curUnlocked) {
+        cur.sync_state = 'synced';
+        cur.last_error = null;
+      }
+      return cur;
+    });
   }
 }
 
@@ -368,14 +422,46 @@ export async function retryPhoto(photoUuid) {
   await store.photos.put(p);
   const entry = await store.entries.get(p.entry_local_id);
   if (entry && entry.sync_state === 'error') {
-    entry.sync_state = 'photos_waiting';
-    entry.last_error = null;
-    await store.entries.put(entry);
+    await store.entries.updateIfRevision(entry.local_id, entry.local_revision || 0, (cur) => {
+      if (cur.sync_state !== 'error') return null;
+      cur.sync_state = 'photos_waiting';
+      cur.last_error = null;
+      return cur;
+    });
   }
   emit();
   await syncNow({ force: true });
   // Hand back the real outcome so the open form shows it (it may fail again).
   return (await store.photos.all()).find((x) => x.photo_uuid === photoUuid);
+}
+
+const TAB_LOCK_OWNER = store.uuid();
+
+/** Runs fn only if no other tab holds the sync lock; returns undefined if one does. */
+export function runExclusive(fn) {
+  return withCrossTabLock(fn);
+}
+
+async function withCrossTabLock(fn) {
+  if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
+    return navigator.locks.request('srca-field-sync', { ifAvailable: true }, async (lock) => {
+      if (!lock) return;
+      return fn();
+    });
+  }
+  const LEASE_TTL_MS = 150000;
+  const acquired = await store.meta.acquireLease('sync_lock', TAB_LOCK_OWNER, LEASE_TTL_MS);
+  if (!acquired) return;
+  const renewTimer = setInterval(() => {
+    store.meta.acquireLease('sync_lock', TAB_LOCK_OWNER, LEASE_TTL_MS).catch(() => {});
+  }, 60000);
+  if (typeof renewTimer.unref === 'function') renewTimer.unref();
+  try {
+    return await fn();
+  } finally {
+    clearInterval(renewTimer);
+    await store.meta.releaseLease('sync_lock', TAB_LOCK_OWNER).catch(() => {});
+  }
 }
 
 /**
@@ -390,75 +476,86 @@ export async function syncNow({ force = false } = {}) {
   state.wifiBlocked = !force && (await getWifiOnly()) && onMobileData();
   if (state.wifiBlocked) { state.message = 'Wi-Fi only is on — waiting for Wi-Fi (or tap Sync now).'; emit(); return; }
 
-  state.running = true;
-  state.message = 'Syncing…';
-  emit();
-  let me = null;
-  try {
-    me = await fetchMe();
-    fetchMeFailures = 0;
-    nextFetchMeRetryAt = null;
-    state.signedOut = false;
-    await refreshReferenceData();
-
-    const now = Date.now();
-    const all = await store.entries.all();
-    for (const e of all) {
-      if (e.owner_user_id !== me.id) continue; // never send under the wrong person
-      if (!needsSend(e)) continue;
-      if (!force && e.next_try_at && e.next_try_at > now) continue;
-      try {
-        await sendEntry(e);
-      } catch (err) {
-        if (err instanceof AuthError) throw err;
-        e.attempts = (e.attempts || 0) + 1;
-        e.sync_state = 'error';
-        e.progress = null;
-        e.last_error = err.name === 'AbortError' ? 'Connection too slow — will retry.' : 'Could not reach the server — will retry.';
-        e.next_try_at = Date.now() + (err.retryAfterMs || backoffMs(e.attempts));
-        await store.entries.put(e);
-        emit();
-      }
-    }
-
-    for (const e of await store.entries.all()) {
-      if (e.owner_user_id === me.id && e.server_id && !e.dirty && e.sync_state !== 'conflict' && e.sync_state !== 'locked') {
-        if (force) {
-          for (const p of await store.photos.forEntry(e.local_id)) {
-            if (p.status === 'waiting') { p.next_try_at = null; await store.photos.put(p); }
-          }
-        }
-        await sendPhotos(e, me);
-      }
-    }
-
-    await pullStatuses(me);
-    state.lastSyncAt = new Date().toISOString();
-    await store.meta.set('last_sync_at', state.lastSyncAt);
-    const left = await pendingSummary();
-    state.message = left.count || left.photoCount || left.failedPhotoCount
-      ? 'Some items are still waiting — will retry.'
-      : 'All caught up.';
-  } catch (err) {
-    if (err instanceof AuthError) {
+  return withCrossTabLock(async () => {
+    if (state.running) return;
+    state.running = true;
+    state.message = 'Syncing…';
+    emit();
+    let me = null;
+    try {
+      me = await fetchMe();
       fetchMeFailures = 0;
       nextFetchMeRetryAt = null;
-      state.signedOut = true;
-      state.message = 'Session expired — sign in to sync your saved entries.';
-      // Put anything left mid-flight back to "waiting"; nothing is deleted.
-      for (const e of await store.entries.all()) {
-        if (e.sync_state === 'syncing') { e.sync_state = 'local'; e.progress = null; await store.entries.put(e); }
+      state.signedOut = false;
+      await refreshReferenceData();
+
+      const now = Date.now();
+      const all = await store.entries.all();
+      for (const e of all) {
+        if (e.owner_user_id !== me.id) continue; // never send under the wrong person
+        if (!needsSend(e)) continue;
+        if (!force && e.next_try_at && e.next_try_at > now) continue;
+        try {
+          await sendEntry(e);
+        } catch (err) {
+          if (err instanceof AuthError) throw err;
+          await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
+            cur.attempts = (cur.attempts || 0) + 1;
+            cur.sync_state = 'error';
+            cur.progress = null;
+            cur.last_error = err.name === 'AbortError' ? 'Connection too slow — will retry.' : 'Could not reach the server — will retry.';
+            cur.next_try_at = Date.now() + (err.retryAfterMs || backoffMs(cur.attempts));
+            return cur;
+          });
+          emit();
+        }
       }
-    } else {
-      fetchMeFailures += 1;
-      nextFetchMeRetryAt = Date.now() + (err.retryAfterMs || backoffMs(fetchMeFailures));
-      state.message = 'Could not reach the server — will retry.';
+
+      for (const e of await store.entries.all()) {
+        if (e.owner_user_id === me.id && e.server_id && !e.dirty && e.sync_state !== 'conflict' && e.sync_state !== 'locked') {
+          if (force) {
+            for (const p of await store.photos.forEntry(e.local_id)) {
+              if (p.status === 'waiting') { p.next_try_at = null; await store.photos.put(p); }
+            }
+          }
+          await sendPhotos(e, me);
+        }
+      }
+
+      await pullStatuses(me);
+      state.lastSyncAt = new Date().toISOString();
+      await store.meta.set('last_sync_at', state.lastSyncAt);
+      const left = await pendingSummary(me.id);
+      state.message = left.count || left.photoCount || left.failedPhotoCount
+        ? 'Some items are still waiting — will retry.'
+        : 'All caught up.';
+    } catch (err) {
+      if (err instanceof AuthError) {
+        fetchMeFailures = 0;
+        nextFetchMeRetryAt = null;
+        state.signedOut = true;
+        state.message = 'Session expired — sign in to sync your saved entries.';
+        // Put anything left mid-flight back to "waiting"; nothing is deleted.
+        for (const e of await store.entries.all()) {
+          if (e.sync_state !== 'syncing') continue;
+          await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
+            if (cur.sync_state !== 'syncing') return null;
+            cur.sync_state = 'local';
+            cur.progress = null;
+            return cur;
+          });
+        }
+      } else {
+        fetchMeFailures += 1;
+        nextFetchMeRetryAt = Date.now() + (err.retryAfterMs || backoffMs(fetchMeFailures));
+        state.message = 'Could not reach the server — will retry.';
+      }
+    } finally {
+      state.running = false;
+      scheduleRetry(await store.entries.all(), await store.photos.all(), me ? me.id : null);
+      emit();
     }
-  } finally {
-    state.running = false;
-    scheduleRetry(await store.entries.all(), await store.photos.all(), me ? me.id : null);
-    emit();
-  }
+  });
 }
 
 /** Wires up all the automatic triggers. Called once from app.js. */

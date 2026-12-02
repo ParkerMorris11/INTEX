@@ -57,3 +57,32 @@ Re-checked on a throwaway local PostgreSQL 16.15:
 
 ## 5. No demo password in the repo (Tue Dec 1, 2026, director re-review)
 `srca_init.sql` and `app/src/db/seeds/02_demo_data.sql` no longer contain a known demo password or a fallback bcrypt hash. Run by hand without `srca.demo_password_hash`, the five demo users are created with an unusable hash (`!no-password-set`, which bcrypt never matches) and no roles, so the baseline rows still have their authors. Set a password with `PGOPTIONS="-c srca.demo_password_hash=<bcrypt hash>"`. Migrations and the schema are unchanged (seed text only), so the `pg_dump -s` comparison above still applies.
+
+## 6. Post-011 Re-Verification on Clean Disposable PostgreSQL 18.6 (Tue Dec 1, 2026)
+
+**Scope:** Grading baseline (`001`–`011` only — intentionally frozen before `012`–`019`; see [`SCHEMA_DELTA.md`](SCHEMA_DELTA.md) for later migrations).  
+**Environment:** Throwaway local PostgreSQL `18.6` (`127.0.0.1:54329`, database `srca_is402_verify`).  
+**Script SHA-256 checksums:**
+- `docs/is402/srca_init.sql`: `9326FBDEBEA3A796353B3A536110CBDB52B257A16EF450D09A07C8DC9E8F5246`
+- `docs/is402/roles_grants.sql`: `E46559CA8A098C2B7D0CCEF172005AE655054EEDA8A106416ADBE41EB5125E1F`
+
+**Commands executed (throwaway test credentials substituted only in temporary scratch copy, never committed):**
+```powershell
+psql -h 127.0.0.1 -p 54329 -U postgres -d postgres -c "DROP DATABASE IF EXISTS srca_is402_verify;" -c "CREATE DATABASE srca_is402_verify;"
+psql -h 127.0.0.1 -p 54329 -U postgres -d srca_is402_verify -v ON_ERROR_STOP=1 -f docs/is402/srca_init.sql
+psql -h 127.0.0.1 -p 54329 -U postgres -d srca_is402_verify -v ON_ERROR_STOP=1 -f <temp_roles_grants.sql>
+```
+
+**Verified results:**
+- `srca_init.sql`: Exit code **0** (`COMMIT`).
+- Objects created: **34 public tables** (`33` domain tables + `schema_migrations`), **60 foreign-key constraints**.
+- `schema_migrations` ledger: **11 rows** (`001_rbac.sql` through `011_credential_version.sql`).
+- Seeded reference/demo rows verified: `pillars` (3), `roles` (7), `support_types` (7), `currency_rates` (2), `email_templates` (4), `triage_rules` (7), `ai_settings` (1), `university_challenges` (2), `users` (5, unusable hash without `srca.demo_password_hash`).
+- `roles_grants.sql` exit code **0**; `SET ROLE srca_app` checks:
+  - `SELECT COUNT(*) FROM pillars` → `3` (**allowed**)
+  - `INSERT INTO audit_logs(...)` → `INSERT 0 1` (**allowed**)
+  - `DELETE FROM audit_logs` → `ERROR: permission denied for table audit_logs` (**denied**)
+  - `TRUNCATE TABLE inquiries` → `ERROR: permission denied for table inquiries` (**denied**)
+  - `CREATE TABLE evil_x(id int)` → `ERROR: permission denied for schema public` (**denied**)
+  - `SELECT filename FROM schema_migrations` → `ERROR: permission denied for table schema_migrations` (**denied**)
+

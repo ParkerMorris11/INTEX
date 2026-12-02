@@ -2,7 +2,7 @@
 
 Checked on Tue Dec 1 2026, and re-checked Wed Dec 2 2026 (6 AM) against `main`, the requirements report (PR #92) and the IS 404 docs on `main`. An item is ticked only when every report row that maps to it is done. Items with their own automatic rule are not listed here.
 
-## Ticked (26)
+## Ticked (27)
 
 | Item | Proof | Date |
 |---|---|---|
@@ -10,6 +10,7 @@ Checked on Tue Dec 1 2026, and re-checked Wed Dec 2 2026 (6 AM) against `main`, 
 | Staff edit pages/results/businesses/stories: drafts → editor/admin publishes, version history | Report rows CL-C13, CL-C14 done (site editor, publish, rollback) | Tue Dec 1 2026 |
 | Consent recorded (who, when) for every story/photo | Report row CL-C15 done | Tue Dec 1 2026 |
 | Extra mile features | Report row CL-F12 done; merged PR #25 (CRM follow-up tasks) | Tue Dec 1 2026 |
+| Daily automated backups + one restore tested | Report row CL-F05 done; `docs/is404/evidence/rds-restore-test-2026-12-02.md` (merged PR #125): snapshot restored to a private copy, row counts matched, copy deleted | Wed Dec 2 2026 |
 | No in-country feature needs video/large downloads | Report row CL-D05 done | Tue Dec 1 2026 |
 | Record visits, people served, business metrics, photos + consent, GPS, note | Report row CL-D07 done; field form and API on main | Tue Dec 1 2026 |
 | HTTPS, role-based access, staff MFA | Report rows 404-10, CL-C01, CL-C02 done | Tue Dec 1 2026 |

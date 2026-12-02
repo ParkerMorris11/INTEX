@@ -2,21 +2,21 @@
 
 **TL;DR**
 - One Node.js + Express app serves three products: the public site at `/`, the admin portal at `/admin` (sign in at `/login`) and the offline field app at `/field` (sign in at `/field/login`).
-- Run it locally with Node 22+ and PostgreSQL: `npm install`, `npm run migrate`, `npm run seed`, `npm run dev`.
+- Run it locally with Node 22.x (`.nvmrc` = `22`) and PostgreSQL: `npm install`, `npm run migrate`, `npm run seed`, `npm run dev`.
 - In AWS it runs on Elastic Beanstalk in Sydney (`ap-southeast-2`) inside the VPC from `infra/cloudformation/srca-vpc.yaml`, with RDS PostgreSQL in private subnets. Each deploy first runs `npm run db:preflight` as `srca_app`: it fails if a migration in the bundle is not applied yet. `npm run db:bootstrap` (migrations, the `srca_app` role and grants, seed) runs **outside** EB as the RDS master, before deploying new migrations. The running app signs in as `srca_app`, never as the RDS master.
 - Live status (Dec 1, 2026): see [`docs/AWS_STATUS_AND_NEXT_STEPS.md`](../docs/AWS_STATUS_AND_NEXT_STEPS.md).
 
 ---
 
 ## Stack
-- Node.js ≥ 22, Express 4, EJS server-rendered views, small vanilla JS
+- Node.js 22.x (`package.json` `engines.node = "22.x"`, `.nvmrc = 22`), Express 4, EJS server-rendered views, small vanilla JS
 - PostgreSQL through `pg` (one shared pool: `src/config/db.js`)
 - Sessions: `express-session` + `connect-pg-simple` (table `session`), so both web servers share logins
 - Passwords: bcrypt. MFA: TOTP authenticator app (`otplib`), never SMS
 - Field PWA: vanilla JS + IndexedDB outbox, service worker, < 300 KB
 
 ## Run locally
-1. Install Node 22+ and PostgreSQL 16 (`brew install node postgresql@16`, then `brew services start postgresql@16`).
+1. Install Node 22.x (e.g. `nvm use` from `app/`, or `brew install node@22 && brew link --overwrite node@22`) and PostgreSQL 16 (`brew install postgresql@16`, then `brew services start postgresql@16`).
 2. Create a database: `createdb srca`
 3. Set up the app:
    ```bash
@@ -119,7 +119,7 @@ field-app/                the PWA served at /field
    ```
    (`srca-prod` already exists: only the `eb setenv` step is needed.) Without a bucket, set `PHOTO_STORAGE=db`, or photo uploads are refused in production. Do **not** set `DB_SECRET_ARN` on EB: it was removed from `srca-prod` on Dec 1, 2026, and nothing on the instance reads it.
 
-   `.ebextensions/01_node.config` sets the other non-secret values: `NODE_ENV=production`, `AWS_REGION`, `DB_HOST` (check it matches your RDS endpoint), `DB_NAME`, `DB_PORT`, `PGSSL`, `PGSSL_REJECT_UNAUTHORIZED`, `TRUST_PROXY=2`, `FORCE_HTTPS`, `MFA_ENFORCED`, `SESSION_TABLE`, `APP_BASE_URL`; plus the `/health` check, instance counts, HTTP → HTTPS 301 and log streaming. Settings made on the live environment win over this file. Live on Dec 1, 2026: target group health check `/health` (matcher 200), one running instance, Auto Scaling max 2 (Immutable deploys add a temporary second instance). To recreate HTTPS from the file, uncomment its `443` listener block and paste the certificate ARN.
+   `.ebextensions/01_node.config` sets the other non-secret values: `NODE_ENV=production`, `AWS_REGION`, `DB_HOST` (check it matches your RDS endpoint), `DB_NAME`, `DB_PORT`, `PGSSL`, `PGSSL_REJECT_UNAUTHORIZED`, `TRUST_PROXY=2`, `FORCE_HTTPS`, `MFA_ENFORCED`, `SESSION_TABLE`, `APP_BASE_URL`; plus the `/health` check, instance counts, HTTP → HTTPS 301 and log streaming. Settings made on the live environment win over this file. Live on Dec 1, 2026: target group health check `/health` (matcher 200), one running instance, Auto Scaling max 2. To recreate HTTPS from the file, uncomment its `443` listener block and paste the certificate ARN.
 
    **IAM:** the EC2 instance role needs `secretsmanager:GetSecretValue` on the **app secret only**, and nothing broader. It must **not** be able to read the RDS master secret: nothing on the web instance uses it (the predeploy hook runs as `srca_app`, below). Live on Dec 1, 2026, `aws-elasticbeanstalk-ec2-role` has `AWSElasticBeanstalkWebTier` plus that scoped secret read; the unused `AWSElasticBeanstalkWorkerTier` and `AWSElasticBeanstalkMulticontainerDocker` policies were detached.
 
@@ -141,6 +141,11 @@ field-app/                the PWA served at /field
 
    Share grader logins only through the submission portal. Demo account, password and admin MFA lockdown on production is queued for Thu Dec 3, 2026 (AM) and has not run yet. After deploying, run `BASE_URL=https://srca.life npm run smoke`.
 7. **DNS:** point `srca.life` at the environment's load balancer (an ALIAS record). Check with `curl -I http://srca.life`, which should return a 301 to `https://`.
+
+### Runtime pin, patch policy and topology tradeoffs
+- **Node.js pin and EB platform:** `app/package.json` pins `"engines": { "node": "22.x" }` and `app/.nvmrc` pins `22` so local dev, CI, and Elastic Beanstalk stay on the same Node 22 major line without silently jumping to a newer major release. Live `srca-prod` runs on `64bit Amazon Linux 2023 v6.12.4 running Node.js 22` (the EB platform supplies the exact Node 22.x minor/patch build).
+- **Platform patch policy:** Elastic Beanstalk managed platform updates are disabled on `srca-prod` so unscheduled restarts cannot disrupt live traffic or grading. Operators apply EB minor/patch platform updates deliberately during a planned window (after confirming a fresh RDS snapshot). On RDS (`srca-db`, PostgreSQL 16.13), `AutoMinorVersionUpgrade` is enabled during the weekly maintenance window (`mon:19:30–20:00 UTC`, which can cause a brief DB outage in that window).
+- **Single-instance and single-AZ RDS tradeoff:** Both the EB Auto Scaling group (min 1, max 2, desired 1 `t3.micro` — live setting; `.ebextensions/01_node.config` says `MaxSize: 1` and the live EB override takes precedence) and the RDS subnet group (`db.t4g.micro`, `MultiAZ=false` in `ap-southeast-2b`) span `ap-southeast-2a` and `ap-southeast-2b`. That makes the deployment **multi-AZ capable, not high-availability**: with one active EC2 instance and a single-AZ database, an AZ outage, `AllAtOnce` deploy restart, or DB reboot/minor upgrade/restore causes brief downtime (7-day automated RDS backups support recovery; Immutable deploys avoid in-place app restarts). Staying at desired 1 and Single-AZ is a deliberate cost tradeoff for a small nonprofit budget; moving to HA (ASG min 2 + RDS Multi-AZ) is a configuration change once uptime requirements justify the extra monthly cost.
 
 ## Troubleshooting
 - **`/health` answers 503 with `db: down`:** check `DB_HOST`, `APP_SECRET_ARN` (and that the instance role can read it), that RDS uses `DbSg` (inbound 5432 from the EB instance SG), and that `srca_app` can sign in. The ALB health check uses `/health` (matcher 200), so a database outage marks the target unhealthy.

@@ -1,0 +1,57 @@
+'use strict';
+const h=require('./helpers');
+const {test,before,after}=require('node:test');
+const assert=require('node:assert/strict');
+let master,viewer,editor,worker,inquiryId;
+const row=async()=>(await h.db.query('SELECT * FROM inquiries WHERE id=$1',[inquiryId])).rows[0];
+const jobs=async()=>(await h.db.query('SELECT COUNT(*)::int AS n FROM email_outbox WHERE inquiry_id=$1',[inquiryId])).rows[0].n;
+before(async()=>{
+  await h.start();
+  master=await h.signedIn('draft-master',['Master / Super Admin']);
+  viewer=await h.signedIn('draft-viewer',['Viewer']);
+  editor=await h.signedIn('draft-editor',['Website & Content Admin']);
+  worker=await h.signedIn('draft-field',['Field Worker']);
+  const email=h.trackContactEmail(`draft-${h.RUN}@example.org`);
+  const contact=(await h.db.query('INSERT INTO contacts (email,full_name) VALUES ($1,$2) RETURNING id',[email,'TEST Reply Contact'])).rows[0];
+  inquiryId=(await h.db.query(`INSERT INTO inquiries (contact_id,inquiry_type,message,consent_to_contact)
+    VALUES ($1,'donor','TEST private message',TRUE) RETURNING id`,[contact.id])).rows[0].id;
+});
+after(()=>h.stop());
+test('reply route persists saved text, escapes it, rejects stale forms, approves exact version and never enqueues',async()=>{
+  const path=`/admin/crm/${inquiryId}/draft-reply`; const initialJobs=await jobs();
+  assert.equal((await master.client.postForm(path,{action:'generate',version:0})).status,303);
+  assert.equal((await row()).ai_draft_status,'pending_review');
+  const text='<script>TEST marker</script>';
+  assert.equal((await master.client.postForm(path,{action:'save',version:1,text})).status,303);
+  assert.equal((await row()).ai_draft_reply,text);
+  assert.match((await master.client.get(path)).text,/&lt;script&gt;TEST marker&lt;\/script&gt;/);
+  assert.equal((await master.client.postForm(path,{action:'approve',version:1,text})).status,409);
+  assert.equal((await master.client.postForm(path,{action:'approve',version:2,text:'Unsaved'})).status,409);
+  assert.equal((await master.client.postForm(path,{action:'approve',version:2,text})).status,303);
+  assert.equal((await row()).ai_draft_approved_version,2);
+  assert.equal((await editor.client.get(path)).status,403,'financial author text is restricted');
+  assert.equal((await master.client.postForm(path,{action:'save',version:2,text:'Changed wording'})).status,303);
+  assert.equal((await row()).ai_draft_approved_by,null);
+  const invalid='x'.repeat(8001);
+  const failure=await master.client.postForm(path,{action:'save',version:3,text:invalid});
+  assert.equal(failure.status,400);assert.ok(failure.text.includes(invalid));
+  assert.equal((await master.client.postForm(path,{action:'discard',version:3})).status,303);
+  assert.equal((await row()).ai_draft_reply,null);assert.equal((await row()).ai_draft_status,'discarded');
+  assert.equal(await jobs(),initialJobs);
+  assert.equal(await h.auditCount('AI_DRAFT_REPLY_APPROVED',{targetId:inquiryId}),1);
+  const audit=await h.db.query("SELECT metadata_json::text AS text FROM audit_logs WHERE target_table='inquiries' AND target_id=$1 AND action_type LIKE 'AI_DRAFT_REPLY_%'",[String(inquiryId)]);
+  assert.ok(audit.rows.every(r=>!r.text.includes('TEST marker')));
+});
+test('viewer, field-only, missing CSRF, preview, missing records and custom view-only roles are denied',async()=>{
+  const path=`/admin/crm/${inquiryId}/draft-reply`;
+  for(const actor of [viewer,worker]) assert.equal((await actor.client.postForm(path,{action:'generate',version:4})).status,403);
+  assert.equal((await master.client.request('POST',path,{form:{action:'generate',version:4}})).status,403);
+  assert.equal((await master.client.get('/admin/crm/2147483647/draft-reply')).status,404);
+  const role=(await h.db.query("INSERT INTO roles (role_name,description) VALUES ($1,'TEST custom viewer') RETURNING id",[`draft-custom-${h.RUN}`])).rows[0];
+  await h.db.query("INSERT INTO role_permissions (role_id,permission_id) SELECT $1,id FROM permissions WHERE permission_key='crm:view_general'",[role.id]);
+  const custom=await h.signedIn('draft-custom',[`draft-custom-${h.RUN}`]);
+  assert.equal((await custom.client.postForm(path,{action:'generate',version:4})).status,403);
+  await master.client.postForm('/admin/preview/start',{role_id:await h.roleId('Field Publisher')});
+  assert.equal((await master.client.postForm(path,{action:'generate',version:4})).status,403);
+  await master.client.postForm('/admin/preview/stop');
+});

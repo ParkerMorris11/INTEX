@@ -16,6 +16,7 @@
   const navItems = [
     { href: '/admin', label: 'Dashboard', show: true, exact: true },
     { href: '/admin/review', label: 'Review queue', show: can('field:review_all') },
+    { href: '/admin/donor-updates', label: 'Donor updates', show: can('field:review_all') && can('crm:view_financials') },
     { href: '/admin/crm', label: 'Inquiries (CRM)', show: can('crm:view_general') || can('crm:view_financials') },
     { href: '/admin/follow-ups', label: 'My follow-ups', show: can('crm:view_general') || can('crm:view_financials') },
     { href: '/admin/site', label: 'Site editor', show: can('cms:edit') || can('cms:publish') },
@@ -82,3 +83,4 @@
       <% if (locals.flash && flash.text) { %>
         <div class="flash flash-<%= flash.type %>" role="status" aria-live="polite"><%= flash.text %></div>
       <% } %>
+

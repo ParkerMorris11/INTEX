@@ -159,3 +159,27 @@ describe('lib/check-client (v2 schema, v1->v2 migration, stale hash pruning, ove
     assert.deepEqual(loadOverrides(null, {}, STORAGE_KEY_V2, STORAGE_KEY_V1, NOW), {});
   });
 });
+
+describe('lib/check-client file tick precedence (own override > auto rule > "- [x]" in the file)', () => {
+  const NOW = '2026-12-01T18:00:00.000Z';
+
+  it('file tick checks an item with no auto rule and no override', () => {
+    assert.equal(resolveChecked('s-a-1', false, 'h', {}, true), true);
+    assert.equal(resolveChecked('s-a-1', false, 'h', {}, false), false);
+    assert.equal(resolveChecked('s-a-1', false, 'h', {}), false);
+  });
+
+  it('a passing auto rule still checks the item; a missing rule does not block the file tick', () => {
+    assert.equal(resolveChecked('s-a-1', true, 'h', {}, false), true);
+    assert.equal(resolveChecked('s-a-1', false, 'h', {}, true), true);
+  });
+
+  it('a viewer override wins over both the auto rule and the file tick', () => {
+    const off = setOverride({}, 's-a-1', false, 'h', NOW);
+    assert.equal(resolveChecked('s-a-1', true, 'h', off, true), false);
+    const on = setOverride({}, 's-a-2', true, 'h', NOW);
+    assert.equal(resolveChecked('s-a-2', false, 'h', on, false), true);
+    // clearing the override falls back to the file tick
+    assert.equal(resolveChecked('s-a-1', false, 'h', clearOverride(off, 's-a-1'), true), true);
+  });
+});

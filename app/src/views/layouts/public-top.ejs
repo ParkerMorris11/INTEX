@@ -11,6 +11,9 @@
     quoteFont   - true on pages with a pull quote (adds Fraunces italic 600)
     stats       - live stats object (Home and Accountability pass this today)
     proofStats  - live stats object for the phone menu proof strip (optional)
+    heroHeader  - true on a page whose first block is a dark hero (Home). In full mode the
+                  header then floats over the hero, see-through, and turns solid after 64px.
+                  In lite mode, and with JavaScript off, it is the normal white bar.
   We read them through `locals` so a missing value never crashes the page.
 %>
 <%
@@ -88,33 +91,33 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
-  <header class="site-header">
+  <header class="site-header"<% if (locals.heroHeader) { %> data-hero<% } %>>
     <div class="container header-inner">
       <a class="brand" href="/"<% if (isPage('/')) { %> aria-current="page"<% } %>>
-        <picture>
-          <source media="(min-width: 1100px)" srcset="/img/brand/srca-logo-horizontal-solomon-flag.svg" width="210" height="64">
-          <img src="/img/brand/srandc-short-horizontal-solomon-flag.svg" alt="Solomon Rise &amp; Care Association home" width="92" height="44">
-        </picture>
+        <span class="brand__img brand__img--color">
+          <picture>
+            <source media="(min-width: 1100px)" srcset="/img/brand/srca-logo-horizontal-solomon-flag.svg" width="210" height="64">
+            <img src="/img/brand/srandc-short-horizontal-solomon-flag.svg" alt="Solomon Rise &amp; Care Association home" width="92" height="44">
+          </picture>
+        </span>
+        <%# White copy of the logo for the dark looks (over the hero, open menus). Decorative: the colour one carries the name. %>
+        <span class="brand__img brand__img--white" aria-hidden="true">
+          <picture>
+            <source media="(min-width: 1100px)" srcset="/img/brand/srca-logo-horizontal-white.svg" width="210" height="64">
+            <img src="/img/brand/srandc-short-horizontal-white.svg" alt="" width="92" height="44"<% if (!locals.heroHeader) { %> loading="lazy"<% } %>>
+          </picture>
+        </span>
       </a>
 
       <nav class="primary-nav" aria-label="Main">
         <ul class="primary-nav__list">
           <li class="nav-dropdown">
+            <%# Without JavaScript "Our Work" is a plain link. With it, the button opens the band below. %>
             <a class="nav-link nav-work-link<%= isWorkSection ? ' is-current' : '' %>" href="/our-work/education"<% if (isPage('/our-work/education')) { %> aria-current="page"<% } %>>Our Work</a>
             <button type="button" class="nav-link nav-work-btn<%= isWorkSection ? ' is-current' : '' %>" aria-expanded="false" aria-controls="ourwork-menu">
               Our Work
               <svg class="nav-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <ul id="ourwork-menu" class="dropdown" hidden>
-              <% workLinks.forEach(function (item) { %>
-                <li>
-                  <a class="dropdown__link" href="<%= item.href %>"<% if (isPage(item.href)) { %> aria-current="page"<% } %>>
-                    <span class="pillar-swatch pillar-swatch--<%= item.swatch %>" aria-hidden="true"></span>
-                    <span><%= item.label %></span>
-                  </a>
-                </li>
-              <% }) %>
-            </ul>
           </li>
           <% desktopLinks.forEach(function (link) { %>
             <li>
@@ -134,9 +137,31 @@
         <span class="nav-toggle__label">Menu</span>
       </button>
     </div>
+
+    <%# The "Our Work" band (desktop, needs JavaScript). It is a child of the header so it spans
+        the full width. CSS hides it until the button opens it; without JavaScript it never shows. %>
+    <div id="ourwork-menu" class="mega" role="region" aria-label="Our Work">
+      <div class="container mega__inner">
+        <div class="mega__intro">
+          <%# Sentence from the About page (about.ejs, History). %>
+          <p class="mega__blurb">Our local team in Honiara works with families on education, clean water and shelter, and local jobs.</p>
+          <%# [PHOTO SLOT] one consented photo, 4:3, about 290px wide, loading="lazy". Add only a cleared photo. %>
+        </div>
+        <ul class="mega__list">
+          <% workLinks.forEach(function (item) { %>
+            <li>
+              <a class="mega__link" href="<%= item.href %>"<% if (isPage(item.href)) { %> aria-current="page"<% } %>>
+                <span class="mega__label"><span class="pillar-swatch pillar-swatch--<%= item.swatch %>" aria-hidden="true"></span><%= item.label %></span>
+                <svg class="mega__arrow" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13 10.5 18.5 16 13 21.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+    </div>
   </header>
 
-  <div id="mobile-panel" class="mobile-panel" hidden>
+  <div id="mobile-panel" class="mobile-panel on-dark" hidden>
     <div class="mobile-panel__inner">
       <nav class="mobile-nav" aria-label="Menu">
         <ul class="mobile-nav__list">

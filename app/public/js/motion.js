@@ -1,0 +1,317 @@
+/*
+  Public site motion. Plain browser JavaScript, no dependencies.
+
+  What it does, and only in full mode with motion allowed:
+    1. Fade-up reveals   any element with [data-reveal], once, when it scrolls into view
+    2. Count-up          any element with [data-count], from 0 to the number already in the HTML
+    3. Headline shimmer  the home hero <h1 data-shimmer>, letter by letter
+    4. Hero video        the home hero, only when <html data-video="on"> and the screen is wide
+
+  The mode contract:
+    - "On" means html[data-mode="full"] and no prefers-reduced-motion. Then this script adds the
+      class "motion" to <html>. Every hidden start state in the CSS hangs off that class, so with
+      JavaScript off, in lite mode, or with reduced motion, the page is simply all there.
+    - Another script (enhance.js) may switch data-mode to "full" or add data-video="on" after
+      this one has run, or before. So we read the attributes at the start AND watch them.
+    - The real text and the real numbers are always in the HTML. This script only animates them.
+    - Nothing here asks the media host for anything unless the mode is full.
+*/
+(function () {
+  'use strict';
+
+  var root = document.documentElement;
+  if (!('IntersectionObserver' in window) || !window.requestAnimationFrame || !window.matchMedia) return;
+
+  var calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var startedAt = Date.now();
+  var active = false;
+  var revealObserver = null;
+  var countObserver = null;
+
+  function wanted() {
+    return root.getAttribute('data-mode') === 'full' && !calmQuery.matches;
+  }
+
+  function each(selector, fn, scope) {
+    Array.prototype.forEach.call((scope || document).querySelectorAll(selector), fn);
+  }
+
+  /* ---------- 1. Fade-up reveals ---------- */
+  function startReveals() {
+    var viewH = window.innerHeight || root.clientHeight;
+    revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-in');
+        revealObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
+
+    each('[data-reveal]', function (el) {
+      if (el.classList.contains('is-in')) return;
+      /* Already on screen (or above it) when motion turns on: show it as it is. No flash. */
+      if (el.getBoundingClientRect().top < viewH * 0.92) {
+        el.classList.add('is-in', 'is-in--now');
+        return;
+      }
+      revealObserver.observe(el);
+    });
+  }
+
+  function stopReveals() {
+    if (revealObserver) revealObserver.disconnect();
+    revealObserver = null;
+    each('[data-reveal]', function (el) { el.classList.add('is-in', 'is-in--now'); });
+  }
+
+  /* ---------- 2. Count-up ---------- */
+  var COUNT_MS = 2000;
+
+  function runCount(el) {
+    var finalText = el.textContent;
+    var target = Number(finalText.replace(/,/g, ''));
+    /* Only whole numbers we can rebuild exactly. Anything else is left alone. */
+    if (!isFinite(target) || target <= 0 || target.toLocaleString('en-US') !== finalText.trim()) return;
+
+    /* Screen readers get the real number once, not every frame. */
+    var spoken = document.createElement('span');
+    spoken.className = 'sr-only';
+    spoken.textContent = finalText;
+    el.parentNode.insertBefore(spoken, el);
+    el.setAttribute('aria-hidden', 'true');
+
+    var t0 = null;
+    function finish() {
+      el.textContent = finalText;
+      el.removeAttribute('aria-hidden');
+      if (spoken.parentNode) spoken.parentNode.removeChild(spoken);
+    }
+    function frame(now) {
+      if (!active) return finish();
+      if (t0 === null) t0 = now;
+      var p = Math.min((now - t0) / COUNT_MS, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      if (p >= 1) return finish();
+      el.textContent = Math.round(target * eased).toLocaleString('en-US');
+      window.requestAnimationFrame(frame);
+    }
+    el.textContent = '0';
+    window.requestAnimationFrame(frame);
+  }
+
+  function startCounts() {
+    var viewH = window.innerHeight || root.clientHeight;
+    countObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        countObserver.unobserve(entry.target);
+        runCount(entry.target);
+      });
+    }, { threshold: 0.6 });
+
+    each('[data-count]', function (el) {
+      if (el.hasAttribute('data-counted')) return;
+      el.setAttribute('data-counted', '');
+      /* A number the visitor has already seen stays still. */
+      if (el.getBoundingClientRect().top < viewH) return;
+      countObserver.observe(el);
+    });
+  }
+
+  function stopCounts() {
+    if (countObserver) countObserver.disconnect();
+    countObserver = null;
+  }
+
+  /* ---------- 3. Hero headline shimmer ---------- */
+  function shimmer() {
+    var h = document.querySelector('[data-shimmer]');
+    if (!h || h.hasAttribute('data-shimmered') || h.children.length) return;
+    var text = h.textContent.replace(/\s+/g, ' ').trim();
+    if (!text || text.length > 120) return;
+    h.setAttribute('data-shimmered', '');
+
+    /* Screen readers get the whole phrase once. The letters are for the eyes only. */
+    var spoken = document.createElement('span');
+    spoken.className = 'sr-only';
+    spoken.textContent = text;
+
+    var seen = document.createElement('span');
+    seen.className = 'shimmer';
+    seen.setAttribute('aria-hidden', 'true');
+    var i = 0;
+    text.split(' ').forEach(function (word, w, words) {
+      var wordEl = document.createElement('span');
+      wordEl.className = 'shimmer__word';
+      /* Array.from keeps accented letters and emoji whole. */
+      Array.from(word).forEach(function (ch) {
+        var letter = document.createElement('span');
+        letter.className = 'shimmer__letter';
+        letter.textContent = ch;
+        letter.style.setProperty('--i', String(i));
+        i += 1;
+        wordEl.appendChild(letter);
+      });
+      seen.appendChild(wordEl);
+      if (w < words.length - 1) seen.appendChild(document.createTextNode(' '));
+    });
+
+    h.textContent = '';
+    h.appendChild(spoken);
+    h.appendChild(seen);
+  }
+
+  /* ---------- 4. Hero poster and video (from the media host, full mode only) ---------- */
+  var VIDEO_MIN_WIDTH = 900;
+  var VIDEO_HD_WIDTH = 1600;
+  var hero = document.querySelector('[data-hero-media]');
+  var mediaHost = hero ? hero.getAttribute('data-media-host') : '';
+  var posterDone = false;
+  var videoDone = false;
+
+  function mediaUrl(file) {
+    return mediaHost + '/hero/' + file;
+  }
+
+  /* Full mode: swap the small local poster for the sharp one. If it fails, nothing changes. */
+  function loadPoster() {
+    if (posterDone || !hero || !mediaHost) return;
+    posterDone = true;
+    var box = hero.querySelector('.hero__media');
+    if (!box) return;
+    var img = new Image();
+    img.className = 'hero__poster hero__poster--full';
+    img.alt = '';
+    img.decoding = 'async';
+    img.onload = function () {
+      box.appendChild(img);
+      void img.offsetWidth;
+      img.classList.add('is-ready');
+    };
+    img.src = mediaUrl('hero-poster.v1.jpg');
+  }
+
+  function buildVideo() {
+    if (videoDone || !active || !hero || !mediaHost) return;
+    if (root.getAttribute('data-video') !== 'on') return;
+    if (window.innerWidth < VIDEO_MIN_WIDTH) return;
+    var box = hero.querySelector('.hero__media');
+    if (!box) return;
+    videoDone = true;
+
+    var video = document.createElement('video');
+    video.className = 'hero__video';
+    video.muted = true;
+    video.defaultMuted = true;
+    video.loop = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('aria-hidden', 'true');
+    video.tabIndex = -1;
+    video.preload = 'auto';
+    video.poster = mediaUrl('hero-poster.v1.jpg');
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'hero__toggle';
+    button.innerHTML =
+      '<svg class="hero__toggle-icon hero__toggle-icon--pause" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg>' +
+      '<svg class="hero__toggle-icon hero__toggle-icon--play" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.5v11l9-5.5z" fill="currentColor"/></svg>' +
+      '<span class="hero__toggle-label">Pause video</span>';
+    var label = button.querySelector('.hero__toggle-label');
+
+    var userPaused = false;
+    var onScreen = true;
+
+    function sync() {
+      var shouldPlay = !userPaused && onScreen && !document.hidden && active;
+      if (shouldPlay) {
+        var p = video.play();
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      } else {
+        video.pause();
+      }
+      button.classList.toggle('is-paused', userPaused);
+      label.textContent = userPaused ? 'Play video' : 'Pause video';
+    }
+
+    function giveUp() {
+      /* The video did not load: take it away and keep the poster. */
+      if (video.parentNode) video.parentNode.removeChild(video);
+      if (button.parentNode) button.parentNode.removeChild(button);
+    }
+
+    button.addEventListener('click', function () {
+      userPaused = !userPaused;
+      sync();
+    });
+    video.addEventListener('playing', function () {
+      video.classList.add('is-ready');
+      if (!button.parentNode) {
+        var slot = hero.querySelector('.hero__controls') || hero;
+        slot.appendChild(button);
+      }
+    });
+    video.addEventListener('error', giveUp);
+
+    var source = document.createElement('source');
+    source.type = 'video/mp4';
+    source.src = mediaUrl(window.innerWidth >= VIDEO_HD_WIDTH ? 'hero-1080.v1.mp4' : 'hero-720.v1.mp4');
+    source.addEventListener('error', giveUp);
+    video.appendChild(source);
+    box.appendChild(video);
+
+    /* Do not play a video nobody can see: the next section covers the hero on scroll. */
+    new IntersectionObserver(function (entries) {
+      onScreen = entries[0].isIntersecting;
+      sync();
+    }, { threshold: 0.05 }).observe(hero);
+    document.addEventListener('visibilitychange', sync);
+    hero.motionSync = sync;
+    sync();
+  }
+
+  /* The video waits for the window load event, so it never slows the first paint. */
+  function queueVideo() {
+    if (document.readyState === 'complete') buildVideo();
+    else window.addEventListener('load', buildVideo, { once: true });
+  }
+
+  /* ---------- Turning motion on and off ---------- */
+  function turnOn() {
+    active = true;
+    /* Hide the below-the-fold blocks only after they are marked, in the same frame. */
+    startReveals();
+    root.classList.add('motion');
+    startCounts();
+    /* The shimmer is a welcome, not a replay: only if full mode is known as the page arrives. */
+    if (document.readyState !== 'complete' || Date.now() - startedAt < 600) shimmer();
+    loadPoster();
+    queueVideo();
+  }
+
+  function turnOff() {
+    active = false;
+    root.classList.remove('motion');
+    stopReveals();
+    stopCounts();
+    if (hero && hero.motionSync) hero.motionSync();
+  }
+
+  function refresh() {
+    var on = wanted();
+    if (on && !active) turnOn();
+    else if (!on && active) turnOff();
+    else if (on) queueVideo(); /* data-video may have arrived after the mode did */
+  }
+
+  if ('MutationObserver' in window) {
+    new MutationObserver(refresh).observe(root, { attributes: true, attributeFilter: ['data-mode', 'data-video'] });
+  }
+  if (typeof calmQuery.addEventListener === 'function') calmQuery.addEventListener('change', refresh);
+  else if (typeof calmQuery.addListener === 'function') calmQuery.addListener(refresh);
+
+  refresh();
+})();

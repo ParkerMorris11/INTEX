@@ -41,6 +41,8 @@ const app = express();
 app.disable('x-powered-by'); // don't advertise the framework
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+// The media host (hero video and poster) for the views. One value: config/env.js.
+app.locals.mediaHost = env.MEDIA_HOST;
 
 // Behind the AWS load balancer + nginx, the real client IP and "was this HTTPS?"
 // arrive in X-Forwarded-* headers. Trusting exactly that many hops makes
@@ -77,14 +79,18 @@ app.use(
         scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`, 'https://cdnjs.cloudflare.com', ...env.CSP_EXTRA_SCRIPT_SRC],
         // Google Fonts + the Leaflet stylesheet (cdnjs, SRI). 'unsafe-inline' stays for now:
         // removing it breaks these inline styles (inventory, AWS-12):
-        //   - style="" attributes: public/home.ejs (2), public/get-involved.ejs (2)
+        //   - style="" attributes: public/get-involved.ejs (2), public/about.ejs (2),
+        //     public/businesses.ejs (1). public/home.ejs has none now.
         //   - <style> block: layouts/fieldLogin-top.ejs
         //   - public/js/map.js builds the map legend with style="" via innerHTML
         // Move those into /css files first, then drop 'unsafe-inline' in its own slice.
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdnjs.cloudflare.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
         // data:/blob: = QR code + phone photo previews; S3 = photos; tile servers = the public map.
-        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.amazonaws.com', 'https://*.tile.openstreetmap.org', 'https://*.basemaps.cartocdn.com', ...env.CSP_EXTRA_IMG_SRC],
+        // The media host serves the full-mode hero poster (and the hero video, below).
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.amazonaws.com', 'https://*.tile.openstreetmap.org', 'https://*.basemaps.cartocdn.com', env.MEDIA_HOST, ...env.CSP_EXTRA_IMG_SRC],
+        // The home hero video. Only public/js/motion.js adds it, and only in full mode.
+        mediaSrc: ["'self'", env.MEDIA_HOST],
         // S3 presigned uploads go straight from the phone to the bucket.
         connectSrc: ["'self'", 'https://*.amazonaws.com', ...env.CSP_EXTRA_CONNECT_SRC],
         workerSrc: ["'self'"], // the field service worker

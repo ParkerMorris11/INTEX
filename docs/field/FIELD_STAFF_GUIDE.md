@@ -13,7 +13,7 @@
 ## 2. Recording Entries Offline
 
 - Tap **+ New entry**, choose what you are recording, pick the project, and fill in the numbers.
-- **Location:** The phone tries to get GPS automatically (satellites work without data). If you are indoors or under trees and GPS fails, type the **Place name** instead — you can always save.
+- **Location:** The phone tries to get GPS automatically (satellites work without data). If you are indoors or under trees and GPS fails, type it in **Place name (if no GPS)** instead. Then tap **Save entry**.
 - **Photos & Consent:** Before taking a photo, answer **"What is in this photo?"**. If people are in the photo, ask them first, enter their name, and tick if anyone is under 18 (a parent or guardian must agree).
 
 ## 3. What the Status Badges Mean
@@ -36,8 +36,8 @@
 
 ## 5. Session Expired & Shared Phones
 
-- **Session expired:** If you see *"Session expired — sign in to sync your saved entries"*, tap **Sign in**. Your saved entries and photos stay safely on your phone and will send right after you sign in.
-- **Sharing a phone:** Always tap **Sign out** when handing the phone to another worker. Your unsent entries stay safe and hidden until you sign back in; the next worker cannot view or send your unsent entries.
+- **Session expired:** If you see *"Session expired — sign in to sync your saved entries"*, tap **Sign in**. Your saved entries and photos stay on your phone. They start sending after you sign in, when you have signal (and Wi-Fi, if **Only sync on Wi-Fi** is on).
+- **Sharing a phone:** Tap **Sign out** **while you have signal**, and wait for the sign-in screen before you hand the phone over. If you sign out with no signal, the phone can still be signed in as you when signal comes back. After a real sign-out, your unsent entries stay on the phone, hidden, and the next worker cannot open or send them.
 
 ## 6. App Updates & Closed-App Limits
 

@@ -1,6 +1,6 @@
 # Field PWA Performance Report (`CL-D02`, `CL-D04`)
 
-**TL;DR:** Both `/field/` and `/field/login` stay well under the **1,000,000 B (1 MB)** first-load transfer ceiling (~40.5 KB for `/field/`, ~5.6 KB for `/field/login`). On standard Chrome DevTools **Slow 3G** (`400 ms` RTT, `50,000 B/s` down/up), `/field/`, `/field`, and `/field/login` all render main content well within **5 seconds** (median FCP `2.32 s`, `2.20 s`, `1.46 s`). Adding `<link rel="modulepreload">` in `app/field-app/index.html` flattened the 2-level ES module waterfall, cutting ~1.7 s off `/field/` even under an extreme `2,000 ms` RTT stress profile.
+**TL;DR:** Both `/field/` and `/field/login` stay well under the **1,000,000 B (1 MB)** first-load transfer ceiling (~40.5 KB for `/field/`, ~5.6 KB for `/field/login`). On standard Chrome DevTools **Slow 3G** (`400 ms` RTT, `50,000 B/s` down/up), `/field/`, `/field`, and `/field/login` reach **first contentful paint (FCP)** within 5 seconds (median `2.32 s`, `2.20 s`, `1.46 s`). This is FCP under that one profile, measured on desktop headless Chrome. It is **not** yet full `CL-D04` evidence: there is no LCP/trace from a real phone, and under the repo's `2,000 ms` RTT stress profile (`docs/field/PERF_RESULTS.md`) both field pages still take more than 5 s. With `<link rel="modulepreload">` added, that stress profile's `/field/` **load-event** time fell from 8,994 ms to 7,298 ms (FCP: 6,220 → 5,380 ms). Preloading is the main change, but this was not an isolated A/B test.
 
 ---
 

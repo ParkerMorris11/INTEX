@@ -30,15 +30,15 @@
 |---|---|---|
 | 10 entries + 10 photos saved offline, persist across reload, auto-sync on reconnect (0 duplicates) | **Pass (Headless Chrome + local Postgres)** | Chrome CDP E2E run: 10/10 persisted after offline reload, 10/10 synced on `online` event, DB counts `entries: 10, photos: 10` |
 | Failure during `/me` schedules bounded retry | **Pass (Automated)** | `app/tests/field-client-sync.test.js` |
-| Timeout / `429` `Retry-After` / `5xx` / elapsed deadlines recover without tight loops | **Pass (Automated)** | `app/tests/field-client-sync.test.js` |
+| `429` `Retry-After` sets the next try (and the timer); `5xx` on `/me` and elapsed deadlines schedule a bounded retry, not a tight loop | **Pass (Automated)** | `app/tests/field-client-sync.test.js` (timeout recovery and full `5xx` → success are not covered by an automated test) |
 | Permanent `400` photo error is not retried automatically; explicit `Retry` recovers | **Pass (Automated)** | `app/tests/field-client-sync.test.js` |
 | Interrupted S3 `403` (expired signed URL) retries with fresh presign; blob kept until complete | **Pass (Automated, stubbed S3)** | `app/tests/field-client-sync.test.js` |
 | Cross-entry / cross-user `photo_uuid` reuse rejected (`409`) | **Pass (Automated, real Postgres)** | `app/tests/field-sync.test.js` |
-| `423 Locked` preserves local edit with visible locked state | **Pass (Automated)** | `app/tests/field-client-sync.test.js` |
+| `423 Locked` shows the approved server copy, keeps the unapplied edit in `unapplied_data`, and shows a locked state | **Pass (Automated)** | `app/tests/field-client-sync.test.js` |
 | `QuotaExceededError` rolls back entry + photos atomically | **Pass (Automated)** | `app/tests/field-client-sync.test.js` |
 | Reload during `syncing`/`uploading` recovers without losing blobs or consent | **Pass (Automated)** | `app/tests/field-client-sync.test.js` |
 | Concurrent edit during in-flight `POST` preserves `dirty: true` and newer notes | **Pass (Automated)** | `app/tests/field-client-sync.test.js` |
-| Shared-phone account isolation (`pendingSummary`, list, sign-out) | **Pass (Automated)** | `app/tests/field-client-sync.test.js` |
+| Shared-phone isolation: `pendingSummary` counts and bytes per user; server refuses `wrong_user` sends | **Pass (Automated)** | `app/tests/field-client-sync.test.js`, `app/tests/field-sync.test.js` (list, form and sign-out screens are checked by hand only) |
 | Real Android phone physical airplane-mode test (`CL-D11`) | **PENDING** | See `docs/field/ANDROID_ACCEPTANCE_TEST.md` |
 
 ## 4. Genuine Platform Limitations

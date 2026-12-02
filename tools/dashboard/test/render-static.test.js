@@ -325,3 +325,44 @@ test('helpers: safeEvidenceUrl, shortEvidenceLinkLabel, initials, textStatus', (
   assert.strictEqual(textStatus('🟡 running'), 'partial');
   assert.strictEqual(textStatus('⏸️ prompt ready'), 'blocked');
 });
+
+test('file-ticked ("- [x]") items render checked with a "manual · team" badge and count toward totals', () => {
+  const fileState = {
+    ...state,
+    simpleChecklist: {
+      title: 'T',
+      intro: '',
+      total: 4,
+      sections: [
+        {
+          id: 's-one',
+          title: 'One',
+          items: [
+            { id: 's-one-1', text: 'Auto item', checked: false, autoChecked: true, evidenceLabel: 'ok' },
+            { id: 's-one-2', text: 'Team ticked', checked: true, autoChecked: false, manual: true },
+            { id: 's-one-3', text: 'Both ticked', checked: true, autoChecked: true, evidenceLabel: 'ok' },
+            { id: 's-one-4', text: 'Open item', checked: false, autoChecked: false, manual: true },
+          ],
+        },
+      ],
+    },
+  };
+  const html = renderStaticPage(fileState, { now: NOW });
+  const li = (id) => {
+    const i = html.indexOf(`data-id="${id}"`);
+    return html.slice(html.lastIndexOf('<li', i), html.indexOf('</li>', i));
+  };
+  // File tick: checked, data-file, team badge, no auto badge.
+  assert.match(li('s-one-2'), /data-file="1" checked/);
+  assert.ok(li('s-one-2').includes('manual · team'));
+  assert.ok(!li('s-one-2').includes('auto · on main'));
+  // Auto wins the badge when both apply; unticked items get neither.
+  assert.ok(li('s-one-1').includes('auto · on main'));
+  assert.ok(li('s-one-3').includes('auto · on main') && !li('s-one-3').includes('manual · team'));
+  assert.ok(!li('s-one-4').includes('manual · team') && !/\schecked/.test(li('s-one-4')));
+  // Counts include file ticks: 3 of 4 = 75%.
+  assert.match(html, /data-pct="s-one"[^>]*>\s*75%\s*</);
+  assert.match(html, /data-count="s-one"[^>]*>\s*3 \/ 4\s*</);
+  assert.match(html, /id="check-overall-pct"[^>]*>\s*75%\s*</);
+  assert.match(html, /id="check-overall-sub"[^>]*>\s*3 \/ 4\s*</);
+});

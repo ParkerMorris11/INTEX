@@ -529,6 +529,26 @@ describe('lib/evidence', () => {
     assert.ok(warnings.some((w) => w.includes('i-orphan')));
   });
 
+  it('rule text still matches a hand-ticked "- [x]" line (checkbox is not part of the text) and carries checked', async () => {
+    const checklist = parseSimpleRequirements('## T\n- [x] Good text\n- [ ] Other text\n');
+    const rules = {
+      's-t-1': { id: 's-t-1', text: 'Good text', label: 'Good rule', all: [{ type: 'file', path: 'a.js' }] },
+    };
+    const { fetchImpl } = makeMockFetch({ tree: [] });
+    const { checklist: out, warnings } = await evaluateEvidence({
+      checklist,
+      rules,
+      prs: [],
+      fetchImpl,
+      now: FIXED_NOW,
+    });
+    const [ruled, plain] = out.sections[0].items;
+    assert.notEqual(ruled.status, 'unknown');
+    assert.equal(ruled.checked, true);
+    assert.equal(plain.checked, false);
+    assert.ok(!warnings.some((w) => w.includes('mismatch')));
+  });
+
   it('parses BUILD_ORDER.md when present and hides it quietly with zero warnings on 404, 403, or network error', async () => {
     const md = [
       '| # | Slice ID | Plan File | One-Line Goal | 20% Bucket(s) | Depends On | Owner / Model | Status |',

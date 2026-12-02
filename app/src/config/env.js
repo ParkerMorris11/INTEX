@@ -72,6 +72,10 @@ const env = {
 
   // Security switches
   MFA_ENFORCED: bool(process.env.MFA_ENFORCED, true),
+  // Named accounts that may sign in without setting up an authenticator, for
+  // example a grader's demo login. Comma or space separated emails. Empty by
+  // default. It never applies to an account that already has an authenticator.
+  MFA_EXEMPT_EMAILS: list(process.env.MFA_EXEMPT_EMAILS).map((e) => e.toLowerCase()),
   // 64 hex chars (32 bytes) used to encrypt authenticator seeds at rest.
   // Comes from Secrets Manager in AWS; see services/totpCrypto.js.
   TOTP_ENCRYPTION_KEY: process.env.TOTP_ENCRYPTION_KEY || '',

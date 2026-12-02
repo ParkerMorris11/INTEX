@@ -6,7 +6,7 @@ IS 403 `CL-F05` · IS 404 `404-01`
 
 - **Backups exist.** RDS keeps automated daily backups for 7 days, encrypted, and deletion protection is on.
 - **A restore has not been tested.** The table at the bottom is blank and marked "not yet run". Do not claim a restore until it is filled in.
-- The test: restore the latest snapshot to a temporary database, check a few rows, delete it. About 30 to 60 minutes by console. The PDF estimates a real restore at minutes to about an hour.
+- The test: restore the latest snapshot to a temporary database, check a few rows, delete it. Plan for roughly an hour by console (our estimate, not measured). The PDF estimates a real restore at minutes to about an hour.
 
 ## What exists today
 
@@ -29,9 +29,9 @@ Safe by design: it creates a **new, separate** database. It never touches `srca-
 1. RDS, Snapshots. Pick the newest automated snapshot of `srca-db` (or a manual one). Note its time.
 2. Actions, Restore snapshot. Set DB instance identifier `srca-restore-test`.
 3. Choose the cheapest class (`db.t4g.micro`), single-AZ, the same VPC and DB subnet group as `srca-db`.
-4. **Public access: No.** Security group: use the existing database security group, so it stays reachable only from the app side. Turn off deletion protection if offered (it is off by default for restores).
+4. **Public access: No.** Security group: use the existing database security group, so it stays reachable only from the app side. If deletion protection is offered, leave it off for this throwaway copy (whether restores default to off: needs confirmation).
 5. Start the timer when you click Restore. Stop it when status is **Available**. Record it below.
-6. Connect from an allowed place (a short-lived SSM session on the app side, as used for migrations in the IS 404 runbook). Do not open the database to the internet.
+6. Connecting is **not pre-arranged**. On 2026-12-01 the SSM policy was detached from the web role (23:14 MST), the helper key was made inactive and the master secret was rotated ([`IS404_PDF.md`](../is404/IS404_PDF.md) section 2). So this step needs a deliberate, temporary, owner-approved access step (Parker's OK first, AGENTS.md). Follow the short-lived SSM-only runner pattern in [`RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`](../is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md). Use a read-only login only. The restored copy carries the same logins as `srca-db`: use `srca_app`, whose secret is `srca/app`. The master secret is for schema work only and is denied to the web role, so do not use it for this test. When the checks are done, remove the temporary access again (terminate the runner, delete its role and policies) and confirm it. Do not open the database to the internet.
 7. Run read-only checks and record them: `SELECT count(*)` on `inquiries`, `users` and `audit_logs`; the newest `created_at` in `inquiries`; and `SELECT count(*) FROM schema_migrations` (or the migration ledger table). Compare with the live app's admin view. Row counts on a restore from an older snapshot should be equal to or lower than live.
 8. **Delete `srca-restore-test`.** RDS, Databases, Actions, Delete. Choose no final snapshot and no retained backups. Confirm it is gone from the list.
 9. Check Billing next day shows no `srca-restore-test` line.

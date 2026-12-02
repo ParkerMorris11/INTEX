@@ -40,8 +40,12 @@ Pick the sender first. The sender address and domain must be SR&C's. Do not assu
    |---|---|
    | `SES_FROM_EMAIL` | The approved sender. Setting it switches the app from log-only to SES |
    | `SES_REGION` | Region of the identity; falls back to `AWS_REGION` |
-   | `APP_BASE_URL` | HTTPS site origin used in staff links |
+   | `APP_BASE_URL` | HTTPS site origin used in staff links. Already set in production (it is in `eb-env-var-names.txt`); check the value is the live HTTPS origin |
    | `EMAIL_DISPATCH_ENABLED` | `true` installs the one-minute dispatcher; unset or anything else keeps it off |
+
+   **Two cautions before dispatch is ever enabled** (from [`RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`](../is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md), step 8 under Failure handling):
+   - The dispatch cron is only toggled by the postdeploy hook. A config-only Elastic Beanstalk environment change does **not** switch it on or off. Plan a deploy (step 7) for it to take effect. The runbook lists a hook fix as a follow-up, not done.
+   - Stale pending rows in `email_outbox` must be purged or cancelled first. If they are not, old queued receipts could be sent in one burst when dispatch starts.
 
    `STAFF_ALERT_EMAIL` is a legacy fallback, not needed for outbox mail. The `@aws-sdk/client-ses` package is already in `app/package.json`.
 7. **Deploy** using [`RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`](../is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md). Parker's explicit OK is needed first (AGENTS.md).

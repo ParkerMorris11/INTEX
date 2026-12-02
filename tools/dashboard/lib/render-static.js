@@ -85,21 +85,24 @@ function renderSimpleChecklist(data) {
     const id = esc(s.id);
     const itemsList = s.items || [];
     const n = itemsList.length;
-    const doneCount = itemsList.filter((it) => Boolean(it && it.autoChecked)).length;
+    const doneCount = itemsList.filter((it) => Boolean(it && (it.autoChecked || it.checked))).length;
     overallDone += doneCount;
     const secPct = n ? Math.round((doneCount / n) * 100) : 0;
     const isDoneClass = n > 0 && doneCount === n ? ' is-done' : '';
 
     const itemsHtml = itemsList.map((it) => {
       const isAuto = Boolean(it && it.autoChecked);
+      const isFile = !isAuto && Boolean(it && it.checked);
       const hash = it && it.textHash ? String(it.textHash) : textHash(it && it.text ? it.text : '');
       const url = isAuto ? safeEvidenceUrl(it.evidenceUrl) : null;
       const evLabel = isAuto && it.evidenceLabel ? String(it.evidenceLabel) : 'Built on main';
       const evTip = `Built on main (code/repo evidence, not prod deploy): ${evLabel}`;
       const evHtml = isAuto
         ? `<span class="ev-meta"><span class="auto-badge" title="${esc(evTip)}">auto · on main</span><span class="ovr-badge" aria-hidden="true">overridden</span>${url ? `<a class="ev-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(evLabel)}">${esc(shortEvidenceLinkLabel(url))}</a>` : ''}<button type="button" class="reset-auto" data-reset="${esc(it.id)}" title="Reset to auto-checked">reset to auto</button></span>`
-        : '';
-      return `<li class="${isAuto ? 'is-auto' : ''}"><label><input type="checkbox" data-id="${esc(it.id)}" data-hash="${esc(hash)}"${isAuto ? ' data-auto="1" checked' : ''}><span>${esc(it.text)}</span></label>${evHtml}</li>`;
+        : (isFile
+          ? `<span class="ev-meta"><span class="file-badge" title="Ticked by the team in data/simple-requirements.md">manual · team</span><span class="ovr-badge" aria-hidden="true">overridden</span><button type="button" class="reset-auto" data-reset="${esc(it.id)}" title="Reset to the team tick">reset to team</button></span>`
+          : '');
+      return `<li class="${isAuto ? 'is-auto' : (isFile ? 'is-file' : '')}"><label><input type="checkbox" data-id="${esc(it.id)}" data-hash="${esc(hash)}"${isAuto ? ' data-auto="1" checked' : (isFile ? ' data-file="1" checked' : '')}><span>${esc(it.text)}</span></label>${evHtml}</li>`;
     }).join('');
 
     return `<details class="sec-drop${isDoneClass}" id="${id}" data-sec="${id}">
@@ -122,7 +125,7 @@ function renderSimpleChecklist(data) {
     const id = esc(s.id);
     const itemsList = s.items || [];
     const n = itemsList.length;
-    const doneCount = itemsList.filter((it) => Boolean(it && it.autoChecked)).length;
+    const doneCount = itemsList.filter((it) => Boolean(it && (it.autoChecked || it.checked))).length;
     const secPct = n ? Math.round((doneCount / n) * 100) : 0;
     const isDoneClass = n > 0 && doneCount === n ? ' is-done' : '';
     return `<a class="prog-row${isDoneClass}" href="#${id}" data-prog="${id}">
@@ -525,10 +528,11 @@ table.due .owner{white-space:normal}table.due .chip{white-space:nowrap}
 .check-list label:has(input:checked) span{text-decoration:line-through}
 .ev-meta{display:inline-flex;align-items:center;gap:6px;padding-top:7px;flex:none;white-space:nowrap}
 .auto-badge{font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--success);background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.28);border-radius:999px;padding:0 7px;line-height:1.65}
+.file-badge{font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--foreground);background:rgba(255,255,255,.06);border:1px dashed var(--text-secondary);border-radius:4px;padding:0 7px;line-height:1.65}
 .ovr-badge{display:none;font-size:10px;font-weight:600;letter-spacing:.02em;color:var(--warning);background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.28);border-radius:999px;padding:0 6px;line-height:1.65}
 .reset-auto{display:none;background:none;border:0;padding:0 2px;font:inherit;font-size:11px;color:var(--text-secondary);cursor:pointer;text-decoration:underline}
 .reset-auto:hover{color:var(--foreground)}
-.check-list li.is-overridden .auto-badge{display:none}
+.check-list li.is-overridden .auto-badge,.check-list li.is-overridden .file-badge{display:none}
 .check-list li.is-overridden .ovr-badge,.check-list li.is-overridden .reset-auto{display:inline-block}
 .ev-link{font-size:11px;color:var(--text-secondary);text-decoration:none;font-family:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}.ev-link:hover{color:var(--foreground);text-decoration:underline}
 
@@ -626,7 +630,7 @@ var clearOverride=${clearOverride.toString()};
 var drops=document.querySelectorAll('details.sec-drop[data-sec]');
 if(!drops.length)return;
 var boxes=document.querySelectorAll('details.sec-drop input[type="checkbox"][data-id]');
-function isDef(b){return b.getAttribute('data-auto')==='1'||b.getAttribute('data-preset')==='1'}
+function isDef(b){return b.getAttribute('data-auto')==='1'||b.getAttribute('data-preset')==='1'||b.getAttribute('data-file')==='1'}
 var store=null;try{store=typeof localStorage!=='undefined'?localStorage:null}catch(e){store=null}
 var hashById={};
 boxes.forEach(function(b){hashById[b.getAttribute('data-id')]=b.getAttribute('data-hash')||''});

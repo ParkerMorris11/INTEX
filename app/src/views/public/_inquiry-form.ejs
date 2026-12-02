@@ -32,6 +32,9 @@
     }
   %></p>
 <% } %>
+<% if (inquiryType === 'donor') { %>
+  <p class="notice">This form starts a conversation &mdash; we do not collect payment online.</p>
+<% } %>
 <form class="form inquiry-form" method="post" action="/api/inquiries">
   <input type="hidden" name="source_page" value="<%= sourcePage %>">
   <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>

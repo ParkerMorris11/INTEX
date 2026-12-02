@@ -1,0 +1,6 @@
+<%- include('../layouts/admin-top') %>
+<h1>Approved source entry #<%= source.id %></h1>
+<p>This private staff view shows only the count fields used in donor fact sheets.</p>
+<dl><% Object.entries(source).forEach(([key,value])=>{ %><dt><%= key %></dt><dd><%= value === null ? 'Not recorded' : value %></dd><% }) %></dl>
+<p><a href="/admin/donor-updates">Donor updates</a></p>
+<%- include('../layouts/admin-bottom') %>

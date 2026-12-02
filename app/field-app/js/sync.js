@@ -362,6 +362,31 @@ async function pullStatuses(me) {
       return cur;
     });
   }
+
+  // Entries this person saved on ANOTHER device (laptop, second phone) are on
+  // the server but not in this browser's IndexedDB. Copy them down so "My
+  // entries" is the same everywhere. Photos stay on the server: downloading
+  // them would cost prepaid data, and the entry itself is what workers check.
+  const local = new Set((await store.entries.all()).map((e) => e.client_submission_id));
+  for (const s of serverRows) {
+    if (!s.client_submission_id || local.has(s.client_submission_id)) continue;
+    const e = {
+      local_id: s.client_submission_id, // same rule as a new entry: local_id = csid
+      client_submission_id: s.client_submission_id,
+      owner_user_id: me.id,
+      owner_name: me.name,
+      data: serverToData(s),
+      dirty: false,
+      sync_state: 'synced',
+      local_revision: 0,
+      attempts: 0,
+      last_error: null,
+      created_at: s.recorded_at || s.updated_at || new Date().toISOString(),
+      from_other_device: true,
+    };
+    applyServer(e, s);
+    await store.entries.addIfAbsent(e);
+  }
 }
 
 const MIN_RETRY_DELAY_MS = 1500;

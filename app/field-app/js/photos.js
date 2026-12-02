@@ -13,7 +13,9 @@
  */
 
 const MAX_EDGE = 1280;
+const FALLBACK_EDGES = [960, 720];
 const TARGET_MAX_BYTES = 300 * 1024;
+const HARD_MAX_BYTES = Math.floor(1.4 * 1024 * 1024);
 const QUALITY_STEPS = [0.72, 0.62, 0.52, 0.45];
 const THUMB_EDGE = 160;
 
@@ -54,28 +56,58 @@ function drawScaled(source, maxEdge) {
   return canvas;
 }
 
+function releaseCanvas(canvas) {
+  if (!canvas) return;
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
 /**
  * Returns { blob, type, size, width, height, thumb } where thumb is a tiny
  * data URL for the My Entries list (so we can delete the big blob after upload).
  */
 export async function compressPhoto(file) {
   const source = await decode(file);
-  const canvas = drawScaled(source, MAX_EDGE);
+  let canvas = null;
+  let thumbCanvas = null;
+  try {
+    canvas = drawScaled(source, MAX_EDGE);
 
-  // JPEG on purpose: every browser and admin screen can show it. WebP would be
-  // a little smaller but some older Android WebViews can't encode it.
-  let blob = null;
-  for (const q of QUALITY_STEPS) {
-    blob = await toBlob(canvas, 'image/jpeg', q);
-    if (blob && blob.size <= TARGET_MAX_BYTES) break;
+    // JPEG on purpose: every browser and admin screen can show it. WebP would be
+    // a little smaller but some older Android WebViews can't encode it.
+    let blob = null;
+    for (const q of QUALITY_STEPS) {
+      blob = await toBlob(canvas, 'image/jpeg', q);
+      if (blob && blob.size <= TARGET_MAX_BYTES) break;
+    }
+
+    // High-detail images can exceed 300 KB even at quality 0.45; step down dimensions.
+    if (blob && blob.size > TARGET_MAX_BYTES) {
+      for (const edge of FALLBACK_EDGES) {
+        const smaller = drawScaled(canvas, edge);
+        releaseCanvas(canvas);
+        canvas = smaller;
+        for (const q of [0.62, 0.50, 0.42]) {
+          blob = await toBlob(canvas, 'image/jpeg', q);
+          if (blob && blob.size <= TARGET_MAX_BYTES) break;
+        }
+        if (blob && blob.size <= TARGET_MAX_BYTES) break;
+      }
+    }
+
+    if (!blob) throw new Error('This phone could not process the photo.');
+    if (blob.size > HARD_MAX_BYTES) {
+      throw new Error('Photo is still too large after shrinking. Try a simpler angle.');
+    }
+
+    thumbCanvas = drawScaled(canvas, THUMB_EDGE);
+    const thumb = thumbCanvas.toDataURL('image/jpeg', 0.6);
+    return { blob, type: 'image/jpeg', size: blob.size, width: canvas.width, height: canvas.height, thumb };
+  } finally {
+    if (source && source.close) source.close(); // free ImageBitmap memory on low-RAM phones
+    releaseCanvas(canvas);
+    releaseCanvas(thumbCanvas);
   }
-  if (!blob) throw new Error('This phone could not process the photo.');
-
-  const thumbCanvas = drawScaled(canvas, THUMB_EDGE);
-  const thumb = thumbCanvas.toDataURL('image/jpeg', 0.6);
-  if (source.close) source.close(); // free ImageBitmap memory on low-RAM phones
-
-  return { blob, type: 'image/jpeg', size: blob.size, width: canvas.width, height: canvas.height, thumb };
 }
 
 /** Thrown when the server says we're signed out; sync.js pauses everything on this. */

@@ -657,8 +657,14 @@ router.post('/entries/:id/photos/presign', requirePermission('field:submit_own')
       return res.status(400).json({ error: 'validation', messages: ['Photo is too large — it should be shrunk on the phone first.'] });
     }
 
-    // Already recorded? Tell the phone it's done so a resumed sync skips it.
-    if (await photos.findPhoto(pre.photoUuid)) return res.json({ mode: 'done' });
+    // Already recorded? Only say "done" if it belongs to THIS entry (ownership already checked).
+    const existing = await photos.findPhoto(pre.photoUuid);
+    if (existing) {
+      if (Number(existing.entry_id) !== Number(pre.id)) {
+        return res.status(409).json({ error: 'photo_conflict', message: 'This photo ID belongs to a different entry.' });
+      }
+      return res.json({ mode: 'done' });
+    }
 
     const mode = photos.storageMode();
     if (mode === 's3') {
@@ -707,18 +713,26 @@ router.post('/entries/:id/photos/complete', requirePermission('field:submit_own'
       return res.status(400).json({ error: 'validation', messages: ['Photo is too large.'] });
     }
 
-    const result = await photos.recordPhoto({
-      entryId: pre.id,
-      photoUuid: pre.photoUuid,
-      key,
-      size: head.size,
-      contentType: pre.contentType,
-      width: Number(req.body.width),
-      height: Number(req.body.height),
-      userId: req.user.id,
-      consent: consent.value,
-      caption: caption(req.body),
-    });
+    let result;
+    try {
+      result = await photos.recordPhoto({
+        entryId: pre.id,
+        photoUuid: pre.photoUuid,
+        key,
+        size: head.size,
+        contentType: pre.contentType,
+        width: Number(req.body.width),
+        height: Number(req.body.height),
+        userId: req.user.id,
+        consent: consent.value,
+        caption: caption(req.body),
+      });
+    } catch (err) {
+      // This photo_uuid is already recorded on another entry, so the bytes we
+      // just HEADed at this entry's key belong to nothing. Remove them.
+      if (err && err.code === 'PHOTO_ENTRY_MISMATCH') await photos.deleteObjectQuietly(key);
+      throw err;
+    }
     return res.status(result.duplicate ? 200 : 201).json({ ok: true, duplicate: result.duplicate });
   } catch (err) {
     next(err);
@@ -773,6 +787,9 @@ router.post(
 // eslint-disable-next-line no-unused-vars
 router.use((err, req, res, next) => {
   console.error('[api/field]', err);
+  if (err && err.code === 'PHOTO_ENTRY_MISMATCH') {
+    return res.status(409).json({ error: 'photo_conflict', message: err.message });
+  }
   // 23514 CHECK, 23503 foreign key, 22P02 bad input: the database rejected the values.
   if (err && ['23514', '23503', '22P02'].includes(err.code)) {
     return res.status(400).json({ error: 'validation', messages: ['The server rejected this entry. Please check the numbers.'] });

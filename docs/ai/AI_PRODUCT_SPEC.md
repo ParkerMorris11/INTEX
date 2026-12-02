@@ -1,0 +1,153 @@
+# AI product specification — Plan 07 (CL-E02–CL-E07)
+
+The staff workflows run with local rules, templates and SQL facts. Reply and
+donor drafts never invoke a model, send mail, or publish. Provider switches are
+unchanged and off by default. These are proposed branch features until merged;
+this document does not claim they are deployed.
+
+## Workflows and permissions
+
+| Workflow | Staff action | Permission boundary |
+|---|---|---|
+| Reply drafts | Inquiry → saved reply draft → generate → edit/save → approve saved version → select/copy manually | Existing CRM read and edit helpers; Viewers cannot mutate or open this editor |
+| Donor fact sheets | Donor updates → dates/pillar → generate → review sources → approve → recheck for copy/print | Both `field:review_all` and `crm:view_financials` |
+| Override report | AI helper settings → inclusive UTC dates | Master Admin only |
+| Spam correction | Inquiry → spam flag → save | Existing CRM read/edit helpers |
+
+The donor boundary is deliberately conservative: it exposes source records and
+arbitrary staff review wording. Among seeded roles, only Master / Super Admin
+has both keys. A custom role may hold both. This supersedes the old proposal
+that assigned generation to `cms:edit`. Field-only accounts remain isolated.
+Existing application CSRF, preview/read-only guards and session/MFA apply.
+
+## Reply lifecycle and persistence
+
+Migration 020 adds version, approver ID/time/version and financial classification
+to the existing inquiry draft columns. Legacy non-null text is marked financial
+because its sensitivity is unknown; old approvals require fresh approval.
+General editors cannot read or change a financial draft. A financial author's
+arbitrary edit is marked financial. Template generation clears that classification
+because it replaces the text with category/name-based template wording.
+
+Generation uses existing type-specific `first_reply_*`, general, or built-in
+templates. Local replacements are first name, staff display name and inquiry
+type; no raw inquiry message or giving range is interpolated. Templates remain
+staff-controlled text. Save accepts bounded text and normalizes line endings.
+Generation, material edit and discard increment the version and clear approval.
+Approval records the exact current saved version, staff ID and time. Unsaved
+edits and stale versions fail. No-op saves preserve approval. Invalid edits stay
+in the form with their original version, so retry cannot silently overwrite a
+newer draft. Reload after copying an unsaved edit elsewhere.
+
+Legacy status `approved_sent` means **approved for manual use, not sent**.
+It is retained for schema compatibility. Copying is not email delivery. Actual
+sending remains a separate CRM/email status action; this feature never enqueues
+an outbox job. Discard clears draft text. The legacy template box remains useful.
+
+## Donor facts, sources and human approval
+
+Migration 021 stores private donor drafts, interval, optional pillar, staff review
+wording, source JSON/hash, version and exact approval snapshot. A report interval
+is inclusive, uses valid positive-year calendar dates and spans at most one year.
+Source selection fails explicitly above the bounded source cap; it invents no data.
+
+Only approved, public count records are eligible. An entry-linked withdrawn
+consent excludes the entry conservatively. No narrative, story, photo, revenue,
+contact detail, guardian data or coordinate is read into the report. Aggregate
+counts do not imply permission to reuse a story or photo. Media-only consent is
+irrelevant because this workflow never uses media.
+
+Metric meanings follow `public_impact_stats`:
+WASH units and WASH people, school support and food support are sums during the
+interval; these may count repeated support and are not unique-person counts.
+Employment sums the latest eligible approved snapshot per project on or before
+the interval end, including snapshots before the start. SQL ranks employment
+before the cap. Ties use entry date, approval timestamp and ID. The public-only
+eligibility rule can make donor totals narrower than home tiles.
+
+Each figure lists every contributing entry ID, count, date, project ID and
+approval time. The total is the sum of listed contributions. Zero totals have
+an explicit no-source state. Authorized links open a narrow staff source view
+at `/admin/donor-updates/source/:id`; no unsupported review-queue query is used.
+The report shows interval, generation timestamp, pillar and units/as-of meaning.
+
+Staff may edit **private, unverified review wording**. Common numerical forms
+are rejected to help prevent mistakes, but this is not a semantic fact checker.
+The shareable copy/print view uses fixed system wording and the approved source
+snapshot; arbitrary staff wording is excluded. The approval snapshot retains
+both the private wording and sources. This limit avoids calling edited prose
+source-checked.
+
+Approval and manual-use requests recompute source eligibility and the source
+hash, detect corrections/new sources/withdrawal, and compare the saved version.
+Manual use validates and renders the saved approval snapshot. Edits/regeneration
+clear approval; repeated approval is idempotent. Stale GETs hide figures and
+source links and require regeneration. Ordinary draft review is hidden when
+printing; use **Recheck sources for copy / print** after approval. No system can
+recall a copy already made outside the app; recheck before later use.
+
+## Override reporting definition
+
+The denominator is surviving inquiries with `triaged_at` inside the selected
+inclusive UTC interval, including staff intake routed by rules. The numerator is
+distinct members of that cohort with a real type, pillar, owner or spam change
+logged in the same interval. Repeated changes count once. No-op updates and
+malformed audit metadata do not count. Deleted inquiries and changes outside
+the cohort/interval are excluded. Manual sorting does not create new triage.
+A completed saved provider suggestion defines the provider group; otherwise a
+triaged inquiry is in the rules group. Current source badges can say manual
+after an override, so the report does not group by that mutable badge.
+Zero denominator is “No data”, never zero-percent accuracy.
+An override rate is not model accuracy. Missing historical audit events cannot
+be reconstructed. Type/pillar saves and audit rows now share one row-locked
+transaction with stale-form protection. Owner audit semantics stay unchanged.
+Spam correction is bounded, permission-gated and audited; it never deletes or
+sends an inquiry.
+
+## Provider, outbound data and fallback
+
+Existing optional triage provider: Amazon Bedrock, default
+`amazon.nova-lite-v1:0`, default region `ap-southeast-2`. The master switch
+`ai_enabled` defaults false; `triage_enabled` also gates calls. The existing
+monthly cap and timeout apply. Reply/donor settings do not turn these local
+workflows into provider calls. This implementation changes no switches or AWS setup.
+
+The final outbound allowlist in `piiScrubber.sanitizeInquiryForAI` permits only:
+
+| Key | Value |
+|---|---|
+| `inquiry_type` | Known inquiry category |
+| `pillar` | Known pillar or null |
+| `support_types` | Deduplicated known support keys |
+| `giving_range` | Known USD dropdown category or null |
+| `message_length` | Character count |
+| `link_count` | Link count |
+
+Free text, names, emails, phone/address, exact coordinates, guardian data, photo
+bytes/URLs and donor narratives are absent. The existing final transport gate
+rebuilds this allowlist. Regex redaction is not treated as proof that names are
+safe. This work introduces no additional outbound payload. Disabled, failed,
+timed-out, capped or malformed optional triage responses retain rules routing.
+Missing reply templates retain the built-in template. Unavailable donor data
+produces an error, never invented figures.
+
+## Cost, baseline and audit
+
+Deterministic operation makes zero provider calls and has **zero provider cost**;
+normal application/database hosting still costs money. No optional paid estimate
+is asserted here, and no services were enabled to measure costs.
+
+The checked-in `AI_ACCURACY_REPORT.md` reports rules-only **19/30** correct
+across all four fields (63.3%); Bedrock was **not run**. That fixture baseline
+is not provider accuracy or a measurement of these draft workflows.
+
+Events: `AI_DRAFT_REPLY_GENERATED/EDITED/APPROVED/DISCARDED`,
+`DONOR_UPDATE_GENERATED/EDITED/REGENERATED/APPROVED/MANUAL_USE`,
+and existing `AI_TRIAGE_OVERRIDE` / `TRIAGE_OVERRIDE`.
+General audit metadata contains IDs, state/version, categorical changes and
+source hash, not draft text, contact details or financial amounts. Private
+donor records deliberately retain the source/approval snapshot.
+
+See [verification and remaining work](AI_WORKFLOW_VERIFICATION.md). The team's
+AI disclosure is separate; this specification describes in-product behavior.
+

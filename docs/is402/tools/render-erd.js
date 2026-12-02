@@ -107,9 +107,11 @@ function glyph(kind, x, y, dx, dy, s, p) {
 function draw(tables, groups, pk, m) {
   const c = (k) => T[k][m === 'hex' ? 0 : 1], txt = (x, y, s, st, a = '') => `<text x="${x}" y="${y}" ${a}style="${st}">${esc(s)}</text>`;
   const mono = (sz, col, wt = 400) => `font-family:${FM};font-size:${sz}px;font-weight:${wt};fill:${c(col)}`;
-  const OX = 28, OY = 96, out = []; let hits = 0;
+  const OX = 28, OY = 120, out = [], PW = Math.max(pk.w + OX * 2, 1100); let hits = 0;
   out.push(txt(OX, 42, 'SR&C (Solomon Rise & Care) — IS 402 ERD', `font-family:${FD};font-size:26px;font-weight:700;fill:${c('ink')}`));
   out.push(txt(OX, 68, `PostgreSQL 16 · migrations 001–011 · ${Object.keys(tables).length} tables · ${Object.values(tables).reduce((a, t) => a + t.cols.length, 0)} columns · ${DOMAINS.reduce((a, [id]) => a + groups[id].edges.length, 0)} FKs · source docs/is402/SRCA_ERD.dbml`, mono(12, 'neutral')));
+  out.push(txt(PW - OX, 42, 'Team 4-07 · SR&C', `font-family:${FD};font-size:22px;font-weight:700;fill:${c('accent')}`, 'text-anchor="end" '));
+  out.push(txt(OX, 94, `Scope: this ERD is the IS 402 baseline for migrations 001–011 (${Object.keys(tables).length} tables). Later migrations are listed in SCHEMA_DELTA.md.`, mono(12, 'ink2', 600)));
   const rects = [];
   for (const [id] of DOMAINS) {
     const g = groups[id], gx = OX + g.x, gy = OY + g.y;

@@ -261,3 +261,35 @@ How it ran: [`bootstrap-migrations.sh`](bootstrap-migrations.sh) unchanged, with
 - **Policy revert (00:00 Dec 2):** `DeploymentPolicy` back to `AllAtOnce`; `srca-prod` Ready/Green/Ok on `srca-7baee16-20261201234108`.
 
 Rollback target if ever needed (Parker's OK): `srca-6fc6643-20261201163725` (`PROCESSED`). It runs fine on the 18-migration database because its preflight checks only its own 001–015.
+
+## 12. Email switched on (10:10–10:30 AM) and migrations 017–019, 022 + deploy `b344ab7` (Dec 2, 2026, 12:02–12:26 PM MT)
+
+Approved by Parker on Dec 2: "ok" to switching email sending on in production, then "just do that aws stuff here go"; for the deploy, "lets do this afternoon", then "signed in".
+
+### Email (CL-C08, CL-C09, CL-F09)
+
+- **DNS (Route 53, `srca.life`):** added SPF `v=spf1 include:amazonses.com ~all` and DMARC `v=DMARC1; p=none;`. DKIM was already verified.
+- **Web role (`aws-elasticbeanstalk-ec2-role`):** new inline policy `srca-ses-send`: `ses:SendEmail` and `ses:SendRawEmail`, only when the From address is `@srca.life`.
+- **Environment properties added:** `SES_FROM_EMAIL`, `EMAIL_DISPATCH_ENABLED=true`. Redeployed the same version with `DeploymentPolicy=Immutable` so the postdeploy hook installed the one-minute dispatcher.
+- **SES is still in sandbox.** Mail reaches verified inboxes only (one team inbox verified). A send to any other address is refused by SES and marked failed after six tries.
+- **Test:** one inquiry submitted on the live form at 10:30 AM. At 12:10 PM the outbox held 2 accepted rows and 0 pending (receipt and owner alert). Header check for SPF, DKIM and DMARC: not yet done.
+- A second chat then deployed `srca-7baee16-hotfix-99824cb-20261202105229` (the `MFA_EXEMPT_EMAILS` change, PR #138) and left `DeploymentPolicy=Immutable`; Parker confirmed both are wanted.
+
+### Deploy of `b344ab7ce33cc69e7e8ebda445ba8eecc33faaae`
+
+How it ran: [`bootstrap-migrations.sh`](bootstrap-migrations.sh) with `RUN_ID=deploy-b344ab7`, `EXPECT_MIGRATIONS=017,018,019,022`, `EXPECT_BEFORE=18`, `EXPECT_AFTER=22`, `PREV_LABEL=srca-7baee16-hotfix-99824cb-20261202105229`, `PREV_REF=99824cb`, `SNAP_PREFIX=srca-db-pre-017`. A local copy of the script (not committed) had two gates relaxed to match the approved state: deployment policy `Immutable` at G0, and email dispatch on. The log lines still print "AllAtOnce" and "EMAIL_DISPATCH_ENABLED off"; those words are fixed text, not the values checked.
+
+- **Before:** full check on `b344ab7`: `check: PASS`, 340 of 340 tests (local PostgreSQL 16).
+- **G0 + snapshot (12:02–12:07):** Ready/Green/Ok on the hotfix label; snapshot `srca-db-pre-017-202612021202`, available and encrypted.
+- **Bundle (12:07):** `srca-b344ab7-20261202120739`, sha256 `8e6bf4e6320200f95610cb494f4d309be459ceb5467d2480161c8736594dd69a`, 22 migrations.
+- **Precheck (12:10):** 18 applied, the four files pending, app and seed passwords unchanged.
+- **Counts before and after the migrations (read-only, as `srca_app`):** identical. `publishable_media` 0, `public_map_pins` 2, public field entries 2, approved entries 5, `cms_sections` 4, businesses 7 (6 public; `public_businesses` view 2), consent records 2.
+- **Bootstrap + verify (12:11):** G3, G4, G5 PASS: ledger 22; `srca_app` has `SELECT, INSERT, UPDATE, DELETE` only on the seven new tables and `USAGE, SELECT` on their sequences.
+- **Master access removed (12:12–12:15):** the check failed four times because the runner could still read the master secret for about three minutes after the policy was replaced (IAM simulation already said `implicitDeny`); it then passed.
+- **App boot + cleanup (12:15–12:16):** G6, G7 PASS; runner, temporary role, profile and volume deleted.
+- **Immutable deploy (12:16–12:25):** G8 PASS, `policy-honored:y`, instance `i-0bb9b9ed6d72b1ce2` → `i-06ac40f9c9764ff50`, 0 ERROR events.
+- **Smoke (12:26):** 15 of 15; 0 5xx during and after.
+- **Extra checks (12:27):** home page has the new hero; `media-src` names `https://media.srca.life`; the 720p hero video returns 200 from the media host; `/field/sw.js` is `srca-field-v5`; `/about`, `/businesses`, `/our-work/education`, `/accountability`, `/contact`, `/map`, `/privacy`, `/get-involved` return 200.
+- **Not done:** the "apply on a restored copy first" step was skipped in favour of the snapshot and the counts. `DeploymentPolicy` stays `Immutable`. No signed-in admin check was run from the deploy (the seed admin goes to `/mfa/verify`).
+
+Rollback target if ever needed (Parker's OK): `srca-7baee16-hotfix-99824cb-20261202105229`. Its code predates migrations 017–022; 017 replaces a column on `cms_sections`, so test the site editor on it before relying on it. The data way back is snapshot `srca-db-pre-017-202612021202`.

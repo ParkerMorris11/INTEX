@@ -61,7 +61,7 @@
           <p class="admin-username"><%= user.name %></p>
           <p class="admin-roles"><%= (user.roles || []).map(function (r) { return typeof r === 'string' ? r : (r.role_name || r.name); }).join(', ') %></p>
         <% } %>
-        <% if (can('field:submit_own')) { %><a href="/field">Open field app</a><% } %>
+        <% if (can('field:submit_own')) { %><a href="/field/">Open field app</a><% } %>
         <a href="/account/password">Change password</a>
         <form method="post" action="/logout">
           <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">

@@ -65,6 +65,21 @@ test('/field CSP stays strict', async () => {
   assert.doesNotMatch(csp, /cdnjs|unpkg|jsdelivr|unsafe-inline|nonce-/);
 });
 
+// 08.5: /field must stay a 301 to /field/. The service worker scope is
+// /field/, so a page served at /field would not be controlled by it (no offline
+// reload, no background sync messages). Do not serve the shell at /field unless
+// the scope and every sign-in link move together (needs Parker's OK).
+test('/field redirects to /field/ so the shell stays inside the service worker scope', async () => {
+  const bare = await anon.get('/field');
+  assert.equal(bare.status, 301);
+  assert.equal(new URL(bare.location, 'http://x').pathname, '/field/');
+  const slash = await anon.get('/field/');
+  assert.equal(slash.status, 200);
+  assert.match(slash.text, /<title>SR&amp;C Field<\/title>/);
+  const csp = slash.headers.get('content-security-policy') || '';
+  assert.equal(directive(csp, 'script-src'), "script-src 'self'");
+});
+
 test('main CSP: the media host is allowed for video (media-src) and the poster (img-src), nothing else widened', async () => {
   const csp = (await anon.get('/')).headers.get('content-security-policy') || '';
   const host = 'https://media.srca.life'; // the default; tests do not set MEDIA_HOST

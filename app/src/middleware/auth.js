@@ -69,6 +69,8 @@ async function fetchUser(userId) {
 async function applyPreviewRole(req, user) {
   const roleId = req.session.previewRoleId;
   if (!roleId) return user;
+  // req.realUser is only set during a valid preview. Code that must name the
+  // real person (for example audit actors) reads it, not req.user.
   // Lost roles:manage since starting, or the role was deleted: end the preview
   // quietly so the leftover flag can't keep blocking their writes.
   if (!hasPermission(user, 'roles:manage')) {
@@ -103,6 +105,7 @@ async function loadUser(req, res, next) {
 
   try {
     let user = await fetchUser(userId);
+    // The version check is what kills other devices after a password change.
     if (!user || req.session.credVersion !== user.credentialVersion) {
       // Account deleted or deactivated since they signed in, or the password
       // changed since (credential_version moved on): end the session now.
@@ -182,6 +185,7 @@ async function endSessionsForUser(userId, { endedBy = null, keepSid = null, runn
 
 /** Admin action: end every live session for a user and forget their devices. */
 async function signOutEverywhere(req, userId) {
+  // The actor is the real admin even while previewing a role.
   const actorId = (req.realUser && req.realUser.id) || (req.user && req.user.id) || null;
   const ended = await endSessionsForUser(userId, { endedBy: actorId, keepSid: req.sessionID || null });
   await db.query(
@@ -230,6 +234,7 @@ async function setPassword(req, userId, passwordHash, { mustChange, auditAction,
         RETURNING credential_version`,
       [userId, passwordHash, mustChange]
     );
+    // Throwing inside withTransaction rolls the whole change back.
     if (!rows[0]) throw new Error('User not found');
     const devices = await client.query(
       'UPDATE trusted_devices SET revoked_at = NOW(), revoked_by = $2 WHERE user_id = $1 AND revoked_at IS NULL',
@@ -254,6 +259,7 @@ const PASSWORD_CHANGE_GATED = /^\/(admin|api\/field)(\/|$)|^\/field(\/(?!login|l
  * field API calls get 403 { error: 'password_change_required' }.
  */
 function requirePasswordChange(req, res, next) {
+  // Use the real account: a previewed role must not hide a forced password change.
   const user = req.realUser || req.user;
   if (!user || !user.mustChangePassword || !PASSWORD_CHANGE_GATED.test(req.path)) return next();
   if (req.path.startsWith('/api/')) return res.status(403).json({ error: 'password_change_required' });

@@ -50,12 +50,12 @@ async function hide(client,t){
  if(t.mediaId)await client.query('UPDATE media_assets SET is_public=FALSE,public_url=NULL WHERE id=$1',[t.mediaId]);
  else await client.query('UPDATE field_entries SET is_public=FALSE WHERE id=$1',[t.entryId]);
 }
-router.get('/consent/coverage',wrap(async(req,res)=>{
+router.get('/consent/coverage',requirePermission('consent:manage'),wrap(async(req,res)=>{
  if(req.query.id||req.query.kind){if(!id(req.query.id)||!['media','stories'].includes(req.query.kind))throw new Problem(400,'Choose a photo/media ID or story entry ID.');
  return res.redirect(303,'/admin/consent/coverage/'+req.query.kind+'/'+req.query.id);}
  res.render('admin/consent-coverage',{title:'Consent coverage',target:null});
 }));
-router.get('/consent/coverage/:kind/:id',wrap(async(req,res)=>{
+router.get('/consent/coverage/:kind/:id',requirePermission('consent:manage'),wrap(async(req,res)=>{
  const t=await target(db,req.params.kind,req.params.id);
  const ci=await loadItem(db,t);
  const recordPage=Math.max(1,Math.min(100000,id(req.query.records_page)||1));
@@ -70,12 +70,12 @@ router.get('/consent/coverage/:kind/:id',wrap(async(req,res)=>{
    moreRecords:records.length>20,recordPage,selected,selectedElsewhere:selected.filter(cid=>!records.slice(0,20).some(cr=>cr.id===cid)),
    history:history.slice(0,20),moreHistory:history.length>20,historyPage,ready,eventKey:randomUUID(),uses});
 }));
-router.get('/consent/records/:id',wrap(async(req,res)=>{
+router.get('/consent/records/:id',requirePermission('consent:manage'),wrap(async(req,res)=>{
  const r=await db.query(`SELECT cr.*,u.full_name AS recorder FROM consent_records cr JOIN users u ON u.id=cr.recorded_by WHERE cr.id=$1`,[id(req.params.id)||null]);
  if(!r.rowCount)throw new Problem(404,'Consent record not found.');
  res.render('admin/consent-record',{title:'Consent record',record:r.rows[0]});
 }));
-router.post('/consent/coverage/:kind/:id/record',wrap(async(req,res)=>{
+router.post('/consent/coverage/:kind/:id/record',requirePermission('consent:manage'),wrap(async(req,res)=>{
  const b=req.body,name=text(b.person_name,150,true),method=text(b.consent_method,100,true);
  const minor=b.is_minor==='on',guardian=text(b.guardian_name||'',150),relationship=text(b.guardian_relationship||'',80);
  const permission=b.guardian_permission==='on',date=givenAt(b.consent_given_at);
@@ -104,7 +104,7 @@ router.post('/consent/coverage/:kind/:id/record',wrap(async(req,res)=>{
  });
  res.redirect(303,'/admin/consent/coverage/'+req.params.kind+'/'+req.params.id);
 }));
-router.post('/consent/coverage/:kind/:id/verify',wrap(async(req,res)=>{
+router.post('/consent/coverage/:kind/:id/verify',requirePermission('consent:manage'),wrap(async(req,res)=>{
  const b=req.body,classification=b.classification;
  if(!['person','non_person'].includes(classification)||b.all_people_covered!=='on')throw new Problem(400,'Classify the item and explicitly confirm complete coverage.');
  const count=Number(b.people_count);

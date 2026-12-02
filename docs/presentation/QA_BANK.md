@@ -1,25 +1,29 @@
 # Cross-Training Q&A Bank (`PRES-18`)
 
-Every teammate should be able to answer questions across all 6 layers:
+Every teammate should be able to answer questions across all layers. Files and routes named here were checked on `main` on Dec 2. Nothing from the admin stack PRs (#27, #55–#59, #74) is on `main`; do not cite it.
 
 ## 1. IS 401 & Scope
-- **Why build vs. buy CRM/CMS?** Built-in CRM/CMS (`app/src/routes/admin/`) avoids per-seat SaaS costs, enforces `crm:view_financials` masking, and ties public stats directly to approved `field_entries`.
-- **Why 3 pillars instead of 4?** PR #16 was cancelled by scope decision; the site keeps Education, Clean Water & Shelter, and Job Creation (`pillars` table).
-- **Why no online donations?** Per Devin Lindley, SR&C has no online payment processor yet; `/get-involved/donor` routes to CRM with `giving_range` and explicit no-payment wording.
+- **Why build vs. buy CRM/CMS?** The built-in CRM and CMS (`app/src/routes/admin/`) avoid per-seat SaaS costs, mask financial fields behind `crm:view_financials`, and tie public stats to approved `field_entries`.
+- **Why 3 pillars?** The site shows Education, Clean Water & Shelter, and Job Creation (`pillars` table).
+- **Why no online donations?** SR&C has no online payment processor today. `/get-involved/donor` creates a CRM inquiry with a giving range and clear no-payment wording.
 
 ## 2. IS 402 & Database
-- **How is 3NF proven?** `IS402_Team4-07_Normalization.xlsx` walks `UNF → 1NF → 2NF → 3NF → Surrogate Keys` (5 tabs), isolating surrogate PKs to Tab 5 and resolving transitive deps (`contacts`, `projects_businesses`, `currency_rates`, `media_assets`).
-- **Why isn't the ERD redrawn for `012`–`019`?** Per `402-10`, the grading baseline (`001`–`011`, 33 tables) stays frozen; later migrations are documented in `docs/is402/SCHEMA_DELTA.md`.
-- **How is `srca_app` locked down?** `roles_grants.sql` and `bootstrap.js` grant DML on app tables while denying DDL, `TRUNCATE`, `audit_logs` `UPDATE/DELETE`, and `schema_migrations` (`app/tests/security-roles.test.js`).
+- **How is 3NF shown?** `docs/is402/IS402_Team4-07_Normalization.xlsx` walks UNF to 3NF to surrogate keys. The graded baseline is 33 tables.
+- **What about later migrations?** The baseline stays frozen. Later changes are migration files in `app/src/db/migrations/` (`012`–`016`, `020`–`021`), with notes in `docs/is402/HYBRID_SCHEMA_WORKLOG.md`.
+- **How is `srca_app` locked down?** `docs/is402/roles_grants.sql` and `bootstrap.js` allow data changes on app tables but deny DDL, `TRUNCATE`, changes to `audit_logs` rows, and `schema_migrations` access (tested in `app/tests/security-roles.test.js`).
 
 ## 3. IS 403 & Security
-- **How are SQLi, XSS, and CSRF prevented?** Parameterized `$1, $2` queries, `<%= %>` EJS escaping (100% of `<%-` are static `include(...)`), Helmet CSP nonces, and `middleware/csrf.js` (`app/tests/hostile.test.js`).
-- **How does Preview-as-Role stay safe?** `middleware/readOnly.js` blocks all writes (`403`) during preview, and `roles:manage` cannot preview or grant Master Admin (`app/tests/rbac.test.js`).
-- **How does consent withdrawal work?** Setting `withdrawn_at` immediately flips `is_public = FALSE` and makes `/api/public/media/:id` return `404` (`app/tests/consent.test.js`).
+- **How are SQLi, XSS and CSRF handled?** Parameterized `$1, $2` queries, EJS `<%= %>` escaping (the views use `<%-` only for `include(...)` and one font-name string in `layouts/public-top.ejs`), Helmet CSP with script nonces, and `middleware/csrf.js`. Tests: `app/tests/hostile.test.js`. Honest gap: the CSP still allows `style-src 'unsafe-inline'`.
+- **How does Preview-as-Role stay safe?** While previewing, every write returns `403` (`middleware/readOnly.js`), and `roles:manage` alone cannot hand out Master Admin (`app/tests/rbac.test.js`).
+- **How does consent withdrawal work?** Withdrawing sets `is_public` to false and `/api/public/media/:id` returns `404` (`app/tests/consent.test.js`).
 
 ## 4. AI & Guardrails
-- **What data goes to Bedrock?** Only allowlisted categories and counts (`piiScrubber.js`, `bedrock.js`), never free-text message bodies. AI is **off by default**; rules triage scores `19/30` all-4-right (`docs/ai/AI_ACCURACY_REPORT.md`).
+- **What goes to Bedrock?** Only fixed categories and counts, never message text (`app/src/services/ai/piiScrubber.js`, `bedrock.js`). It is off by default and has never been run against Bedrock. Rules triage scores `19/30` all-4-right (`docs/ai/AI_ACCURACY_REPORT.md`).
+- **Do reply drafts or donor updates call an AI?** No. They are local templates and nothing is sent automatically (`docs/ai/REPLY_DRAFTS.md`, `docs/ai/DONOR_UPDATES.md`).
+- **Who wrote the code?** Mostly AI agents under the team's direction and review. See `docs/AI_DISCLOSURE_DRAFT.md`.
 
 ## 5. IS 404 & Ops
-- **Where do secrets live?** AWS Secrets Manager (`APP_SECRET_ARN`, `DB_SECRET_ARN`), never in Git or `.ebextensions`. `npm run scrub` enforces 0 FAIL.
-- **How do we handle `/health`?** Returns `200` when Postgres responds within timeout and `503` when DB is unreachable (`app/src/app.js`).
+- **Where do secrets live?** AWS Secrets Manager (`APP_SECRET_ARN`, `DB_SECRET_ARN`), never in Git. `npm run scrub` checks for leaks.
+- **What does `/health` do?** `200` when Postgres answers, `503` when it does not (`app/src/app.js`).
+- **What is live?** Production runs commit `6fc6643` with migrations `001`–`016`. Email dispatch is off and SES is in sandbox.
+- **How many tests?** As of Dec 2 the full check on `main` passed 207 tests. Run `npm run check` for the current number.

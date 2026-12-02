@@ -46,6 +46,10 @@ test('app.locals.assetVersion is a 10-char hex content hash that changes when CS
     fs.writeFileSync(path.join(tmp, 'css', 'a.css'), 'body { color: #111; }');
     const v2 = app.computeAssetVersion(tmp);
     assert.notEqual(v2, v1, 'editing a stylesheet must change the version hash');
+
+    fs.writeFileSync(path.join(tmp, 'js', 'a.js'), 'console.log(2);');
+    const v3 = app.computeAssetVersion(tmp);
+    assert.notEqual(v3, v2, 'editing a script must change the version hash');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -55,12 +59,17 @@ test('public pages emit versioned CSS/JS URLs that return 200', async () => {
   const v = app.locals.assetVersion;
   const home = await anon.get('/');
   assert.equal(home.status, 200);
-  for (const asset of ['/css/tokens.css', '/css/public.css', '/js/site-nav.js']) {
+  for (const asset of ['/css/tokens.css', '/css/public.css', '/js/site-nav.js', '/js/enhance.js', '/js/motion.js']) {
     const versioned = `${asset}?v=${v}`;
     assert.ok(home.text.includes(`"${versioned}"`), `home HTML should reference ${versioned}`);
     const res = await anon.get(versioned);
     assert.equal(res.status, 200, `${versioned} should return 200`);
   }
+
+  const lite = await anon.get('/', { headers: { 'Save-Data': 'on' } });
+  assert.equal(lite.status, 200);
+  assert.ok(lite.text.includes(`"/js/site-nav.js?v=${v}"`), 'lite mode keeps versioned site-nav.js');
+  assert.ok(!lite.text.includes('/js/enhance.js') && !lite.text.includes('/js/motion.js'), 'lite mode omits enhance.js and motion.js');
 
   const map = await anon.get('/map');
   assert.equal(map.status, 200);
@@ -72,6 +81,16 @@ test('public pages emit versioned CSS/JS URLs that return 200', async () => {
     contact.text.includes(`"/js/inquiry-form.js?v=${v}"`),
     'contact HTML should reference versioned inquiry-form.js'
   );
+});
+
+test('mismatched ?v= returns no-store so old instances never poison new versioned URLs', async () => {
+  const mismatch = await anon.get('/css/public.css?v=stale00000');
+  assert.equal(mismatch.status, 200);
+  assert.equal(mismatch.headers.get('cache-control'), 'no-store');
+
+  const unversioned = await anon.get('/css/public.css');
+  assert.equal(unversioned.status, 200);
+  assert.equal(unversioned.headers.get('cache-control'), 'public, max-age=0, must-revalidate');
 });
 
 test('admin layout emits versioned CSS URLs that return 200', async () => {

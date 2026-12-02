@@ -141,29 +141,56 @@ app.get('/health', async (req, res) => {
 // ---------------------------------------------------------------------------
 const publicDir = path.join(ROOT, 'public');
 const fieldDir = path.join(ROOT, 'field-app');
-const staticOptions = { maxAge: env.isProduction ? '7d' : 0, index: false };
-
 // Short content hash of public/css and public/js computed once at startup.
 // Views append `?v=<assetVersion>` so any deploy with CSS/JS changes busts the
 // 7-day browser cache immediately while keeping repeat page loads cached.
 function computeAssetVersion(rootDir) {
   const hash = crypto.createHash('sha256');
-  for (const sub of ['css', 'js']) {
-    const dir = path.join(rootDir, sub);
-    if (!fs.existsSync(dir)) continue;
-    const files = fs.readdirSync(dir).filter((f) => !f.startsWith('.')).sort();
-    for (const file of files) {
-      const full = path.join(dir, file);
-      if (!fs.statSync(full).isFile()) continue;
-      hash.update(`${sub}/${file}\0`);
-      hash.update(fs.readFileSync(full));
-      hash.update('\0');
+  function walk(dir, relPrefix) {
+    if (!fs.existsSync(dir)) return;
+    const entries = fs.readdirSync(dir).filter((f) => !f.startsWith('.')).sort();
+    for (const entry of entries) {
+      const full = path.join(dir, entry);
+      const rel = `${relPrefix}/${entry}`;
+      const stat = fs.lstatSync(full);
+      if (stat.isDirectory()) {
+        walk(full, rel);
+      } else if (stat.isFile()) {
+        hash.update(`${rel}\0`);
+        hash.update(fs.readFileSync(full));
+        hash.update('\0');
+      }
     }
+  }
+  for (const sub of ['css', 'js']) {
+    walk(path.join(rootDir, sub), sub);
   }
   return hash.digest('hex').slice(0, 10);
 }
-app.locals.assetVersion = computeAssetVersion(publicDir);
+const assetVersion = computeAssetVersion(publicDir);
+app.locals.assetVersion = assetVersion;
 app.computeAssetVersion = computeAssetVersion;
+
+const staticOptions = {
+  maxAge: env.isProduction ? '7d' : 0,
+  index: false,
+  setHeaders(res, filePath) {
+    const requestedVersion = res.req && res.req.query ? res.req.query.v : undefined;
+    if (requestedVersion !== undefined) {
+      if (requestedVersion !== assetVersion) {
+        // During an EB immutable deploy, an old instance may receive a request
+        // for the new instance's `?v=` URL. Never let the browser cache old
+        // bytes under the new versioned URL.
+        res.set('Cache-Control', 'no-store');
+      }
+      return;
+    }
+    const ext = path.extname(filePath).toLowerCase();
+    if (ext === '.css' || ext === '.js') {
+      res.set('Cache-Control', 'public, max-age=0, must-revalidate');
+    }
+  },
+};
 
 // Public + admin assets. Served at both /css/... and /public/css/... so either
 // path style in other lanes' templates works.

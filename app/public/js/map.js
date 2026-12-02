@@ -1,15 +1,16 @@
 /*
   map.js — the public Impact Map.
 
-  Uses Leaflet (loaded from cdnjs, pinned to 1.9.4) with OpenStreetMap tiles.
-  This is our external Map API for IS 403.
+  Uses Leaflet (loaded from cdnjs, pinned to 1.9.4) with a self-hosted
+  Solomon Islands vector coastline layer (Natural Earth, public domain).
 
   Flow:
-    1. Draw the map centered on the Solomon Islands, with restrained province labels.
+    1. Draw the Solomon Islands on a warm cream background, bounded to the
+       archipelago so visitors can zoom/pan only within the Solomon Islands.
     2. Fetch /api/public/map. Every record is an approved public field entry or
        an active public local business with server-rounded coordinates.
-    3. Render labeled pill markers (grouped when coordinates match) and keep the
-       accessible table twin synchronized under the same filter and selection state.
+    3. Render color-coded pill markers (grouped when coordinates match) and keep
+       the accessible table twin synchronized under the same filter and state.
     4. Selecting a marker or table row opens a designed dark story card (Leaflet
        popup on desktop, in-flow card below the map on mobile). Photos only load
        when the visitor clicks "Show photo".
@@ -26,11 +27,16 @@
   var resetBtn = document.getElementById('map-reset-view');
   var filterInputs = Array.prototype.slice.call(document.querySelectorAll('input[name="map-pillar"]'));
   var apiUrl = mapEl.getAttribute('data-api') || '/api/public/map';
+  var geoUrl = mapEl.getAttribute('data-geo') || '/data/solomon-islands.json';
   var hasServerFallback = mapEl.getAttribute('data-has-fallback') === 'true';
 
-  var CENTER = [-9.0, 160.0];
+  var CENTER = [-9.2, 160.2];
   var ZOOM = 6;
+  var MIN_ZOOM = 6;
+  var MAX_ZOOM = 11;
+  var SOLOMON_BOUNDS = [[-12.9, 154.5], [-5.2, 168.0]];
   var DENSE_THRESHOLD = 18;
+  var ISLAND_SHADES = ['#5E955A', '#4F884C', '#69A065', '#477E44', '#589055'];
 
   var PROVINCES = [
     { name: 'Honiara', lat: -9.43, lng: 159.95 },
@@ -46,9 +52,27 @@
   ];
 
   var PILLAR_STYLE = {
-    'education': { label: 'Education', cueClass: 'map-marker-cue--education' },
-    'water-shelter': { label: 'Water & Shelter', cueClass: 'map-marker-cue--water-shelter' },
-    'jobs': { label: 'Local Jobs', cueClass: 'map-marker-cue--jobs' }
+    'education': {
+      label: 'Education',
+      legendLabel: 'Education (Schools)',
+      cueClass: 'map-marker-cue--education',
+      legendCueClass: 'map-legend__cue--education',
+      pillClass: 'map-marker-pill--education'
+    },
+    'water-shelter': {
+      label: 'Water & Shelter',
+      legendLabel: 'Water & Shelter',
+      cueClass: 'map-marker-cue--water-shelter',
+      legendCueClass: 'map-legend__cue--water-shelter',
+      pillClass: 'map-marker-pill--water-shelter'
+    },
+    'jobs': {
+      label: 'Local Jobs',
+      legendLabel: 'Local Jobs & Businesses',
+      cueClass: 'map-marker-cue--jobs',
+      legendCueClass: 'map-legend__cue--jobs',
+      pillClass: 'map-marker-pill--jobs'
+    }
   };
 
   var PIN_SVG = '<svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true">' +
@@ -196,16 +220,20 @@
     var hitClasses = 'map-marker-hit' + (isCompact ? ' is-compact' : '') + (isSelected ? ' is-selected' : '');
     var label;
     var cueClass;
+    var pillClass;
     if (group.records.length === 1) {
       var r = group.records[0];
+      var style = PILLAR_STYLE[r.pillar] || PILLAR_STYLE['water-shelter'];
       label = recordTitle(r);
-      cueClass = (PILLAR_STYLE[r.pillar] && PILLAR_STYLE[r.pillar].cueClass) || 'map-marker-cue--water-shelter';
+      cueClass = style.cueClass;
+      pillClass = style.pillClass;
     } else {
       label = group.records.length + ' records';
       cueClass = 'map-marker-cue--group';
+      pillClass = 'map-marker-pill--group';
     }
     return '<span class="' + hitClasses + '">' +
-      '<span class="map-marker-pill">' +
+      '<span class="map-marker-pill ' + pillClass + '">' +
       '<span class="map-marker-pin">' + PIN_SVG + '</span>' +
       '<span class="map-marker-cue ' + cueClass + '" aria-hidden="true"></span>' +
       '<span class="map-marker-label">' + esc(label) + '</span>' +
@@ -667,21 +695,38 @@
 
     var map = L.map(mapEl, {
       scrollWheelZoom: false,
-      zoomControl: true
+      zoomControl: true,
+      minZoom: MIN_ZOOM,
+      maxZoom: MAX_ZOOM,
+      maxBounds: SOLOMON_BOUNDS,
+      maxBoundsViscosity: 1.0
     }).setView(CENTER, ZOOM, { animate: false });
 
-    var tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 12,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(map);
-
-    var tileErrors = 0;
-    tiles.on('tileerror', function () {
-      tileErrors += 1;
-      if (tileErrors === 5) {
-        setStatus('The basemap could not load right now. The table below lists every place.', { isError: true });
-      }
-    });
+    fetch(geoUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (geojson) {
+        var idx = 0;
+        L.geoJSON(geojson, {
+          interactive: false,
+          style: function () {
+            var fill = ISLAND_SHADES[idx % ISLAND_SHADES.length];
+            idx += 1;
+            return {
+              color: '#376634',
+              weight: 1.1,
+              opacity: 0.85,
+              fillColor: fill,
+              fillOpacity: 0.94
+            };
+          }
+        }).addTo(map).bringToBack();
+      })
+      .catch(function () {
+        setStatus('The Solomon Islands map outline could not load right now. The table below lists every place.', { isError: true });
+      });
 
     PROVINCES.forEach(function (pv) {
       L.marker([pv.lat, pv.lng], {
@@ -698,14 +743,18 @@
     var legend = L.control({ position: 'bottomleft' });
     legend.onAdd = function () {
       var div = L.DomUtil.create('div', 'map-legend');
+      var title = document.createElement('p');
+      title.className = 'map-legend__title';
+      title.textContent = 'Projects';
+      div.appendChild(title);
       Object.keys(PILLAR_STYLE).forEach(function (k) {
         var row = document.createElement('div');
         row.className = 'map-legend__item';
         var cue = document.createElement('span');
-        cue.className = 'map-legend__cue ' + PILLAR_STYLE[k].cueClass;
+        cue.className = 'map-legend__cue ' + PILLAR_STYLE[k].legendCueClass;
         cue.setAttribute('aria-hidden', 'true');
         var txt = document.createElement('span');
-        txt.textContent = PILLAR_STYLE[k].label;
+        txt.textContent = PILLAR_STYLE[k].legendLabel;
         row.appendChild(cue);
         row.appendChild(txt);
         div.appendChild(row);

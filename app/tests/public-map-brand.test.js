@@ -60,7 +60,7 @@ test('public layout renders brand logos, mobile panel, and data-mode', async () 
   assert.match(res.text, /\/js\/site-nav\.js/);
 });
 
-test('/map renders accessible table twin and OSM attribution', async () => {
+test('/map renders accessible table twin, Natural Earth attribution, and vector map data', async () => {
   const res = await anon.get('/map');
   assert.equal(res.status, 200);
   assert.match(res.text, /<table class="table map-table">/);
@@ -68,7 +68,14 @@ test('/map renders accessible table twin and OSM attribution', async () => {
   assert.match(res.text, /<th scope="col">Place<\/th>/);
   assert.match(res.text, /<th scope="col">Reported<\/th>/);
   assert.match(res.text, /<tbody id="map-table-body">/);
-  assert.match(res.text, /OpenStreetMap/);
+  assert.match(res.text, /data-geo="\/data\/solomon-islands\.json"/);
+  assert.match(res.text, /Natural Earth/);
+
+  const geoRes = await anon.get('/data/solomon-islands.json');
+  assert.equal(geoRes.status, 200);
+  const geo = JSON.parse(geoRes.text);
+  assert.equal(geo.type, 'FeatureCollection');
+  assert.equal(geo.features.length, 10);
 });
 
 test('/api/public/map excludes pending/private entries and rounds coordinates', async () => {

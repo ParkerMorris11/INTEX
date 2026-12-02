@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const { parseCommandCenter } = require('../lib/parse-command-center');
 
-const COMMAND_CENTER_PATH = path.resolve(__dirname, '../../../docs/COMMAND_CENTER.md');
+const { SAMPLE_CC: COMMAND_CENTER_PATH } = require('./helpers/fixture-root');
 
 function whenToMinutes(when) {
   const days = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };
@@ -18,7 +18,7 @@ function whenToMinutes(when) {
   return days[m[1].toLowerCase()] * 1440 + h * 60 + Number.parseInt(m[3], 10);
 }
 
-describe('parseCommandCenter — real docs/COMMAND_CENTER.md', () => {
+describe('parseCommandCenter — COMMAND_CENTER.md sample fixture', () => {
   const md = fs.readFileSync(COMMAND_CENTER_PATH, 'utf8');
   const parsed = parseCommandCenter(md);
 

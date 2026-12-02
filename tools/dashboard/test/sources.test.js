@@ -8,7 +8,8 @@ const path = require('node:path');
 
 const { getState, assembleState } = require('../lib/sources');
 
-const REPO_ROOT = path.resolve(__dirname, '../../..');
+const { fixtureRepoRoot } = require('./helpers/fixture-root');
+const REPO_ROOT = fixtureRepoRoot();
 const FIXED_NOW = () => new Date('2026-12-01T15:30:00.000Z');
 
 const SAMPLE_GIT_LOG = [

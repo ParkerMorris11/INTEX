@@ -1,4 +1,5 @@
 'use strict';
+const { fixtureRepoRoot } = require('./helpers/fixture-root');
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -247,6 +248,7 @@ describe('scripts/build-static', () => {
       const summary = await build({
         out: tmpDir,
         fetchImpl: fetchReject,
+        repoRoot: fixtureRepoRoot(),
         env: {
           VERCEL_GIT_COMMIT_REF: 'feat/project-dashboard',
           VERCEL_GIT_COMMIT_SHA: '57efe19000000000',

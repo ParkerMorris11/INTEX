@@ -18,7 +18,9 @@
 
 **Donor update tables in `016` (checked on `main`, Dec 1):** `donor_updates`, `donor_update_figures` and `donor_update_figure_sources` are design tables. No route, service, view or test uses them. The app saves donor update drafts in `donor_update_drafts` (migration `021`) and keeps the sources behind each figure inside its `source_snapshot` JSON column (`app/src/routes/admin/donorUpdates.js`). So per-figure links to field entries exist in the schema but are not populated by the app.
 
-Production runs migrations `001`–`016`. `020` and `021` are on `main` but not yet in production.
+**In production (srca.life):** migrations `001`–`016`, `020` and `021` (18 files). `016` was applied around 6:09 PM MT Dec 1. `020` and `021` were applied at 11:47 PM MT Dec 1, and production has run commit `7baee16` since 11:57 PM MT Dec 1. The ledger checksums match the files on `main`. Record: `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` §11.
+
+**Live schema size** (all 18 migrations on an empty database, Dec 2 re-check in [`SQL_VERIFICATION.md`](SQL_VERIFICATION.md) §7): **51 tables, 13 views**, against the baseline's 34 tables (33 + the ledger) and 5 views.
 
 ---
 
@@ -32,4 +34,6 @@ These are in open PRs only. Do not cite them as merged.
 | `018_business_profiles_draft_publish.sql` | #56 (`feat/admin-cms-businesses`) | Adds draft/published snapshot separation on `projects_businesses` and `project_business_revisions`. |
 | `019_stories_and_result_corrections.sql` | #57 (`feat/admin-cms-stories-results`) | Adds `story_editions`, `story_revisions`, and `field_entry_corrections` (pending reapproval workflow). |
 
-A consent migration (consent coverage, formerly numbered `016` in draft #27) is also in an open PR. The number `016` is now taken on `main` by `016_hybrid_design_additions.sql`, so that migration will get a new number when it is merged. The numbers `017`–`019` for the CMS PRs are also not final.
+A consent migration (consent coverage, formerly numbered `016` in draft #27) is also in an open PR. The number `016` is now taken on `main` by `016_hybrid_design_additions.sql`, so that migration will get a new number when it is merged.
+
+**Reserved numbers (Dec 2):** `017`, `018`, `019` and `022` are reserved for the admin stack that is still being integrated. None of them is on `main` or in production yet. Until one merges, do not cite it as part of the schema.

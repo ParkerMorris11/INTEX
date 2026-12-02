@@ -37,12 +37,13 @@ node src/db/seeds/seed.js
 | field@srca.life | Field Worker (`field:submit_own` only: `/login` → `/field`, `/admin` → 403) | field |
 | reviewer@srca.life | Field Reviewer | — |
 
-**One `.sql` for IS 402** (rebuild on a throwaway database, never the live one):
+**Migrations on `main` and in production (Dec 2):** both have `001`–`016`, `020` and `021` (18 files). Production has run commit `7baee16` since 11:57 PM MT Dec 1; `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` §11 has the record. `017`–`019` and `022` are reserved for the admin stack and are not on `main` yet.
+
+**One `.sql` for IS 402** is [`docs/is402/srca_init.sql`](../../../docs/is402/srca_init.sql) (baseline `001`–`011` plus seed data). Run it on an empty, throwaway database only, never the live one:
 ```bash
-cat src/db/migrations/*.sql src/db/seeds/01_reference.sql src/db/seeds/02_demo_data.sql > srca_full.sql
-createdb srca_check && psql -v ON_ERROR_STOP=1 -d srca_check -f srca_full.sql
+createdb srca_check && psql -v ON_ERROR_STOP=1 -d srca_check -f ../docs/is402/srca_init.sql
 ```
-(Run by hand like this, the users get the pre-computed bcrypt hash stored in `02_demo_data.sql`, the old publicly known demo password. Only ever do that on a throwaway database; on RDS use `npm run seed` with `SEED_DEMO_PASSWORD`, or reset every demo password right after.)
+Do not build a single file with `cat migrations/*.sql`: from `012` on, migrations expect the `schema_migrations` table that `migrate.js` creates, so the concatenated file stops with an error at `012`. To build the full current schema, point `npm run db:migrate` and `npm run seed` at the throwaway database (`MIGRATE_DATABASE_URL` and `SEED_DATABASE_URL`). Run by hand, the seed SQL stores no usable password: the demo users get the unusable hash `!no-password-set` and no roles unless the setting `srca.demo_password_hash` holds a bcrypt hash (see `seeds/02_demo_data.sql`).
 
 ## 2. Conventions (for every lane)
 

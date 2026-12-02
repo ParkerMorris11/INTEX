@@ -29,6 +29,16 @@ function int(value, fallback) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+/**
+ * One web origin (scheme + host + optional port), or the fallback when the value
+ * is missing or not a plain http(s) origin. It goes into the CSP and into a page
+ * attribute, so a path, a wildcard or a stray quote must never get through.
+ */
+function origin(value, fallback) {
+  const v = String(value || '').trim().replace(/\/+$/, '');
+  return /^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(v) ? v : fallback;
+}
+
 /** Split a space/comma separated list (used for extra CSP sources). */
 function list(value) {
   return String(value || '')
@@ -85,6 +95,11 @@ const env = {
   CSP_EXTRA_SCRIPT_SRC: list(process.env.CSP_EXTRA_SCRIPT_SRC),
   CSP_EXTRA_IMG_SRC: list(process.env.CSP_EXTRA_IMG_SRC),
   CSP_EXTRA_CONNECT_SRC: list(process.env.CSP_EXTRA_CONNECT_SRC),
+
+  // Where the big public media lives (the home hero video and its poster). It is a
+  // separate host so the video never touches the app servers. Used by the CSP
+  // (media-src, img-src) and by the home page. Only full-mode browsers ever call it.
+  MEDIA_HOST: origin(process.env.MEDIA_HOST, 'https://media.srca.life'),
 };
 
 // Fail fast: a guessable session secret in production would let anyone forge logins.

@@ -12,7 +12,7 @@
 - **Suggested Timing:** **Tue–Thu (rolling)** — Tuesday draft in `10.1` after `02.1` is opened, Wednesday templates by **Wed 10:00 AM MT**, Thursday drafts by **Thu 2:00 PM** (after noon feature freeze).
 
 ## Current State (Verified)
-- `docs/FIGJAM_BOARD_GUIDE.md` and `docs/rubric/R1_is401.md` specify every required box in Sections A–E (`401-01`–`401-90`).
+- `docs/figjam/FIGJAM_BOARD_GUIDE.md` and `docs/rubric/R1_is401.md` specify every required box in Sections A–E (`401-01`–`401-90`).
 - Monday FigJam work is done (Liam to confirm portal upload of Monday PNG + Figma & Trello links).
 - **Missing:** Written draft files under `docs/figjam/drafts/` for Tuesday, Wednesday, and Thursday, plus a structured test script for `CL-F11` (non-developer unaided handoff test).
 - **Privacy rule (`R1_is401.md:99`):** The **Honest Self-Evaluation Paragraph (`401-86`) is private to Dr. Cutler** — **NEVER draft or commit it to this public GitHub repository.** Humans write it directly on FigJam.

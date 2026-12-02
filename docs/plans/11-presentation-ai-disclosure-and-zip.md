@@ -84,7 +84,7 @@
    - Sync migration range (`001–011+`), verify `[done]` vs `[planned]` tags, add Design.com AI-logo-to-human-redraw provenance note, and keep explicitly separate from `docs/ai/AI_PRODUCT_SPEC.md` (`AI-07`).
 5. Write `scripts/make-submission-zip.sh`:
    - Uses `git archive` (or clean temp copy from `HEAD`/`main`) to build `dist/INTEX-Team-4-07-IS403.zip`.
-   - Excludes `node_modules/`, `.localpg/`, `uploads/`, `.env`, `.env.*` (keeps `.env.example`), `*.log`, `.DS_Store`, `tools/dashboard/`, and internal review/plan scratch docs.
+   - Excludes `node_modules/`, `.localpg/`, `uploads/`, `.env`, `.env.*` (keeps `.env.example`), `*.log`, `.DS_Store`, and internal review/plan scratch docs.
    - Includes `app/` source, `app/tests/`, `docs/ops/`, `docs/ai/`, `docs/is402/srca_init.sql`, `docs/SECURITY.md`, and brand assets.
    - Runs automated checks on the generated zip: fails if `.env`, `node_modules/`, `.localpg/`, or any secret pattern appears; prints total zip size and file count.
 

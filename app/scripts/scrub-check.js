@@ -12,8 +12,7 @@
  *
  * Prints only FILE:LINE, KIND and WHERE (worktree or staged) for each hit, never
  * the matched text, so the output is safe in a PR, chat or CI log. Open the file
- * to see a hit. (Same rule as tools/dashboard/scripts/scrub-check.js on
- * feat/project-dashboard.)
+ * to see a hit.
  *
  * What it reads (repo root, via git):
  *   [worktree]  every tracked file plus new files git would add

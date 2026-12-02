@@ -134,8 +134,8 @@ test('1. Staff user publishes a home-page update and rolls it back via /admin/si
     '/admin/site includes the publish form for home hero'
   );
   assert.ok(
-    siteWithDraft.text.includes('Publish saved draft'),
-    '/admin/site includes the Publish saved draft button'
+    siteWithDraft.text.includes('Publish now'),
+    '/admin/site includes the Publish now button'
   );
 
   // Publish the draft; anonymous visitors now see the new text.

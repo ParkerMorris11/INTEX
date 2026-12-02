@@ -65,6 +65,15 @@ node -e "const h=require('http'),f=require('fs'),p=require('path'),m={'.html':'t
 - Commit your `docs/requirements.json` updates on your own domain branch with the rest of your work.
 - Run `npm run test:dashboard` from the repo root to validate the JSON schema, IDs, classes, statuses, and due dates before committing.
 
+## How to tick an item for the whole team
+
+The hosted checklist reads `data/simple-requirements.md`. A box you click is saved only in your own browser, so teammates never see it. To tick one for everyone:
+
+1. Edit the item's line in `tools/dashboard/data/simple-requirements.md` from `- [ ]` to `- [x]` (GitHub's web editor is fine). Change only the checkbox, never the text.
+2. Open a PR and merge it. The page rebuilds from `main`.
+
+File-ticked items show a `manual · team` badge (auto-rule items show `auto · on main`) and count toward the section and overall percentages. Precedence: your own browser override, then a passing auto rule, then the tick in the file.
+
 ## Refresh & caching
 
 - The browser page auto-refreshes every **45 seconds** (preserving active filter parameters via the URL query string, with a `<noscript>` meta-refresh fallback).

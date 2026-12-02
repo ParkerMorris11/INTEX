@@ -20,12 +20,23 @@
       <div class="card-grid">
         <% businesses.forEach(function (b) { %>
           <article class="card">
-            <h2 class="h3"><%= b.name %></h2>
+            <h2 class="h3">
+              <% if (b.slug) { %><a href="/businesses/<%= b.slug %>"><%= b.name %></a><% } else { %><%= b.name %><% } %>
+            </h2>
             <p class="btn-row">
               <% if (b.area) { %><span class="pill"><%= b.area %></span><% } %>
-              <% if (b.status) { %><span class="pill"><%= b.status %></span><% } %>
+              <span class="pill"><%= b.status || 'Status not yet reported' %></span>
+              <span class="pill"><%= b.startDate ? 'Started ' + b.startDate : 'Start date not yet reported' %></span>
+              <span class="pill"><%= b.employees != null ? b.employees + ' employees (latest approved)' : 'Staff count not yet reported' %></span>
             </p>
-            <% if (b.summary) { %><p><%= b.summary %></p><% } %>
+            <% if (b.mediaId) { %>
+              <p><img src="/api/public/media/<%= b.mediaId %>" alt="<%= b.mediaAlt || '' %>" style="max-width:100%;height:auto;border-radius:6px;"></p>
+            <% } %>
+            <p><%= b.summary || 'Description pending from SR&C.' %></p>
+            <% if (b.sustainabilityNotes) { %>
+              <p class="muted"><strong>Progress toward sustainability:</strong> <%= b.sustainabilityNotes %></p>
+            <% } %>
+            <% if (b.slug) { %><p><a href="/businesses/<%= b.slug %>">View profile</a></p><% } %>
           </article>
         <% }) %>
       </div>

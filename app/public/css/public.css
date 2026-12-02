@@ -1197,12 +1197,15 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
   height: clamp(360px, 55vh, 440px);
   border-radius: var(--radius-lg);
   border: 1px solid var(--rule);
-  background: var(--sand);
+  background: #CBE7F8;
   overflow: hidden;
 }
 .impact-map-page .leaflet-container {
-  background: var(--sand);
+  background: #CBE7F8;
   font-family: var(--font-body);
+}
+.impact-map-page .leaflet-image-layer {
+  mix-blend-mode: multiply;
 }
 .map-meta-bar {
   display: flex;

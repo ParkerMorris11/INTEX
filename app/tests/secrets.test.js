@@ -177,7 +177,7 @@ test('Elastic Beanstalk can start the app: Procfile + npm start, Node 22+', () =
   const cfg = fs.readFileSync(path.join(root, '.ebextensions', '01_node.config'), 'utf8');
   assert.match(cfg, /HealthCheckPath: \/health/);
   assert.match(cfg, /Type: redirect[\s\S]*Protocol: HTTPS[\s\S]*StatusCode: HTTP_301/, 'port 80 listener redirects to HTTPS');
-  assert.match(cfg, /MinSize: 1\s+MaxSize: 2\b/, 'min 1, max 2 (matches live srca-prod)');
+  assert.match(cfg, /MinSize: 1\s+MaxSize: 1\b/, 'one instance');
 
   for (const hook of ['hooks/predeploy', 'confighooks/predeploy']) {
     const file = path.join(root, '.platform', hook, '01_db_preflight.sh');

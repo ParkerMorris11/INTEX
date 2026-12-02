@@ -22,3 +22,6 @@ No secret values, environment property values, connection strings, account IDs, 
 | `media-cdn-2026-12-02.md` | Dec 2 media host `media.srca.life` (CloudFront + private S3, video only; not in front of the main site): what was created, commands, checks, cost, removal |
 | `rds-restore-test-2026-12-02.md` | Dec 2 tested restore (402-22, CL-F05): snapshot restored to a private copy, about 3 to 4 min to Available, row counts vs production as `srca_app`, cleanup verified |
 | `prod-verify-2026-12-01-1635.md` | 16:35 MST re-check of then-live `srca-1723c91` (before the 16:47 `6fc6643` deploy): public site, TLS, headers, EB, RDS, SG chain (DbSg drift), and the `architecture-overview.png` labels vs live |
+| `budget-alert-2026-12-02.txt` | Dec 2 AWS Budget `aws-course-cost-budget` ($100/mo): budget details, 3 notifications (ACTUAL >85%, ACTUAL >100%, FORECASTED >100%), and 1 masked email subscriber each (`404-01`) |
+| `eb-config-settings-2026-12-02.json` | Dec 2 live `describe-configuration-settings` for `srca-prod` (no saved config exists yet), all env values and account ID `[redacted]` (`404-17` interim evidence) |
+| `rds-instances-2026-12-02.txt` | Dec 2 supporting CLI table of all RDS instances in `ap-southeast-2` (`srca-db` only; `404-20` console screenshot still needed) |

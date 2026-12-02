@@ -1,0 +1,20 @@
+IS 404 Rubric 404-20 — Amazon RDS Instances Supporting CLI Table (ap-southeast-2)
+# Captured: 2026-12-02 09:58:17 MST (UTC-7)
+Profile: srca | Region: ap-southeast-2 | Account: [redacted]
+Note: Supporting CLI evidence only. Rubric 404-20 still requires an uncropped AWS RDS Console Databases table screenshot.
+
+$ aws rds describe-db-instances --profile srca --region ap-southeast-2 \
+  --query 'DBInstances[*].{DBIdentifier:DBInstanceIdentifier,Status:DBInstanceStatus,Engine:Engine,EngineVersion:EngineVersion,AZ:AvailabilityZone,MultiAZ:MultiAZ,PubliclyAccessible:PubliclyAccessible,DBSubnetGroup:DBSubnetGroup.DBSubnetGroupName}' \
+  --output table
+-------------------------------------------------------------------
+|                       DescribeDBInstances                       |
++---------------------+-------------------------------------------+
+|  AZ                 |  ap-southeast-2b                          |
+|  DBIdentifier       |  srca-db                                  |
+|  DBSubnetGroup      |  srca-network-dbsubnetgroup-rkr4u3pozcy2  |
+|  Engine             |  postgres                                 |
+|  EngineVersion      |  16.13                                    |
+|  MultiAZ            |  False                                    |
+|  PubliclyAccessible |  False                                    |
+|  Status             |  available                                |
++---------------------+-------------------------------------------+

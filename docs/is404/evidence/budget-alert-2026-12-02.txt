@@ -1,0 +1,112 @@
+IS 404 Rubric 404-01 — AWS Budget & Billing Alert Capture
+Profile: srca | Region: global (default endpoint) | Account: [redacted]
+Masking: 12-digit AWS account ID -> [redacted]; email addresses -> [redacted-email]
+
+# Captured: 2026-12-02 09:58:10 MST (UTC-7)
+$ aws budgets describe-budgets --profile srca --account-id [redacted] --output json
+{
+    "Budgets": [
+        {
+            "BudgetName": "aws-course-cost-budget",
+            "BudgetLimit": {
+                "Amount": "100.0",
+                "Unit": "USD"
+            },
+            "TimeUnit": "MONTHLY",
+            "TimePeriod": {
+                "Start": "2026-09-30T18:00:00-06:00",
+                "End": "2087-06-14T18:00:00-06:00"
+            },
+            "CalculatedSpend": {
+                "ActualSpend": {
+                    "Amount": "3.666",
+                    "Unit": "USD"
+                },
+                "ForecastedSpend": {
+                    "Amount": "68.652",
+                    "Unit": "USD"
+                }
+            },
+            "BudgetType": "COST",
+            "LastUpdatedTime": "2026-12-02T06:31:46.207000-07:00",
+            "FilterExpression": {
+                "Not": {
+                    "Dimensions": {
+                        "Key": "RECORD_TYPE",
+                        "Values": [
+                            "Credit",
+                            "Refund"
+                        ]
+                    }
+                }
+            },
+            "Metrics": [
+                "UnblendedCost"
+            ],
+            "BillingViewArn": "arn:aws:billing::[redacted]:billingview/primary",
+            "HealthStatus": {
+                "Status": "HEALTHY",
+                "LastUpdatedTime": "2026-12-02T06:31:45.709000-07:00"
+            }
+        }
+    ]
+}
+
+# Captured: 2026-12-02 09:58:11 MST (UTC-7)
+$ aws budgets describe-notifications-for-budget --profile srca --account-id [redacted] --budget-name aws-course-cost-budget --output json
+{
+    "Notifications": [
+        {
+            "NotificationType": "ACTUAL",
+            "ComparisonOperator": "GREATER_THAN",
+            "Threshold": 100.0,
+            "NotificationState": "OK"
+        },
+        {
+            "NotificationType": "ACTUAL",
+            "ComparisonOperator": "GREATER_THAN",
+            "Threshold": 85.0,
+            "NotificationState": "OK"
+        },
+        {
+            "NotificationType": "FORECASTED",
+            "ComparisonOperator": "GREATER_THAN",
+            "Threshold": 100.0,
+            "NotificationState": "OK"
+        }
+    ]
+}
+
+# Captured: 2026-12-02 09:58:12 MST (UTC-7) (Notification #1: ACTUAL GREATER_THAN 100.0% — 1 subscriber(s))
+$ aws budgets describe-subscribers-for-notification --profile srca --account-id [redacted] --budget-name aws-course-cost-budget --notification '{"NotificationType": "ACTUAL", "ComparisonOperator": "GREATER_THAN", "Threshold": 100.0, "NotificationState": "OK"}' --output json
+{
+    "Subscribers": [
+        {
+            "SubscriptionType": "EMAIL",
+            "Address": "[redacted-email]"
+        }
+    ]
+}
+
+# Captured: 2026-12-02 09:58:12 MST (UTC-7) (Notification #2: ACTUAL GREATER_THAN 85.0% — 1 subscriber(s))
+$ aws budgets describe-subscribers-for-notification --profile srca --account-id [redacted] --budget-name aws-course-cost-budget --notification '{"NotificationType": "ACTUAL", "ComparisonOperator": "GREATER_THAN", "Threshold": 85.0, "NotificationState": "OK"}' --output json
+{
+    "Subscribers": [
+        {
+            "SubscriptionType": "EMAIL",
+            "Address": "[redacted-email]"
+        }
+    ]
+}
+
+# Captured: 2026-12-02 09:58:13 MST (UTC-7) (Notification #3: FORECASTED GREATER_THAN 100.0% — 1 subscriber(s))
+$ aws budgets describe-subscribers-for-notification --profile srca --account-id [redacted] --budget-name aws-course-cost-budget --notification '{"NotificationType": "FORECASTED", "ComparisonOperator": "GREATER_THAN", "Threshold": 100.0, "NotificationState": "OK"}' --output json
+{
+    "Subscribers": [
+        {
+            "SubscriptionType": "EMAIL",
+            "Address": "[redacted-email]"
+        }
+    ]
+}
+

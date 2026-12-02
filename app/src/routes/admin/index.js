@@ -696,11 +696,13 @@ function crmFilters(query) {
 
 const CRM_SELECT = `
   SELECT i.id, i.inquiry_type, i.status, i.owner_user_id, i.giving_range,
+         i.university_program,
          i.created_at, i.last_human_response_at, i.auto_reply_sent_at,
          i.triage_source, i.is_spam_suspected, i.partnership_fit,
          pl.slug AS pillar_slug, pl.name AS pillar_name,
          c.id AS contact_id, c.full_name AS contact_name, c.email AS contact_email,
-         c.organization_name, o.full_name AS owner_name
+         c.organization_name, c.organization_role, c.country_state, c.newsletter_opt_in,
+         o.full_name AS owner_name
     FROM inquiries i
     JOIN contacts c ON c.id = i.contact_id
     LEFT JOIN pillars pl ON pl.id = i.pillar_id
@@ -729,6 +731,9 @@ async function allPillars() {
 
 router.use(require('./crmContacts')({ canViewCrm, requireCrmEdit }));
 router.use(require('./crmEmail')({ canViewCrm, requireCrmEdit }));
+router.use(require('./draftReplies')({ canViewCrm, requireCrmEdit }));
+router.use(require('./donorUpdates'));
+router.use(require('./triageSpam')({ canViewCrm, requireCrmEdit }));
 router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
 
 router.get('/crm', canViewCrm, async (req, res, next) => {
@@ -759,7 +764,14 @@ router.get('/crm', canViewCrm, async (req, res, next) => {
 router.get('/crm/export.csv', requirePermission('crm:view_financials'), async (req, res, next) => {
   try {
     const { sql, params } = crmFilters(req.query);
-    const { rows } = await db.query(`${CRM_SELECT} ${sql} ORDER BY i.created_at DESC`, params);
+    const exportSql = CRM_SELECT.replace(
+      'o.full_name AS owner_name',
+      `o.full_name AS owner_name,
+         ARRAY(SELECT st.label FROM inquiry_support_types ist
+                 JOIN support_types st ON st.id = ist.support_type_id
+                WHERE ist.inquiry_id = i.id ORDER BY st.display_order) AS support_types`
+    );
+    const { rows } = await db.query(`${exportSql} ${sql} ORDER BY i.created_at DESC`, params);
 
     // Escape for CSV, and stop "formula injection": a cell starting with = + - @
     // could run as a formula in Excel, so we prefix it with an apostrophe.
@@ -769,11 +781,15 @@ router.get('/crm/export.csv', requirePermission('crm:view_financials'), async (r
       return `"${s.replace(/"/g, '""')}"`;
     };
     const header = ['inquiry_id', 'created_at', 'status', 'type', 'pillar', 'owner', 'contact_name',
-      'contact_email', 'organization', 'giving_range_usd', 'overdue'];
+      'contact_email', 'organization', 'organization_role', 'country_state', 'newsletter_opt_in',
+      'support_types', 'university_program', 'giving_range_usd', 'overdue'];
     const lines = [header.join(',')];
     for (const r of rows) {
+      const supportTypes = Array.isArray(r.support_types) ? r.support_types.join('; ') : '';
       lines.push([r.id, r.created_at, r.status, r.inquiry_type, r.pillar_name, r.owner_name, r.contact_name,
-        r.contact_email, r.organization_name, r.giving_range, businessDays.isOverdue(r) ? 'yes' : 'no']
+        r.contact_email, r.organization_name, r.organization_role, r.country_state,
+        r.newsletter_opt_in ? 'yes' : 'no', supportTypes, r.university_program,
+        r.giving_range, businessDays.isOverdue(r) ? 'yes' : 'no']
         .map(cell).join(','));
     }
 
@@ -987,17 +1003,28 @@ router.post('/crm/:id/owner', canViewCrm, requireCrmEdit, async (req, res, next)
 
 // Change the sorted type or pillar (staff can override any rules/AI suggestion).
 router.post('/crm/:id/triage', canViewCrm, requireCrmEdit, async (req, res, next) => {
-  const id = toId(req.params.id);
+  const id = crmStaff.id(req.params.id);
   if (!id) return notFound(res, 'That inquiry');
-  const type = triageRules.normalizeType(req.body.inquiry_type);
-  const pillarId = req.body.pillar_id === '' ? null : toId(req.body.pillar_id);
+  const type = req.body.inquiry_type;
+  const pillarId = req.body.pillar_id === '' ? null : crmStaff.id(req.body.pillar_id);
+  if (!triageRules.INQUIRY_TYPES.includes(type) || (req.body.pillar_id !== '' && !pillarId)
+    || !triageRules.INQUIRY_TYPES.includes(req.body.previous_type)
+    || (req.body.previous_pillar !== '' && !crmStaff.id(req.body.previous_pillar))) return res.sendStatus(400);
   try {
-    const before = await db.query(
-      'SELECT inquiry_type, pillar_id, triage_source, ai_triage_json FROM inquiries WHERE id = $1', [id]
+    const found = await db.withTransaction(async client => {
+    const before = await client.query(
+      'SELECT inquiry_type, pillar_id, triage_source, ai_triage_json FROM inquiries WHERE id = $1 FOR UPDATE', [id]
     );
-    if (!before.rows.length) return notFound(res, 'That inquiry');
+    if (!before.rows.length) return false;
     const old = before.rows[0];
-    await db.query(
+    if (old.inquiry_type !== req.body.previous_type || String(old.pillar_id || '') !== req.body.previous_pillar) {
+      throw Object.assign(new Error('Sorting changed. Reload before saving.'), {status:409});
+    }
+    if (pillarId && !(await client.query('SELECT id FROM pillars WHERE id=$1',[pillarId])).rowCount) {
+      throw Object.assign(new Error('Choose a valid pillar.'), {status:400});
+    }
+    if (old.inquiry_type === type && old.pillar_id === pillarId) return true;
+    await client.query(
       "UPDATE inquiries SET inquiry_type = $2, pillar_id = $3, triage_source = 'manual', updated_at = NOW() WHERE id = $1",
       [id, type, pillarId]
     );
@@ -1012,12 +1039,16 @@ router.post('/crm/:id/triage', canViewCrm, requireCrmEdit, async (req, res, next
           new_value: newValue,
           suggested_by: old.triage_source,
           ai_value: ai ? (field === 'inquiry_type' ? ai.inquiry_type : ai.pillar_slug) : undefined,
-        });
+        }, client);
       }
     }
+    return true;
+    });
+    if (!found) return notFound(res, 'That inquiry');
     flash(req, 'success', 'Sorting updated.');
     res.redirect(303, `/admin/crm/${id}`);
   } catch (err) {
+    if (err.status) return res.status(err.status).render('admin/message',{title:'Sorting',heading:'Sorting',message:err.message});
     next(err);
   }
 });
@@ -1125,6 +1156,9 @@ router.post('/crm/:id/contact', canViewCrm, requireCrmEdit, async (req, res, nex
     email: String(b.email || '').trim().toLowerCase().slice(0, 255),
     phone: String(b.phone || '').trim().slice(0, 50) || null,
     organization_name: String(b.organization_name || '').trim().slice(0, 150) || null,
+    organization_role: String(b.organization_role || '').trim().slice(0, 100) || null,
+    country_state: String(b.country_state || '').trim().slice(0, 100) || null,
+    newsletter_opt_in: b.newsletter_opt_in === 'on' || b.newsletter_opt_in === 'true' || b.newsletter_opt_in === '1',
   };
   if (!values.full_name || !EMAIL_RE.test(values.email)) {
     flash(req, 'error', 'The contact needs a name and a valid email.');
@@ -1133,13 +1167,19 @@ router.post('/crm/:id/contact', canViewCrm, requireCrmEdit, async (req, res, nex
   try {
     const result = await db.withTransaction(async (client) => {
       const before = await client.query(
-        `SELECT c.id,c.full_name,c.email,c.phone,c.organization_name,c.updated_at::text AS version
+        `SELECT c.id,c.full_name,c.email,c.phone,c.organization_name,c.organization_role,
+                c.country_state,c.newsletter_opt_in,c.updated_at::text AS version
          FROM inquiries i JOIN contacts c ON c.id=i.contact_id WHERE i.id=$1 FOR UPDATE OF i,c`, [id]);
       if (!before.rowCount) return 'missing';
       const old = before.rows[0];
       if (old.version !== b.contact_version) return 'conflict';
-      await client.query('UPDATE contacts SET full_name=$2,email=$3,phone=$4,organization_name=$5 WHERE id=$1',
-        [old.id,values.full_name,values.email,values.phone,values.organization_name]);
+      await client.query(
+        `UPDATE contacts
+            SET full_name=$2,email=$3,phone=$4,organization_name=$5,
+                organization_role=$6,country_state=$7,newsletter_opt_in=$8
+          WHERE id=$1`,
+        [old.id,values.full_name,values.email,values.phone,values.organization_name,
+         values.organization_role,values.country_state,values.newsletter_opt_in]);
       const changed = Object.keys(values).filter((k) => String(old[k] ?? '') !== String(values[k] ?? ''));
       await logAudit(req, 'CRM_CONTACT_UPDATED', 'contacts', old.id, { inquiry_id: id, fields_changed: changed }, client);
       return 'saved';
@@ -2001,9 +2041,14 @@ router.post('/settings/triage', requirePermission('roles:manage'), async (req, r
 // ---------------------------------------------------------------------------
 router.get('/settings/ai', requireMasterAdmin, async (req, res, next) => {
   try {
+    const end = req.query.end === undefined ? new Date().toISOString().slice(0,10) : req.query.end;
+    if (typeof end !== 'string') return res.sendStatus(400);
+    const start = req.query.start === undefined ? end.slice(0,7)+'-01' : req.query.start;
+    const overrides = await require('../../services/ai/overrideReport').summary(db,start,end);
     const status = await bedrock.getStatus();
-    res.render('admin/settings-ai', { title: 'AI helper', status, settings: status.settings });
+    res.render('admin/settings-ai', { title: 'AI helper', status, settings: status.settings, overrides });
   } catch (err) {
+    if (err.status === 400) return res.status(400).render('admin/message', {title:'Invalid interval',heading:'Invalid interval',message:err.message});
     next(err);
   }
 });
@@ -2033,3 +2078,4 @@ router.post('/settings/ai', requireMasterAdmin, async (req, res, next) => {
 module.exports = router;
 // The pure role-grant rules, exported so a test can check them without a database.
 module.exports.accessRules = { isMasterAdmin, roleIsMaster, grantProblem, MASTER_ROLE_NAME };
+

@@ -32,7 +32,7 @@ Due Thu Dec 3, 11:59 PM MT · Present Fri Dec 4, 3:00–3:45 PM, TNRB 1216 · Pe
 - [ ] Login with MFA
 - [ ] Roles: admin, editor, viewer
 - [ ] Lite CRM: partners, donors, everyone who submits the form
-- [ ] Notes + extra contacts per record; assign owner
+- [x] Notes + extra contacts per record; assign owner
 - [ ] Statuses: New → Contacted → In conversation → Partner/Donor → Closed
 - [ ] Filter by type, status, pillar, owner
 - [ ] CSV export (admins only)
@@ -41,22 +41,22 @@ Due Thu Dec 3, 11:59 PM MT · Present Fri Dec 4, 3:00–3:45 PM, TNRB 1216 · Pe
 - [ ] Repeat submitters matched to one contact by email
 - [ ] Flag inquiries with no response after 5 business days
 - [ ] CRUD on all tables
-- [ ] Staff edit pages/results/businesses/stories: drafts → editor/admin publishes, version history
-- [ ] Consent recorded (who, when) for every story/photo
+- [x] Staff edit pages/results/businesses/stories: drafts → editor/admin publishes, version history
+- [x] Consent recorded (who, when) for every story/photo
 - [ ] Withdraw an item → it leaves the public site
 - [ ] Children's photos need guardian consent
-- [ ] Extra mile features
+- [x] Extra mile features
 
 ## Low bandwidth / mobile first
 - [ ] Designed for cheap Android first
 - [ ] In-country pages under 1 MB first load
 - [ ] Images auto-compressed/resized on upload
 - [ ] Main content readable in 5 s on slow 3G
-- [ ] No in-country feature needs video/large downloads
+- [x] No in-country feature needs video/large downloads
 
 ## Field app (PWA, offline first)
 - [ ] Installable PWA
-- [ ] Record visits, people served, business metrics, photos + consent, GPS, note
+- [x] Record visits, people served, business metrics, photos + consent, GPS, note
 - [ ] Field entry fields: project/business, pillar, entry type, date, GPS, metrics, photos, consent names, note, recorded by, review status (pending/approved/rejected)
 - [ ] Saves offline, auto-syncs when back online
 - [ ] Photos upload in background and resume
@@ -78,7 +78,7 @@ Due Thu Dec 3, 11:59 PM MT · Present Fri Dec 4, 3:00–3:45 PM, TNRB 1216 · Pe
 ## Technical / security / handoff
 - [ ] Build vs buy for CRM, site management, email (recommend + justify)
 - [ ] Every paid service + monthly cost, within SRCA budget; SRCA owns accounts/domains
-- [ ] HTTPS, role-based access, staff MFA
+- [x] HTTPS, role-based access, staff MFA
 - [ ] Audit log of changes and exports
 - [ ] Short threat model
 - [ ] Daily automated backups + one restore tested
@@ -101,7 +101,7 @@ Due Thu Dec 3, 11:59 PM MT · Present Fri Dec 4, 3:00–3:45 PM, TNRB 1216 · Pe
 ## IS 402 (database)
 - [ ] Normalize to 3NF in Excel, one step per tab
 - [ ] Surrogate keys in a separate tab
-- [ ] ERD: all fields + types, relationships, cardinality, optionality
+- [x] ERD: all fields + types, relationships, cardinality, optionality
 - [ ] SQL script creates + populates PostgreSQL DB
 - [ ] App reads/updates DB with SQL
 
@@ -110,26 +110,26 @@ Due Thu Dec 3, 11:59 PM MT · Present Fri Dec 4, 3:00–3:45 PM, TNRB 1216 · Pe
 - [ ] Login controls staff features
 - [ ] Logged-in users see at least one meaningful metric
 - [ ] Uses cookies
-- [ ] Calls at least one external API
+- [x] Calls at least one external API
 - [ ] Code comments explain decisions
 
 ## IS 404 (infrastructure)
-- [ ] Deployed on Elastic Beanstalk
+- [x] Deployed on Elastic Beanstalk
 - [ ] Least privilege everywhere
-- [ ] VPC CIDR not in 10.10.0.0/16
-- [ ] Load balanced, multi-AZ capable
+- [x] VPC CIDR not in 10.10.0.0/16
+- [x] Load balanced, multi-AZ capable
 - [ ] Custom domain
-- [ ] HTTPS + HTTP→HTTPS redirect
+- [x] HTTPS + HTTP→HTTPS redirect
 - [ ] Merged PR feature branch → main on GitHub
-- [ ] PostgreSQL on RDS/Aurora
-- [ ] DB creds as Beanstalk env properties, values from Secrets Manager
+- [x] PostgreSQL on RDS/Aurora
+- [x] DB creds as Beanstalk env properties, values from Secrets Manager
 - [ ] Extra credit: CloudFormation VPC template (subnets, SGs, NAT/IGW)
 - [ ] PDF: URL, saved config text, CloudShell subnet + VPC outputs, RDS page screenshot, merged PR URL
-- [ ] PDF handoff: 2–4 sentence trust summary; security / reliability / scalability bullets
-- [ ] PDF: labeled architecture diagram (AZs, subnets, EC2, ALB, DB) + traffic flow explanation
-- [ ] PDF: health check + troubleshooting instructions
-- [ ] PDF: DB roles and grants
-- [ ] PDF: monthly cost range + assumptions
+- [x] PDF handoff: 2–4 sentence trust summary; security / reliability / scalability bullets
+- [x] PDF: labeled architecture diagram (AZs, subnets, EC2, ALB, DB) + traffic flow explanation
+- [x] PDF: health check + troubleshooting instructions
+- [x] PDF: DB roles and grants
+- [x] PDF: monthly cost range + assumptions
 
 ## Presentation (20 min + 5 Q&A)
 - [ ] Story built around SRCA's problems

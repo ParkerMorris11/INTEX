@@ -62,8 +62,8 @@ code, .perm { font-size: 0.85em; background: var(--mist); border: 1px solid var(
 .admin-sidebar nav a:hover { background: rgba(255, 255, 255, 0.12); }
 .admin-sidebar nav a[aria-current="page"] { background: var(--white); color: var(--navy); }
 .admin-userbox { margin-top: auto; font-size: 0.9rem; }
-.admin-userbox a, .admin-userbox .btn-link { color: var(--white); }
-.admin-userbox a { display: block; }
+.admin-userbox a, .admin-userbox .btn-link { color: var(--white); min-height: 28px; display: inline-flex; align-items: center; padding: 0.2rem 0; }
+.admin-userbox a { display: flex; }
 .admin-username { font-weight: 600; margin: 0; }
 .admin-roles { margin: 0 0 var(--space-8); opacity: 0.85; }
 .btn-link { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }

@@ -89,11 +89,13 @@ function getActiveOverride(id, itemHash, overrides) {
   return entry.v;
 }
 
-function resolveChecked(id, autoChecked, itemHash, overrides) {
+// Precedence: the viewer's own override, then a passing auto rule, then the team tick
+// written in simple-requirements.md (`- [x]`, passed as fileChecked).
+function resolveChecked(id, autoChecked, itemHash, overrides, fileChecked) {
   var v = getActiveOverride(id, itemHash, overrides);
   if (v === 'done') return true;
   if (v === 'not') return false;
-  return Boolean(autoChecked);
+  return Boolean(autoChecked) || Boolean(fileChecked);
 }
 
 function setOverride(overrides, id, checked, itemHash, nowIso) {

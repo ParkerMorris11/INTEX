@@ -18,6 +18,7 @@
 | 3 | ERD, zoomable | `docs/is402/SRCA_ERD.svg` | `402-04`, `402-05` | Same diagram as a vector file: opens in any browser and stays sharp at any zoom. If the portal only takes PDF, open the SVG in a browser and "Print → Save as PDF". |
 | 4 | SQL create + populate script | `docs/is402/srca_init.sql` | `402-06`, `402-07` | One file: tables, keys, constraints, views, triggers and sample data, all in one transaction. |
 | 5 | (Optional) Roles and grants script | `docs/is402/roles_grants.sql` | `402-22` | Creates the least-privilege app role `srca_app`. Run after #4. |
+| 6 | (Optional) Hybrid workbook, supporting evidence | `docs/is402/IS402_Team4-07_Normalization_Hybrid.xlsx` | `402-10`, `402-03` | 10 tabs. Same normalization steps, with the final-schema tabs matching the live database at migration `022` (58 tables). **Not a replacement for #1.** Hand it in only if Spencer wants it beside the baseline. |
 
 Useful backup files (not required): `SRCA_ERD.dbml` (the ERD's source text), `SRCA_ERD.html` (the ERD as a web page), `SRCA_ERD-dark.png`.
 

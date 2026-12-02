@@ -1,7 +1,7 @@
 # Cold-cache Slow 3G results (08.1)
 
 All four pages transferred less than 1 MB, both in the first run and in the
-re-measure below. `/field` missed the 5 s target on first paint (about 6.3 s); 08.5 found the cause but the fix is blocked on Parker's OK, see below.
+re-measure below. `/field` missed the 5 s target on first paint (about 6.3 s); 08.5 fixed the normal path (links now go to `/field/`), see below.
 `/`, `/contact` and the first paint of `/map` come in under 5 s, but with
 little margin (4.4–4.9 s). The re-measure adds largest contentful paint (LCP):
 `/map` misses at about **11.0 s** because its largest element is an
@@ -70,58 +70,50 @@ or serve `/field` without a redirect; not fixed in this evidence PR).
 
 ## 08.5: `/field` first paint (December 2, 2026)
 
-**TL;DR:** The miss is the `/field` to `/field/` redirect, confirmed by
-measurement. Serving the shell at `/field` removes it (about 6.45 s down to
-about 4.45 s) but breaks offline reload, so it was **not shipped**. The real fix
-needs files outside this slice and Parker's OK. The field app loads no video
-and no large downloads.
+**TL;DR:** Links and sign-in now go straight to `/field/`, so the redirect is
+off the normal path. Opened directly, `/field/` takes about 4.6 s on Slow 3G
+(under 5 s most runs). A hand-typed `/field` still takes the redirect and still
+misses 5 s (about 6.7 s). The field app loads no video and no large downloads.
 
-**Cause found.** `/field` is answered by the static file handler with a `301`
-to `/field/`. At 2,000 ms latency that is one wasted round trip before the
-browser can ask for the page. Opening `/field/` directly gave 4.43 s, so the
-redirect accounts for about 2.0 s. Nothing in `index.html` (stylesheet, module
-script, modulepreload links) needs changing to get under 5 s.
+**Cause.** `/field` is answered by the static file handler with a `301` to
+`/field/`. At 2,000 ms latency that is one extra round trip before the browser
+can even ask for the page. That is about 2 s. Nothing in `index.html` needed to
+change.
 
-**Why the quick fix was reverted.** A first attempt added a `GET /field` route
-that served the shell with a 200. An independent review found that this page is
-outside the service worker scope (`/field/`, set in `app/field-app/js/app.js`
-and the manifest). A page at `/field` is not controlled by the worker, so it
-loses offline reload, Background Sync messages and likely the install prompt.
-Sign-in sends field users to `/field` (`app/src/routes/auth/index.js` lines 99,
-102 and 328), so the main landing page would have lost offline start. Offline
-start and scope must not change, so the route was removed. `/field` is a 301
-again, as on `main`.
+**Fix.** Every link and redirect that pointed at `/field` now points at
+`/field/`: the sign-in redirects and the "already signed in" redirect in
+`app/src/routes/auth/index.js`, the password page back link, the "Open field
+app" menu link in `app/src/views/layouts/admin-top.ejs`, and the 403 page link in
+`app/src/middleware/permissions.js`. The installed app already opens
+`/field/` (manifest `start_url`). The `301` stays for hand-typed addresses,
+because the service worker's scope is `/field/`. A page served at `/field` would
+sit outside that scope and lose offline reload and background sync. A first
+attempt that served the shell at `/field` was reverted for that reason.
+`app/src/app.js` is unchanged from `main`. No pre-cached file changed, so
+`CACHE_VERSION` stays `srca-field-v4`.
 
-**Proposed fix (needs Parker's OK, not done).** Keep the 301 and point the
-links straight at `/field/`: `destinationFor` and the `showLogin` redirect in
-`app/src/routes/auth/index.js`, the link in `app/src/views/layouts/admin-top.ejs`,
-and the link in `app/src/middleware/permissions.js`. The measured `/field/`
-reference row below shows this gives about 4.44 s. Those files are outside the
-08.5 allowed list. Installed home-screen copies and old bookmarks that open
-`/field` would still pay the redirect once (check the manifest `start_url`;
-needs confirmation).
+**Method.** The CDP snippet below, unchanged. Local server on a throwaway local
+Postgres (migrated and seeded), 127.0.0.1 only, no login. Chrome 157 headless,
+390 x 844, Slow 3G (2,000 ms, 50,000 B/s), cache disabled, service worker
+bypassed, a fresh browser profile per run. The documented method is three cold
+runs. The first set varied more than earlier ones (the laptop was busy), so a
+second set of three was run and both are shown. Median first, range in brackets.
 
-**Method.** The CDP snippet below, unchanged. Build: `origin/main` at `4e2b03f`
-for the redirect rows. Local server on a throwaway local Postgres (migrated and
-seeded), 127.0.0.1 only, no login. Chrome 157 headless, 390 x 844, Slow 3G
-(2,000 ms, 50,000 B/s), cache disabled, service worker bypassed, a fresh
-browser profile per run, three cold runs. Median shown, range in brackets.
-
-| `/field` | Transferred bytes (CDP) | FCP | LCP | < 5.000 s |
+| Path | Transferred bytes (CDP) | FCP = LCP, first three runs | FCP = LCP, second three runs | < 5.000 s |
 | --- | ---: | ---: | ---: | --- |
-| Today (301 to `/field/`) | 46,698 | 6.456 s (6.440-6.464) | 6.456 s (6.440-6.464) | **Miss** |
-| Tried, then reverted (200 at `/field`) | 46,091 | 4.456 s (4.444-4.456) | 4.456 s (4.444-4.456) | Pass, but out of SW scope |
-| Reference: open `/field/` directly | 46,091 | 4.440 s (4.428-4.440) | 4.440 s (4.428-4.440) | Pass |
+| `/field/` opened directly (links, sign-in, installed app) | 46,091 | 4.848 s (4.464-5.364) | 4.472 s (4.432-4.680) | Pass in 5 of 6 runs; one run was 5.364 s |
+| `/field` typed by hand (301 to `/field/`) | 46,698 | 6.576 s (6.500-6.852) | 6.768 s (6.704-6.796) | **Miss** in all 6 runs |
 
-All runs had HTTP 200 on the page, a quiet window, and one flagged request:
-`GET /api/field/me` returning 401, the expected signed-out answer (same narrow
-exception as above). The reverted row was measured before the revert; it is
-kept as evidence only. Measured on a local server, not srca.life, and not on a
-real phone.
+Across all six runs: `/field/` median 4.576 s, `/field` median 6.736 s. The
+earlier measurement on `main` was 6.456 s for `/field` and 4.440 s for `/field/`.
+LCP was the same frame as FCP in every run. All runs had HTTP 200 on the page, a
+quiet window, and one flagged request: `GET /api/field/me` returning 401, the
+expected signed-out answer (same narrow exception as above). Measured on a
+local server, not srca.life, and not on a real phone.
 
-**Status.** The page still misses 5 s on first paint when opened at `/field`.
-It passes at `/field/`. Left to do: the link change above, then a live
-re-measure after deploy (needs confirmation).
+**Status.** The normal path (links, sign-in, installed app) is under 5 s but
+with little margin and one slow run. A hand-typed `/field` still misses 5 s.
+A live re-measure after deploy is still to do (needs confirmation).
 
 **Downloads.** The field app loads no video and no large downloads: the
 first load is 46 kB (page, one stylesheet, six scripts, manifest and icon).

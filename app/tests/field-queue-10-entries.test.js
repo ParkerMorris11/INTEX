@@ -404,7 +404,11 @@ test('3. a lost response and a failed photo: no duplicate entry, the entry is no
   for (const e of entries) assert.ok(queue.text.includes(`/admin/review/${e.id}/approve`), `entry #${e.id} is in the admin review queue`);
 });
 
-test('4. two sync passes at the same moment still make no duplicates', async () => {
+// The client lets only one pass run: syncNow returns early while another pass
+// is running (and a cross-tab lock guards the rest). So the second call below
+// is expected to do nothing. This proves the client guard, not the server's
+// own handling of a repeated POST (that is covered in field-sync.test.js).
+test('4. a second Sync Now tap while a pass is running does nothing; no duplicates', async () => {
   const batch = await queueBatch('C', 6);
   const csids = batch.map((b) => b.csid);
 

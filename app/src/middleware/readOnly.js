@@ -37,6 +37,8 @@ function cleanPath(req) {
 /** True when the user's admin access is "view general inquiries" and nothing else. */
 function isViewOnlyAdmin(user) {
   if (!user) return false;
+  // field:submit_own is not in ADMIN_PERMISSIONS, so a Viewer who also has it
+  // still counts as view-only in /admin.
   const adminKeys = ADMIN_PERMISSIONS.filter((k) => hasPermission(user, k));
   return adminKeys.length === 1 && adminKeys[0] === 'crm:view_general';
 }

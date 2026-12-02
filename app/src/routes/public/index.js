@@ -31,7 +31,7 @@ const PILLAR_COPY = {
     intro: 'School costs money for fees, books and uniforms. Many families cannot pay. SR&C helps kids start school and stay there.',
     points: [
       'We help pay school costs so kids can keep learning.',
-      'We work with local schools and teachers.',
+      'Staff register students for school, collect receipts, and check in.',
       'Our staff on the ground check in and report what they see.',
     ],
     peopleLabel: 'kids and students reached',
@@ -41,7 +41,7 @@ const PILLAR_COPY = {
     tagline: 'Clean water and safe homes.',
     intro: 'Clean water keeps families healthy. A safe home keeps them dry in storms. SR&C builds WASH stations (water, sanitation and hygiene) and helps fix homes.',
     points: [
-      'We build and fix WASH stations in villages.',
+      'Local SR&C crews build WASH stations at families\' homes.',
       'We help families make their homes safer.',
       'Local staff check each site and report back.',
     ],
@@ -50,11 +50,11 @@ const PILLAR_COPY = {
   jobs: {
     title: 'Local Jobs',
     tagline: 'Steady work for local people.',
-    intro: 'A steady job helps a whole family. SR&C hires local staff and helps small businesses grow, including businesses run by widows and single mothers.',
+    intro: 'A job first, then a business. SR&C hires local staff for WASH, repair, and field work, and is planning small pilots to test community businesses.',
     points: [
       'We hire and train local staff.',
-      'We help small local businesses get started and grow.',
-      'We support widows and single mothers with work they can count on.',
+      'We are planning small community business pilots that can sustain themselves.',
+      'Local crews build WASH stations and repair homes as paid SR&C work.',
     ],
     peopleLabel: 'people with work through SR&C',
   },
@@ -66,7 +66,7 @@ const INVOLVE_PATHS = {
   donor: {
     inquiryType: 'donor',
     title: 'Give as a donor',
-    intro: 'Your gift helps kids go to school, families get clean water, and local people find work. Tell us a little about you and we will reach out.',
+    intro: "We don't take gifts online yet. Tell us how you'd like to help and a person on our team will reply.",
     showGiving: true,
   },
   university: {
@@ -116,8 +116,8 @@ async function formPillars() {
 // "How would you like to help?" checkboxes. Values are support_types.support_key,
 // which the inquiry route links via inquiry_support_types. Fallback = the seed list.
 const FALLBACK_SUPPORT_TYPES = [
-  { key: 'one_time_gift', label: 'One-time gift' },
-  { key: 'recurring_gift', label: 'Recurring gift' },
+  { key: 'one_time_gift', label: 'Interested in a one-time gift' },
+  { key: 'recurring_gift', label: 'Interested in giving regularly' },
   { key: 'grant_funding', label: 'Grant or foundation funding' },
   { key: 'business_partnership', label: 'Business partnership' },
   { key: 'student_project', label: 'University student project' },
@@ -329,10 +329,12 @@ router.get('/businesses', wrap(async (req, res) => {
 router.get('/accountability', wrap(async (req, res) => {
   const docs = await safely(async () => {
     const { rows } = await db.query(
-      `SELECT title, reporting_period, summary, doc_category, media_id, external_url
-         FROM accountability_documents
-        WHERE is_public = TRUE
-        ORDER BY display_order, created_at DESC
+      `SELECT ad.title, ad.reporting_period, ad.summary, ad.doc_category,
+              pm.id AS media_id, ad.external_url
+         FROM accountability_documents ad
+         LEFT JOIN publishable_media pm ON pm.id = ad.media_id
+        WHERE ad.is_public = TRUE
+        ORDER BY ad.display_order, ad.created_at DESC
         LIMIT 100`
     );
     return rows.map((d) => ({
@@ -340,9 +342,9 @@ router.get('/accountability', wrap(async (req, res) => {
       period: d.reporting_period || '',
       summary: d.summary || '',
       category: d.doc_category || '',
-      // Uploaded files go through the public media route, which checks they
-      // are still public; otherwise use the external link staff entered.
-      url: d.media_id ? `/api/public/media/${d.media_id}` : (d.external_url || null),
+      // Uploaded files go through the public media route only while still in
+      // publishable_media (consent active); otherwise use external_url if set.
+      url: d.media_id ? `/api/public/media/${d.media_id}` : safeCtaUrl(d.external_url),
     }));
   }, []);
   const homeStats = await safely(() => stats.getHomeStats(), null);
@@ -351,6 +353,8 @@ router.get('/accountability', wrap(async (req, res) => {
     description: 'How SR&C counts its work and shares its reports.',
     active: 'accountability',
     docs,
+    annualReports: docs.filter((d) => d.category === 'annual_report'),
+    governanceDocs: docs.filter((d) => d.category !== 'annual_report'),
     stats: homeStats,
   });
 }));
@@ -403,12 +407,26 @@ router.get('/contact', wrap(async (req, res) => {
 // About + Privacy (static text; About is a marked placeholder)
 // ---------------------------------------------------------------------------
 router.get('/about', wrap(async (req, res) => {
-  const cms = await cmsSections('about');
+  const [cms, team] = await Promise.all([
+    cmsSections('about'),
+    safely(async () => {
+      const { rows } = await db.query(
+        `SELECT tp.entity_type, tp.name, tp.role_or_category, tp.bio_or_description,
+                tp.website_url, pm.id AS media_id, pm.alt_text AS media_alt
+           FROM team_and_partners tp
+           LEFT JOIN publishable_media pm ON pm.id = tp.media_id
+          WHERE tp.is_public = TRUE
+          ORDER BY tp.entity_type, tp.display_order, tp.id`
+      );
+      return rows;
+    }, []),
+  ]);
   res.render('public/about', {
     title: 'About',
     description: 'About Solomon Rise & Care (SR&C).',
     active: 'about',
     cms,
+    team,
   });
 }));
 

@@ -5,6 +5,9 @@ if (!process.env.TEST_DATABASE_URL || !/^postgres(?:ql)?:\/\/[^/]*@(?:127\.0\.0\
 }
 const h = require('../tests/helpers');
 const assert = require('node:assert/strict');
+const { promisify } = require('node:util');
+const { execFile } = require('node:child_process');
+const path = require('node:path');
 const puppeteer = require('puppeteer-core');
 let browser;
 async function main() {
@@ -95,6 +98,10 @@ async function main() {
     const response=await go(path);assert.equal(response.status(),200);
   }
   console.log('PASS browser: local public/health smoke');
+  const smoke = await promisify(execFile)(process.execPath,[path.join(__dirname,'smoke.js')],{
+    env:{...process.env,BASE_URL:base,SMOKE_EMAIL:staff.user.email,SMOKE_PASSWORD:staff.user.password}
+  });
+  console.log(smoke.stdout);
 }
 main().catch(err=>{console.error(err);process.exitCode=1;}).finally(async()=>{if(browser)await browser.close();await h.stop();});
 

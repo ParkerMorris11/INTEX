@@ -1,21 +1,118 @@
 {
   "_readme": "Team self-grading scorecard. Source: docs/rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md (criteria + weights) and docs/rubric/R1-R5 (requirement IDs). Weights are TEAM-PROPOSED, not official. Fill `level` (exemplary | proficient | developing | missing) and `evidence` (a URL, file path or screenshot name; never a secret). Then run: cd app && npm run rubric. `hints` are repo files the script looks for: present means the file exists, NOT that the criterion is met. Nothing here proves live AWS, Trello, FigJam or upload-slot items; a human must look.",
-  "levels": { "exemplary": 1.0, "proficient": 0.8, "developing": 0.5, "missing": 0.0 },
+  "levels": {
+    "exemplary": 1.0,
+    "proficient": 0.8,
+    "developing": 0.5,
+    "missing": 0.0
+  },
   "buckets": [
     {
       "id": "IS401",
       "name": "IS 401 Project Management & Design",
       "rubric_file": "docs/rubric/R1_is401.md",
       "criteria": [
-        { "id": "401.1", "name": "Agile process, roles & Trello discipline", "weight": 15, "reqs": ["401-01..401-07", "401-09..401-15", "401-39..401-42", "401-46..401-47", "401-57..401-59", "401-75..401-76"], "level": null, "evidence": "" },
-        { "id": "401.2", "name": "Problem/Solution Matrix (Mon cols 1-2, Thu cols 3-5)", "weight": 12, "reqs": ["401-16..401-17", "401-72..401-74"], "level": null, "evidence": "" },
-        { "id": "401.3", "name": "Personas, journey map, pain points, 5 Whys/MECE", "weight": 12, "reqs": ["401-18..401-30"], "level": null, "evidence": "" },
-        { "id": "401.4", "name": "MoSCoW, wireframes, OKR", "weight": 10, "reqs": ["401-31..401-38"], "level": null, "evidence": "" },
-        { "id": "401.5", "name": "Tuesday: 3 AI designs, ERD, architecture, data flow", "weight": 12, "reqs": ["401-48..401-55"], "level": null, "evidence": "" },
-        { "id": "401.6", "name": "Wednesday: 5-page quality review + real user feedback", "weight": 10, "reqs": ["401-60..401-64", "401-68..401-70"], "level": null, "evidence": "" },
-        { "id": "401.7", "name": "Wednesday: deployed vertical slice persisting to DB", "weight": 10, "reqs": ["401-65..401-67"], "level": null, "evidence": "" },
-        { "id": "401.8", "name": "Thursday: wireframe vs final, scope changes, future plans", "weight": 9, "reqs": ["401-77..401-83"], "level": null, "evidence": "" },
-        { "id": "401.9", "name": "Thursday: retro, self-eval, hours, nightly PNG hygiene", "weight": 10, "reqs": ["401-08", "401-43..401-45", "401-56", "401-71", "401-84..401-90"], "level": null, "evidence": "" }
+        {
+          "id": "401.1",
+          "name": "Agile process, roles & Trello discipline",
+          "weight": 15,
+          "reqs": [
+            "401-01..401-07",
+            "401-09..401-15",
+            "401-39..401-42",
+            "401-46..401-47",
+            "401-57..401-59",
+            "401-75..401-76"
+          ],
+          "level": "proficient",
+          "evidence": "Trello board & sprint active; Wed/Thu daily shots & final hours still ahead"
+        },
+        {
+          "id": "401.2",
+          "name": "Problem/Solution Matrix (Mon cols 1-2, Thu cols 3-5)",
+          "weight": 12,
+          "reqs": [
+            "401-16..401-17",
+            "401-72..401-74"
+          ],
+          "level": "developing",
+          "evidence": "Mon cols 1-2 done; Thu cols 3-5 drafted in docs/figjam/drafts/thu-matrix-cols-3-5.md, not pasted on FigJam yet"
+        },
+        {
+          "id": "401.3",
+          "name": "Personas, journey map, pain points, 5 Whys/MECE",
+          "weight": 12,
+          "reqs": [
+            "401-18..401-30"
+          ],
+          "level": "exemplary",
+          "evidence": "All 13 Monday discovery items (401-18..401-30) verified on FigJam"
+        },
+        {
+          "id": "401.4",
+          "name": "MoSCoW, wireframes, OKR",
+          "weight": 10,
+          "reqs": [
+            "401-31..401-38"
+          ],
+          "level": "exemplary",
+          "evidence": "All 8 MoSCoW, wireframes & OKR items (401-31..401-38) verified"
+        },
+        {
+          "id": "401.5",
+          "name": "Tuesday: 3 AI designs, ERD, architecture, data flow",
+          "weight": 12,
+          "reqs": [
+            "401-48..401-55"
+          ],
+          "level": "developing",
+          "evidence": "ERD, architecture & data flow on main; 3 AI UI designs (401-48..50) still at risk / unconfirmed on FigJam"
+        },
+        {
+          "id": "401.6",
+          "name": "Wednesday: 5-page quality review + real user feedback",
+          "weight": 10,
+          "reqs": [
+            "401-60..401-64",
+            "401-68..401-70"
+          ],
+          "level": "developing",
+          "evidence": "Tester task sheet (PR #129) & draft slots on main; 5-page screenshots, Lighthouse & real user test left"
+        },
+        {
+          "id": "401.7",
+          "name": "Wednesday: deployed vertical slice persisting to DB",
+          "weight": 10,
+          "reqs": [
+            "401-65..401-67"
+          ],
+          "level": "developing",
+          "evidence": "srca.life live on RDS (b344ab7); UI + DB row screenshots not yet captured on FigJam"
+        },
+        {
+          "id": "401.8",
+          "name": "Thursday: wireframe vs final, scope changes, future plans",
+          "weight": 9,
+          "reqs": [
+            "401-77..401-83"
+          ],
+          "level": "developing",
+          "evidence": "Drafted in docs/figjam/drafts/thu-review-handoff-standout.md (PR #109); paste to FigJam Thu"
+        },
+        {
+          "id": "401.9",
+          "name": "Thursday: retro, self-eval, hours, nightly PNG hygiene",
+          "weight": 10,
+          "reqs": [
+            "401-08",
+            "401-43..401-45",
+            "401-56",
+            "401-71",
+            "401-84..401-90"
+          ],
+          "level": "developing",
+          "evidence": "Mon PNG/portal links flagged in repo; Thu retro, self-eval, hours & final PNG ahead"
+        }
       ]
     },
     {
@@ -23,14 +120,110 @@
       "name": "IS 402 Database",
       "rubric_file": "docs/rubric/R2_is402.md",
       "criteria": [
-        { "id": "402.1", "name": "Data discovery: every entity and field", "weight": 10, "reqs": ["402-01", "402-11..402-21"], "level": null, "evidence": "" },
-        { "id": "402.2", "name": "Excel normalization to 3NF, one step per tab", "weight": 20, "reqs": ["402-02"], "level": null, "evidence": "" },
-        { "id": "402.3", "name": "Separate surrogate-keys tab", "weight": 10, "reqs": ["402-03"], "level": null, "evidence": "" },
-        { "id": "402.4", "name": "ERD: tables, fields, types, cardinality, optionality", "weight": 15, "reqs": ["402-04", "402-05"], "level": null, "evidence": "" },
-        { "id": "402.5", "name": "PostgreSQL script creates and populates the DB", "weight": 15, "reqs": ["402-06", "402-07"], "level": null, "evidence": "", "hints": ["docs/is402/srca_init.sql"] },
-        { "id": "402.6", "name": "App reads/writes PostgreSQL via parameterized SQL, full CRUD", "weight": 15, "reqs": ["402-08", "402-09"], "level": null, "evidence": "", "hints": ["app/src/db/migrations", "app/tests/rbac.test.js"] },
-        { "id": "402.7", "name": "Integrity: dedupe, consent, review gating, idempotency, audit", "weight": 10, "reqs": ["402-12", "402-14", "402-16", "402-21"], "level": null, "evidence": "", "hints": ["app/tests/field-sync.test.js", "app/tests/consent.test.js", "app/tests/triage.test.js"] },
-        { "id": "402.8", "name": "Least-privilege DB roles; explain schema changes", "weight": 5, "reqs": ["402-10", "402-22"], "level": null, "evidence": "", "hints": ["app/src/db/bootstrap.js", "app/tests/bootstrap.test.js"] }
+        {
+          "id": "402.1",
+          "name": "Data discovery: every entity and field",
+          "weight": 10,
+          "reqs": [
+            "402-01",
+            "402-11..402-21"
+          ],
+          "level": "exemplary",
+          "evidence": "All data discovery & domain entities verified in docs/is402/"
+        },
+        {
+          "id": "402.2",
+          "name": "Excel normalization to 3NF, one step per tab",
+          "weight": 20,
+          "reqs": [
+            "402-02"
+          ],
+          "level": "proficient",
+          "evidence": "docs/is402/NORMALIZATION_REVIEW.md & Hybrid verified 50/50 tables; PR #104 awaits Spencer sign-off"
+        },
+        {
+          "id": "402.3",
+          "name": "Separate surrogate-keys tab",
+          "weight": 10,
+          "reqs": [
+            "402-03"
+          ],
+          "level": "proficient",
+          "evidence": "Surrogate Keys tab verified in NORMALIZATION_REVIEW.md; PR #104 pending Spencer sign-off"
+        },
+        {
+          "id": "402.4",
+          "name": "ERD: tables, fields, types, cardinality, optionality",
+          "weight": 15,
+          "reqs": [
+            "402-04",
+            "402-05"
+          ],
+          "level": "exemplary",
+          "evidence": "docs/is402/SRCA_ERD.png & schema verified"
+        },
+        {
+          "id": "402.5",
+          "name": "PostgreSQL script creates and populates the DB",
+          "weight": 15,
+          "reqs": [
+            "402-06",
+            "402-07"
+          ],
+          "level": "proficient",
+          "evidence": "docs/is402/srca_init.sql runs clean; PR #120 labelled sample rows still draft awaiting Spencer/Parker OK",
+          "hints": [
+            "docs/is402/srca_init.sql"
+          ]
+        },
+        {
+          "id": "402.6",
+          "name": "App reads/writes PostgreSQL via parameterized SQL, full CRUD",
+          "weight": 15,
+          "reqs": [
+            "402-08",
+            "402-09"
+          ],
+          "level": "exemplary",
+          "evidence": "22 migrations (001-022) live on RDS (b344ab7), parameterized SQL, app/tests/crud-coverage.test.js",
+          "hints": [
+            "app/src/db/migrations",
+            "app/tests/rbac.test.js"
+          ]
+        },
+        {
+          "id": "402.7",
+          "name": "Integrity: dedupe, consent, review gating, idempotency, audit",
+          "weight": 10,
+          "reqs": [
+            "402-12",
+            "402-14",
+            "402-16",
+            "402-21"
+          ],
+          "level": "exemplary",
+          "evidence": "field-sync, consent, consent-coverage, triage & CRM dedupe tests passing on main",
+          "hints": [
+            "app/tests/field-sync.test.js",
+            "app/tests/consent.test.js",
+            "app/tests/triage.test.js"
+          ]
+        },
+        {
+          "id": "402.8",
+          "name": "Least-privilege DB roles; explain schema changes",
+          "weight": 5,
+          "reqs": [
+            "402-10",
+            "402-22"
+          ],
+          "level": "exemplary",
+          "evidence": "srca_app least-privilege grants verified on b344ab7 deploy + docs/is402/SCHEMA_DELTA.md",
+          "hints": [
+            "app/src/db/bootstrap.js",
+            "app/tests/bootstrap.test.js"
+          ]
+        }
       ]
     },
     {
@@ -38,16 +231,168 @@
       "name": "IS 403 Programming + client feature list",
       "rubric_file": "docs/rubric/R3_is403.md",
       "criteria": [
-        { "id": "403.1", "name": "Node/Express stack, architecture, comments, zipped turn-in", "weight": 10, "reqs": ["403-01", "403-12", "403-13", "403-14"], "level": null, "evidence": "", "hints": ["app/package.json", "app/.env.example"] },
-        { "id": "403.2", "name": "Public site + brand kit + live DB-backed numbers with as-of dates", "weight": 12, "reqs": ["403-02", "CL-A01..CL-A05", "CL-B01..CL-B05", "CL-B07..CL-B12"], "level": null, "evidence": "", "hints": ["app/tests/live-stats.test.js", "app/src/routes/public/index.js"] },
-        { "id": "403.3", "name": "External Map API: interactive Solomon Islands map", "weight": 8, "reqs": ["403-06", "CL-B06"], "level": null, "evidence": "", "hints": ["app/public/js/map.js", "app/src/views/public/map.ejs"] },
-        { "id": "403.4", "name": "Auth: login, cookies, MFA, roles, app security", "weight": 12, "reqs": ["403-03", "403-05", "403-08", "CL-C01", "CL-C02", "CL-F03", "CL-F04"], "level": null, "evidence": "", "hints": ["app/tests/auth-mfa.test.js", "app/tests/rbac.test.js"] },
-        { "id": "403.5", "name": "Admin metric, full CRUD, Lite CRM", "weight": 12, "reqs": ["403-04", "403-07", "CL-C03..CL-C12"], "level": null, "evidence": "", "hints": ["app/tests/crm-intake.test.js", "app/tests/inquiry-rules.test.js"] },
-        { "id": "403.6", "name": "CMS draft/publish, review queue, consent + withdrawal", "weight": 10, "reqs": ["CL-C13..CL-C18"], "level": null, "evidence": "", "hints": ["app/tests/cms.test.js", "app/tests/consent.test.js"] },
-        { "id": "403.7", "name": "Offline PWA: 10-entry airplane test, conflicts, <1 MB, <5 s slow 3G", "weight": 14, "reqs": ["403-10", "403-11", "CL-D01..CL-D11"], "level": null, "evidence": "", "hints": ["app/field-app/sw.js", "app/tests/field-sync.test.js"] },
-        { "id": "403.8", "name": "AI triage/drafts/donor updates + guardrails + 30-inquiry test", "weight": 8, "reqs": ["CL-E01..CL-E08"], "level": null, "evidence": "", "hints": ["docs/ai/AI_ACCURACY_REPORT.md", "app/tests/ai-payload.test.js", "app/tests/pii-scrubber.test.js"] },
-        { "id": "403.9", "name": "WCAG 2.2 AA + responsive", "weight": 7, "reqs": ["403-09", "403-10", "CL-F08"], "level": null, "evidence": "", "hints": ["app/scripts/a11y-audit.js", "app/scripts/a11y-keyboard.js"] },
-        { "id": "403.10", "name": "Ops: privacy, backups + restore test, email auth, build-vs-buy, costs, handoff", "weight": 7, "reqs": ["CL-F01", "CL-F02", "CL-F05..CL-F07", "CL-F09..CL-F12"], "level": null, "evidence": "", "hints": ["app/src/views/public/privacy.ejs"] }
+        {
+          "id": "403.1",
+          "name": "Node/Express stack, architecture, comments, zipped turn-in",
+          "weight": 10,
+          "reqs": [
+            "403-01",
+            "403-12",
+            "403-13",
+            "403-14"
+          ],
+          "level": "proficient",
+          "evidence": "Node/Express stack, comments (PR #122) & ZIP exclusions (PR #136) merged; build final ZIP after Thu freeze",
+          "hints": [
+            "app/package.json",
+            "app/.env.example"
+          ]
+        },
+        {
+          "id": "403.2",
+          "name": "Public site + brand kit + live DB-backed numbers with as-of dates",
+          "weight": 12,
+          "reqs": [
+            "403-02",
+            "CL-A01..CL-A05",
+            "CL-B01..CL-B05",
+            "CL-B07..CL-B12"
+          ],
+          "level": "proficient",
+          "evidence": "UI overhaul (PR #112) live at srca.life, brand kit v2 in app, live stats tested; CL-B10 & SR&C story copy open",
+          "hints": [
+            "app/tests/live-stats.test.js",
+            "app/src/routes/public/index.js"
+          ]
+        },
+        {
+          "id": "403.3",
+          "name": "External Map API: interactive Solomon Islands map",
+          "weight": 8,
+          "reqs": [
+            "403-06",
+            "CL-B06"
+          ],
+          "level": "exemplary",
+          "evidence": "Interactive Solomon Islands /map live with pins & filters (app/public/js/map.js)",
+          "hints": [
+            "app/public/js/map.js",
+            "app/src/views/public/map.ejs"
+          ]
+        },
+        {
+          "id": "403.4",
+          "name": "Auth: login, cookies, MFA, roles, app security",
+          "weight": 12,
+          "reqs": [
+            "403-03",
+            "403-05",
+            "403-08",
+            "CL-C01",
+            "CL-C02",
+            "CL-F03",
+            "CL-F04"
+          ],
+          "level": "exemplary",
+          "evidence": "RBAC, TOTP MFA + grader exemption (PR #138), route walk (PR #116), threat model (PR #137), CSP/HSTS/CSRF",
+          "hints": [
+            "app/tests/auth-mfa.test.js",
+            "app/tests/rbac.test.js"
+          ]
+        },
+        {
+          "id": "403.5",
+          "name": "Admin metric, full CRUD, Lite CRM",
+          "weight": 12,
+          "reqs": [
+            "403-04",
+            "403-07",
+            "CL-C03..CL-C12"
+          ],
+          "level": "proficient",
+          "evidence": "Lite CRM, dedupe, 5-day flag, CSV admin-only live; SES email live in sandbox (PR #143)",
+          "hints": [
+            "app/tests/crm-intake.test.js",
+            "app/tests/inquiry-rules.test.js"
+          ]
+        },
+        {
+          "id": "403.6",
+          "name": "CMS draft/publish, review queue, consent + withdrawal",
+          "weight": 10,
+          "reqs": [
+            "CL-C13..CL-C18"
+          ],
+          "level": "exemplary",
+          "evidence": "PR #114 merged CMS sections/history, business profiles, stories & consent coverage (live on b344ab7)",
+          "hints": [
+            "app/tests/cms.test.js",
+            "app/tests/consent.test.js"
+          ]
+        },
+        {
+          "id": "403.7",
+          "name": "Offline PWA: 10-entry airplane test, conflicts, <1 MB, <5 s slow 3G",
+          "weight": 14,
+          "reqs": [
+            "403-10",
+            "403-11",
+            "CL-D01..CL-D11"
+          ],
+          "level": "proficient",
+          "evidence": "Slow 3G fixed (PR #112/#113), 10-entry queue test merged (PR #115), sw.js v5 live; real Android phone run (CL-D11) left",
+          "hints": [
+            "app/field-app/sw.js",
+            "app/tests/field-sync.test.js"
+          ]
+        },
+        {
+          "id": "403.8",
+          "name": "AI triage/drafts/donor updates + guardrails + 30-inquiry test",
+          "weight": 8,
+          "reqs": [
+            "CL-E01..CL-E08"
+          ],
+          "level": "exemplary",
+          "evidence": "30-inquiry report, PII scrubber, model reply drafts (PR #119) & fallback tests (PR #131) merged",
+          "hints": [
+            "docs/ai/AI_ACCURACY_REPORT.md",
+            "app/tests/ai-payload.test.js",
+            "app/tests/pii-scrubber.test.js"
+          ]
+        },
+        {
+          "id": "403.9",
+          "name": "WCAG 2.2 AA + responsive",
+          "weight": 7,
+          "reqs": [
+            "403-09",
+            "403-10",
+            "CL-F08"
+          ],
+          "level": "proficient",
+          "evidence": "Public & admin axe audits (0 violations) on main; VoiceOver/Lighthouse & /admin/users 360px check left",
+          "hints": [
+            "app/scripts/a11y-audit.js",
+            "app/scripts/a11y-keyboard.js"
+          ]
+        },
+        {
+          "id": "403.10",
+          "name": "Ops: privacy, backups + restore test, email auth, build-vs-buy, costs, handoff",
+          "weight": 7,
+          "reqs": [
+            "CL-F01",
+            "CL-F02",
+            "CL-F05..CL-F07",
+            "CL-F09..CL-F12"
+          ],
+          "level": "proficient",
+          "evidence": "Privacy, costs, build-vs-buy, ADMIN_GUIDE/RUNBOOK (PR #114), SPF/DKIM/DMARC (PR #143); human CL-F11 & header check left",
+          "hints": [
+            "app/src/views/public/privacy.ejs"
+          ]
+        }
       ]
     },
     {
@@ -55,16 +400,135 @@
       "name": "IS 404 Infrastructure",
       "rubric_file": "docs/rubric/R4_is404.md",
       "criteria": [
-        { "id": "404.1", "name": "Custom VPC (not 10.10.0.0/16), multi-AZ subnets", "weight": 15, "reqs": ["404-05", "404-06", "404-18", "404-19"], "level": null, "evidence": "" },
-        { "id": "404.2", "name": "Region + AZ justification (ap-southeast-2)", "weight": 5, "reqs": ["404-03", "404-04"], "level": null, "evidence": "" },
-        { "id": "404.3", "name": "Elastic Beanstalk across 2+ AZs + saved config", "weight": 15, "reqs": ["404-07", "404-08", "404-17"], "level": null, "evidence": "", "hints": ["app/.ebextensions", "app/.platform"] },
-        { "id": "404.4", "name": "Custom DNS + HTTPS + HTTP to HTTPS redirect", "weight": 12, "reqs": ["404-09", "404-10", "404-11", "404-16"], "level": null, "evidence": "" },
-        { "id": "404.5", "name": "RDS PostgreSQL + Secrets Manager via EB env properties", "weight": 15, "reqs": ["404-12", "404-13", "404-14", "404-20"], "level": null, "evidence": "", "hints": ["app/src/config/loadSecrets.js", "app/tests/secrets.test.js"] },
-        { "id": "404.6", "name": "Least privilege + DB roles/grants list", "weight": 10, "reqs": ["404-02", "404-23", "404-29"], "level": null, "evidence": "" },
-        { "id": "404.7", "name": "Merged GitHub PR, feature to main", "weight": 5, "reqs": ["404-15", "404-21"], "level": null, "evidence": "" },
-        { "id": "404.8", "name": "Handoff docs: trust, reliability, diagram, traffic flow, troubleshooting", "weight": 15, "reqs": ["404-22", "404-24..404-28"], "level": null, "evidence": "" },
-        { "id": "404.9", "name": "Monthly cost estimate (range + assumptions)", "weight": 8, "reqs": ["404-01", "404-30"], "level": null, "evidence": "" },
-        { "id": "404.EC", "name": "EXTRA CREDIT: CloudFormation VPC template (+1 pt, outside the 100)", "weight": 0, "bonus": 1, "reqs": ["404-31"], "level": null, "evidence": "", "hints": ["app/infra/cloudformation/srca-vpc.yaml"] }
+        {
+          "id": "404.1",
+          "name": "Custom VPC (not 10.10.0.0/16), multi-AZ subnets",
+          "weight": 15,
+          "reqs": [
+            "404-05",
+            "404-06",
+            "404-18",
+            "404-19"
+          ],
+          "level": "exemplary",
+          "evidence": "Live 10.20.0.0/16 multi-AZ VPC IN_SYNC; CloudShell describe-vpcs & describe-subnets in docs/is404/IS404_PDF.md (PR #135)"
+        },
+        {
+          "id": "404.2",
+          "name": "Region + AZ justification (ap-southeast-2)",
+          "weight": 5,
+          "reqs": [
+            "404-03",
+            "404-04"
+          ],
+          "level": "exemplary",
+          "evidence": "ap-southeast-2 Sydney & 2-AZ justification in docs/is404/IS404_PDF.md \u00a72"
+        },
+        {
+          "id": "404.3",
+          "name": "Elastic Beanstalk across 2+ AZs + saved config",
+          "weight": 15,
+          "reqs": [
+            "404-07",
+            "404-08",
+            "404-17"
+          ],
+          "level": "exemplary",
+          "evidence": "srca-prod Ready/Green (b344ab7, Immutable) + full saved config is404-final in docs/is404/evidence/eb-saved-config.yml (PR #135)",
+          "hints": [
+            "app/.ebextensions",
+            "app/.platform"
+          ]
+        },
+        {
+          "id": "404.4",
+          "name": "Custom DNS + HTTPS + HTTP to HTTPS redirect",
+          "weight": 12,
+          "reqs": [
+            "404-09",
+            "404-10",
+            "404-11",
+            "404-16"
+          ],
+          "level": "exemplary",
+          "evidence": "srca.life + www HTTPS + 301 redirect + Route 53 SPF/DKIM/DMARC verified live"
+        },
+        {
+          "id": "404.5",
+          "name": "RDS PostgreSQL + Secrets Manager via EB env properties",
+          "weight": 15,
+          "reqs": [
+            "404-12",
+            "404-13",
+            "404-14",
+            "404-20"
+          ],
+          "level": "proficient",
+          "evidence": "Live RDS + APP_SECRET_ARN only (no master secret on EB); RDS table screenshot in local PDF export (verify 5 columns legible)",
+          "hints": [
+            "app/src/config/loadSecrets.js",
+            "app/tests/secrets.test.js"
+          ]
+        },
+        {
+          "id": "404.6",
+          "name": "Least privilege + DB roles/grants list",
+          "weight": 10,
+          "reqs": [
+            "404-02",
+            "404-23",
+            "404-29"
+          ],
+          "level": "exemplary",
+          "evidence": "Least-privilege IAM/SGs/srca_app grants verified on b344ab7 deploy; master secret removed from runner"
+        },
+        {
+          "id": "404.7",
+          "name": "Merged GitHub PR, feature to main",
+          "weight": 5,
+          "reqs": [
+            "404-15",
+            "404-21"
+          ],
+          "level": "exemplary",
+          "evidence": "100+ feature->main PRs merged; PR #1 linked in docs/is404/IS404_PDF.md \u00a71"
+        },
+        {
+          "id": "404.8",
+          "name": "Handoff docs: trust, reliability, diagram, traffic flow, troubleshooting",
+          "weight": 15,
+          "reqs": [
+            "404-22",
+            "404-24..404-28"
+          ],
+          "level": "exemplary",
+          "evidence": "docs/is404/IS404_PDF.md, diagrams & docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md \u00a712 updated (PR #135, #143)"
+        },
+        {
+          "id": "404.9",
+          "name": "Monthly cost estimate (range + assumptions)",
+          "weight": 8,
+          "reqs": [
+            "404-01",
+            "404-30"
+          ],
+          "level": "exemplary",
+          "evidence": "docs/ops/COSTS.md ($65-75/mo list, $0 net) + budget alert evidence in docs/is404/evidence/budget-alert-2026-12-02.txt (PR #135)"
+        },
+        {
+          "id": "404.EC",
+          "name": "EXTRA CREDIT: CloudFormation VPC template (+1 pt, outside the 100)",
+          "weight": 0,
+          "bonus": 1,
+          "reqs": [
+            "404-31"
+          ],
+          "level": "proficient",
+          "evidence": "app/infra/cloudformation/srca-vpc.yaml live & IN_SYNC 13/13; attach full YAML text in final PDF export",
+          "hints": [
+            "app/infra/cloudformation/srca-vpc.yaml"
+          ]
+        }
       ]
     },
     {
@@ -72,14 +536,105 @@
       "name": "Presentation (KPMG judges) + cross-cutting",
       "rubric_file": "docs/rubric/R5_presentation_crosscutting.md",
       "criteria": [
-        { "id": "PRES.1", "name": "Problem-centered story + scope-change reasons", "weight": 15, "reqs": ["PRES-05", "PRES-09", "XCT-04"], "level": null, "evidence": "" },
-        { "id": "PRES.2", "name": "Live demo: public site for donors/partners", "weight": 15, "reqs": ["PRES-06", "XCT-05", "XCT-06"], "level": null, "evidence": "" },
-        { "id": "PRES.3", "name": "Live demo: admin + offline field loop (airplane mode, approve, number moves)", "weight": 20, "reqs": ["PRES-07", "PRES-08", "XCT-04"], "level": null, "evidence": "" },
-        { "id": "PRES.4", "name": "Handoff: architecture, data flow, extensibility", "weight": 15, "reqs": ["PRES-11", "PRES-12", "PRES-13"], "level": null, "evidence": "" },
-        { "id": "PRES.5", "name": "Handoff: accounts, monthly costs, honest finished vs unfinished", "weight": 10, "reqs": ["PRES-14", "PRES-15", "PRES-16"], "level": null, "evidence": "" },
-        { "id": "PRES.6", "name": "Q&A: every teammate explains every layer", "weight": 15, "reqs": ["PRES-17", "PRES-18", "AI-02"], "level": null, "evidence": "" },
-        { "id": "PRES.7", "name": "Polish: 20-minute timing, dress, stands out", "weight": 5, "reqs": ["PRES-01..PRES-04", "PRES-10", "PRES-19"], "level": null, "evidence": "" },
-        { "id": "PRES.8", "name": "Compliance: AI disclosure, AI policy, peer evals", "weight": 5, "reqs": ["AI-01..AI-07", "XCT-01..XCT-03", "XCT-06..XCT-09"], "level": null, "evidence": "", "hints": ["docs/AI_DISCLOSURE_DRAFT.md"] }
+        {
+          "id": "PRES.1",
+          "name": "Problem-centered story + scope-change reasons",
+          "weight": 15,
+          "reqs": [
+            "PRES-05",
+            "PRES-09",
+            "XCT-04"
+          ],
+          "level": "developing",
+          "evidence": "docs/presentation/DECK_OUTLINE.md on main (refresh in PR #147); slides not built yet"
+        },
+        {
+          "id": "PRES.2",
+          "name": "Live demo: public site for donors/partners",
+          "weight": 15,
+          "reqs": [
+            "PRES-06",
+            "XCT-05",
+            "XCT-06"
+          ],
+          "level": "proficient",
+          "evidence": "Live srca.life (b344ab7) + docs/presentation/DEMO_SCRIPT.md; rehearsal still needed"
+        },
+        {
+          "id": "PRES.3",
+          "name": "Live demo: admin + offline field loop (airplane mode, approve, number moves)",
+          "weight": 20,
+          "reqs": [
+            "PRES-07",
+            "PRES-08",
+            "XCT-04"
+          ],
+          "level": "developing",
+          "evidence": "App & DEMO_SCRIPT.md ready; real-phone airplane demo & rehearsal not yet run"
+        },
+        {
+          "id": "PRES.4",
+          "name": "Handoff: architecture, data flow, extensibility",
+          "weight": 15,
+          "reqs": [
+            "PRES-11",
+            "PRES-12",
+            "PRES-13"
+          ],
+          "level": "proficient",
+          "evidence": "Architecture/data-flow diagrams, docs/ops/BUILD_VS_BUY.md & QA_BANK.md ready; build slides"
+        },
+        {
+          "id": "PRES.5",
+          "name": "Handoff: accounts, monthly costs, honest finished vs unfinished",
+          "weight": 10,
+          "reqs": [
+            "PRES-14",
+            "PRES-15",
+            "PRES-16"
+          ],
+          "level": "developing",
+          "evidence": "docs/ops/COSTS.md & outline on main; account ownership slide & Thu status refresh pending"
+        },
+        {
+          "id": "PRES.6",
+          "name": "Q&A: every teammate explains every layer",
+          "weight": 15,
+          "reqs": [
+            "PRES-17",
+            "PRES-18",
+            "AI-02"
+          ],
+          "level": "developing",
+          "evidence": "docs/presentation/QA_BANK.md on main (refresh in PR #147); cross-layer team drill Thu/Fri"
+        },
+        {
+          "id": "PRES.7",
+          "name": "Polish: 20-minute timing, dress, stands out",
+          "weight": 5,
+          "reqs": [
+            "PRES-01..PRES-04",
+            "PRES-10",
+            "PRES-19"
+          ],
+          "level": "missing",
+          "evidence": "Timed 20-minute rehearsals & Friday logistics not started yet"
+        },
+        {
+          "id": "PRES.8",
+          "name": "Compliance: AI disclosure, AI policy, peer evals",
+          "weight": 5,
+          "reqs": [
+            "AI-01..AI-07",
+            "XCT-01..XCT-03",
+            "XCT-06..XCT-09"
+          ],
+          "level": "developing",
+          "evidence": "docs/AI_DISCLOSURE_DRAFT.md on main; team sign-off, submission & Fri peer evals pending",
+          "hints": [
+            "docs/AI_DISCLOSURE_DRAFT.md"
+          ]
+        }
       ]
     }
   ]

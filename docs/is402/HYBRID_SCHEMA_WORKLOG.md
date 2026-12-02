@@ -79,7 +79,7 @@ Everything in it is **additive**: no existing table, column, rule, view or grant
 | `countries`, `organizations`, `locations` | Lookup tables, plus optional FKs `contacts.organization_id`, `contacts.country_code`, `projects_businesses.location_id`, filled in from the existing text | `402-12`, `402-15` |
 | `projects_businesses.self_sustaining_target_usd` | Target used to show business progress | `402-15` |
 | `application_members`, `rubric_criteria` (5 seeded), `application_scores`, `funding_milestones`, `progress_reports` | University board. A trigger caps scores at the criterion's maximum. A released milestone must record who released it and when. | `402-19` |
-| `donor_updates`, `donor_update_figures`, `donor_update_figure_sources` | Every figure in a donor update links to the field entries behind it | `402-20` |
+| `donor_updates`, `donor_update_figures`, `donor_update_figure_sources` | Design tables: the schema can link every figure in a donor update to the field entries behind it. No app code uses them yet. The app stores donor update drafts in `donor_update_drafts` (migration `021`) and keeps the sources in its `source_snapshot` column | `402-20` |
 | Views: `review_queue`, `business_progress`, `application_score_totals`, `public_businesses`, `public_partners`, `public_leadership`, `public_documents`, `public_content` | Values worked out when read, never stored | `402-08` |
 | Role `srca_readonly` (NOLOGIN) | Can SELECT the 9 public views only | `402-22` |
 

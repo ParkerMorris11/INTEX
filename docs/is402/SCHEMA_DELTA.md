@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Merged Application Migrations (`012`–`015` on `main`)
+## 1. Merged Application Migrations (`012`–`016`, `020`, `021` on `main`)
 
 | Migration | PR | Summary of Schema Change |
 | --- | --- | --- |
@@ -14,17 +14,22 @@
 | `015_crm_followups.sql` | Merged (#25) | Adds `crm_followups` and `inquiry_followup_requests` (idempotency ledger for staff follow-up tasks). |
 
 ---
+| `016_hybrid_design_additions.sql` | Merged (#87, Spencer; live in production) | Adds `field_entry_versions` (append-only snapshot of each field entry save, with triggers), `countries`, `organizations`, `locations`, `application_members`, `rubric_criteria`, `application_scores`, `funding_milestones`, `progress_reports`, `donor_updates`, `donor_update_figures`, `donor_update_figure_sources`. Adds `contacts.organization_id`, `contacts.country_code`, `projects_businesses.location_id` and `projects_businesses.self_sustaining_target_usd`. Adds views `review_queue`, `business_progress`, `application_score_totals`, `public_businesses`, `public_partners`, `public_leadership`, `public_documents`, `public_content`, and the `srca_readonly` role (NOLOGIN) with read access to public views only. |
+| `020_reply_draft_versions.sql` | Merged (#69-#71 AI stack) | Adds `inquiries.ai_draft_version`, `ai_draft_approved_version`, `ai_draft_approved_by`, `ai_draft_approved_at` and `ai_draft_financial`. Moves any `approved_sent` draft back to `pending_review`. Approval is for manual use and is not proof of delivery. |
+| `021_donor_update_drafts.sql` | Merged (#69-#71 AI stack) | Adds `donor_update_drafts` (period, optional pillar, introduction, source snapshot and hash, version, approval fields and approved snapshot). Staff-only records. |
 
-## 2. Proposed Unmerged Migrations (`016`–`019` in Open Admin PR Stack)
-
-| Migration | Open Draft PR | Summary of Proposed Change |
-| --- | --- | --- |
-| `016_consent_coverage.sql` | Draft #27 (`feat/admin-consent-coverage`) | Adds `consent_items`, `consent_item_subjects`, `consent_item_revisions`, event keys, and `consent_website_ready()`. |
-| `017_cms_sections_history.sql` | Draft #55 (`feat/admin-cms-sections`) | Adds optimistic `version_number`, draft ordering/visibility, `archived_at`, and full revision snapshots for `cms_sections`. |
-| `018_business_profiles_draft_publish.sql` | Draft #56 (`feat/admin-cms-businesses`) | Adds draft/published snapshot separation on `projects_businesses` and `project_business_revisions`. |
-| `019_stories_and_result_corrections.sql` | Draft #57 (`feat/admin-cms-stories-results`) | Adds `story_editions`, `story_revisions`, and `field_entry_corrections` (pending reapproval workflow). |
+Production runs migrations `001`–`016`. `020` and `021` are on `main` but not yet in production.
 
 ---
 
-## 3. Reserved for Later Approved Changes (AI 1)
-- *Reserved:* Any approved schema additions from AI 1 (e.g., AI draft-reply / donor-update metadata) will use the next free migration number (`020+`) and be appended here once merged.
+## 2. Not on `main` (open pull requests)
+
+These are in open PRs only. Do not cite them as merged.
+
+| Migration | Open PR | Summary of Proposed Change |
+| --- | --- | --- |
+| `017_cms_sections_history.sql` | #55 (`feat/admin-cms-sections`) | Adds optimistic `version_number`, draft ordering/visibility, `archived_at`, and full revision snapshots for `cms_sections`. |
+| `018_business_profiles_draft_publish.sql` | #56 (`feat/admin-cms-businesses`) | Adds draft/published snapshot separation on `projects_businesses` and `project_business_revisions`. |
+| `019_stories_and_result_corrections.sql` | #57 (`feat/admin-cms-stories-results`) | Adds `story_editions`, `story_revisions`, and `field_entry_corrections` (pending reapproval workflow). |
+
+A consent migration (consent coverage, formerly numbered `016` in draft #27) is also in an open PR. The number `016` is now taken on `main` by `016_hybrid_design_additions.sql`, so that migration will get a new number when it is merged. The numbers `017`–`019` for the CMS PRs are also not final.

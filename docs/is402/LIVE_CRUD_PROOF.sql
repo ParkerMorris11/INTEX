@@ -1,4 +1,7 @@
--- IS 402 Live CRUD / Vertical-Slice Read-Only Proof Queries
+-- IS 402 Vertical-Slice Read-Only Proof Queries
+-- READ-ONLY: every statement below is a SELECT. Nothing is created, changed or deleted.
+-- Run it as the owner or an admin database login. srca_app cannot read schema_migrations.
+-- This is not proof of create, update or delete. Requirement 402-09 still needs its screenshot.
 -- Safe for test/demo evidence only; never run writes against production.
 -- Excludes personal emails, phone numbers, financial notes, and session payloads.
 

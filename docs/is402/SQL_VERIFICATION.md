@@ -60,9 +60,9 @@ Re-checked on a throwaway local PostgreSQL 16.15:
 
 ## 6. Post-011 Re-Verification on Clean Disposable PostgreSQL 18.6 (Tue Dec 1, 2026)
 
-**Scope:** Grading baseline (`001`–`011` only — intentionally frozen before `012`–`019`; see [`SCHEMA_DELTA.md`](SCHEMA_DELTA.md) for later migrations).  
+**Scope:** Grading baseline (`001`–`011` only — intentionally frozen before `012` and later; see [`SCHEMA_DELTA.md`](SCHEMA_DELTA.md) for later migrations).  
 **Environment:** Throwaway local PostgreSQL `18.6` (`127.0.0.1:54329`, database `srca_is402_verify`).  
-**Script SHA-256 checksums:**
+**Script SHA-256 checksums (hashed on a Windows checkout with CRLF line endings; a macOS or Linux checkout with LF endings gives different hashes, so compare the table, foreign-key and ledger counts below instead):**
 - `docs/is402/srca_init.sql`: `9326FBDEBEA3A796353B3A536110CBDB52B257A16EF450D09A07C8DC9E8F5246`
 - `docs/is402/roles_grants.sql`: `E46559CA8A098C2B7D0CCEF172005AE655054EEDA8A106416ADBE41EB5125E1F`
 

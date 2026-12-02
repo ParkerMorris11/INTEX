@@ -1,6 +1,6 @@
 # IS 402 Normalization Workbook Review (`402-02`, `402-03`)
 
-**Reviewed file:** `docs/is402/IS402_Team4-07_Normalization.xlsx` (preserved unmodified; human sign-off by Spencer)  
+**Reviewed file:** `docs/is402/IS402_Team4-07_Normalization.xlsx` (preserved unmodified; Spencer's review pending)  
 **Review method:** Direct XML/cell extraction of all 5 sheets (`UNF`, `1NF`, `2NF`, `3NF`, `Surrogate Keys`) on December 1, 2026.
 
 ---
@@ -21,7 +21,7 @@
 - Tab 5 (`Surrogate Keys`) is explicitly titled *"Matches Migrations 001–008 1-to-1"*.
 - Three later baseline migrations (`009`–`011`) changed columns after Tab 5 was written:
   1. `009_totp_hardening.sql`: `users.totp_secret` widened to `TEXT` and added `users.totp_last_used_step`.
-  2. `010_consent_no_default.sql`: removed `DEFAULT 'internal_only'` from `consent_records.permitted_uses` (Tab 5 row 21 still notes `DEFAULT 'internal_only'`).
+  2. `010_consent_no_default.sql`: drops the `DEFAULT` on `inquiries.consent_to_contact` and adds the check `inquiries_consent_required` (`consent_to_contact IS TRUE`). It does not touch `consent_records.permitted_uses`. That column keeps `DEFAULT 'internal_only'` (set in `008`), so Tab 5 row 21 is still accurate.
   3. `011_credential_version.sql`: added `users.credential_version`.
 - Per Prof. Hilton's schema-evolution rule (`402-10`), the workbook is **not** redrawn for `009+` / `012+`; all post-baseline changes are tracked in [`SCHEMA_DELTA.md`](SCHEMA_DELTA.md).
 

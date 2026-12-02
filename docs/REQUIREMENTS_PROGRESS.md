@@ -4,6 +4,8 @@ Last updated: **Wed Dec 2, 3:10 PM MT**, against `origin/main` @ `05d2ff1` (live
 
 **How this update was done:** Re-check at 6 AM Wed Dec 2 against `main`. One checker per section re-read every row. Every proposed "done" was re-checked by a second checker, which refused 6 of them (CL-A02, CL-D02, CL-E02, CL-E03, CL-F03, 404-01); those rows were not moved to done. A script confirmed every cited file is on `origin/main` and every cited PR is merged. 80 rows changed: 17 changed status (7 to done, 1 from at risk to in progress, 9 from not started to in progress) and 63 had stale notes corrected. An open PR counts as in progress, never done. Rows that only a person can prove (FigJam, Trello, portal uploads, live AWS, real-phone test, rehearsals) were left alone unless a file on `main` proves a change, so IS 401 and Presentation may be behind the truth. `CL-F11` and `CL-D11` are never marked done without the human run.
 
+> **Progress numbers now live in [`../context.md`](../context.md), the source of truth.** If a percentage here disagrees with it, `context.md` wins. This file keeps the row-level notes.
+
 ## TL;DR
 - **Overall: 68%** of all 266 graded requirements (144 ✅ · 74 🟡 · 40 ⬜ · 8 ⚠️). Up from 66% at 6:30 AM after merging PRs #112–#116, #119, #122, #124, #128–#139, #143, #146, and #135 (IS 404 captures) and deploying `b344ab7` (22 migrations, email dispatch on) to `srca.life`.
 - **Furthest along:** IS 404 (94%) and IS 402 (93%). **Furthest behind:** IS 401 (49%) and Presentation (48%), which are mostly human FigJam/slide/rehearsal work.

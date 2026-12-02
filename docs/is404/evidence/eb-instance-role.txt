@@ -23,10 +23,9 @@ CloudTrail (IAM, us-east-1) for this role today, MST:
   -> Master-secret access was removed at ~10:31 MST, i.e. AFTER the 09:46 deploy. That deploy's predeploy hook
      (82bc9d3 .platform/hooks/predeploy/01_bootstrap.sh) bootstrapped with the master secret and succeeded then.
 
-Posture vs IS 404 "Least privilege everywhere": MOSTLY PASS.
+Posture vs IS 404 "Least privilege everywhere" (11:42 MST baseline): MOSTLY PASS.
   + Secrets: app secret only; master secret denied; IMDSv2 required; no SSH key; SG chain ALB->web->db.
-  - Two unneeded broad managed policies (WorkerTier, MulticontainerDocker) remain attached.
-  ! The DEPLOYED bundle (82bc9d3) still expects the master secret in its predeploy/confighooks.
+  - Two unneeded broad managed policies (WorkerTier, MulticontainerDocker) remained attached at 11:42.
+  ! At 11:42 the deployed bundle (82bc9d3) still expected the master secret in its predeploy/confighooks.
 
-SUPERSEDED (13:45-13:58 MST): 30efa09 (master-free hooks) was deployed and WorkerTier/MulticontainerDocker
-were detached (S2). Both risks above are resolved; see post-deploy-hardening.txt.
+UPDATE (superseded by post-deploy-hardening.txt): Both gaps above were closed on 2026-12-01 — release srca-30efa09-20261201120737 (master-free preflight hooks) deployed at 13:45 MST, DB_SECRET_ARN was removed at 13:54–13:57 MST (S1), and WorkerTier + MulticontainerDocker were detached at 13:58 MST (S2).

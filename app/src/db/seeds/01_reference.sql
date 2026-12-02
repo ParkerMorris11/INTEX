@@ -98,11 +98,23 @@ ON CONFLICT (slug) DO NOTHING;
 -- split that number by program. It is not public and not on the map. Staff
 -- can send a new "Business numbers" entry against it when the total changes.
 -- -----------------------------------------------------------------------------
+-- Public rows also get their published_* copy (migration 018): public pages
+-- read only that copy. ON CONFLICT DO NOTHING leaves existing rows alone.
 INSERT INTO projects_businesses
   (pillar_id, record_kind, slug, name, province_or_area, summary, start_date,
-   sustainability_status, public_latitude, public_longitude, is_active, is_public, display_order)
+   sustainability_status, public_latitude, public_longitude, is_active, is_public, display_order,
+   draft_is_public, published_name, published_summary, published_pillar_id, published_area,
+   published_sustainability_status, published_latitude, published_longitude,
+   published_is_active, published_display_order, published_at)
 SELECT pl.id, v.record_kind, v.slug, v.name, v.area, v.summary, NULL,
-       v.status, v.lat, v.lng, TRUE, v.is_public, v.display_order
+       v.status, v.lat, v.lng, TRUE, v.is_public, v.display_order,
+       v.is_public,
+       CASE WHEN v.is_public THEN v.name END, CASE WHEN v.is_public THEN v.summary END,
+       CASE WHEN v.is_public THEN pl.id END, CASE WHEN v.is_public THEN v.area END,
+       CASE WHEN v.is_public THEN v.status END,
+       CASE WHEN v.is_public THEN v.lat END, CASE WHEN v.is_public THEN v.lng END,
+       CASE WHEN v.is_public THEN TRUE END, CASE WHEN v.is_public THEN v.display_order END,
+       CASE WHEN v.is_public THEN NOW() END
 FROM (VALUES
   ('clean-water-shelter', 'project',  'wash-stations', 'WASH Stations Program',
    'Solomon Islands', 'Water tank, toilet, shower and sink built at members'' homes by local SR&C crews.',

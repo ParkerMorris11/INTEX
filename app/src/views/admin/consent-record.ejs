@@ -1,0 +1,20 @@
+<%- include('../layouts/admin-top') %>
+<h1>Consent record #<%= record.id %></h1>
+<p><a href="/admin/consent">All consent records</a></p>
+<dl class="facts">
+<dt>Person</dt><dd><%= record.person_name %></dd>
+<dt>Minor</dt><dd><%= record.is_minor?'Yes':'No' %></dd>
+<dt>Guardian</dt><dd><%= record.guardian_name||'–' %> · <%= record.guardian_relationship||'–' %></dd>
+<dt>Guardian permission</dt><dd><%= record.guardian_permission?'Explicitly recorded':'Not recorded' %></dd>
+<dt>Consent given</dt><dd><%= record.consent_given_at?record.consent_given_at.toISOString():'Unknown — needs confirmation' %></dd>
+<dt>Recorded by</dt><dd><%= record.recorder %></dd>
+<dt>Recorded at server</dt><dd><%= record.recorded_at.toISOString() %></dd>
+<dt>Method</dt><dd><%= record.consent_method||'Unknown' %></dd>
+<dt>Permitted use</dt><dd><%= record.permitted_uses.replace(/_/g,' ') %></dd>
+<dt>Withdrawal</dt><dd><%= record.withdrawn_at?record.withdrawn_at.toISOString():'Active' %></dd>
+</dl>
+<% if(record.media_id){ %><a href="/admin/consent/coverage/media/<%= record.media_id %>">Media coverage</a>
+<% }else if(record.field_entry_id){ %><a href="/admin/consent/coverage/stories/<%= record.field_entry_id %>">Story coverage</a><% } %>
+<p>Consent records are retained. Correct an error by recording the genuine consent event again,
+then explicitly reviewing coverage. A withdrawn record is never edited back to active.</p>
+<%- include('../layouts/admin-bottom') %>

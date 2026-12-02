@@ -32,7 +32,11 @@
   <div class="hero__media" aria-hidden="true">
     <%# First paint is the navy block alone: no picture competes with the stylesheet. A visitor who
         chose Full gets the small local picture here; one upgraded later gets it from motion.js. %>
-    <% if (locals.siteMode === 'full') { %>
+    <%# A picture staff chose in the site editor wins in every mode. It only reaches this page while
+        its consent is on record: publicCms drops it the moment consent is withdrawn. %>
+    <% if (hero.media_id) { %>
+    <img class="hero__poster" src="/api/public/media/<%= hero.media_id %>" alt="<%= hero.media_alt || '' %>" decoding="async" fetchpriority="low">
+    <% } else if (locals.siteMode === 'full') { %>
     <img class="hero__poster" src="/img/hero-poster-sm.jpg" alt="" width="960" height="506" decoding="async" fetchpriority="low">
     <% } %>
   </div>

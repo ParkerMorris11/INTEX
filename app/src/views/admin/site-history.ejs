@@ -1,0 +1,54 @@
+<%- include('../layouts/admin-top') %>
+<% function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'never'; } %>
+<header class="page-head page-head-row">
+  <h1>History: <%= section.page_slug %> / <%= section.section_key %></h1>
+  <a class="btn btn-secondary" href="/admin/site">Back to site editor</a>
+</header>
+
+<p class="muted">Current version: v<%= section.version_number %> · Showing page <%= page %>.</p>
+
+<% if (!revisions.length) { %>
+  <p class="empty">No revisions recorded for this section yet.</p>
+<% } else { %>
+  <ul class="note-list">
+    <% revisions.forEach(function (r) { const snap = r.snapshot_json || {}; %>
+      <li class="panel">
+        <p>
+          <strong><%= r.revision_kind %></strong>
+          <% if (r.section_version) { %><span class="badge badge-grey">v<%= r.section_version %></span><% } %>
+          · <%= fmt(r.created_at) %><%= r.saved_by_name ? ' by ' + r.saved_by_name : '' %>
+        </p>
+        <% if (r.revision_note) { %><p class="muted"><%= r.revision_note %></p><% } %>
+        <div class="live-box">
+          <p><strong><%= snap.title || '(no title)' %></strong></p>
+          <p class="message-body"><%= snap.body || '' %></p>
+          <% if (snap.cta_label || snap.cta_url) { %>
+            <p class="muted">Button: <%= snap.cta_label || '' %> → <%= snap.cta_url || '' %></p>
+          <% } %>
+          <p class="muted">
+            Order: <%= snap.display_order != null ? snap.display_order : '-' %> ·
+            Visible: <%= snap.is_visible === false ? 'No' : 'Yes' %> ·
+            Image: <%= snap.media_id ? '#' + snap.media_id : 'None' %>
+          </p>
+        </div>
+        <% if (can('cms:publish') && !section.is_archived && snap.title && snap.body && r.revision_kind !== 'archive') { %>
+          <form method="post" action="/admin/site/<%= section.id %>/rollback/<%= r.id %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="version_number" value="<%= section.version_number %>">
+            <button type="submit" class="btn btn-small btn-primary">Restore this version</button>
+          </form>
+        <% } %>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>
+
+<div class="btn-row">
+  <% if (page > 1) { %>
+    <a class="btn btn-secondary" href="/admin/site/<%= section.id %>/history?page=<%= page - 1 %>">Previous page</a>
+  <% } %>
+  <% if (hasMore) { %>
+    <a class="btn btn-secondary" href="/admin/site/<%= section.id %>/history?page=<%= page + 1 %>">Next page</a>
+  <% } %>
+</div>
+<%- include('../layouts/admin-bottom') %>

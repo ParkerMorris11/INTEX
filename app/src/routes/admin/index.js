@@ -315,6 +315,7 @@ async function reviewPhotos() {
             own.permitted_uses AS consent_uses, own.is_minor AS consent_minor,
             own.withdrawn_at AS consent_withdrawn_at,
             (fep.photo_kind <> 'receipt'
+             AND consent_website_ready(NULL,m.id)
              AND m.mime_type LIKE 'image/%'
              AND (m.requires_consent = FALSE OR EXISTS (
                    SELECT 1 FROM consent_records cr
@@ -651,6 +652,33 @@ router.post('/review/photos/:mediaId/unpublish', requirePermission('field:review
 // ---------------------------------------------------------------------------
 // CRM (crm:view_general or crm:view_financials)
 // ---------------------------------------------------------------------------
+// A consent correction may make an already-approved story ready again.
+// Visibility is a separate explicit publication action, never a side effect
+// of recording consent. Both review and publication permission are required.
+router.post('/review/:id/story-publication', requirePermission('field:review_all'), requirePermission('cms:publish'), async(req,res,next)=>{
+  const id=crmStaff.id(req.params.id),version=crmStaff.id(req.body.version_number);
+  if(!id||!version||!['publish','unpublish'].includes(req.body.action))return res.sendStatus(400);
+  try {
+    const outcome=await db.withTransaction(async client=>{
+      const r=await client.query("SELECT id,version_number,review_status FROM field_entries WHERE id=$1 AND entry_type='story' FOR UPDATE",[id]);
+      if(!r.rowCount)return 'missing';
+      if(r.rows[0].version_number!==version)return 'conflict';
+      const publish=req.body.action==='publish';
+      if(publish){
+        const eligible=await client.query(`SELECT consent_website_ready($1,NULL) AS consent,
+          EXISTS(SELECT 1 FROM field_entry_conflicts WHERE entry_id=$1 AND resolved_at IS NULL) AS conflict`,[id]);
+        if(r.rows[0].review_status!=='approved'||!eligible.rows[0].consent||eligible.rows[0].conflict)return 'not_ready';
+      }
+      await client.query('UPDATE field_entries SET is_public=$2 WHERE id=$1',[id,publish]);
+      await logAudit(req,publish?'STORY_VISIBILITY_PUBLISHED':'STORY_VISIBILITY_UNPUBLISHED','field_entries',id,{source_version:version},client);
+      return 'saved';
+    });
+    if(outcome==='missing')return notFound(res,'That story');
+    if(outcome!=='saved')return res.status(409).render('admin/message',{title:'Story not ready',heading:'Story not ready',message:'Reload and check source approval, conflicts and complete current consent before publication.'});
+    res.redirect(303,hasPermission(req.user,'consent:manage')?'/admin/consent/coverage/stories/'+id:'/admin/review');
+  }catch(err){next(err);}
+});
+
 const canViewCrm = requirePermission('crm:view_general', 'crm:view_financials');
 
 // Who may CHANGE CRM records (status, notes, owner, sorting)? The Viewer role
@@ -738,6 +766,7 @@ router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
 // Team, reference data, email templates, university board, governance and
 // sync-conflict screens. Each route carries its own permission guard.
 router.use(require('./crudTables')({ flash, notFound, canViewCrm, requireCrmEdit }));
+router.use(require('./consentCoverage'));
 
 router.get('/crm', canViewCrm, async (req, res, next) => {
   try {
@@ -1299,8 +1328,10 @@ router.post('/crm/:id/delete', requirePermission('crm:view_financials'), async (
 // ---------------------------------------------------------------------------
 router.get('/consent', requirePermission('consent:manage'), async (req, res, next) => {
   try {
-    const consents = await consentService.listConsents();
-    res.render('admin/consent', { title: 'Consent records', consents });
+    const page = Math.max(1,Math.min(100000,crmStaff.id(req.query.page)||1));
+    const consents = await consentService.listConsents({ page });
+    res.set('Cache-Control','no-store');
+    res.render('admin/consent', { title: 'Consent records', consents:consents.slice(0,50),page,more:consents.length>50 });
   } catch (err) {
     next(err);
   }
@@ -1323,197 +1354,10 @@ router.post('/consent/:id/withdraw', requirePermission('consent:manage'), async 
 
 // ---------------------------------------------------------------------------
 // Site editor / CMS (cms:edit to save drafts, cms:publish to go live)
-//
-// Each cms_sections row holds two copies of its text: draft_* (what editors
-// work on) and published_* (what the public site shows). Saving a draft only
-// touches draft_*, so a half-finished edit can never leak onto the live page.
-// Publishing copies draft_* -> published_* and writes a 'publish' revision,
-// so every version that ever went live is kept and can be rolled back.
 // ---------------------------------------------------------------------------
-
-// The editable text fields and their limits (match the column sizes).
-const CMS_FIELDS = [
-  { key: 'title', max: 200, required: true },
-  { key: 'body', max: 10000, required: true },
-  { key: 'cta_label', max: 80 },
-  { key: 'cta_url', max: 255 },
-];
-
-// Button links may only be site paths ("/get-involved") or http(s) links,
-// never "javascript:" or other schemes.
-function safeCtaUrl(url) {
-  const u = String(url || '').trim();
-  if (!u) return null;
-  return /^(\/(?!\/)|https?:\/\/)/i.test(u) ? u : undefined; // undefined = invalid
-}
-
-// :key may be the numeric section id or "page_slug.section_key".
-async function findSection(key) {
-  const k = String(key).slice(0, 150);
-  const [page, section] = k.includes('.') ? k.split('.', 2) : [null, null];
-  const { rows } = await db.query(
-    `SELECT * FROM cms_sections
-      WHERE id::text = $1 OR (page_slug = $2 AND section_key = $3)
-      LIMIT 1`,
-    [k, page, section]
-  );
-  return rows[0] || null;
-}
-
-function snapshotOf(section, prefix) {
-  return {
-    title: section[`${prefix}_title`],
-    body: section[`${prefix}_body`],
-    cta_label: section[`${prefix}_cta_label`],
-    cta_url: section[`${prefix}_cta_url`],
-    media_id: section[`${prefix}_media_id`],
-  };
-}
-
-router.get('/site', requirePermission('cms:edit', 'cms:publish'), async (req, res, next) => {
-  try {
-    const { rows: sections } = await db.query(
-      `SELECT s.*, pu.full_name AS published_by_name, uu.full_name AS updated_by_name
-         FROM cms_sections s
-         LEFT JOIN users pu ON pu.id = s.published_by
-         LEFT JOIN users uu ON uu.id = s.updated_by
-        ORDER BY s.page_slug, s.display_order, s.id`
-    );
-    // The last few published versions per section, for one-click rollback.
-    const { rows: history } = await db.query(
-      `SELECT * FROM (
-         SELECT r.id, r.section_id, r.revision_kind, r.revision_note, r.created_at, u.full_name AS saved_by_name,
-                ROW_NUMBER() OVER (PARTITION BY r.section_id ORDER BY r.created_at DESC) AS rn
-           FROM cms_revisions r LEFT JOIN users u ON u.id = r.saved_by
-          WHERE r.revision_kind IN ('publish', 'rollback')
-       ) x WHERE rn <= 5`
-    );
-    const historyBySection = {};
-    history.forEach((h) => { (historyBySection[h.section_id] = historyBySection[h.section_id] || []).push(h); });
-    res.render('admin/site', { title: 'Site editor', sections, historyBySection });
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post('/site/:key/draft', requirePermission('cms:edit'), async (req, res, next) => {
-  try {
-    const section = await findSection(req.params.key);
-    if (!section) return notFound(res, 'That page section');
-
-    const values = {};
-    for (const f of CMS_FIELDS) {
-      const v = String(req.body[f.key] == null ? '' : req.body[f.key]).trim().slice(0, f.max);
-      if (f.required && !v) {
-        flash(req, 'error', `The ${f.key.replace('_', ' ')} can't be empty.`);
-        return res.redirect(303, '/admin/site');
-      }
-      values[f.key] = v || null;
-    }
-    const cta = safeCtaUrl(values.cta_url);
-    if (cta === undefined) {
-      flash(req, 'error', 'Button links must start with / or https://');
-      return res.redirect(303, '/admin/site');
-    }
-    values.cta_url = cta;
-
-    await db.withTransaction(async (client) => {
-      await client.query(
-        `UPDATE cms_sections
-            SET draft_title = $2, draft_body = $3, draft_cta_label = $4, draft_cta_url = $5,
-                updated_by = $6, updated_at = NOW()
-          WHERE id = $1`,
-        [section.id, values.title, values.body, values.cta_label, values.cta_url, req.user.id]
-      );
-      await client.query(
-        `INSERT INTO cms_revisions (section_id, revision_kind, snapshot_json, saved_by, revision_note)
-         VALUES ($1, 'draft_save', $2, $3, 'Draft saved in the site editor')`,
-        [section.id, JSON.stringify({ ...values, media_id: section.draft_media_id }), req.user.id]
-      );
-      await logAudit(req, 'CMS_DRAFT_SAVED', 'cms_sections', section.id,
-        { page: section.page_slug, section: section.section_key }, client);
-    });
-    flash(req, 'success', `Draft saved for ${section.page_slug} / ${section.section_key}. It is not live until someone publishes it.`);
-    res.redirect(303, '/admin/site');
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post('/site/:key/publish', requirePermission('cms:publish'), async (req, res, next) => {
-  try {
-    const section = await findSection(req.params.key);
-    if (!section) return notFound(res, 'That page section');
-    if (!section.has_unpublished_changes) {
-      flash(req, 'info', 'There are no draft changes to publish.');
-      return res.redirect(303, '/admin/site');
-    }
-    await db.withTransaction(async (client) => {
-      await client.query(
-        `UPDATE cms_sections
-            SET published_title = draft_title, published_body = draft_body,
-                published_cta_label = draft_cta_label, published_cta_url = draft_cta_url,
-                published_media_id = draft_media_id,
-                published_at = NOW(), published_by = $2, updated_at = NOW()
-          WHERE id = $1`,
-        [section.id, req.user.id]
-      );
-      await client.query(
-        `INSERT INTO cms_revisions (section_id, revision_kind, snapshot_json, saved_by, revision_note)
-         VALUES ($1, 'publish', $2, $3, 'Published from the site editor')`,
-        [section.id, JSON.stringify(snapshotOf(section, 'draft')), req.user.id]
-      );
-      await logAudit(req, 'CMS_PUBLISHED', 'cms_sections', section.id,
-        { page: section.page_slug, section: section.section_key }, client);
-    });
-    flash(req, 'success', `${section.page_slug} / ${section.section_key} is now live.`);
-    res.redirect(303, '/admin/site');
-  } catch (err) {
-    next(err);
-  }
-});
-
-// Roll back: put an older published version live again, in one click.
-// The rollback itself is saved as a new revision, so nothing is ever lost.
-router.post('/site/:key/rollback/:revisionId', requirePermission('cms:publish'), async (req, res, next) => {
-  try {
-    const section = await findSection(req.params.key);
-    const revisionId = toId(req.params.revisionId);
-    if (!section || !revisionId) return notFound(res, 'That page section');
-    const rev = await db.query(
-      `SELECT snapshot_json FROM cms_revisions
-        WHERE id = $1 AND section_id = $2 AND revision_kind IN ('publish', 'rollback')`,
-      [revisionId, section.id]
-    );
-    if (!rev.rows.length) return notFound(res, 'That version');
-    const snap = rev.rows[0].snapshot_json || {};
-    if (!snap.title || !snap.body) {
-      flash(req, 'error', 'That version is incomplete and can\'t be restored.');
-      return res.redirect(303, '/admin/site');
-    }
-    await db.withTransaction(async (client) => {
-      // Both copies are set, so the restored text is live and is also the new draft.
-      await client.query(
-        `UPDATE cms_sections
-            SET draft_title = $2, draft_body = $3, draft_cta_label = $4, draft_cta_url = $5,
-                published_title = $2, published_body = $3, published_cta_label = $4, published_cta_url = $5,
-                published_at = NOW(), published_by = $6, updated_by = $6, updated_at = NOW()
-          WHERE id = $1`,
-        [section.id, snap.title, snap.body, snap.cta_label || null, safeCtaUrl(snap.cta_url) || null, req.user.id]
-      );
-      await client.query(
-        `INSERT INTO cms_revisions (section_id, revision_kind, snapshot_json, saved_by, revision_note)
-         VALUES ($1, 'rollback', $2, $3, $4)`,
-        [section.id, JSON.stringify(snap), req.user.id, `Rolled back to revision #${revisionId}`]
-      );
-      await logAudit(req, 'CMS_ROLLBACK', 'cms_sections', section.id, { revision_id: revisionId }, client);
-    });
-    flash(req, 'success', `Restored an earlier version of ${section.page_slug} / ${section.section_key}.`);
-    res.redirect(303, '/admin/site');
-  } catch (err) {
-    next(err);
-  }
-});
+router.use(require('./cmsSections')({ flash, notFound }));
+router.use(require('./cmsBusinesses')({ flash, notFound }));
+router.use(require('./storiesCorrections')({ flash, notFound }));
 
 // ---------------------------------------------------------------------------
 // Accountability documents: full CRUD (cms:edit; going public needs cms:publish)

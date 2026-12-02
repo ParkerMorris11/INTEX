@@ -163,7 +163,7 @@ Skipped on purpose:
 
 `VIDEO_IN_AUTO` is one constant at the top of `app/public/js/enhance.js`. It is `true` now.
 
-- `true`: a visitor on the default (auto) setting, on a wide screen, with a strong connection (downlink 5 or more, memory 4 or more, or a very fast timing check) gets the video without choosing it. This is the better first impression for graders.
+- `true`: a visitor on the default (auto) setting, on a wide screen, with a strong connection (the connection API must report downlink 5 or more and memory 4 or more; the timing check can upgrade the page to full but never allows the video, because it measures delay, not speed) gets the video without choosing it. This is the better first impression for graders.
 - `false`: the video loads only when the visitor picks the full version (`?full=1`). This is the safer setting for the 1 MB in-country budget. The older plan (AD2) said this.
 - Risk of `true`: a visitor on a good link that is billed by data downloads about 5 MB (720 p) or more without asking. The video is wide-screen only, off with Save-Data, off in lite, and off with reduced motion. The 1080 p file would be larger still.
 - Risk of `false`: most graders never use `?full=1`, so they would never see the video.
@@ -180,3 +180,10 @@ Parker decides. To flip it, change `true` to `false` and update `tests/enhance.t
 6. Does `enhance.js` land before Wednesday? (It is merged into this PR. If this PR does not land, full mode is reachable only with `?full=1`.)
 7. Footer call-to-action band: on every page, or only home, Our Work and Accountability?
 8. Page-weight meaning: "40 KB" gzipped (we pass: 26.6 KiB) or raw (we do not: 102.6 KiB, so `tokens.css` would need a trim)?
+
+## Review fixes (Dec 2, early morning)
+
+- Video: the timing path never allows video. Explicit Full skips the video on 2g or 3g. The `<video>` uses `preload="metadata"`. Phones (under 900 px) no longer fetch the sharp poster from the media host.
+- Phone menu: the skip link is inert while the menu is open, so Tab stays inside the panel.
+- Polish: Lite and Full links are 44 px tall, anchored headings clear the sticky bar (`scroll-margin-top`), inner page heroes are shorter.
+- Not changed: letter-split headline text shows twice in find-in-page (screen readers are correct); the default CMS hero line has an em dash (existing seeded copy).

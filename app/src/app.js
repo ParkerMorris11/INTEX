@@ -79,8 +79,8 @@ app.use(
         scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`, 'https://cdnjs.cloudflare.com', ...env.CSP_EXTRA_SCRIPT_SRC],
         // Google Fonts + the Leaflet stylesheet (cdnjs, SRI). 'unsafe-inline' stays for now:
         // removing it breaks these inline styles (inventory, AWS-12):
-        //   - style="" attributes: public/get-involved.ejs (2), public/about.ejs (2),
-        //     public/businesses.ejs (1). public/home.ejs has none now.
+        //   - style="" attributes: public/businesses.ejs (1). home, about, get-involved,
+        //     involve-form, contact and pillar have none now.
         //   - <style> block: layouts/fieldLogin-top.ejs
         //   - public/js/map.js builds the map legend with style="" via innerHTML
         // Move those into /css files first, then drop 'unsafe-inline' in its own slice.

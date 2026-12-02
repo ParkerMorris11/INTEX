@@ -289,6 +289,7 @@ router.get('/our-work/:pillar', wrap(async (req, res, next) => {
   ]);
 
   res.render('public/pillar', {
+    heroHeader: true, // page hero: the header may float over it in full mode
     title: copy.title,
     description: copy.tagline + ' ' + copy.intro,
     active: 'work',
@@ -368,6 +369,7 @@ router.get('/accountability', wrap(async (req, res) => {
 // ---------------------------------------------------------------------------
 router.get('/get-involved', (req, res) => {
   res.render('public/get-involved', {
+    heroHeader: true,
     title: 'Get Involved',
     description: 'Give, partner as a university, or partner as a business.',
     active: 'involved',
@@ -381,6 +383,7 @@ router.get('/get-involved/:path', wrap(async (req, res, next) => {
   // ?pillar=education lets a pillar page link straight to a ticked box.
   const preselectPillar = stats.PILLARS[req.query.pillar] ? req.query.pillar : null;
   res.render('public/involve-form', await formLocals(req.query, {
+    heroHeader: true,
     title: path.title,
     description: path.intro,
     active: 'involved',
@@ -398,6 +401,7 @@ router.get('/get-involved/:path', wrap(async (req, res, next) => {
 // ---------------------------------------------------------------------------
 router.get('/contact', wrap(async (req, res) => {
   res.render('public/contact', await formLocals(req.query, {
+    heroHeader: true,
     title: 'Contact',
     description: 'Send SR&C a message.',
     active: 'contact',
@@ -426,6 +430,7 @@ router.get('/about', wrap(async (req, res) => {
     }, []),
   ]);
   res.render('public/about', {
+    heroHeader: true,
     title: 'About',
     description: 'About Solomon Rise & Care (SR&C).',
     active: 'about',

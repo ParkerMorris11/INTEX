@@ -971,7 +971,46 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
 .door p { margin: 0 0 var(--space-16); }
 .door .arrow-link { margin-top: auto; }
 
-.page-head { background: var(--mist); padding: var(--space-40) 0 var(--space-24); border-bottom: 1px solid var(--line); }
+.page-head {
+  background: var(--sand);
+  padding: var(--space-48) 0 var(--space-32);
+  border-bottom: var(--border-hairline) solid var(--rule);
+}
+.page-head h1 { text-wrap: balance; }
+
+/* ---------- Inner page heroes (Our Work, About, Get Involved, Contact) ----------
+   Same hero as home, no video: a calm navy block. No picture, so nothing to load. */
+.hero--page .hero__inner { min-height: 18rem; padding-block: var(--space-48); }
+.hero--page .hero__title { max-width: 20ch; font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4rem); margin-bottom: var(--space-16); }
+.hero--page .hero__lead { margin-bottom: 0; }
+.hero--page .kicker a { color: inherit; }
+.hero--page .kicker a:hover { text-decoration: none; }
+.hero--page .hero__scrim { background: transparent; }
+
+/* ---------- Inner pages: shared bits ---------- */
+.band__cta { margin: var(--space-40) 0 0; }
+.subnav-band { padding-block: var(--space-24); }
+.subnav-band .pill { padding: var(--space-8) var(--space-16); font-size: var(--text-caption); background: var(--white); }
+.subnav-band .pill[aria-current="page"] { background: var(--navy-deep); color: var(--white); border-color: var(--navy-deep); }
+.intro-band .band__head { margin-bottom: var(--space-32); }
+.point-list { max-width: var(--measure-lead); margin: 0; padding-left: 1.2rem; font-size: var(--text-lead); line-height: var(--leading-lead); }
+.point-list li { margin-bottom: var(--space-12); }
+.prose { max-width: var(--measure-lead); }
+.prose h3 { margin-top: var(--space-32); }
+.prose h3:first-child { margin-top: 0; }
+.band .notice { max-width: 46rem; margin-bottom: var(--space-40); }
+.card__img { max-width: 100%; height: auto; border-radius: var(--radius-sm); }
+.door__btn { align-self: flex-start; margin-top: auto; }
+.field--single .field__item { max-width: 60rem; }
+.figures--3 { grid-template-columns: 1fr; }
+.form-band__inner { max-width: 56rem; }
+.form-band .notice { margin-bottom: var(--space-32); }
+.form-band .notice h2 { font-size: 1.25rem; margin: 0 0 var(--space-8); }
+.form-band form { background: var(--white); padding: var(--space-24); border-radius: var(--radius-lg); border: var(--border-hairline) solid var(--rule); }
+@media (min-width: 900px) {
+  .figures--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .form-band form { padding: var(--space-40); }
+}
 
 /* ---------- Stat tiles ---------- */
 .stats-grid {

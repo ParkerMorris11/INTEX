@@ -57,12 +57,16 @@ or serve `/field` without a redirect; not fixed in this evidence PR).
 
 - On `/`, `/contact` and `/field`, the LCP element painted in the same frame as FCP.
 - On `/map`, the LCP element is an OpenStreetMap tile image
-  (`img.leaflet-tile`, ~11.1 s in a separate run). The page heading and intro
-  text paint at FCP. The map tiles arrive later, after Leaflet and the map data load.
+  (`img.leaflet-tile`, ~11.1 s in a separate run). The tiles load after
+  Leaflet and the map data. These runs time FCP but not which element painted
+  first.
 - The snippet marked every `/field` run `valid: false` for one reason: the
-  field shell's signed-out session check, `/api/field/me`, returns **401**. This is the
-  expected answer with no login, and every other request succeeded. All `/`,
-  `/map` and `/contact` runs were `valid: true`.
+  field shell's signed-out session check, `GET /api/field/me`, returns **401**.
+  This is the expected answer with no login. The `/field` runs count as
+  evidence under one narrow exception: that request and that status were the
+  only flagged failure, with HTTP 200 on the page and a quiet window in all
+  three runs. Any other failure would make a run invalid. All `/`, `/map` and
+  `/contact` runs were `valid: true`.
 
 ## Network-tab screenshots (`CL-D02`)
 
@@ -76,15 +80,17 @@ worker interception was bypassed for the page. The footer shows the
 
 | Route | DevTools footer | Screenshot |
 | --- | --- | --- |
-| `/field` | 26 requests · 69.1 kB transferred | [network-slow3g-field.png](screenshots/network-slow3g-field.png) |
+| `/field` | 26 requests · 115 kB transferred | [network-slow3g-field.png](screenshots/network-slow3g-field.png) |
 | `/` | 8 requests · 98.4 kB transferred | [network-slow3g-home.png](screenshots/network-slow3g-home.png) |
 | `/map` | 21 requests · 184 kB transferred | [network-slow3g-map.png](screenshots/network-slow3g-map.png) |
 | `/contact` | 9 requests · 101 kB transferred | [network-slow3g-contact.png](screenshots/network-slow3g-contact.png) |
 
-On `/field`, the DevTools total (69.1 kB) is higher than the CDP sum (40,861 B).
-DevTools also lists the service worker's background precache requests (the
-gear-icon rows), which the CDP page sum leaves out. Each list also includes the
-browser's automatic `favicon.ico` request, which returns 404.
+The `/field` screenshot was retaken after its service worker finished
+installing, so every precache request (the gear-icon rows) is complete and 115
+kB is the full first-load total. That is higher than the CDP page sum (40,861 B)
+because the CDP sum leaves out the service worker's precache requests. Each
+public-page list also includes the browser's automatic `favicon.ico` request,
+which returns 404.
 
 ## Repeat in Chrome DevTools
 
@@ -111,7 +117,9 @@ dir per route. Save the snippet **outside the repo** as `perf-cdp.mjs` and run
 waits for load plus five quiet seconds, and prints transferred bytes, FCP and
 LCP. A CDP error aborts the run. A run that ends with a non-200 page, a failed or
 4xx/5xx request, or no quiet window within two minutes prints `valid: false`
-and exits 1; don't use it as evidence. It is a reconstruction of the method
+and exits 1; don't use it as evidence. The one exception is `/field`: there,
+a 401 from `GET /api/field/me` (the signed-out session check) is expected, and
+the run counts if that is the only flagged failure. It is a reconstruction of the method
 above, not the exact script behind the table, so expect small differences; the
 Network panel's **transferred** total can also differ slightly from this CDP sum.
 

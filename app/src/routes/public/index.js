@@ -66,7 +66,7 @@ const INVOLVE_PATHS = {
   donor: {
     inquiryType: 'donor',
     title: 'Give as a donor',
-    intro: 'Your gift helps kids go to school, families get clean water, and local people find work. Tell us a little about you and we will reach out.',
+    intro: "We don't take gifts online yet. Tell us how you'd like to help and a person on our team will reply.",
     showGiving: true,
   },
   university: {

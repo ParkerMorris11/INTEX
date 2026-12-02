@@ -1,0 +1,14 @@
+{
+  "name": "intex-dashboard",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "build": "node scripts/build-static.js",
+    "check:dist": "node scripts/scan-dist.js dist"
+  }
+}

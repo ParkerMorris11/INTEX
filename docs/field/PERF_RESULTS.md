@@ -1,10 +1,13 @@
 # Cold-cache Slow 3G results (08.1)
 
-All four pages transferred less than 1 MB. The public pages first painted content
-in under 5 seconds; the field shell missed that target at **6.244 s**. Timing is
-first contentful paint (FCP), an initial-readability proxy, not time to full use.
+All four pages transferred less than 1 MB, both in the first run and in the
+re-measure below. `/field` misses the 5 s target on first paint (about 6.3 s).
+`/`, `/contact` and the first paint of `/map` come in under 5 s, but with
+little margin (4.4–4.9 s). The re-measure adds largest contentful paint (LCP):
+`/map` misses at about **11.0 s** because its largest element is an
+OpenStreetMap tile.
 
-## Measured on December 1, 2026
+## First run: December 1, 2026 (`30efa09`, FCP only)
 
 - App: `30efa09`, local development server bound to loopback, connected only to
   the approved disposable Neon test database. No login, writes, or production traffic.
@@ -33,22 +36,61 @@ or the first paint of a specific heading.
 full ≥ 2.0 s round trip under Slow 3G latency (follow-up: link `/field/` directly
 or serve `/field` without a redirect; not fixed in this evidence PR).
 
-## Pending Network-tab screenshots (`CL-D02`)
+## Re-measured with LCP on December 1, 2026 (evening)
 
-**Status: PENDING (Parker/James capture).** No Network-tab screenshots, HARs, or
-traces are committed yet. Capture one screenshot per route (`/field`, `/`, `/map`,
-`/contact`) in a headed Chrome window:
+- App: `main` at `0c0e2a6`, local development server on port 3000, reached only at
+  `127.0.0.1`. It was connected to a freshly migrated and seeded disposable
+  Neon test database (synthetic seed data). No login, no writes from the
+  browser, and no production traffic. `/map` also loads public OpenStreetMap tiles.
+- Browser, viewport and network: the same as the first run (Chrome 157 headless,
+  390 × 844, DevTools Slow 3G = 2,000 ms latency, 50,000 B/s), using the CDP
+  snippet below.
+- Three cold runs per route, each in a fresh browser profile. The table shows
+  the median, with the range of the three runs in brackets.
 
-1. Start the local Neon-backed test app (step 1 below; never capture with
-   production credentials or cookies).
-2. Open a fresh Incognito window at **390 × 844** mobile emulation, open DevTools
-   → **Network**, check **Disable cache**, set throttling to **Slow 3G**, and in
-   **Application → Service Workers** check **Bypass for network**.
-3. For each route (`/field`, `/`, `/map`, `/contact`), clear the Network log,
-   navigate from `about:blank` to `http://127.0.0.1:<port><route>`, wait for
-   load plus five quiet seconds, and screenshot the DevTools Network footer
-   showing the **transferred** total and request list (omit any headers with
-   cookies or tokens). Use a fresh Incognito window per route.
+| Page | Transferred bytes (CDP) | < 1,000,000 B | FCP | LCP | LCP < 5.000 s |
+| --- | ---: | --- | ---: | ---: | --- |
+| `/field` (ends at `/field/`) | 40,861 | Pass | 6.276 s (6.268–6.304) | 6.276 s (6.268–6.304) | **Miss** |
+| `/` | 98,405 (96,687–98,409) | Pass | 4.748 s (4.744–4.824) | 4.748 s (4.744–4.824) | Pass |
+| `/map` | 184,157 (184,149–184,163) | Pass | 4.828 s (4.600–4.908) | 11.000 s (10.812–11.144) | **Miss** |
+| `/contact` | 101,056 (101,051–101,059) | Pass | 4.752 s (4.452–4.796) | 4.752 s (4.452–4.796) | Pass |
+
+- On `/`, `/contact` and `/field`, the LCP element painted in the same frame as FCP.
+- On `/map`, the LCP element is an OpenStreetMap tile image
+  (`img.leaflet-tile`, ~11.1 s in a separate run). The tiles load after
+  Leaflet and the map data. These runs time FCP but not which element painted
+  first.
+- The snippet marked every `/field` run `valid: false` for one reason: the
+  field shell's signed-out session check, `GET /api/field/me`, returns **401**.
+  This is the expected answer with no login. The `/field` runs count as
+  evidence under one narrow exception: that request and that status were the
+  only flagged failure, with HTTP 200 on the page and a quiet window in all
+  three runs. Any other failure would make a run invalid. All `/`, `/map` and
+  `/contact` runs were `valid: true`.
+
+## Network-tab screenshots (`CL-D02`)
+
+These were captured with the same build, database and settings as the
+re-measure. Each one is Chrome's own DevTools frontend, served from the
+browser's debugging port and attached to the page under test. **Disable cache**
+is checked and the **3G** preset is selected (Chrome's newer name for Slow 3G,
+2,000 ms / 50,000 B/s). The page used a 390 × 844 mobile viewport, and service
+worker interception was bypassed for the page. The footer shows the
+**transferred** total.
+
+| Route | DevTools footer | Screenshot |
+| --- | --- | --- |
+| `/field` | 26 requests · 115 kB transferred | [network-slow3g-field.png](screenshots/network-slow3g-field.png) |
+| `/` | 8 requests · 98.4 kB transferred | [network-slow3g-home.png](screenshots/network-slow3g-home.png) |
+| `/map` | 21 requests · 184 kB transferred | [network-slow3g-map.png](screenshots/network-slow3g-map.png) |
+| `/contact` | 9 requests · 101 kB transferred | [network-slow3g-contact.png](screenshots/network-slow3g-contact.png) |
+
+The `/field` screenshot was retaken after its service worker finished
+installing, so every precache request (the gear-icon rows) is complete and 115
+kB is the full first-load total. That is higher than the CDP page sum (40,861 B)
+because the CDP sum leaves out the service worker's precache requests. Each
+public-page list also includes the browser's automatic `favicon.ico` request,
+which returns 404.
 
 ## Repeat in Chrome DevTools
 
@@ -70,24 +112,55 @@ traces are committed yet. Capture one screenshot per route (`/field`, `/`, `/map
 ### Inline CDP snippet (Node 22, zero dependencies)
 
 Start headless Chrome with `--remote-debugging-port=9222` on a fresh user-data
-dir per route, then run the CDP commands below against the page WebSocket URL:
+dir per route. Save the snippet **outside the repo** as `perf-cdp.mjs` and run
+`node perf-cdp.mjs http://127.0.0.1:<port><route>`. It applies the settings above,
+waits for load plus five quiet seconds, and prints transferred bytes, FCP and
+LCP. A CDP error aborts the run. A run that ends with a non-200 page, a failed or
+4xx/5xx request, or no quiet window within two minutes prints `valid: false`
+and exits 1; don't use it as evidence. The one exception is `/field`: there,
+a 401 from `GET /api/field/me` (the signed-out session check) is expected, and
+the run counts if that is the only flagged failure. It is a reconstruction of the method
+above, not the exact script behind the table, so expect small differences; the
+Network panel's **transferred** total can also differ slightly from this CDP sum.
 
 ```js
-// Usage: node -e "..." http://127.0.0.1:3000/field
-const targetUrl = process.argv[1];
+// Usage: node perf-cdp.mjs http://127.0.0.1:3000/field
+const targetUrl = process.argv[2];
+const CAP_MS = 120000;
 const pages = await (await fetch('http://127.0.0.1:9222/json/list')).json();
 const ws = new WebSocket(pages.find((p) => p.type === 'page').webSocketDebuggerUrl);
-let seq = 0, bytes = 0;
-const send = (method, params = {}) => new Promise((res) => {
+const inflight = new Map(); // requestId -> url
+const failed = [];
+let seq = 0, bytes = 0, loaded = false, last = Date.now(), docStatus = null;
+// Every CDP call rejects on a protocol error or after 30 s, so a failed setup aborts the run.
+const send = (method, params = {}) => new Promise((res, rej) => {
   const id = ++seq;
-  const onMsg = (e) => { const d = JSON.parse(e.data); if (d.id === id) { ws.removeEventListener('message', onMsg); res(d.result); } };
+  const timer = setTimeout(() => { ws.removeEventListener('message', onMsg); rej(new Error(`${method} timed out`)); }, 30000);
+  const onMsg = (e) => {
+    const d = JSON.parse(e.data);
+    if (d.id !== id) return;
+    clearTimeout(timer); ws.removeEventListener('message', onMsg);
+    d.error ? rej(new Error(`${method}: ${d.error.message}`)) : res(d.result);
+  };
   ws.addEventListener('message', onMsg);
   ws.send(JSON.stringify({ id, method, params }));
 });
 ws.addEventListener('message', (e) => {
   const { method, params } = JSON.parse(e.data);
-  if (method === 'Network.loadingFinished') bytes += params.encodedDataLength || 0;
-  if (method === 'Network.requestWillBeSent' && params.redirectResponse) bytes += params.redirectResponse.encodedDataLength || 0;
+  if (method === 'Network.requestWillBeSent') {
+    inflight.set(params.requestId, params.request.url); last = Date.now();
+    if (params.redirectResponse) bytes += params.redirectResponse.encodedDataLength || 0;
+  } else if (method === 'Network.responseReceived') {
+    if (params.type === 'Document') docStatus = params.response.status;
+    else if (params.response.status >= 400 && !params.response.url.endsWith('/favicon.ico')) failed.push(`${params.response.status} ${params.response.url}`);
+  } else if (method === 'Network.loadingFinished') {
+    bytes += params.encodedDataLength || 0; inflight.delete(params.requestId); last = Date.now();
+  } else if (method === 'Network.loadingFailed') {
+    failed.push(inflight.get(params.requestId) || params.requestId);
+    inflight.delete(params.requestId); last = Date.now();
+  } else if (method === 'Page.loadEventFired') {
+    loaded = true; last = Date.now();
+  }
 });
 await new Promise((r) => ws.addEventListener('open', r, { once: true }));
 await send('Page.enable');
@@ -96,17 +169,36 @@ await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, devi
 await send('Network.setCacheDisabled', { cacheDisabled: true });
 await send('Network.setBypassServiceWorker', { bypass: true });
 await send('Network.emulateNetworkConditions', { offline: false, latency: 2000, downloadThroughput: 50000, uploadThroughput: 50000 });
-await send('Page.navigate', { url: targetUrl });
-await new Promise((r) => setTimeout(r, 15000));
-const fcp = await send('Runtime.evaluate', { expression: "performance.getEntriesByName('first-contentful-paint')[0]?.startTime", returnByValue: true });
-console.log({ targetUrl, bytes, fcpMs: Math.round(fcp?.result?.value || 0) });
+const start = Date.now();
+const nav = await send('Page.navigate', { url: targetUrl });
+if (nav.errorText) throw new Error(`navigation failed: ${nav.errorText}`);
+// Load event, then five seconds with no pending or new request (2-minute cap).
+const quiet = () => loaded && inflight.size === 0 && Date.now() - last >= 5000;
+while (!quiet() && Date.now() - start < CAP_MS) await new Promise((r) => setTimeout(r, 250));
+const capture = { quietWindow: quiet(), bytes, docStatus, failed: [...failed] }; // snapshot before evaluating
+const paint = await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(async () => {
+  const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null;
+  const lcp = await new Promise((r) => {
+    new PerformanceObserver((l) => { const e = l.getEntries(); r(e[e.length - 1].startTime); })
+      .observe({ type: 'largest-contentful-paint', buffered: true });
+    setTimeout(() => r(null), 1000);
+  });
+  return { fcp, lcp };
+})()` });
+const { fcp, lcp } = paint.result.value;
+const ms = (v) => (v == null ? null : Math.round(v));
+const valid = capture.quietWindow && capture.docStatus === 200 && capture.failed.length === 0;
+console.log({ targetUrl, ...capture, fcpMs: ms(fcp), lcpMs: ms(lcp), valid });
+if (!valid) process.exitCode = 1; // a non-200 page, failed request or no quiet window is not evidence
 ws.close();
 ```
 
-**Handoff:** Report the `/field` miss as a known issue (suspected cause:
-`/field` → `/field/` redirect). These results cover the byte-budget measurements
-for `CL-D02` (**Network-tab screenshots pending — Parker/James capture**), the
-**FCP portion of `CL-D04` (LCP pending)**, and the performance portion of the
-IS 403 Offline PWA rubric and `PRES-08`. They support the `401-82` handoff, but
-do not replace the separate 10-entry airplane-mode test or show that the app
-works on a real phone.
+**Handoff:** Report two known issues. First, `/field` misses 5 s on FCP and
+LCP (suspected cause: the `/field` → `/field/` redirect; see `08.5`). Second,
+`/map` misses 5 s on LCP because of its OpenStreetMap tiles. `/map` FCP passes,
+but only just. These results and screenshots cover `CL-D02` (all routes under
+1 MB) and `CL-D04` (FCP and LCP measured; `/` and `/contact` pass, `/field` and
+`/map` LCP miss). They also cover the performance portion of the IS 403 Offline
+PWA rubric and `PRES-08`. They support the `401-82` handoff, but do not replace
+the separate 10-entry airplane-mode test or show that the app works on a real
+phone.

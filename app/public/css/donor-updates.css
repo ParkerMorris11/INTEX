@@ -1,0 +1,9 @@
+.donor-print-notice { display: none; }
+.donor-review, .donor-use { min-width: 0; overflow-wrap: anywhere; }
+@media print {
+  .donor-review, .admin-sidebar { display: none !important; }
+  .donor-print-notice { display: block; }
+  .donor-use .table-wrap { overflow: visible; }
+  .donor-use table { width: 100%; border-collapse: collapse; }
+  .donor-use th, .donor-use td { border: 1px solid; padding: 0.25em; }
+}

@@ -144,8 +144,8 @@ erDiagram
 |---|---|---|
 | `public_impact_stats` | one row: `wash_stations, wash_people_served, children_in_school, widows_supported, local_staff, active_projects, as_of_date, last_approved_at`, from **approved entries only**. Staff = each program's **latest** snapshot, never a sum across months | home page, admin impact preview |
 | `public_pillar_stats` | people served + `as_of_date` per pillar | /our-work pages |
-| `public_map_pins` | approved + public entries. GPS rounded to **1 decimal** (~11 km) for anything recorded at a home (WASH, visits, food support, school fees, stories) and 2 decimals (~1 km) only for business entries (008) | /map, `/api/public/map` |
-| `publishable_media` | public media that has valid, non-withdrawn consent (or needs none) | any public photo |
+| `public_map_pins` | approved + public entries. GPS rounded to **1 decimal** (~11 km) for anything recorded at a home (WASH, visits, food support, school fees, stories) and 2 decimals (~1 km) only for business entries (008). Project name, area and fallback location come only from the project's **published** copy (022). Stories need verified consent coverage, or (no coverage row yet) an active story-level website consent (022) | /map, `/api/public/map` |
+| `publishable_media` | public media that has valid, non-withdrawn consent (or needs none), is not a receipt, sits on an approved entry, and, if it has a `consent_items` row, has verified coverage (022; rows without one keep the 008 rule) | any public photo |
 | `inquiry_flags` | `inquiry_id, business_days_open, is_overdue` (New + no human reply + 5 or more business days) | CRM list, dashboard counter |
 | `business_days_between(a, b)` | Mon–Fri day count | overdue logic |
 | `triage_rule_for(type, pillar_id)` | the best active rule (exact type+pillar → type only → pillar only → catch-all) | POST inquiry |

@@ -29,5 +29,6 @@ Choose **Recheck sources for copy / print** to revalidate and render the saved
 approval snapshot. Draft review is hidden when printing. No system can revoke
 a copy already made; recheck before later reuse. Migration 021 stores these
 staff-only records. Audit events contain version/state/hash, not report text.
-Intervals are bounded to one year; excessive sources or unavailable data cause
+End dates can be at most 366 days after the start (367 dates inclusively);
+excessive sources or unavailable data cause
 an explicit error. Empty source groups report zero with no-source wording.

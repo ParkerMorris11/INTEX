@@ -1,0 +1,61 @@
+name: AI workflow stack validation
+on:
+  push:
+    branches: ['docs/ai-product-workflows']
+permissions:
+  contents: read
+jobs:
+  check:
+    name: "Plan 07 / ${{ matrix.slice }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slice: reply-drafts
+            ref: 219c8def193093e6fee6f68e1e206c24f68a37ea
+          - slice: donor-updates
+            ref: 9d0c466e554099712a59eeb16127bdab8fbe24ee
+          - slice: triage-reporting
+            ref: 96bb231eb8c9280b381eee180bead0272397ebfe
+          - slice: product-documentation
+            ref: ${{ github.sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: srca_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d srca_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Restrict non-superuser test logins to password authentication
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          printf 'local all all trust\nhost all postgres all trust\nhost all all all scram-sha-256\n' | docker exec -i "$POSTGRES_CONTAINER" tee /var/lib/postgresql/data/pg_hba.conf >/dev/null
+          docker exec --user postgres "$POSTGRES_CONTAINER" pg_ctl reload -D /var/lib/postgresql/data
+      - run: npm ci
+        working-directory: app
+      - name: Record tested revision and runtime
+        run: |
+          git rev-parse HEAD
+          node --version
+      - name: Full required gate
+        run: npm run check
+        working-directory: app
+        env:
+          TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/srca_test
+          NODE_OPTIONS: --test-reporter=spec

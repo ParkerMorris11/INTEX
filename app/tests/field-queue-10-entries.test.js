@@ -378,6 +378,11 @@ test('3. a lost response and a failed photo: no duplicate entry, the entry is no
   assert.equal(await queueIsEmpty(), false);
 
   // Backoff is respected: a normal (not forced) pass does not hammer the failed items.
+  // The real backoff is 5 s or more; on a slow machine that can pass before
+  // this line runs, so pin the retry time well ahead to keep the test steady.
+  const farAhead = Date.now() + 10 * 60 * 1000;
+  await store.entries.put({ ...(await store.entries.get(entry4.csid)), next_try_at: farAhead });
+  await store.photos.put({ ...(await store.photos.all()).find((p) => p.photo_uuid === entry7.photoUuid), next_try_at: farAhead });
   const logBefore = radio.log.length;
   await sync.syncNow();
   sync.clearRetryTimer();

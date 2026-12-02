@@ -370,7 +370,14 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
         ),
         db.query('SELECT id, name FROM pillars ORDER BY display_order, name'),
       ]);
-      res.render('admin/university', { title: 'University project board', challenges, applications, pillars });
+      // The view shows its forms only when canEdit is true. It used to be left
+      // out here, so the page threw (500) for everyone. Same rule as the POST
+      // routes below (requireCrmEdit): res.locals.canEditCrm is set for every
+      // admin request in routes/admin/index.js.
+      res.render('admin/university', {
+        title: 'University project board', challenges, applications, pillars,
+        canEdit: Boolean(res.locals.canEditCrm),
+      });
     } catch (err) {
       next(err);
     }

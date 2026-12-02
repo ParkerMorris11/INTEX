@@ -56,6 +56,8 @@ Run one file: `DATABASE_URL=... node --test tests/rbac.test.js`
 | `triage.test.js` | 30 varied inquiries through the public form: every one gets an owner from the rules table (the same rule the database picks), donors/funders go to someone who can see giving ranges, the link-stuffed one is flagged as spam but still owned, 10 people x 3 posts = 10 contacts (email case and spaces ignored); the honeypot saves nothing; missing consent or email is a 400 |
 | `cms.test.js` | A saved draft is not on the home page; a Viewer can't publish; Publish puts it live; Roll back restores the earlier text |
 | `crm-contacts.test.js` | Secondary-contact persistence/reuse/unlinking, note corrections, stale edits, financial masking, owner eligibility, Viewer/field/preview/CSRF rejection (execution pending dependency setup) |
+| `session-hardening.test.js` | `srca.sid` carries `HttpOnly` and `SameSite=Lax`; session id rotates after password + MFA (pre-login cookie rejected); logout deletes the Postgres session row and invalidates the old cookie; anonymous `GET /admin` redirects to `/login` with no authenticated state |
+| `rate-limit-auth.test.js` | `loginLimiter` returns 429 past 30 tries from one IP on `/login` and shared auth routes (`/field/login`, `/mfa/verify`); `passwordLimiter` returns 429 past 10 tries on `/account/password`; other IPs stay unblocked |
 
 ## How the tricky parts work
 

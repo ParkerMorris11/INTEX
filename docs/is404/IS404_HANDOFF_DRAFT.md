@@ -20,7 +20,7 @@
 > | `srca_app` runtime role | ✅ live on RDS; exact grants and `db:preflight` as `srca_app` verified by the bootstrap runner (runbook G4/G5) |
 > | RDS TLS verified with CA bundle | 🔧 deployed (PR #8: bundle in `app/certs/`, verification on by default in production); `PGSSL_REJECT_UNAUTHORIZED` is set on EB, so confirm its value is not `false` before export |
 > | TOTP MFA | 🔧 deployed with the app (encryption at rest + replay guard, PR #4); admin MFA enforcement check is pending (S3, Thu Dec 3 AM, `post-deploy-hardening.txt`) |
-> | Automated backups + restore test | 🔧 automated backups live: 7-day retention, encrypted snapshots (`rds-srca-db.txt`). Restore test not done (report measured restore time and data recency) |
+> | Automated backups + restore test | ✅ automated backups live: 7-day retention, encrypted snapshots (`rds-srca-db.txt`). Restore tested Dec 2: Available in about 3 to 4 min, data as of the snapshot, all business row counts match (`rds-restore-test-2026-12-02.md`) |
 > | CloudWatch log streaming | ✅ live, 7-day retention (`cloudwatch-errors-last-2h.txt`) |
 > | GitHub PR merged to `main` | ✅ PR #1 merged (Tue Dec 1, 2026) |
 
@@ -47,7 +47,7 @@
 
 ### Reliability
 - **Load balancer health checks** ✅ *(live: health check path `/health` since Dec 1, `post-deploy-hardening.txt`)*: ALB spans `ap-southeast-2a` and `ap-southeast-2b`; `/health` returns 503 when the database is unreachable; 20-second connection draining (`DeregistrationDelay: 20`). With one instance, a deploy means a short outage.
-- **Automated Daily Backups** ✅ *(live, `rds-srca-db.txt`)*: RDS automated daily snapshots (7-day retention, encrypted). Restore test **not done yet** — run it Wed (restore snapshot to a temp instance, query a row, screenshot, delete the temp instance) and paste the evidence here.
+- **Automated Daily Backups** ✅ *(live, `rds-srca-db.txt`)*: RDS automated daily snapshots (7-day retention, encrypted). **Restore tested ✅ Dec 2** (`rds-restore-test-2026-12-02.md`): tonight's snapshot was restored to a new private, encrypted instance, which was Available in **about 3 to 4 minutes**. Read-only as `srca_app`, every business table's row count and newest id/timestamp matched production. The only differences are migrations 020/021 (run after the snapshot) and pruned login sessions. The copy, the runner and the temporary role were then deleted. The newest automated daily snapshot also restored in the same time.
 - **Offline-First Field Resilience** ✅ *(local, tested in `field-sync.test.js`)*: Field PWA stores entries and compressed photos in IndexedDB with idempotent UUIDs and durable conflict resolution (`field_entry_conflicts`) so intermittent connectivity never drops data.
 - **Centralized Logging** ✅ *(live, `cloudwatch-errors-last-2h.txt`)*: Elastic Beanstalk streams application and nginx logs to Amazon CloudWatch (7-day retention).
 

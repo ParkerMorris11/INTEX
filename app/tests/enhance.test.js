@@ -22,7 +22,8 @@ function decideWith(flag) {
   assert.ok(src.includes(`var VIDEO_IN_AUTO = ${flag};`));
   const mod = { exports: {} };
   vm.runInNewContext(src, { module: mod });
-  return mod.exports.decide;
+  // Objects made inside the vm have another prototype; copy them so deepEqual compares plain data.
+  return (signals) => ({ ...mod.exports.decide(signals) });
 }
 
 before(() => h.start());

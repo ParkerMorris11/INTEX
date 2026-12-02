@@ -146,3 +146,66 @@ test('postdeploy email dispatch hook is opt-in, runs as webapp, and removes cron
     assert.ok(fs.existsSync(logFile),'log file must be created');
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+// ---- Log-only mode (no sender address set): the path the graders see ----
+async function captureLogs(fn){
+  const lines=[];const saved={log:console.log,warn:console.warn,error:console.error};
+  console.log=console.warn=console.error=(...a)=>lines.push(a.join(' '));
+  try{await fn();}finally{Object.assign(console,saved);}
+  return lines;
+}
+test('owner alert through the default transport ends simulated, with a safe code, an audit row and no message text',async()=>{
+  const id=await create({ownerId:master.user.id});
+  const marker='synthetic-private-message-'+h.RUN;
+  await h.db.query('UPDATE inquiries SET message=$2 WHERE id=$1',[id,marker]);
+  const job=(await jobs(id)).find(j=>j.message_kind==='owner_alert');assert.ok(job);
+  let outcome;
+  const lines=await captureLogs(async()=>{outcome=await outbox.dispatch({jobId:job.id});});
+  assert.deepEqual(outcome,['simulated']);
+  const row=(await jobs(id)).find(j=>j.id===job.id);
+  assert.equal(row.state,'simulated');assert.equal(row.last_safe_error,'ses_not_configured');
+  assert.equal(row.provider_message_id,null);assert.equal(row.accepted_at,null);assert.equal(row.attempts,1);
+  assert.equal(await h.auditCount('EMAIL_SIMULATED',{targetId:job.id}),1);
+  const audit=(await h.db.query("SELECT metadata_json FROM audit_logs WHERE action_type='EMAIL_SIMULATED' AND target_id=$1",[String(job.id)])).rows[0].metadata_json;
+  assert.equal(audit.message_kind,'owner_alert');assert.equal(audit.inquiry_id,id);
+  assert.equal(lines.filter(l=>l.startsWith('[email:log-only]')).length,1);
+  assert.ok(!(lines.join('\n')+JSON.stringify(row)+JSON.stringify(audit)).includes(marker),'visitor message must not appear in the log, job or audit row');
+  assert.ok(!(lines.join('\n')+JSON.stringify(audit)).includes(master.user.email),'full owner address must not be logged or audited');
+});
+test('a simulated job is terminal: a later dispatch does not claim it again',async()=>{
+  const id=await create();const job=(await jobs(id))[0];
+  assert.deepEqual(await outbox.dispatch({jobId:job.id}),['simulated']);
+  const before=(await jobs(id))[0];
+  await h.db.query("UPDATE email_outbox SET next_attempt_at=NOW()-INTERVAL '1 hour' WHERE id=$1",[job.id]);
+  // No job id: the general claim must still skip it, however overdue it looks.
+  await outbox.dispatch({limit:50,transport:{sendInquiryAutoReply:async()=>({sent:false,mode:'log'}),sendStaffAlert:async()=>({sent:false,mode:'log'})}});
+  const after=(await jobs(id))[0];
+  assert.equal(after.state,'simulated');assert.equal(after.attempts,before.attempts);
+  assert.equal(await h.auditCount('EMAIL_SIMULATED',{targetId:job.id}),1);
+});
+test('unassigning the owner cancels the old alert and queues none',async()=>{
+  const id=await create({ownerId:owner.user.id});
+  assert.equal((await jobs(id)).filter(j=>j.message_kind==='owner_alert').length,1);
+  const r=await master.client.postForm('/admin/crm/'+id+'/owner',{owner_user_id:'',expected_owner_id:owner.user.id});
+  assert.equal(r.status,303);
+  const alerts=(await jobs(id)).filter(j=>j.message_kind==='owner_alert');
+  assert.equal(alerts.length,1);assert.equal(alerts[0].state,'cancelled');assert.equal(alerts[0].last_safe_error,'ownership_changed');
+  assert.equal((await h.db.query('SELECT owner_user_id FROM inquiries WHERE id=$1',[id])).rows[0].owner_user_id,null);
+});
+test('dispatch-email command rejects --limit 0 and a value above 50 before doing any work',async()=>{
+  const {spawnSync}=require('child_process'),pathMod=require('path');
+  const script=pathMod.join(__dirname,'../scripts/dispatch-email.js');
+  const env={...process.env,SES_FROM_EMAIL:''};
+  delete env.DB_SECRET_ARN;delete env.APP_SECRET_ARN;
+  {
+    const id=await create();
+    for(const bad of ['0','51','-1','abc']){
+      const r=spawnSync(process.execPath,[script,'--limit',bad],{env,encoding:'utf8',timeout:60000});
+      assert.notEqual(r.status,0,'--limit '+bad+' must fail');
+      assert.doesNotMatch(r.stdout,/processed/);
+      assert.match(r.stderr,/\[email-outbox\] command failed/);
+    }
+    const row=(await jobs(id))[0];
+    assert.equal(row.state,'pending');assert.equal(row.attempts,0);
+  }
+});

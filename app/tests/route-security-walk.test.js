@@ -18,6 +18,10 @@
  *                      every write and nothing in the database changes
  *   4. Field API       every /api/field route refuses an anonymous caller
  *
+ *   (also) every /admin route carries its own requirePermission handler, or is
+ *                      on a short allowlist with a reason (the 403 tests above
+ *                      are answered by global guards and cannot prove this)
+ *
  * It extends rbac.test.js and hostile.test.js (which spot-check named routes);
  * it does not repeat them. It does not depend on route order.
  *
@@ -74,7 +78,7 @@ function walkRoutes(app) {
             throw new Error(`Route path ${String(p)} under ${prefix || '/'} is too clever for the walker; teach it or simplify it.`);
           }
           const full = joinPaths(prefix, p);
-          for (const method of methods) found.set(`${method} ${normalise(full)}`, { method, path: full });
+          for (const method of methods) found.set(`${method} ${normalise(full)}`, { method, path: full, guards: layer.route.stack.map((s) => s.name) });
         }
       } else if (layer.name === 'router' && layer.handle && layer.handle.stack) {
         visit(layer.handle.stack, joinPaths(prefix, mountPath(layer)));
@@ -82,9 +86,10 @@ function walkRoutes(app) {
     }
   };
   visit(app._router.stack, '');
-  return [...found.values()].map(({ method, path }) => ({
+  return [...found.values()].map(({ method, path, guards }) => ({
     method,
     path,
+    guards, // handler function names on the route, e.g. ['permissionCheck', '<anonymous>']
     key: `${method} ${normalise(path)}`,
     url: path.replace(/:[A-Za-z0-9_]+/g, '999999'), // harmless value for every :param
   }));
@@ -112,6 +117,16 @@ const JSON_WITHOUT_TOKEN_OK = [
   { match: (r) => isFieldApiPath(r.path), reason: 'app.js mounts /api/field with csrf.verifyApi so the offline outbox can replay after a re-login' },
   { match: (r) => r.key === 'POST /api/inquiries', reason: 'app.js mounts /api/inquiries with csrf.verifyApi (public Get Involved form, sent as JSON)' },
   { match: (r) => r.key === 'POST /api/auth/login', reason: 'routes/auth uses csrf.verifyApi on the JSON login used by the field app' },
+];
+
+// /admin routes that have no per-route requirePermission (handler name
+// permissionCheck) on purpose. Every other /admin route must have one, so a new
+// admin route added without it fails the "per-route guard" test below.
+const NO_PERMISSION_CHECK_OK = [
+  { match: (r) => r.key === 'GET /admin', reason: 'routes/admin/index.js: the dashboard is for any admin user; each card is filtered inside the handler with hasPermission' },
+  { match: (r) => r.path.startsWith('/admin/donor-updates'), reason: 'routes/admin/donorUpdates.js guards the whole /donor-updates mount with router.use(requirePermission(...), requirePermission(...))' },
+  { match: (r) => r.key === 'GET /admin/settings/ai' || r.key === 'POST /admin/settings/ai', reason: 'routes/admin/index.js uses requireMasterAdmin (Master Admin only) instead of requirePermission' },
+  { match: (r) => r.path === '/admin/preview/start' || r.path === '/admin/preview/stop', reason: 'routes/auth/index.js: start checks roles:manage inside the handler; stop only clears the caller\'s own preview flag' },
 ];
 
 // Routes that do NOT refuse a form with no CSRF token from a signed-in Master
@@ -303,6 +318,22 @@ test('/admin: a Viewer with a valid CSRF token gets 403 on every write, and noth
   }
   assert.deepEqual(failures, [], `a Viewer got past the read-only guard:\n  ${failures.join('\n  ')}`);
   assert.deepEqual(await fingerprint(), before, 'no table changed');
+});
+
+test('/admin: every route has its own requirePermission guard, or is on the short allowlist', () => {
+  // The Field Worker and Viewer tests above are answered by the GLOBAL guards
+  // (fieldOnlyGuard, readOnlyGuard) and Master Admin holds every permission, so
+  // they cannot see a route that forgot its own requirePermission. This one can.
+  const missing = routes
+    .filter((r) => isAdminPath(r.path))
+    .filter((r) => !r.guards.includes('permissionCheck') && !NO_PERMISSION_CHECK_OK.some((e) => e.match(r)))
+    .map((r) => r.key);
+  assert.deepEqual(missing, [], `these /admin routes have no requirePermission guard (add one, or allowlist with a reason):\n  ${missing.join('\n  ')}`);
+  for (const entry of NO_PERMISSION_CHECK_OK) {
+    assert.ok(routes.some((r) => isAdminPath(r.path) && entry.match(r)), `NO_PERMISSION_CHECK_OK entry matches no route: ${entry.reason}`);
+  }
+  // The walker must really see guard names, or the check above would pass for the wrong reason.
+  assert.ok(routes.filter((r) => isAdminPath(r.path) && r.guards.includes('permissionCheck')).length >= 50, 'walker sees permissionCheck on most /admin routes');
 });
 
 test('/admin: known gaps are still exactly what is written down', (t) => {

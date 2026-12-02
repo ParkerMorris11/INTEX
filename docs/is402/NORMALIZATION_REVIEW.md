@@ -27,3 +27,21 @@
 
 ## 3. Pending Human Action
 - **Spencer:** Review each 2NF → 3NF split in `IS402_Team4-07_Normalization.xlsx` for Friday Q&A defense and confirm portal upload status.
+
+## 4. Review of Dec 1: open findings
+
+Added Dec 1, 2026. Sections 1 and 2 above mark every tab PASS. That is too generous. A second review found the items below. The original workbook has **not** been changed. A corrected copy, `IS402_Team4-07_Normalization_PROPOSED.xlsx`, sits beside it, and every change is listed cell by cell in [`WORKBOOK_PROPOSED_CHANGES.md`](WORKBOOK_PROPOSED_CHANGES.md). Spencer decides whether to adopt it.
+
+| Tab | Finding | Status in the original file |
+| --- | --- | --- |
+| `2NF` | `inquiries` (key `submitted_at + contact_email`) says "no partial deps", but the contact columns depend on `contact_email` alone. `consent_records` has the same problem (`client_submission_id` depends on `photo_uuid` alone). | OPEN. Fixed in the proposed copy. |
+| `3NF` | `consent_records` lists `photo_uuid` in the primary key but calls it a nullable foreign key. | OPEN. Fixed in the proposed copy. |
+| `3NF` | `field_entries` keeps both project and pillar. In the frozen baseline this is real (`project_id` and `pillar_id` with a composite FK), not loose wording. The original calls it "controlled". | OPEN. Proposed copy labels it a documented exception, with the reason. |
+| `3NF` | Says "27-table model"; a row headed "9 tables" lists 11; three summary rows fold 23 tables together. The real baseline count is 33. | OPEN. Proposed copy has one row per table. |
+| `3NF` | Nothing says `country_state` is the contact's own location (rubric trap `organization -> country`). | OPEN. Sentence added in the proposed copy. |
+| `Surrogate Keys` | Title says "Matches Migrations 001-008 1-to-1". Section 2 above blames the drift only on 009-011, but 47 column names differ from `srca_init.sql`, starting from migration 001 (for example `failed_login_attempts` vs `failed_login_count`). | OPEN. Proposed copy renames them and retitles to 001-011. |
+| All tabs | No key is marked (no bold, underline or italic on keys). | OPEN. Proposed copy marks PK and FK and adds a legend. |
+| `UNF` | Several attributes that appear later (project profile columns, `first_responded_at`) are not in the UNF. | OPEN. Not changed in the proposed copy. |
+
+So the PASS statuses in section 1 hold for tab structure only. Read the `2NF`, `3NF` and `Surrogate Keys` tabs as open until Spencer adopts the corrections or answers them another way. The pending action in section 3 still stands: Spencer reviews, then uploads the final file to the portal before Thu Dec 3, 11:59 PM MT.
+

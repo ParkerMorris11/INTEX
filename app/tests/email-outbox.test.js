@@ -178,7 +178,10 @@ test('a simulated job is terminal: a later dispatch does not claim it again',asy
   const before=(await jobs(id))[0];
   await h.db.query("UPDATE email_outbox SET next_attempt_at=NOW()-INTERVAL '1 hour' WHERE id=$1",[job.id]);
   // No job id: the general claim must still skip it, however overdue it looks.
-  await outbox.dispatch({limit:50,transport:{sendInquiryAutoReply:async()=>({sent:false,mode:'log'}),sendStaffAlert:async()=>({sent:false,mode:'log'})}});
+  // Small limit: other pending jobs in a shared database are left alone as far as possible.
+  const calls=[];
+  await outbox.dispatch({limit:5,transport:{sendInquiryAutoReply:async a=>{calls.push(a.email);return{sent:false,mode:'log'};},sendStaffAlert:async a=>{calls.push(a.ownerEmail);return{sent:false,mode:'log'};}}});
+  assert.ok(before.recipient_email&&!calls.includes(before.recipient_email),'the sender was not called for the finished job');
   const after=(await jobs(id))[0];
   assert.equal(after.state,'simulated');assert.equal(after.attempts,before.attempts);
   assert.equal(await h.auditCount('EMAIL_SIMULATED',{targetId:job.id}),1);
@@ -207,5 +210,9 @@ test('dispatch-email command rejects --limit 0 and a value above 50 before doing
     }
     const row=(await jobs(id))[0];
     assert.equal(row.state,'pending');assert.equal(row.attempts,0);
+    // Positive control: with a valid limit the same command runs, so the failures above are the limit check.
+    const good=spawnSync(process.execPath,[script,'--limit','1'],{env,encoding:'utf8',timeout:60000});
+    assert.equal(good.status,0,good.stderr);
+    assert.match(good.stdout,/\[email-outbox\] processed \d+ jobs/);
   }
 });

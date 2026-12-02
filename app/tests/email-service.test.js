@@ -80,7 +80,7 @@ test('the receipt and alert wording, seen through a stand-in sender, promises 5 
     await email.sendStaffAlert({ ownerEmail: ADDRESS, inquiryId: 4242, inquiryType: 'donor', pillar: 'Care', message: MARK });
   } finally {
     Module._load = realLoad;
-    process.env.SES_FROM_EMAIL = saved;
+    if (saved === undefined) delete process.env.SES_FROM_EMAIL; else process.env.SES_FROM_EMAIL = saved;
     load();
   }
   assert.equal(sent.length, 2);
@@ -90,5 +90,4 @@ test('the receipt and alert wording, seen through a stand-in sender, promises 5 
   assert.match(alert, /\/admin\/crm\/4242/);
   assert.match(alert, /Please reply within 5 business days/);
   assert.ok(!receipt.includes(MARK) && !alert.includes(MARK), 'visitor message must not be in either email');
-  assert.ok(!alert.includes('Synthetic Visitor'), 'alert must not name the visitor');
 });

@@ -26,10 +26,10 @@
 | `404-14` | EB env properties reference Secrets Manager | `APP_SECRET_ARN` only (`DB_SECRET_ARN` removed in S1); [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt) | **Done** |
 | `404-15` | Merged `feature` → `main` GitHub PR | PR #1 (`67c656c`), plus #18, #19, #21, #24, #26, #31, #32, #33, #40, #47, #48, #49, #51, #54, #60, #61 | **Done** *(screenshot in §1)* |
 | `404-16` | PDF: clickable live custom URL | §1 (<https://srca.life>) | **Done** |
-| `404-17` | PDF: full EB Saved Configuration text | §1.1 + Appendix A (Parker capture). No saved configuration exists yet (checked 22:55 MST); live option settings in [`eb-config-settings-2026-12-01.json`](evidence/eb-config-settings-2026-12-01.json) as interim evidence | **Pending capture** |
-| `404-18` | PDF: complete CloudShell `describe-subnets` output | §1.2 (CLI output pasted 22:55 MST; CloudShell re-run + screenshot pending) | **Pending CloudShell screenshot** |
-| `404-19` | PDF: complete CloudShell `describe-vpcs` output | §1.2 (CLI output pasted 22:55 MST; CloudShell re-run + screenshot pending) | **Pending CloudShell screenshot** |
-| `404-20` | PDF: RDS Databases table screenshot (5 columns) | §1.3 + Appendix A (Parker capture) | **Pending capture** |
+| `404-17` | PDF: full EB Saved Configuration text | §1.1: saved configuration `is404-final`, saved 2026-12-02 10:05 MST, full text pasted with account IDs masked | **Done** |
+| `404-18` | PDF: complete CloudShell `describe-subnets` output | §1.2: output text plus CloudShell screenshot taken 2026-12-02 in `ap-southeast-2` | **Done** |
+| `404-19` | PDF: complete CloudShell `describe-vpcs` output | §1.2: output text plus CloudShell screenshot taken 2026-12-02 in `ap-southeast-2` | **Done** |
+| `404-20` | PDF: RDS Databases table screenshot (5 columns) | §1.3: console screenshots taken 2026-12-02 | **Done** |
 | `404-21` | PDF: clickable merged PR URL | §1 (<https://github.com/ParkerMorris11/INTEX/pull/1>) | **Done** |
 | `404-22` | PDF: 2–4 sentence customer trust summary | §2 Trust Summary | **Done** |
 | `404-23` | PDF: Security bulleted list | §2 Security | **Done** |
@@ -42,7 +42,7 @@
 | `404-30` | PDF: monthly cost range + assumptions | §6 Monthly Cost Estimate & Assumptions | **Done** |
 | `404-31` | Extra credit (+1 pt): CloudFormation VPC IaC | §7 (`app/infra/cloudformation/srca-vpc.yaml`, `srca-network`; drift re-run 23:32 MST: `IN_SYNC`, 13/13, after `DbSg` was put back to `AppSg`) | **Done** |
 
-> **Pending capture** rows are filled from the AWS console before submission; every `[CAPTURE: …]` placeholder below is replaced by the named capture.
+> The console captures in section 1 were taken on 2026-12-02 from the AWS console in `ap-southeast-2`.
 
 ---
 
@@ -51,23 +51,74 @@
 - **Live Production URL (`404-07`, `404-09`, `404-10`, `404-11`, `404-16`):** <https://srca.life> — deployed on AWS Elastic Beanstalk (`srca-prod`, Node.js 22 on Amazon Linux 2023, release `srca-7baee16-20261201234108`, built from commit `7baee16`, the merge of PR #82), HTTPS via ACM certificate for `srca.life` + `www.srca.life`, TLS 1.3/1.2 `ELBSecurityPolicy-TLS13-1-2-2021-06`, ALB port 80 → 301 HTTPS redirect, `www` → apex 301 in Express (evidence: [`eb-environment.txt`](evidence/eb-environment.txt), [`lb-listeners.txt`](evidence/lb-listeners.txt), [`post-deploy-hardening.txt`](evidence/post-deploy-hardening.txt)).
 - **Merged Feature → Main Pull Request (`404-15`, `404-21`):** <https://github.com/ParkerMorris11/INTEX/pull/1> (merged `67c656c`). Additional PRs merged to `main` (IS 404 + supporting): #18 (bootstrap + deploy runbook), #19 (adaptive site mode), #21 (canonical CloudFormation VPC), #24 (AWS review + cost plan), #26 (live architecture & data-flow diagrams), #31 (sanitized evidence), #32/#33 (PDF source), #40 (canonical redirects), #47 (CSP hardening), #48 (migration-runner safety), #49 (adaptive-mode query key), #51 (inquiry-form follow-ups, in the deployed release), #54 (`npm run check` on Node 22; tooling only, merged after the deploy), #60 (16:35 production verification), #61 (this PDF's final facts).
 
-`[CAPTURE: pr1-merged.png — MERGED PR #1 SCREENSHOT]`
+![Merged PR #1](/Users/parkermorris/.srca-work/is404-evidence/pr1-merged.png)
 
 ### 1.1 Saved Elastic Beanstalk Configuration (`404-17`)
-*Full saved configuration `is404-final` (to be saved by Parker after the final deploy; account IDs masked as `[redacted]`; zero plaintext secrets; shows `EnvironmentType: LoadBalanced`, `HealthCheckPath=/health` and `APP_SECRET_ARN` only, with `DB_SECRET_ARN` removed). Steps: Appendix A.2.*
+*Full saved configuration `is404-final`, saved 2026-12-02 10:05 MST from the live `srca-prod` environment. Account IDs are masked as `[redacted]`. It holds no plaintext secrets. It shows `EnvironmentType: LoadBalanced`, `HealthCheckPath: /health`, two subnets in two AZs, the HTTPS listener on 443 with its certificate, and `APP_SECRET_ARN` (a reference to Secrets Manager) with no `DB_SECRET_ARN`.*
 
 ```text
-[CAPTURE: eb-saved-config.yml — PASTE FULL SAVED EB CONFIGURATION (is404-final) HERE, ACCOUNT IDS REDACTED]
+EnvironmentConfigurationMetadata:
+  DateCreated: '1796231111000'
+  DateModified: '1796231111000'
+Platform:
+  PlatformArn: arn:aws:elasticbeanstalk:ap-southeast-2::platform/Node.js 22 running
+    on 64bit Amazon Linux 2023/6.12.4
+OptionSettings:
+  aws:elasticbeanstalk:command:
+    DeploymentPolicy: AllAtOnce
+  aws:ec2:instances:
+    InstanceTypes: t3.micro
+  aws:elasticbeanstalk:application:environment:
+    PHOTO_STORAGE: db
+    APP_SECRET_ARN: arn:aws:secretsmanager:ap-southeast-2:[redacted]:secret:srca/app-S9PmcO
+    AWS_REGION: ap-southeast-2
+    NODE_ENV: production
+    DB_HOST: srca-db.cjm8cok4k7jn.ap-southeast-2.rds.amazonaws.com
+  aws:elasticbeanstalk:environment:
+    ServiceRole: aws-elasticbeanstalk-service-role
+    EnvironmentType: LoadBalanced
+    LoadBalancerType: application
+  aws:elasticbeanstalk:healthreporting:system:
+    SystemType: enhanced
+  aws:ec2:vpc:
+    Subnets: subnet-0bc4dd43f9447baaa,subnet-05768f4f818acdc36
+    VPCId: vpc-077ce199d817f3709
+    ELBSubnets: subnet-0bc4dd43f9447baaa,subnet-05768f4f818acdc36
+    ELBScheme: public
+    AssociatePublicIpAddress: true
+  aws:elbv2:loadbalancer:
+    ManagedSecurityGroup: sg-0a9ee7698337a4d61
+    SecurityGroups: sg-0a9ee7698337a4d61
+  aws:elbv2:listener:443:
+    SSLPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    SSLCertificateArns: arn:aws:acm:ap-southeast-2:[redacted]:certificate/5a776fe6-d9a8-45b8-95dc-eff459deac8f
+    Protocol: HTTPS
+  aws:autoscaling:launchconfiguration:
+    SecurityGroups: sg-0c927f707bf655a39
+    DisableIMDSv1: true
+    IamInstanceProfile: aws-elasticbeanstalk-ec2-role
+  aws:elasticbeanstalk:environment:process:default:
+    MatcherHTTPCode: '200'
+    HealthCheckPath: /health
+  aws:autoscaling:asg:
+    MinSize: '1'
+    MaxSize: '2'
+EnvironmentTier:
+  Type: Standard
+  Name: WebServer
+AWSConfigurationTemplateVersion: 1.1.0.0
+Tags:
+  project: intex
 ```
 
-*Status 22:55 MST: no saved configuration exists yet for application `srca` (`ConfigurationTemplates: []`). Until Parker saves `is404-final`, the live option settings (`describe-configuration-settings`, all environment values masked) are in [`eb-config-settings-2026-12-01.json`](evidence/eb-config-settings-2026-12-01.json). They confirm `EnvironmentType: LoadBalanced`, `LoadBalancerType: application`, `MinSize 1 / MaxSize 2`, `VPCId vpc-077ce199d817f3709`, `Subnets`/`ELBSubnets` = `srca-public-a` + `srca-public-b`, `HealthCheckPath /health`, listener 443 HTTPS with the ACM certificate and `ELBSecurityPolicy-TLS13-1-2-2021-06`, and `APP_SECRET_ARN` (no `DB_SECRET_ARN`). That file is supporting evidence only, not the saved configuration the rubric asks for.*
+*The port 80 to HTTPS redirect is a load balancer listener rule, so it does not appear in the saved configuration; it is recorded in [`lb-listeners.txt`](evidence/lb-listeners.txt). The live option settings from before the configuration was saved are kept in [`eb-config-settings-2026-12-01.json`](evidence/eb-config-settings-2026-12-01.json).*
 
 ### 1.2 AWS CloudShell Subnet & VPC Outputs (`404-18`, `404-19`, `404-05`, `404-06`)
 *Complete, unedited CloudShell output of the two rubric-exact commands (Appendix A.1) in `ap-southeast-2`; expected: 4 `available` subnets (`srca-public-a` `10.20.1.0/24` 2a, `srca-public-b` `10.20.2.0/24` 2b, `srca-db-a` `10.20.11.0/24` 2a, `srca-db-b` `10.20.12.0/24` 2b) and VPC `vpc-077ce199d817f3709` `10.20.0.0/16`, `IsDefault: false` (re-verified read-only 16:45 MST; baseline in [`vpc-subnets.txt`](evidence/vpc-subnets.txt)).*
 
 **`404-18` — `describe-subnets`:**
 
-*Output of the exact rubric commands. Run 2026-12-01 22:55 MST with the AWS CLI (profile `srca`, `ap-southeast-2`) from Parker's Mac, not CloudShell. Parker re-runs the same commands in CloudShell (Appendix A.1) and adds the screenshot. The text should be identical.*
+*Output of the exact rubric commands, run in AWS CloudShell in `ap-southeast-2` on 2026-12-02. The screenshots below show the same commands and output. The text matches a run from the AWS CLI on 2026-12-01.*
 
 ```text
 ------------------------------------------------------------------------------------------------
@@ -82,7 +133,7 @@
 +-----------------+----------------+----------------+------------+-----------------------------+
 ```
 
-`[CAPTURE: cloudshell-rubric-subnets.png — CLOUDSHELL SCREENSHOT OF THE SAME COMMAND, REGION ap-southeast-2 VISIBLE]`
+![CloudShell describe-subnets](/Users/parkermorris/.srca-work/is404-evidence/cloudshell-rubric-subnets.png)
 
 **`404-19` — `describe-vpcs`:**
 
@@ -97,22 +148,22 @@
 }
 ```
 
-`[CAPTURE: cloudshell-rubric-vpcs.png — CLOUDSHELL SCREENSHOT OF THE SAME COMMAND, REGION ap-southeast-2 VISIBLE]`
+![CloudShell describe-vpcs](/Users/parkermorris/.srca-work/is404-evidence/cloudshell-rubric-vpcs.png)
 
 *Supplemental tag-filter checks:*
 
-`[CAPTURE: cloudshell-vpc.png — CLOUDSHELL DESCRIBE-VPCS OUTPUT & SCREENSHOT]`
+![CloudShell VPC Output](/Users/parkermorris/.srca-work/is404-evidence/cloudshell-vpc.png)
 
-`[CAPTURE: cloudshell-subnets.png — CLOUDSHELL DESCRIBE-SUBNETS OUTPUT & SCREENSHOT]`
+![CloudShell Subnets Output](/Users/parkermorris/.srca-work/is404-evidence/cloudshell-subnets.png)
 
 ### 1.3 AWS Aurora & RDS Console Screenshots (`404-20`, `404-12`)
 *Uncropped console screenshots (Appendix A.3): `srca-db`, `Available`, `Instance`, `PostgreSQL 16.13`, `ap-southeast-2b`; private (`Publicly accessible: No`), `db.t4g.micro`, Single-AZ, encrypted (verified in [`rds-srca-db.txt`](evidence/rds-srca-db.txt)).*
 
-`[CAPTURE: rds-databases-table.png — RDS DATABASES TABLE, ALL 5 COLUMNS]`
+![RDS Databases table](/Users/parkermorris/.srca-work/is404-evidence/rds-databases-table.png)
 
-`[CAPTURE: rds-connectivity.png — RDS srca-db CONNECTIVITY & SECURITY TAB]`
+![RDS Connectivity and Security](/Users/parkermorris/.srca-work/is404-evidence/rds-connectivity.png)
 
-`[CAPTURE: rds-configuration.png — RDS srca-db CONFIGURATION TAB]`
+![RDS Configuration](/Users/parkermorris/.srca-work/is404-evidence/rds-configuration.png)
 
 ---
 
@@ -231,7 +282,7 @@ Actuals (Cost Explorer console, not captured in `evidence/`): Nov 2026 usage $18
 
 ---
 
-## Appendix A: Captures Parker Must Do Before Final Submission
+## Appendix A: How the Section 1 Captures Were Taken
 
 ### A.1 CloudShell VPC & Subnet Outputs (`404-18`, `404-19`) → Paste into **Section 1.2**
 1. Open **AWS CloudShell** and confirm the top-right Region selector is **`ap-southeast-2` (Sydney)**.

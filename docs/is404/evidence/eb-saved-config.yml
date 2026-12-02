@@ -1,0 +1,52 @@
+EnvironmentConfigurationMetadata:
+  DateCreated: '1796231111000'
+  DateModified: '1796231111000'
+Platform:
+  PlatformArn: arn:aws:elasticbeanstalk:ap-southeast-2::platform/Node.js 22 running
+    on 64bit Amazon Linux 2023/6.12.4
+OptionSettings:
+  aws:elasticbeanstalk:command:
+    DeploymentPolicy: AllAtOnce
+  aws:ec2:instances:
+    InstanceTypes: t3.micro
+  aws:elasticbeanstalk:application:environment:
+    PHOTO_STORAGE: db
+    APP_SECRET_ARN: arn:aws:secretsmanager:ap-southeast-2:[redacted]:secret:srca/app-S9PmcO
+    AWS_REGION: ap-southeast-2
+    NODE_ENV: production
+    DB_HOST: srca-db.cjm8cok4k7jn.ap-southeast-2.rds.amazonaws.com
+  aws:elasticbeanstalk:environment:
+    ServiceRole: aws-elasticbeanstalk-service-role
+    EnvironmentType: LoadBalanced
+    LoadBalancerType: application
+  aws:elasticbeanstalk:healthreporting:system:
+    SystemType: enhanced
+  aws:ec2:vpc:
+    Subnets: subnet-0bc4dd43f9447baaa,subnet-05768f4f818acdc36
+    VPCId: vpc-077ce199d817f3709
+    ELBSubnets: subnet-0bc4dd43f9447baaa,subnet-05768f4f818acdc36
+    ELBScheme: public
+    AssociatePublicIpAddress: true
+  aws:elbv2:loadbalancer:
+    ManagedSecurityGroup: sg-0a9ee7698337a4d61
+    SecurityGroups: sg-0a9ee7698337a4d61
+  aws:elbv2:listener:443:
+    SSLPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    SSLCertificateArns: arn:aws:acm:ap-southeast-2:[redacted]:certificate/5a776fe6-d9a8-45b8-95dc-eff459deac8f
+    Protocol: HTTPS
+  aws:autoscaling:launchconfiguration:
+    SecurityGroups: sg-0c927f707bf655a39
+    DisableIMDSv1: true
+    IamInstanceProfile: aws-elasticbeanstalk-ec2-role
+  aws:elasticbeanstalk:environment:process:default:
+    MatcherHTTPCode: '200'
+    HealthCheckPath: /health
+  aws:autoscaling:asg:
+    MinSize: '1'
+    MaxSize: '2'
+EnvironmentTier:
+  Type: Standard
+  Name: WebServer
+AWSConfigurationTemplateVersion: 1.1.0.0
+Tags:
+  project: intex

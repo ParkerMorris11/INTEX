@@ -334,14 +334,18 @@ router.get('/our-work/:pillar', wrap(async (req, res, next) => {
 // ---------------------------------------------------------------------------
 // Impact map (Leaflet + OpenStreetMap, data from /api/public/map)
 // ---------------------------------------------------------------------------
-router.get('/map', (req, res) => {
+router.get('/map', wrap(async (req, res) => {
+  // Server-render the safe public table so records remain available without JS
+  // or if a later client refresh fails. null means the DB query failed.
+  const initialPins = await safely(() => stats.getMapPins(), null);
   res.render('public/map', {
     title: 'Impact Map',
     description: 'See where SR&C works across the Solomon Islands.',
     active: 'map',
     loadMap: true, // tells the layout to add Leaflet + map.js
+    initialPins,
   });
-});
+}));
 
 // ---------------------------------------------------------------------------
 // Businesses: real rows from projects_businesses (record_kind = 'business')

@@ -119,3 +119,35 @@ test('/api/public/map excludes pending/private entries and rounds coordinates', 
   assert.ok(decimalPlaces(homePin.lat) <= 1, `lat ${homePin.lat} should have <= 1 decimal`);
   assert.ok(decimalPlaces(homePin.lng) <= 1, `lng ${homePin.lng} should have <= 1 decimal`);
 });
+
+test('/map renders filter controls, mobile card host, and safe server fallback rows without coordinates', async () => {
+  const { rows: [pillar] } = await db.query(
+    "SELECT id FROM pillars WHERE slug = 'clean-water-shelter' LIMIT 1"
+  );
+  const { rows: [wash] } = await db.query(
+    `INSERT INTO field_entries (
+       client_submission_id, entry_type, pillar_id, entry_date,
+       latitude, longitude, units_count, people_served, notes,
+       review_status, is_public, recorded_by, approved_by, approved_at
+     ) VALUES (
+       gen_random_uuid(), 'wash_station', $1, CURRENT_DATE,
+       -8.774321, 160.704321, 3, 45, 'INTERNAL_WASH_NOTE_HIDDEN',
+       'approved', TRUE, $2, $2, NOW()
+     ) RETURNING id`,
+    [pillar.id, userId]
+  );
+  h.trackEntry(wash.id);
+
+  const page = await anon.get('/map');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /name="map-pillar" value="all"/);
+  assert.match(page.text, /name="map-pillar" value="education"/);
+  assert.match(page.text, /name="map-pillar" value="water-shelter"/);
+  assert.match(page.text, /name="map-pillar" value="jobs"/);
+  assert.match(page.text, /id="map-reset-view"/);
+  assert.match(page.text, /id="map-mobile-card"/);
+  assert.match(page.text, /href="#map-records"/);
+  assert.match(page.text, new RegExp(`data-record-key="entry:${wash.id}"`));
+  assert.doesNotMatch(page.text, /INTERNAL_WASH_NOTE_HIDDEN/);
+  assert.doesNotMatch(page.text, /-8\.774321|160\.704321/);
+});

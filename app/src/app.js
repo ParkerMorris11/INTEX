@@ -286,6 +286,9 @@ if (inquiriesApi) {
     inquiriesApi
   );
 }
+// University project board (public open problems + apply form): same POST limiter, strict form CSRF.
+const universityBoard = tryRequire('routes/public/university', '/university');
+if (universityBoard) app.use('/university', (req, res, next) => (req.method === 'POST' ? publicFormLimiter(req, res, next) : next()), csrf.verify, universityBoard);
 
 // Admin portal: signed in + at least one admin permission (field-only = 403),
 // and every form must carry the CSRF token. Each admin route still checks its own

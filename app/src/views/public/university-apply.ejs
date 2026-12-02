@@ -1,0 +1,101 @@
+<%- include('../layouts/public-top') %>
+<%#
+  Apply form for one open challenge. A plain HTML POST, no JavaScript needed.
+  On a problem the server answers 400 (or 409 for a repeat) and re-shows this
+  page with what the visitor typed and an error summary linked to each field.
+  Locals: challenge, values, errors [{ field, message }], fieldError { field: message }, notice, limits
+%>
+<%
+  const err = (f) => fieldError[f];
+  const described = (f) => err(f) ? ` aria-invalid="true" aria-describedby="${f}_error"` : '';
+%>
+
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow"><a href="/university">University project board</a></span>
+    <h1>Apply: <%= challenge.title %></h1>
+    <p class="lead"><%= challenge.problem_statement %></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <% if (notice) { %>
+      <p class="form-status err" role="alert"><%= notice %> <a href="/contact">Contact page</a>.</p>
+    <% } %>
+    <% if (errors.length) { %>
+      <div class="form-status err" role="alert" tabindex="-1">
+        <h2 class="h4">Please fix <%= errors.length === 1 ? 'this' : 'these' %> and send again:</h2>
+        <ul>
+          <% errors.forEach(function (e) { %>
+            <li><a href="#<%= e.field %>"><%= e.message %></a></li>
+          <% }) %>
+        </ul>
+      </div>
+    <% } %>
+
+    <p><strong>Who can apply:</strong> <%= challenge.eligibility %></p>
+
+    <form class="form inquiry-form" method="post" action="/university/<%= challenge.id %>/apply">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <% const textField = (id, label, opts) => { %>
+        <div class="field">
+          <label for="<%= id %>"><%= label %><% if (opts.optional) { %> <span class="hint">(optional)</span><% } %></label>
+          <% if (err(id)) { %><p class="hint err" id="<%= id %>_error"><%= err(id) %></p><% } %>
+          <input type="<%= opts.type || 'text' %>" id="<%= id %>" name="<%= id %>" value="<%= values[id] %>" maxlength="<%= limits[id] %>"<% if (opts.autocomplete) { %> autocomplete="<%= opts.autocomplete %>"<% } %><% if (!opts.optional) { %> required<% } %><%- described(id) %>>
+        </div>
+      <% } %>
+
+      <h2 class="h3">Team lead</h2>
+      <% textField('full_name', 'Your name', { autocomplete: 'name' }) %>
+      <% textField('email', 'Email', { type: 'email', autocomplete: 'email' }) %>
+      <% textField('university_name', 'University or school', { autocomplete: 'organization' }) %>
+      <% textField('university_program', 'Program or class', { optional: true }) %>
+
+      <h2 class="h3">Your team and idea</h2>
+      <div class="field">
+        <label for="team_summary">About your team</label>
+        <p class="hint" id="team_summary_hint">Who is on the team and what skills you bring. A few sentences is fine.</p>
+        <% if (err('team_summary')) { %><p class="hint err" id="team_summary_error"><%= err('team_summary') %></p><% } %>
+        <textarea id="team_summary" name="team_summary" required maxlength="<%= limits.team_summary %>"<% if (err('team_summary')) { %> aria-invalid="true" aria-describedby="team_summary_hint team_summary_error"<% } else { %> aria-describedby="team_summary_hint"<% } %>><%= values.team_summary %></textarea>
+      </div>
+      <div class="field">
+        <label for="proposal_text">Your proposal</label>
+        <p class="hint" id="proposal_text_hint">How would your team approach this problem? What would you deliver, and by when?</p>
+        <% if (err('proposal_text')) { %><p class="hint err" id="proposal_text_error"><%= err('proposal_text') %></p><% } %>
+        <textarea id="proposal_text" name="proposal_text" required maxlength="<%= limits.proposal_text %>" rows="8"<% if (err('proposal_text')) { %> aria-invalid="true" aria-describedby="proposal_text_hint proposal_text_error"<% } else { %> aria-describedby="proposal_text_hint"<% } %>><%= values.proposal_text %></textarea>
+      </div>
+
+      <% values.members.forEach(function (m, idx) { const n = idx + 1; %>
+        <fieldset class="field">
+          <legend>Team member <%= n %> <span class="hint">(optional)</span></legend>
+          <% [['name', 'Name', 'text', limits.member_name], ['email', 'Email', 'email', limits.member_email], ['program', 'Program or major', 'text', limits.member_program]].forEach(function (f) {
+               const id = 'member_' + n + '_' + f[0]; %>
+            <label for="<%= id %>"><%= f[1] %></label>
+            <% if (err(id)) { %><p class="hint err" id="<%= id %>_error"><%= err(id) %></p><% } %>
+            <input type="<%= f[2] %>" id="<%= id %>" name="<%= id %>" value="<%= m[f[0]] %>" maxlength="<%= f[3] %>"<%- described(id) %>>
+          <% }) %>
+        </fieldset>
+      <% }) %>
+
+      <!-- Spam trap. People never see this; bots fill it in, and the server drops them. -->
+      <div class="hp-field" aria-hidden="true">
+        <label for="website">Leave this empty</label>
+        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+      </div>
+
+      <% if (err('consent_to_contact')) { %><p class="hint err" id="consent_to_contact_error"><%= err('consent_to_contact') %></p><% } %>
+      <label class="check">
+        <input type="checkbox" id="consent_to_contact" name="consent_to_contact" value="on" required<% if (values.consent) { %> checked<% } %><%- described('consent_to_contact') %>>
+        <span>Yes, SR&amp;C may contact me about this application. We never sell your data. See our <a href="/privacy">privacy page</a>.</span>
+      </label>
+
+      <div>
+        <button class="btn btn-primary" type="submit">Send application</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<%- include('../layouts/public-bottom') %>

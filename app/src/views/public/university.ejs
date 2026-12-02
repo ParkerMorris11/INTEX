@@ -1,0 +1,39 @@
+<%- include('../layouts/public-top') %>
+
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow"><a href="/get-involved">Get involved</a></span>
+    <h1>University project board</h1>
+    <p class="lead">These are real problems SR&amp;C is working on. University student teams can apply to help solve one.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <% if (!challenges.length) { %>
+      <p>There are no open problems right now. Please check back later, or <a href="/get-involved/university">tell us about your program</a>.</p>
+    <% } else { %>
+      <%# Only public challenges with status Open are listed (services/universityApplications.js). %>
+      <div class="card-grid">
+        <% challenges.forEach(function (c) { %>
+          <article class="card">
+            <h2 class="h3"><%= c.title %></h2>
+            <p class="btn-row"><span class="pill"><%= c.pillar_name %></span></p>
+            <h3 class="h4">The problem</h3>
+            <p><%= c.problem_statement %></p>
+            <h3 class="h4">What we hope for</h3>
+            <p><%= c.desired_outcome %></p>
+            <h3 class="h4">Who can apply</h3>
+            <p><%= c.eligibility %></p>
+            <% if (c.funding_info) { %>
+              <p class="muted"><strong>Support:</strong> <%= c.funding_info %></p>
+            <% } %>
+            <p><a class="btn btn-primary" href="/university/<%= c.id %>/apply">Apply for &ldquo;<%= c.title %>&rdquo;</a></p>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../layouts/public-bottom') %>

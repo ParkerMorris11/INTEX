@@ -32,6 +32,17 @@
     return root.getAttribute('data-mode') === 'full' && !calmQuery.matches;
   }
 
+  /* Brand fonts: the light version skips them. Add the stylesheet once the mode is full. */
+  function loadFonts() {
+    var href = root.getAttribute('data-fonts');
+    if (!href || root.getAttribute('data-mode') !== 'full') return;
+    root.removeAttribute('data-fonts');
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    document.head.appendChild(link);
+  }
+
   function each(selector, fn, scope) {
     Array.prototype.forEach.call((scope || document).querySelectorAll(selector), fn);
   }
@@ -173,6 +184,21 @@
     return mediaHost + '/hero/' + file;
   }
 
+  /* A visitor upgraded to full after the page arrived has no hero picture yet: add the small local one. */
+  function ensureSmallPoster() {
+    if (!hero || root.getAttribute('data-mode') !== 'full') return;
+    var box = hero.querySelector('.hero__media');
+    if (!box || box.querySelector('.hero__poster')) return;
+    var small = new Image();
+    small.className = 'hero__poster';
+    small.alt = '';
+    small.decoding = 'async';
+    small.width = 960;
+    small.height = 506;
+    small.src = '/img/hero-poster-sm.jpg';
+    box.insertBefore(small, box.firstChild);
+  }
+
   /* Full mode: swap the small local poster for the sharp one. If it fails, nothing changes. */
   function loadPoster() {
     if (posterDone || !hero || !mediaHost) return;
@@ -302,6 +328,8 @@
   }
 
   function refresh() {
+    loadFonts();
+    ensureSmallPoster();
     var on = wanted();
     if (on && !active) turnOn();
     else if (!on && active) turnOff();

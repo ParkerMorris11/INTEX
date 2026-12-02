@@ -47,3 +47,15 @@ test('footer renders with its nav, legal row and the mode-link marker is only a 
   assert.match(page.text, /All money amounts on this site are in US dollars/);
   assert.doesNotMatch(page.text, /MODE LINKS GO HERE/, 'EJS comments never reach the page');
 });
+
+test('light version: no web fonts, no hero picture; full version loads the fonts up front', async () => {
+  const lite = (await h.client().get('/', { headers: { cookie: 'srca_mode=lite' } })).text;
+  assert.ok(!/<link[^>]+fonts\.googleapis\.com/.test(lite), 'lite must not link the web fonts');
+  assert.ok(!lite.includes('hero-poster-sm.jpg'), 'lite must not load the hero picture');
+  assert.ok(!lite.includes('/js/motion.js') && !lite.includes('/js/enhance.js'), 'lite must not load the motion or upgrade scripts');
+  assert.ok(lite.includes('/js/site-nav.js'), 'lite keeps the menu script');
+  assert.match(lite, /data-fonts="https:\/\/fonts\.googleapis\.com/, 'the fonts address is kept for a later upgrade');
+  const full = (await h.client().get('/', { headers: { cookie: 'srca_mode=full' } })).text;
+  assert.match(full, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com/);
+  assert.ok(!full.includes('data-fonts='));
+});

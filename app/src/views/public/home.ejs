@@ -30,7 +30,11 @@
     <html data-video="on">, the video. The hero then sticks, and the page below slides over it. %>
 <section class="hero hero--video on-dark" aria-labelledby="hero-title" data-hero-media<% if (heroMediaHost) { %> data-media-host="<%= heroMediaHost %>"<% } %>>
   <div class="hero__media" aria-hidden="true">
-    <img class="hero__poster" src="/img/hero-poster-sm.jpg" alt="" width="960" height="506" decoding="async" fetchpriority="high">
+    <%# First paint is the navy block alone: no picture competes with the stylesheet. A visitor who
+        chose Full gets the small local picture here; one upgraded later gets it from motion.js. %>
+    <% if (locals.siteMode === 'full') { %>
+    <img class="hero__poster" src="/img/hero-poster-sm.jpg" alt="" width="960" height="506" decoding="async" fetchpriority="low">
+    <% } %>
   </div>
   <div class="hero__scrim" aria-hidden="true"></div>
   <div class="container hero__inner">

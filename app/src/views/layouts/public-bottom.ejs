@@ -85,10 +85,13 @@
       </div>
     </div>
   </footer>
-  <script src="/js/enhance.js" defer></script>
+  <%# The light version never upgrades and never moves, so it does not download the two scripts
+      that do that (enhance.js, motion.js). It keeps site-nav.js for the menus. %>
+  <% const liteOnly = !['auto', 'full'].includes(locals.siteMode); %>
+  <% if (!liteOnly) { %><script src="/js/enhance.js" defer fetchpriority="low"></script><% } %>
   <script src="/js/site-nav.js" defer></script>
-  <%# Scroll reveals, count-up, hero headline and hero video. Full mode only; safe to load everywhere. %>
-  <script src="/js/motion.js" defer></script>
+  <%# Scroll reveals, count-up, hero headline, hero video, late font loading. Acts in full mode only. %>
+  <% if (!liteOnly) { %><script src="/js/motion.js" defer fetchpriority="low"></script><% } %>
   <% if (locals.loadMap) { %>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>

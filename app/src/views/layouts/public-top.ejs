@@ -65,7 +65,13 @@
   const siteMode = ['lite', 'full', 'auto'].includes(locals.siteMode) ? locals.siteMode : 'lite';
 %>
 <!doctype html>
-<html lang="en" data-mode="<%= siteMode %>">
+<%
+  // Brand web fonts cost a second connection and block first paint, so only the full version
+  // loads them up front. The light version uses the system fonts in the token fallbacks. If
+  // enhance.js later upgrades an "auto" visitor to full, motion.js adds this stylesheet then.
+  const fontsHref = 'https://fonts.googleapis.com/css2?' + fontFamilies + '&display=swap';
+%>
+<html lang="en" data-mode="<%= siteMode %>"<% if (siteMode !== 'full') { %> data-fonts="<%= fontsHref %>"<% } %>>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -78,9 +84,11 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <!-- Brand fonts (brand kit v2 decision C): only the --font-display / --font-body tokens pick fonts,
        so switching pairing is a token change in tokens.css (see docs/branding/README.md). -->
+  <% if (siteMode === 'full') { %>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?<%- fontFamilies %>&display=swap">
+  <link rel="stylesheet" href="<%- fontsHref %>">
+  <% } %>
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/public.css">
   <% if (locals.loadMap) { %>
@@ -104,7 +112,7 @@
         <span class="brand__img brand__img--white" aria-hidden="true">
           <picture>
             <source media="(min-width: 1100px)" srcset="/img/brand/srca-logo-horizontal-white.svg" width="210" height="64">
-            <img src="/img/brand/srandc-short-horizontal-white.svg" alt="" width="92" height="44"<% if (!locals.heroHeader) { %> loading="lazy"<% } %>>
+            <img src="/img/brand/srandc-short-horizontal-white.svg" alt="" width="92" height="44"<% if (!locals.heroHeader || siteMode !== 'full') { %> loading="lazy"<% } %>>
           </picture>
         </span>
       </a>

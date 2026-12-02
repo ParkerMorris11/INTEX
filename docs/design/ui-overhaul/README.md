@@ -187,3 +187,26 @@ Parker decides. To flip it, change `true` to `false` and update `tests/enhance.t
 - Phone menu: the skip link is inert while the menu is open, so Tab stays inside the panel.
 - Polish: Lite and Full links are 44 px tall, anchored headings clear the sticky bar (`scroll-margin-top`), inner page heroes are shorter.
 - Not changed: letter-split headline text shows twice in find-in-page (screen readers are correct); the default CMS hero line has an em dash (existing seeded copy).
+
+## Light version trim (Wed Dec 2, late morning)
+
+The first build made the light home page slower (220 KB, 5.16 s first paint on Slow 3G). It was trimmed and re-measured with the same method (cold cache, Slow 3G = 2,000 ms latency and 50,000 B/s, 390 x 844, three runs for home, one run for the other pages).
+
+| Page, light version | Transferred | First paint | Before the trim |
+|---|---:|---:|---|
+| Home `/` | 125 KB | 4.74 s (4.72 to 4.76) | 220 KB, 5.16 s |
+| Home `/`, default visitor (not upgraded) | 135 KB | 4.94 s (4.92 to 4.94) | not measured on Slow 3G |
+| Education | 57 KB | 4.75 s | 115 KB, 5.05 s |
+| Water and Shelter | 89 KB | 4.76 s | 147 KB, 5.02 s |
+| About | 57 KB | 4.72 s | 115 KB, 5.05 s |
+| Get Involved | 57 KB | 4.72 s | 115 KB, 4.98 s |
+| Contact | 60 KB | 4.78 s | 119 KB, 5.05 s |
+
+What changed:
+
+- The light version uses the device's own fonts. The brand web fonts load only in the full version (up front for a visitor who chose Full; added by `motion.js` when a visitor is upgraded).
+- The light version does not download `enhance.js` or `motion.js`. It keeps `site-nav.js` for the menus.
+- The home hero's small picture is not in the first paint. The light version shows the navy block; the full version gets the picture.
+- The white copy of the logo loads only when it is shown.
+
+What is still true: first paint waits for two round trips (the page, then the stylesheets), which is about 4 s of the total at Slow 3G latency. The default visitor's margin is thin (4.94 s). The next lever, if more margin is wanted, is a smaller stylesheet for the first paint.

@@ -152,6 +152,8 @@
       <% } %>
       <form method="post" action="/admin/crm/<%= i.id %>/triage" class="stack">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="previous_type" value="<%= i.inquiry_type %>">
+        <input type="hidden" name="previous_pillar" value="<%= i.pillar_id || '' %>">
         <label for="itype">Type</label>
         <select id="itype" name="inquiry_type">
           <% types.forEach(function (t) { %><option value="<%= t %>"<%= i.inquiry_type === t ? ' selected' : '' %>><%= label(t) %></option><% }) %>
@@ -193,6 +195,13 @@
 
     <section class="panel" aria-labelledby="reply-h">
       <h2 id="reply-h">First reply template</h2>
+      <form method="post" action="/admin/crm/<%= i.id %>/spam" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="previous" value="<%= i.is_spam_suspected ? 'true' : 'false' %>">
+        <label for="spam-flag">Suspected spam (staff correction; never deletes the inquiry)</label>
+        <select id="spam-flag" name="spam"><option value="false" <%= !i.is_spam_suspected ? 'selected' : '' %>>Not suspected spam</option><option value="true" <%= i.is_spam_suspected ? 'selected' : '' %>>Suspected spam</option></select>
+        <button class="btn">Save spam flag</button>
+      </form>
       <p><a href="/admin/crm/<%= i.id %>/draft-reply">Open saved reply draft and approval</a></p>
       <p class="muted">Edit and send this from your own email. It is never sent automatically.</p>
       <label for="reply" class="visually-hidden">Reply template</label>
@@ -219,3 +228,4 @@
   </div>
 </div>
 <%- include('../layouts/admin-bottom') %>
+

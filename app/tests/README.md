@@ -56,6 +56,8 @@ Run one file: `DATABASE_URL=... node --test tests/rbac.test.js`
 | `cms.test.js` | A saved draft is not on the home page; a Viewer can't publish; Publish puts it live; Roll back restores the earlier text |
 | `crm-contacts.test.js` | Secondary-contact persistence/reuse/unlinking, note corrections, stale edits, financial masking, owner eligibility, Viewer/field/preview/CSRF rejection (execution pending dependency setup) |
 | `staff-alone.test.js` | Non-admin staff walkthrough (`CL-F11`): `Field Publisher` drafts, publishes, and rolls back a home-page update via `/admin/site`, approves a synced field entry via `/admin/review` (updating `/api/public/stats`), and gets 403 on `/admin/crm/export.csv`; authorized role exports CSV with header row and audit log |
+| `session-hardening.test.js` | `srca.sid` carries `HttpOnly` and `SameSite=Lax`; session id rotates after password + MFA (pre-login cookie rejected); logout deletes the Postgres session row and invalidates the old cookie; anonymous `GET /admin` redirects to `/login` with no authenticated state |
+| `rate-limit-auth.test.js` | `loginLimiter` returns 429 past 30 tries from one IP on `/login` and shared auth routes (`/field/login`, `/mfa/verify`); `passwordLimiter` returns 429 past 10 tries on `/account/password`; other IPs stay unblocked |
 
 ## How the tricky parts work
 

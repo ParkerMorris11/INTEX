@@ -106,6 +106,16 @@ test('reference data (pillars, support_types, currency_rates), email_templates, 
   h.onCleanup(() => h.db.query('DELETE FROM university_challenges WHERE id = $1', [uc.id]).catch(() => {}));
   assert.equal((await admin.client.postForm(`/admin/university/challenges/${uc.id}/delete`)).status, 303);
 
+  // The University board page itself must load (it threw a 500 for every role
+  // until the route passed canEdit to the view). An editor sees the forms; a
+  // Viewer sees the lists without them.
+  const uniAdmin = await admin.client.get('/admin/university');
+  assert.equal(uniAdmin.status, 200);
+  assert.match(uniAdmin.text, /action="\/admin\/university\/challenges"/);
+  const uniViewer = await viewer.client.get('/admin/university');
+  assert.equal(uniViewer.status, 200);
+  assert.doesNotMatch(uniViewer.text, /action="\/admin\/university\/challenges"/);
+
   // Governance, email templates, conflicts load with 200 for admin and 403 for viewer.
   const govAll = await admin.client.get('/admin/governance');
   assert.equal(govAll.status, 200);

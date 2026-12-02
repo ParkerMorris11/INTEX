@@ -26,13 +26,24 @@ const MIN_LENGTH = 40;
 const MAX_LENGTH = 2000;
 const MAX_TEMPLATE_LENGTH = 4000;
 
-// Words that promise money, a date or an action. A draft may use one only if
-// the staff template already does. A short fixed list, so it is a safety net
-// and not a full check: staff still read every word before approving.
-const PROMISE_WORDS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+// Words that promise money, a date, a time frame or an action. A draft may use
+// one only if the staff template already does. A fixed list, so it is a safety
+// net and not a full check: staff still read every word before approving.
+const PROMISE_WORDS = [
+  // days, months and "when"
+  'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
   'january', 'february', 'march', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
-  'tomorrow', 'tonight', 'next week', 'this week', 'next month', 'guarantee', 'guaranteed', 'promise', 'refund',
-  'tax', 'dollar', 'dollars', 'usd', 'aud', 'sbd'];
+  'tomorrow', 'tonight', 'today', 'soon', 'shortly', 'immediately', 'next week', 'this week', 'next month',
+  // time units, so "within two days" or "in a week" needs the template to say it first
+  'minute', 'minutes', 'hour', 'hours', 'day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years',
+  // number words (digits are checked separately)
+  'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+  'dozen', 'hundred', 'thousand', 'million',
+  // promises about money and tax
+  'guarantee', 'guaranteed', 'promise', 'promised', 'refund', 'refunded', 'tax', 'deduct', 'deductible', 'deduction',
+  'match', 'matches', 'matched', 'matching', 'reimburse', 'reimbursed', 'reimbursement', 'receipt', 'receipts',
+  'dollar', 'dollars', 'usd', 'aud', 'sbd',
+];
 
 const reject = (reason) => ({ ok: false, reason });
 const has = (text, word) => new RegExp(`\\b${word.replace(/ /g, '\\s+')}\\b`, 'i').test(text);
@@ -60,7 +71,25 @@ function checkDraft(output, template) {
   if ((text.match(/\d+/g) || []).some((n) => !templateNumbers.includes(n))) return reject('new_number');
   if ((text.match(/[$€£¥]/g) || []).some((c) => !template.includes(c))) return reject('new_amount');
   if (PROMISE_WORDS.some((w) => has(text, w) && !has(template, w))) return reject('new_promise');
+  if (inventedName(text, template)) return reject('new_name');
   return { ok: true, text };
+}
+
+// A capitalised word in the middle of a sentence that the template does not
+// contain is probably a person or an organisation the model made up ("our
+// director Maria will call you"). Words at the start of a sentence or line are
+// allowed, so a name there is NOT caught: this is a safety net, not a full check.
+function inventedName(text, template) {
+  const known = new Set((template.replace(/\{\{\w+\}\}/g, ' ').match(/[A-Za-z][A-Za-z'\u2019]*/g) || [])
+    .map((w) => w.toLowerCase()));
+  const body = text.replace(/\{\{\w+\}\}/g, ' ').replace(/SR&C/g, ' ');
+  for (const m of body.matchAll(/[A-Za-z][A-Za-z'\u2019]*/g)) {
+    const word = m[0];
+    if (!/^[A-Z]/.test(word) || known.has(word.toLowerCase()) || /^I(['\u2019]\w+)?$/.test(word)) continue;
+    if (/(^|[.!?:]\s+|\n\s*)$/.test(body.slice(0, m.index))) continue; // starts a sentence or line
+    return true;
+  }
+  return false;
 }
 
 function isOn(settings) {
@@ -77,7 +106,7 @@ function buildPrompt(facts, template) {
     'Rewrite the template below so it reads warmly and fits the inquiry facts. Rules: ' +
     'Plain text only: no markdown, no HTML, no links. ' +
     'Keep every {{placeholder}} exactly as written and add no other placeholders. ' +
-    'Do not add names, email addresses, phone numbers, numbers, amounts of money, dates or deadlines. ' +
+    'Do not add names of people or organisations, email addresses, phone numbers, numbers (digits or words), amounts of money, dates, time frames or deadlines. ' +
     'Do not promise anything the template does not promise. ' +
     'Keep it under 150 words. Reply with the message text only.\n' +
     'Inquiry facts: ' + JSON.stringify(facts) + '\n' +

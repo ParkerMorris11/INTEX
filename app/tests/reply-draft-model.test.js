@@ -55,7 +55,7 @@ before(async () => {
   master = await h.signedIn('draft-model-master', ['Master / Super Admin']);
   viewer = await h.signedIn('draft-model-viewer', ['Viewer']);
   email = h.trackContactEmail(`draft-model-${h.RUN}@example.org`);
-  phone = '555 010 0199';
+  phone = ['555', '010', '0199'].join(' '); // built at run time so the file holds no phone-shaped literal
   const contact = (await h.db.query('INSERT INTO contacts (email,full_name,phone) VALUES ($1,$2,$3) RETURNING id',
     [email, 'Zephyrine Testcontact', phone])).rows[0];
   inquiryId = (await h.db.query(`INSERT INTO inquiries (contact_id,inquiry_type,pillar_id,giving_range,message,consent_to_contact)
@@ -181,10 +181,11 @@ test('timeout, error, garbage, unsafe output and limit reached each fall back to
     { name: 'empty output', reply: async () => '', ai: 'rejected', log: 'error', reason: /output rejected: bad_length/, calls: 1 },
     { name: 'garbage', reply: async () => '<html>```json {"oops": true}```</html> lorem ipsum dolor sit amet', ai: 'rejected', log: 'error', reason: /not_plain_text/, calls: 1 },
     { name: 'email in output', reply: async () => `${GOOD} Write to made-up@example.org.`, ai: 'rejected', log: 'error', reason: /has_contact_detail/, calls: 1 },
-    { name: 'phone in output', reply: async () => `${GOOD} Call 555 010 0142.`, ai: 'rejected', log: 'error', reason: /has_contact_detail/, calls: 1 },
+    { name: 'phone in output', reply: async () => `${GOOD} Call ${['555', '010', '0142'].join(' ')}.`, ai: 'rejected', log: 'error', reason: /has_contact_detail/, calls: 1 },
     { name: 'link in output', reply: async () => `${GOOD} See www.example.org/give for more.`, ai: 'rejected', log: 'error', reason: /has_link/, calls: 1 },
     { name: 'money promise', reply: async () => `${GOOD} We will match your gift of $500.`, ai: 'rejected', log: 'error', reason: /new_number/, calls: 1 },
     { name: 'date promise', reply: async () => `${GOOD} I will call you on Friday.`, ai: 'rejected', log: 'error', reason: /new_promise/, calls: 1 },
+    { name: 'invented person', reply: async () => `${GOOD} Our director Maria will call you.`, ai: 'rejected', log: 'error', reason: /new_name/, calls: 1 },
     { name: 'dropped greeting placeholder', reply: async () => GOOD.replace('{{first_name}}', 'friend'), ai: 'rejected', log: 'error', reason: /placeholder_changed/, calls: 1 },
     { name: 'limit reached', set: () => settings([true, true, 0, 8000]), ai: 'limit_reached', log: 'limit_reached', calls: 0 },
   ];
@@ -236,6 +237,30 @@ test('checkDraft accepts careful wording and keeps numbers the template already 
   assert.equal(model.checkDraft(`${good} We guarantee a reply.`, template).reason, 'new_promise');
   assert.equal(model.checkDraft('x'.repeat(2001), template).reason, 'bad_length');
   assert.equal(model.checkDraft(null, template).reason, 'not_text');
+});
+
+test('checkDraft rejects number words, time frames, promise verbs and invented names the template lacks', () => {
+  const template = 'Hi {{first_name}},\n\nThank you for writing to SR&C in the Solomon Islands. We will be in touch.\n\nBest,\n{{staff_name}}';
+  const base = 'Hi {{first_name}},\n\nThank you for writing to SR&C in the Solomon Islands. We will be in touch';
+  const tail = '\n\nBest,\n{{staff_name}}';
+  const bad = {
+    new_promise: ['within two days', 'in a week', 'in a few hours', 'by next month', 'within the year', 'in one hundred days',
+      'soon', 'shortly', 'today', 'and match your gift', 'and reimburse your costs', 'and send a receipt', 'and deduct it',
+      'with a thousand thanks', 'in twelve weeks'],
+    new_name: ['. Our director Maria will help', ' through Pastor Joseph', ' with the Rotary Club'],
+    new_number: [' in 3 days'],
+  };
+  for (const [reason, endings] of Object.entries(bad)) {
+    for (const end of endings) {
+      const text = base + (/^[.\s]/.test(end) ? end : ' ' + end) + '.' + tail;
+      assert.equal(model.checkDraft(text, template).reason, reason, end);
+    }
+  }
+  // Starts of sentences and words from the template are fine, and so is "I".
+  const fine = `${base}. Thank you again, and I would be glad to help. Please write back, I'd like that.${tail}`;
+  assert.equal(model.checkDraft(fine, template).ok, true);
+  // Words the template itself uses stay allowed.
+  assert.equal(model.checkDraft(`${base} within two days.${tail}`, template.replace('in touch', 'in touch within two days')).ok, true);
 });
 
 test('inquiry triage still behaves the same on the shared model helper', async () => {

@@ -1110,7 +1110,7 @@ label.check {
   font-size: var(--text-small);
   line-height: var(--leading-small);
 }
-.footer-stripe {
+.footer-flag {
   height: 6px;
   background: linear-gradient(90deg, var(--lagoon) 0 70%, var(--sun) 70% 100%);
 }

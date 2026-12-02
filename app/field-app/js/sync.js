@@ -212,7 +212,13 @@ async function sendEntry(e) {
       cur.sync_state = 'conflict';
       cur.server_copy = json.server;
     } else if (res.status === 423 && json && json.server) {
+      // Approved while we were offline. The approved server copy becomes the
+      // entry's data (applyServer moves version_number up to it, so keeping our
+      // older numbers would later resend them over a reviewer's correction).
+      // The edit that didn't apply is kept in unapplied_data, never thrown away.
+      cur.unapplied_data = cur.data;
       applyServer(cur, json.server);
+      cur.data = serverToData(json.server);
       cur.server_copy = json.server;
       cur.resolution = null;
       cur.dirty = false;
@@ -366,18 +372,16 @@ function scheduleRetry(entries, photos, meId = null) {
   if (state.signedOut || state.online === false) return;
 
   const now = Date.now();
+  // Every item that can still make progress wakes the timer at its own deadline,
+  // or soon if it has none (e.g. Retry/Save tapped while a pass was already
+  // running, so that pass's syncNow() returned early). Never sooner than 1.5 s.
   const times = [];
-  let hasRetryableWork = false;
+  const wakeAt = (t) => times.push(Math.max(now + MIN_RETRY_DELAY_MS, t || now));
 
   for (const e of entries) {
     if (meId !== null && e.owner_user_id !== meId) continue;
     if (!needsSend(e)) continue;
-    hasRetryableWork = true;
-    if (e.next_try_at) {
-      times.push(Math.max(now + MIN_RETRY_DELAY_MS, e.next_try_at));
-    } else if (fetchMeFailures > 0) {
-      times.push(now + backoffMs(fetchMeFailures));
-    }
+    wakeAt(e.next_try_at);
   }
 
   const entryById = new Map(entries.map((e) => [e.local_id, e]));
@@ -390,20 +394,15 @@ function scheduleRetry(entries, photos, meId = null) {
     // must not keep waking the timer (an elapsed next_try_at would loop every 1.5 s).
     if (!parent || !parent.server_id || parent.dirty
       || ['conflict', 'locked', 'needs_fix'].includes(parent.sync_state)) continue;
-    hasRetryableWork = true;
-    if (p.next_try_at) {
-      times.push(Math.max(now + MIN_RETRY_DELAY_MS, p.next_try_at));
-    } else if (fetchMeFailures > 0) {
-      times.push(now + backoffMs(fetchMeFailures));
-    }
-  }
-
-  if (nextFetchMeRetryAt && hasRetryableWork) {
-    times.push(Math.max(now + MIN_RETRY_DELAY_MS, nextFetchMeRetryAt));
+    wakeAt(p.next_try_at);
   }
 
   if (!times.length) return;
-  const delay = Math.max(MIN_RETRY_DELAY_MS, Math.min(...times) - now + 250);
+  let wake = Math.min(...times);
+  // While /me is failing (e.g. 429 Retry-After: 60) nothing can sync, so its
+  // backoff gates every item: elapsed item deadlines must not re-hit /me early.
+  if (nextFetchMeRetryAt) wake = Math.max(wake, nextFetchMeRetryAt);
+  const delay = Math.max(MIN_RETRY_DELAY_MS, wake - now + 250);
   retryTimer = setTimeout(() => syncNow(), delay);
 }
 
@@ -424,7 +423,9 @@ export async function retryPhoto(photoUuid) {
     await store.entries.put(entry);
   }
   emit();
-  return syncNow({ force: true });
+  await syncNow({ force: true });
+  // Hand back the real outcome so the open form shows it (it may fail again).
+  return (await store.photos.all()).find((x) => x.photo_uuid === photoUuid);
 }
 
 const TAB_LOCK_OWNER = store.uuid();

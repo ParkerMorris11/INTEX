@@ -263,8 +263,9 @@ export function renderForm(root, opts) {
         canRemove || canRetry ? h('div', {},
           canRetry ? h('button', { type: 'button', class: 'btn link', onclick: async (ev) => {
             ev.currentTarget.disabled = true;
-            await opts.onRetryPhoto(p.photo_uuid);
-            p.status = 'waiting';
+            const fresh = await opts.onRetryPhoto(p.photo_uuid);
+            p.status = fresh ? fresh.status : 'waiting';
+            p.last_error = fresh ? fresh.last_error : null;
             drawPhotos();
           } }, 'Retry') : null,
           canRemove ? h('button', { type: 'button', class: 'btn link', onclick: () => {

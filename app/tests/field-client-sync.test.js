@@ -304,7 +304,7 @@ test('429 Retry-After is respected and S3 403 expired URL retries with fresh pre
     if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
     if (url === '/api/field/entries') {
       postAttempt += 1;
-      if (postAttempt === 1) return jsonRes(429, { message: 'Slow down' }, { 'Retry-After': '12' });
+      if (postAttempt === 1) return jsonRes(429, { message: 'Slow down' }, { 'Retry-After': '120' });
       return jsonRes(201, { entry: { id: 99, client_submission_id: entryId, version_number: 1, review_status: 'pending' } });
     }
     if (url === '/api/field/entries/99/photos/presign') {
@@ -326,10 +326,12 @@ test('429 Retry-After is respected and S3 403 expired URL retries with fresh pre
     throw new Error(`Unexpected fetch ${url}`);
   };
 
-  // Pass 1: entry hits 429 with Retry-After: 12
+  // Pass 1: entry hits 429 with Retry-After: 120. Normal backoff for a first
+  // failure is ~10-12 s, so anything near 120 s proves the header was used.
   await sync.syncNow();
   let entry = await store.entries.get(entryId);
-  assert.ok(entry.next_try_at >= Date.now() + 10000, 'Retry-After 12s should set next_try_at >= 10s ahead');
+  assert.ok(entry.next_try_at >= Date.now() + 115000, 'Retry-After 120s must set next_try_at ~120s ahead');
+  assert.ok(activeTimers().some((t) => t.ms >= 115000), 'automatic retry waits for Retry-After');
 
   // Pass 2 (forced): entry succeeds, S3 PUT hits 403 (expired signed URL) -> photo stays waiting (not permanent error), entry is photos_waiting
   await sync.syncNow({ force: true });
@@ -379,7 +381,8 @@ test('423 Locked preserves local data with locked state and visible error', asyn
   const entry = await store.entries.get(entryId);
   assert.equal(entry.sync_state, 'locked');
   assert.equal(entry.dirty, false);
-  assert.equal(entry.data.notes, 'offline edit', 'local edit preserved for visibility');
+  assert.equal(entry.data.notes, 'approved note', 'entry data follows the approved server version');
+  assert.equal(entry.unapplied_data.notes, 'offline edit', 'the edit that did not apply is kept');
   assert.match(entry.last_error, /Approved on server/);
 });
 
@@ -727,4 +730,63 @@ test('acquireLease defaults to 150s (> 120s upload timeout) and syncNow releases
   assert.ok(lease.expires_at >= before + 145000, 'default lease TTL must exceed 120s upload timeout');
   await store.meta.releaseLease('sync_lock', 'tab-a');
   assert.equal(await store.meta.get('sync_lock'), undefined);
+});
+
+test('a failing /me with Retry-After gates elapsed item deadlines (no 1.5 s hammering)', async () => {
+  await store.entries.put({
+    local_id: 'e-gated',
+    client_submission_id: 'abababab-abab-4bab-8bab-abababababab',
+    owner_user_id: 7,
+    sync_state: 'error',
+    dirty: true,
+    next_try_at: Date.now() - 60000, // elapsed
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01' },
+  });
+  globalThis.fetch = async (url) => {
+    if (url === '/api/field/me') return jsonRes(429, { message: 'Slow down' }, { 'Retry-After': '60' });
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+
+  await sync.syncNow();
+  const timers = activeTimers();
+  assert.equal(timers.length, 1);
+  assert.ok(timers[0].ms >= 55000, `must wait for /me Retry-After, got ${timers[0].ms}ms`);
+});
+
+test('a photo set back to waiting while a pass is running still gets a retry timer', async () => {
+  const entryId = 'cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd';
+  const photoUuid = 'efefefef-efef-4fef-8fef-efefefefefef';
+  await store.entries.put({
+    local_id: entryId,
+    client_submission_id: entryId,
+    owner_user_id: 7,
+    server_id: 120,
+    version_number: 1,
+    review_status: 'pending',
+    sync_state: 'error',
+    dirty: false,
+    data: { entry_type: 'visit', project_id: 1, entry_date: '2026-12-01' },
+  });
+  await store.photos.put({
+    photo_uuid: photoUuid, entry_local_id: entryId, status: 'error', size: 3, last_error: 'rejected',
+  });
+
+  globalThis.fetch = async (url) => {
+    if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
+    if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
+    if (url === '/api/field/entries?mine=1') {
+      // The worker taps Retry now: photos are already done for this pass, and
+      // retryPhoto()'s own syncNow() returns early because a pass is running.
+      const p = (await store.photos.all()).find((x) => x.photo_uuid === photoUuid);
+      Object.assign(p, { status: 'waiting', attempts: 0, next_try_at: null, last_error: null });
+      await store.photos.put(p);
+      return jsonRes(200, { entries: [] });
+    }
+    throw new Error(`Unexpected fetch ${url}`);
+  };
+
+  await sync.syncNow();
+  const timers = activeTimers();
+  assert.equal(timers.length, 1, 'the retried photo must not be stranded');
+  assert.ok(timers[0].ms >= 1500 && timers[0].ms < 5000, `prompt retry expected, got ${timers[0].ms}ms`);
 });

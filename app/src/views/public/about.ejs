@@ -13,26 +13,69 @@
     <!-- Clearly marked placeholder: SR&C fills in its own story and team.
          We don't make up history, names or titles. -->
     <div class="notice">
-      <strong>This page is a placeholder.</strong> SR&amp;C will add its story, leaders and board here.
+      <strong>Client content pending in some sections.</strong> We only publish facts confirmed by SR&amp;C.
     </div>
 
     <%# Two About sections come from the admin Site Editor (CMS), matching
         cms_sections keys for page 'about': story and approach. Unpublished or
         hidden sections fall back to the built-in text. %>
-    <% const cmsData = (typeof cms !== 'undefined' && cms) || {}; %>
+    <%
+      const cmsData = (typeof cms !== 'undefined' && cms) || {};
+      const teamRows = (typeof team !== 'undefined' && Array.isArray(team)) ? team : [];
+      const leaders = teamRows.filter((m) => m.entity_type === 'leadership' || m.entity_type === 'board');
+      const partners = teamRows.filter((m) => m.entity_type === 'partner');
+    %>
+
+    <h2>History</h2>
     <% if (cmsData.story) { %>
-      <h2><%= cmsData.story.title %></h2>
+      <h3><%= cmsData.story.title %></h3>
       <p><%= cmsData.story.body_text %></p>
       <% if (cmsData.story.cta_url) { %><p><a href="<%= cmsData.story.cta_url %>"><%= cmsData.story.cta_label %></a></p><% } %>
     <% } else { %>
-      <h2>What we believe</h2>
-      <p>Local people know their own communities best. We hire local staff, listen first, and only report work we can check.</p>
+      <p>Solomon Rise &amp; Care (SR&amp;C), formerly Solomon Bridge, was established in 2025. Our local team in Honiara works with families on education, clean water and shelter, and local jobs.</p>
     <% } %>
 
     <% if (cmsData.approach) { %>
-      <h2><%= cmsData.approach.title %></h2>
+      <h3><%= cmsData.approach.title %></h3>
       <p><%= cmsData.approach.body_text %></p>
       <% if (cmsData.approach.cta_url) { %><p><a href="<%= cmsData.approach.cta_url %>"><%= cmsData.approach.cta_label %></a></p><% } %>
+    <% } %>
+
+    <h2>Board &amp; leadership</h2>
+    <% if (leaders.length) { %>
+      <div class="card-grid">
+        <% leaders.forEach(function (m) { %>
+          <article class="card">
+            <h3><%= m.name %></h3>
+            <p class="muted"><%= m.entity_type === 'board' ? 'Board' : 'Leadership' %><%= m.role_or_category ? ' · ' + m.role_or_category : '' %></p>
+            <% if (m.media_id) { %><p><img src="/api/public/media/<%= m.media_id %>" alt="<%= m.media_alt || '' %>" style="max-width:100%;height:auto;border-radius:6px;"></p><% } %>
+            <% if (m.bio_or_description) { %><p><%= m.bio_or_description %></p><% } %>
+            <% if (m.website_url && /^https?:\/\//i.test(m.website_url)) { %><p><a href="<%= m.website_url %>">Website</a></p><% } %>
+          </article>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <p>Content pending from SR&amp;C: board and leadership names, roles, and bios will be added once confirmed.</p>
+    <% } %>
+
+    <h2>Legal status</h2>
+    <p>Content pending from SR&amp;C: formal registration details, country of registration, and tax-exempt status are waiting on client confirmation.</p>
+
+    <h2>Partners</h2>
+    <% if (partners.length) { %>
+      <div class="card-grid">
+        <% partners.forEach(function (m) { %>
+          <article class="card">
+            <h3><%= m.name %></h3>
+            <% if (m.role_or_category) { %><p class="muted"><%= m.role_or_category %></p><% } %>
+            <% if (m.media_id) { %><p><img src="/api/public/media/<%= m.media_id %>" alt="<%= m.media_alt || '' %>" style="max-width:100%;height:auto;border-radius:6px;"></p><% } %>
+            <% if (m.bio_or_description) { %><p><%= m.bio_or_description %></p><% } %>
+            <% if (m.website_url && /^https?:\/\//i.test(m.website_url)) { %><p><a href="<%= m.website_url %>">Website</a></p><% } %>
+          </article>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <p>Content pending from SR&amp;C: confirmed partner organizations and permission to list them will be added here.</p>
     <% } %>
 
     <h2>Our three areas of work</h2>

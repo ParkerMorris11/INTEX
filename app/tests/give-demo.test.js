@@ -98,6 +98,16 @@ test('a monthly custom amount becomes a subscription session', async () => {
   assert.equal(b.get('line_items[0][price_data][recurring][interval]'), 'month');
 });
 
+test('checkout creation refuses non-test (livemode !== false) Stripe responses', async () => {
+  switchOn();
+  fakeStripe({ id: 'cs_live_1234567890', livemode: true, url: 'https://checkout.stripe.com/c/pay/live' });
+  const res1 = await formPost(h.client(), { amount: '50', frequency: 'once', fund: 'general' });
+  assert.notEqual(res1.status, 303);
+  fakeStripe({ id: 'cs_test_1234567890', url: 'https://checkout.stripe.com/c/pay/missing-flag' });
+  const res2 = await formPost(h.client(), { amount: '50', frequency: 'once', fund: 'general' });
+  assert.notEqual(res2.status, 303);
+});
+
 test('bad amounts are refused with a plain message and Stripe is never called', async () => {
   switchOn();
   fakeStripe({});

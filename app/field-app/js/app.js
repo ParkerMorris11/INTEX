@@ -313,8 +313,9 @@ signOutBtn.addEventListener('click', async () => {
   }
   // Clear cached user identity so another person on a shared phone cannot
   // record entries under the previous user while offline. Never clear entries/photos.
+  const signingOutId = me ? me.id : null;
+  await store.meta.set('pending_logout', { userId: signingOutId, at: Date.now() }).catch(() => {});
   await store.meta.set('me', null).catch(() => {});
-  await store.meta.set('pending_logout', true).catch(() => {});
   me = null;
   try {
     const res = await fetch('/logout', {
@@ -323,10 +324,10 @@ signOutBtn.addEventListener('click', async () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ entry: 'field' }),
     });
-    if (res.ok || res.status < 500) {
-      await store.meta.set('pending_logout', false).catch(() => {});
+    if (res.ok || res.status === 401) {
+      await store.meta.set('pending_logout', null).catch(() => {});
     }
-  } catch { /* offline: pending_logout keeps the UI locked until /logout succeeds */ }
+  } catch { /* offline: pending_logout keeps the UI locked until /logout is confirmed */ }
   location.href = '/field/login';
 });
 
@@ -341,7 +342,8 @@ async function start() {
     // Another open tab may be mid-sync; only reset "syncing"/"uploading" leftovers
     // when we can take the sync lock (if we can't, that tab owns them).
     await sync.runExclusive(() => store.recoverStuckStates());
-    me = (await store.meta.get('me')) || null;
+    const pendingLogout = await store.meta.get('pending_logout');
+    me = pendingLogout ? null : ((await store.meta.get('me')) || null);
     ref = (await store.meta.get('reference')) || null;
     wifiToggle.checked = await sync.getWifiOnly();
   } catch {
@@ -351,7 +353,8 @@ async function start() {
   }
 
   sync.onChange(async (s) => {
-    const fresh = await store.meta.get('me');
+    const pendingLogout = await store.meta.get('pending_logout');
+    const fresh = pendingLogout ? null : await store.meta.get('me');
     const prevId = me ? me.id : null;
     const nextId = fresh ? fresh.id : null;
     const userChanged = prevId !== nextId;

@@ -47,7 +47,34 @@
     if (orgHint) orgHint.textContent = s.requireOrg ? '(required)' : '(optional)';
   }
 
+  // Live local clock for each [data-tz] element. Without JS the label stays.
+  function formatClock(tz, now) {
+    try {
+      return new Intl.DateTimeFormat('en-US', {
+        timeZone: tz, weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+      }).format(now);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function tickClocks(doc) {
+    var els = doc.querySelectorAll('[data-tz]');
+    var now = new Date();
+    for (var i = 0; i < els.length; i += 1) {
+      var text = formatClock(els[i].getAttribute('data-tz'), now);
+      if (text) els[i].textContent = text;
+    }
+    return els.length;
+  }
+
+  function startClocks(doc) {
+    if (!tickClocks(doc)) return;
+    setInterval(function () { tickClocks(doc); }, 30000);
+  }
+
   function init(doc) {
+    startClocks(doc);
     var forms = doc.querySelectorAll('form.inquiry-form');
     for (var i = 0; i < forms.length; i += 1) {
       (function (form) {
@@ -62,7 +89,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { fieldState: fieldState, syncForm: syncForm, init: init };
+    module.exports = { fieldState: fieldState, syncForm: syncForm, init: init, formatClock: formatClock };
   }
 
   if (typeof document !== 'undefined') {

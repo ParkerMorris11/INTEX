@@ -69,3 +69,28 @@ test('accountability and pillar pages show live result cards, an SVG chart and t
     assert.match(res.text, /href="\/map"[^>]*>[\s\S]*Explore the Impact Map/);
   }
 });
+
+test('donor page and accountability page render the native FAQ accordion', async () => {
+  for (const url of ['/get-involved/donor', '/accountability']) {
+    const res = await anon.get(url);
+    assert.equal(res.status, 200, url);
+    assert.match(res.text, /data-faq/, url);
+    assert.equal((res.text.match(/<details class="faq__item"/g) || []).length, 4, url);
+    assert.match(res.text, /donate by credit card online yet/i, url);
+    assert.match(res.text, /href="\/accountability"/, url);
+    assert.doesNotMatch(res.text, /tax-deductible/i, url);
+  }
+});
+
+test('/contact shows both time zone cards and three pathway cards', async () => {
+  const res = await anon.get('/contact');
+  assert.equal(res.status, 200);
+  assert.match(res.text, /data-tz="Pacific\/Guadalcanal"/);
+  assert.match(res.text, /data-tz="America\/Denver"/);
+  for (const p of ['donor', 'university', 'business']) {
+    assert.match(res.text, new RegExp(`class="contact-path" href="/get-involved/${p}"`));
+  }
+  assert.match(res.text, /aims to reply within 5 business days/);
+  assert.match(res.text, /<h2>Named point of contact<\/h2>/);
+  assert.match(res.text, /<form[^>]+action="\/api\/inquiries"/);
+});

@@ -37,7 +37,7 @@
   var RELIEF_BOUNDS = [[-12.554564, 154.6875], [-4.214943, 168.75]];
   var SOLOMON_BOUNDS = RELIEF_BOUNDS;
   var RELIEF_IMG = '/img/solomon-islands-relief.png';
-  var DENSE_THRESHOLD = 18;
+  var DENSE_THRESHOLD = -1; /* every pin is a plain pin; its words show on hover, focus or select */
 
   var PROVINCES = [
     { name: 'Honiara', lat: -9.43, lng: 159.95 },
@@ -235,8 +235,9 @@
     }
     return '<span class="' + hitClasses + '">' +
       '<span class="map-marker-pill ' + pillClass + '">' +
-      '<span class="map-marker-pin">' + PIN_SVG + '</span>' +
-      '<span class="map-marker-cue ' + cueClass + '" aria-hidden="true"></span>' +
+      (group.records.length > 1
+        ? '<span class="map-marker-count" aria-hidden="true">' + group.records.length + '</span>'
+        : '<span class="map-marker-pin">' + PIN_SVG + '</span>') +
       '<span class="map-marker-label">' + esc(label) + '</span>' +
       '</span></span>';
   }
@@ -703,7 +704,13 @@
       maxBoundsViscosity: 1.0
     }).setView(CENTER, ZOOM, { animate: false });
 
-    L.imageOverlay(RELIEF_IMG, RELIEF_BOUNDS, { interactive: false }).addTo(map);
+    /* Real map tiles (OpenStreetMap). If they cannot load, the pale blue sea colour and the province outlines remain. */
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      subdomains: 'abc',
+      minZoom: MIN_ZOOM,
+      maxZoom: MAX_ZOOM,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
 
     fetch(geoUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(function (r) {
@@ -728,17 +735,7 @@
         // Relief image still renders even if province outlines fail.
       });
 
-    PROVINCES.forEach(function (pv) {
-      L.marker([pv.lat, pv.lng], {
-        icon: L.divIcon({
-          className: 'map-province-icon',
-          html: '<span class="map-province-label">' + esc(pv.name) + '</span>',
-          iconSize: [0, 0]
-        }),
-        interactive: false,
-        keyboard: false
-      }).addTo(map);
-    });
+    /* Place names now come from the map tiles, so the old hand-placed province labels are gone. */
 
     var legend = L.control({ position: 'bottomleft' });
     legend.onAdd = function () {

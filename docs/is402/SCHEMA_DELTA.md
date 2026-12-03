@@ -19,6 +19,7 @@
 | `020_reply_draft_versions.sql` | Merged (#69-#71 AI stack) | Adds `inquiries.ai_draft_version`, `ai_draft_approved_version`, `ai_draft_approved_by`, `ai_draft_approved_at` and `ai_draft_financial`. Moves any `approved_sent` draft back to `pending_review`. Approval is for manual use and is not proof of delivery. |
 | `021_donor_update_drafts.sql` | Merged (#69-#71 AI stack) | Adds `donor_update_drafts` (period, optional pillar, introduction, source snapshot and hash, version, approval fields and approved snapshot). Staff-only records. |
 | `022_consent_coverage.sql` | Merged (#114 admin stack) | Adds `consent_items`, `consent_item_subjects` and `consent_item_revisions` (consent coverage per photo or entry), and five columns on `consent_records` (when and how consent was given, guardian permission, repeat-save key). |
+| `023_demo_gifts.sql` | Open PR (giving demo) | Adds `demo_gifts`: Stripe test-mode gifts from the `/give` demo (session id, amount, monthly flag, fund label). A check refuses live-mode rows. No card, name or email. |
 
 **Donor update tables in `016` (checked on `main`, Dec 1):** `donor_updates`, `donor_update_figures` and `donor_update_figure_sources` are design tables. No route, service, view or test uses them. The app saves donor update drafts in `donor_update_drafts` (migration `021`) and keeps the sources behind each figure inside its `source_snapshot` JSON column (`app/src/routes/admin/donorUpdates.js`). So per-figure links to field entries exist in the schema but are not populated by the app.
 

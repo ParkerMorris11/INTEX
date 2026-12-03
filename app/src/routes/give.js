@@ -16,6 +16,7 @@ const express = require('express');
 const env = require('../config/env');
 const stripe = require('../services/stripe');
 const stats = require('../services/stats');
+const gifts = require('../services/gifts');
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -120,6 +121,10 @@ router.get('/thanks', wrap(async (req, res) => {
     gift = await stripe.getCheckoutSession(req.query.session_id);
   } catch (err) {
     console.error('[give] could not read the checkout result:', err.message);
+  }
+  // Keep a paid TEST gift so staff can see it in admin. Never let a storage problem hide the thank-you.
+  if (gift && gift.paid) {
+    try { await gifts.recordGift(gift); } catch (err) { console.error('[give] could not save the test gift:', err.message); }
   }
   res.set('X-Robots-Tag', 'noindex');
   res.render('public/give-thanks', {

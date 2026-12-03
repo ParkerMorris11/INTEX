@@ -79,41 +79,6 @@
         </ul>
       </aside>
     </div>
-
-    <section class="give-more" aria-labelledby="give-where">
-      <h2 id="give-where" class="give-more__title">Where a gift can go</h2>
-      <ul class="give-cards">
-        <% Object.keys(blurbs).forEach(function (key) { %>
-          <li class="give-card">
-            <h3><%= blurbs[key].name %></h3>
-            <p><%= blurbs[key].line %></p>
-            <a class="arrow-link" href="<%= blurbs[key].href %>">See the work</a>
-          </li>
-        <% }) %>
-      </ul>
-    </section>
-
-    <section class="give-more" aria-labelledby="give-how">
-      <h2 id="give-how" class="give-more__title">How it works</h2>
-      <ol class="give-steps">
-        <li><strong>Choose.</strong> Pick how often, how much, and the work it is for.</li>
-        <li><strong>Pay on Stripe.</strong> Stripe's own page takes the card. This site never sees it.</li>
-        <li><strong>Come back.</strong> You return here and see your gift, ready to print or save.</li>
-      </ol>
-    </section>
-
-    <section class="give-more give-test" aria-labelledby="give-test">
-      <h2 id="give-test" class="give-more__title">Trying the demo?</h2>
-      <p>Stripe's test mode only accepts test cards. On Stripe's page use card <strong>4242 4242 4242 4242</strong>, any future expiry date, any 3-digit security code and any ZIP. No real card works here, and nothing is charged.</p>
-    </section>
-
-    <section class="give-more" aria-labelledby="give-faq">
-      <h2 id="give-faq" class="give-more__title">Questions</h2>
-      <details class="give-faq"><summary>Is this a real donation?</summary><p>No. This page is a demo in Stripe's test mode. SR&amp;C does not take gifts online yet, so no money moves. To help for real, <a href="/get-involved/donor">send us a message</a>.</p></details>
-      <details class="give-faq"><summary>Where do my card details go?</summary><p>Only to Stripe, on Stripe's page. This site never receives or stores card details.</p></details>
-      <details class="give-faq"><summary>Can I cancel a monthly gift?</summary><p>In a real launch, yes, at any time, with a link in the receipt email. In this demo no monthly gift is ever started.</p></details>
-      <details class="give-faq"><summary>Will I get a receipt?</summary><p>A real launch would email a receipt from Stripe. The demo shows the summary of your test gift on the next page instead.</p></details>
-    </section>
   </div>
 </section>
 </div>

@@ -2095,20 +2095,3 @@ label.check {
 .give__summary-note { margin: var(--space-8) 0 0; }
 .give__trust { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-16); }
 .give__trust li { padding-left: var(--space-16); border-left: 3px solid var(--sun); }
-
-/* Giving demo: extra sections below the form */
-.give-more { margin-top: var(--space-48, 3rem); }
-.give-more__title { margin: 0 0 var(--space-16); font-size: var(--text-h3); line-height: var(--leading-h3); }
-.give-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-16); }
-@media (min-width: 760px) { .give-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.give-card { padding: var(--space-24); background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
-.give-card h3 { margin: 0 0 var(--space-8); color: var(--navy); font-size: 1.15rem; }
-.give-card p { margin: 0 0 var(--space-12); }
-.give-steps { margin: 0; padding-left: var(--space-24); display: grid; gap: var(--space-12); max-width: 46rem; }
-.give-test { padding: var(--space-24); background: #FFFBE6; border-left: 4px solid var(--sun); border-radius: var(--radius); max-width: 46rem; }
-.give-test p { margin: 0; }
-.give-faq { max-width: 46rem; border-bottom: 1px solid var(--line); padding: var(--space-12) 0; }
-.give-faq summary { cursor: pointer; font-weight: 600; min-height: 32px; }
-.give-faq summary:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
-.give-faq p { margin: var(--space-8) 0 0; }
-@media print { .give__print, .give-more .arrow-link { display: none; } }

@@ -145,8 +145,16 @@
           var d = digits(b.value);
           b.value = '';
           if (!d) { sync(); return; }
-          var n = fill(idx, d);
-          if (n > 1 || idx < len - 1) focusBox(idx + n);
+          if (idx === 0 && d.length >= len) {
+            // Full autofilled code into box 0 distributes across all boxes.
+            fill(0, d);
+            focusBox(len - 1);
+            return;
+          }
+          // Ordinary edit: keep only the newest digit in this box so adjacent boxes are never overwritten.
+          b.value = d.charAt(d.length - 1);
+          sync();
+          if (idx < len - 1) focusBox(idx + 1);
         });
         b.addEventListener('keydown', function (e) {
           if (e.key === 'Backspace' && !b.value && idx > 0) {

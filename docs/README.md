@@ -46,7 +46,7 @@ Sorted Tue Dec 1. Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); tha
 | [`AI_DISCLOSURE_DRAFT.md`](AI_DISCLOSURE_DRAFT.md) | Team AI disclosure, due Thursday |
 | [`ADAPTIVE_SITE_PLAN.md`](ADAPTIVE_SITE_PLAN.md) | Lite and full site-mode rules (the code follows this) |
 | [`SITE_CONTENT_INVENTORY.md`](SITE_CONTENT_INVENTORY.md), [`WEBSITE_LAYOUT.md`](WEBSITE_LAYOUT.md), [`WEBSITE_MASTER_PROMPT.md`](WEBSITE_MASTER_PROMPT.md) | Public site content and layout reference |
-| [`REPO_STRUCTURE.md`](REPO_STRUCTURE.md) | Pointer to `../AGENTS.md` §2 (older Nov 30 / Dec 1 snapshots and trackers live in [`archive/`](archive/)) |
+| [`REPO_STRUCTURE.md`](REPO_STRUCTURE.md) | Pointer to `../AGENTS.md` §2 (older Nov 30 / Dec 1 snapshots and trackers are archived in `docs/archive/` on GitHub and omitted from the submission ZIP) |
 
 ## System & Stack Diagrams
 

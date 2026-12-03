@@ -314,3 +314,20 @@ Parker approved ("can we do a deploy right now? go"). No migrations, and nothing
 **Not checked:** nothing signed-in (admin screens, field app after login), and how the pages look.
 
 **Way back:** version `srca-b344ab7-20261202120739` (same schema, so a plain version swap).
+
+## 14. Migration 023 + deploy `b571037` (Wed Dec 2, 10:12–10:33 PM MT)
+
+Parker approved ("go deploy"). Added migration `023_demo_gifts.sql` (`demo_gifts` table + `demo_gifts_id_seq` for `/admin/gifts`), so this deploy ran the full snapshot + short-lived migration runner + Immutable deploy path (`RUN_ID=deploy-b571037`, `EXPECT_MIGRATIONS=023`, `EXPECT_BEFORE=22`, `EXPECT_AFTER=23`, `PREV_LABEL=srca-8e36c75-20261202172325`, `SNAP_PREFIX=srca-db-pre-023`).
+
+| Step | Result |
+|---|---|
+| Full check on `b571037` (local PostgreSQL 16) | `check: PASS` (379/379 tests, 0 fail, 0 skipped) |
+| G0 + Snapshot (22:13–22:18) | `srca-prod` Ready/Green/Ok on `srca-8e36c75-20261202172325`; encrypted snapshot `srca-db-pre-023-202612022213` available |
+| Bundle (22:18) | `srca-b571037-20261202221804`, sha256 `008ecf23c017248ab1eb4774e09e05b6623c988a565114f62f627a16ab98dd2e`, 23 migrations, non-overwriting S3 upload |
+| Runner + Bootstrap + Verify (22:18–22:22) | G2–G7 PASS: runner `i-0bc066412f372ddd2` applied `023_demo_gifts.sql` once (ledger 23, `srca_app` role & seed accounts unchanged); exact least-privilege grants verified on `demo_gifts` and `demo_gifts_id_seq`; preflight `schema up to date (23 migrations)`; master secret revoked & verified `AccessDenied`; `appboot` `/health` 200; runner + temp role/policy/profile/volume deleted |
+| Immutable deploy (22:23–22:32) | G8 PASS: `policy-honored:y`, instance `i-09854ce6b78b1042e` → `i-0005f5900353f7cc7`, Ready/Green/Ok on `srca-b571037-20261202221804`, 0 ERROR events, 0 ALB 5xx during and after deploy |
+| Smoke + live checks (22:33) | 15/15 runbook smoke PASS + 12/12 extra page checks 200 (`/`, `/about`, `/our-work/education`, `/map`, `/businesses`, `/accountability`, `/get-involved`, `/contact`, `/privacy`, `/field/`, `/field/sw.js`, `/health`); preflight logged `schema up to date (23 migrations)`; 0 `web.stdout` ERROR lines; live `/map` CSP includes `https://tile.openstreetmap.org` |
+
+**What went live:** `/give` Stripe test-mode giving demo & `/admin/gifts` (#167, #170, #179), 1440p v2 hero video (#166), home page copy/layout polish (#171–#174), public spacing & 44px tap targets (#181, #182), OpenStreetMap impact map with pillar-shaped pins (#183), singular pillar labels (#169), field app step-by-step redesign + draft safety + honest conflict/consent copy + polish (#140–#142, #168, #175–#178), and updated repo/grader docs (#187–#190).
+
+**Way back:** version `srca-8e36c75-20261202172325` (additive migration 023 is backwards-compatible), or snapshot `srca-db-pre-023-202612022213`.

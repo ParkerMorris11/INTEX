@@ -1,6 +1,6 @@
 # SR&C INTEX — Requirements Progress (Team 4-07)
 
-Last updated: **Wed Dec 2, 3:10 PM MT**, against `origin/main` @ `05d2ff1` (live prod `8e36c75` since 5:33 PM Dec 2). Source of truth for requirement text: [`rubric/`](rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md). What to build next: [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md).
+Last updated: **Wed Dec 2, 3:10 PM MT**, against `origin/main` @ `05d2ff1` (live prod `b571037` since 10:33 PM Dec 2). Source of truth for requirement text: [`rubric/`](rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md). What to build next: [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md).
 
 **How this update was done:** Re-check at 6 AM Wed Dec 2 against `main`. One checker per section re-read every row. Every proposed "done" was re-checked by a second checker, which refused 6 of them (CL-A02, CL-D02, CL-E02, CL-E03, CL-F03, 404-01); those rows were not moved to done. A script confirmed every cited file is on `origin/main` and every cited PR is merged. 80 rows changed: 17 changed status (7 to done, 1 from at risk to in progress, 9 from not started to in progress) and 63 had stale notes corrected. An open PR counts as in progress, never done. Rows that only a person can prove (FigJam, Trello, portal uploads, live AWS, real-phone test, rehearsals) were left alone unless a file on `main` proves a change, so IS 401 and Presentation may be behind the truth. `CL-F11` and `CL-D11` are never marked done without the human run.
 

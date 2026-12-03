@@ -106,7 +106,7 @@ test('BUG-12: reviewer fixing their own returned entry transitions it back to pe
     entry_date: entry.entry_date,
     people_served: 6,
     notes: `TEST dual fixed ${h.RUN}`,
-    version_number: entry.version_number,
+    version_number: entry.version_number + 1,
   });
   assert.equal(fixed.status, 200, fixed.text);
   assert.equal(fixed.json().entry.review_status, 'pending');

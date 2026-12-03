@@ -17,8 +17,8 @@
 // v3: one-person-per-photo consent guidance in form.js.
 // v13: empty-state cards and photo dropzone styles.
 // v4: safe update (no unconditional skipWaiting), no-CSRF login offline fallback.
-// v14: BUG-01/02/03/08/13 fixes in form.js, db.js, sync.js, photos.js, app.js.
-const CACHE_VERSION = 'srca-field-v14';
+// v15: PERF-03 metadata-only photo reads in db.js, sync.js, app.js.
+const CACHE_VERSION = 'srca-field-v15';
 const SHELL = [
   '/field/',
   '/field/css/field.css',

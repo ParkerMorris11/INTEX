@@ -117,6 +117,30 @@ export const entries = {
 
 export const photos = {
   all: () => withStore('photos', 'readonly', (s) => done(s.getAll())),
+  allMeta: () =>
+    withStore('photos', 'readonly', (s) => {
+      if (typeof s.openCursor !== 'function') {
+        return done(s.getAll()).then((rows) => rows.map((p) => ({
+          photo_uuid: p.photo_uuid, entry_local_id: p.entry_local_id, status: p.status,
+          size: p.size || 0, next_try_at: p.next_try_at || null, last_error: p.last_error || null, attempts: p.attempts || 0,
+        })));
+      }
+      return new Promise((resolve, reject) => {
+        const out = [];
+        const req = s.openCursor();
+        req.onsuccess = (ev) => {
+          const cur = ev.target.result;
+          if (!cur) return resolve(out);
+          const p = cur.value;
+          out.push({
+            photo_uuid: p.photo_uuid, entry_local_id: p.entry_local_id, status: p.status,
+            size: p.size || 0, next_try_at: p.next_try_at || null, last_error: p.last_error || null, attempts: p.attempts || 0,
+          });
+          cur.continue();
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }),
   forEntry: (localId) =>
     withStore('photos', 'readonly', (s) => done(s.index('by_entry').getAll(localId))),
   put: (photo) => withStore('photos', 'readwrite', (s) => done(s.put(photo))),

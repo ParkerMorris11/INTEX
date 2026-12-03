@@ -155,7 +155,14 @@ function emptyState(kind, title, text, action) {
 }
 
 async function showList() {
-  const [allEntries, photos] = await Promise.all([store.entries.all(), store.photos.all()]);
+  const [allEntries, photos] = await Promise.all([store.entries.all(), store.photos.allMeta()]);
+  const photosByEntry = new Map();
+  for (const p of photos) {
+    let stat = photosByEntry.get(p.entry_local_id);
+    if (!stat) { stat = { total: 0, uploaded: 0 }; photosByEntry.set(p.entry_local_id, stat); }
+    stat.total += 1;
+    if (p.status === 'uploaded') stat.uploaded += 1;
+  }
   // A live refresh can finish after the worker already opened another screen
   // (e.g. tapped "+ New entry" just as the signal dropped). Don't draw over it.
   if (['new', 'entry', 'conflict', 'saved'].includes((location.hash || '#/').split('/')[1])) return;
@@ -179,8 +186,8 @@ async function showList() {
   const items = entries.filter((e) => !needsFix(e)).map((e) => {
     const [sLabel, sClass] = syncBadge(e);
     const rb = reviewBadge(e);
-    const ps = photos.filter((p) => p.entry_local_id === e.local_id);
-    const sent = ps.filter((p) => p.status === 'uploaded').length;
+    const ps = photosByEntry.get(e.local_id) || { total: 0, uploaded: 0 };
+    const sent = ps.uploaded;
     const href = entryHref(e);
     return h('li', {},
       h('a', { class: 'entry-card', href },
@@ -190,7 +197,7 @@ async function showList() {
           h('span', { class: `badge ${sClass}` }, sLabel)),
         h('div', { class: 'entry-meta' }, `${projectName(e.data.project_id)} · ${e.data.entry_date}`,
           e.data.people_served != null ? ` · ${e.data.people_served} people` : ''),
-        ps.length ? h('div', { class: 'entry-meta' }, `Photos: ${sent} of ${ps.length} uploaded`) : null,
+        ps.total ? h('div', { class: 'entry-meta' }, `Photos: ${sent} of ${ps.total} uploaded`) : null,
         e.progress ? h('div', { class: 'entry-meta' }, e.progress) : null,
         rb ? h('span', { class: `badge small ${rb[1]}` }, rb[0]) : null,
         e.review_status === 'returned' && e.reviewer_note ? h('p', { class: 'note' }, `Leader says: ${e.reviewer_note}`) : null,

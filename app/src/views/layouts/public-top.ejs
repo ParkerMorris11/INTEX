@@ -134,9 +134,11 @@
             </li>
           <% }) %>
         </ul>
-        <a class="btn btn--donate header-donate" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Support our work</a>
+        <a class="btn btn--donate header-donate" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Ask about giving</a>
       </nav>
 
+      <%# Phone and tablet: the same giving link, short, so it is not hidden inside the Menu panel. %>
+      <a class="btn btn--donate header-give" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Give</a>
       <a class="menu-link" href="#footer-nav">Menu</a>
       <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="mobile-panel">
         <span class="nav-toggle__icon" aria-hidden="true">
@@ -217,7 +219,7 @@
             <% } %>
           </div>
         <% } %>
-        <a class="btn btn--donate btn--block" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Support our work</a>
+        <a class="btn btn--donate btn--block" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Ask about giving</a>
         <p class="mobile-panel__staff"><a href="/login"<% if (isPage('/login')) { %> aria-current="page"<% } %>>Staff sign in</a></p>
       </div>
     </div>

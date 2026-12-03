@@ -283,6 +283,11 @@ html[data-mode="full"] .site-header { --m: var(--motion-slow); }
   display: flex;
   width: 100%;
 }
+/* Phone and tablet: a short "Give" button next to Menu (the full one lives in the panel). */
+.site-header .header-give {
+  margin-left: auto;
+  padding-inline: var(--space-16);
+}
 
 /* Phone menu control: no-JS anchor to #footer-nav vs JS toggle button */
 .menu-link,
@@ -972,6 +977,11 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
 }
 .door p { margin: 0 0 var(--space-16); }
 .door .arrow-link { margin-top: auto; }
+.door .door__note {
+  margin: 0 0 var(--space-16);
+  font-size: var(--text-small);
+  color: var(--text-muted);
+}
 
 .page-head {
   background: var(--sand);
@@ -1939,6 +1949,7 @@ label.check {
     margin-left: auto;
   }
   .site-header .header-donate { min-height: 44px; }
+  .site-header .header-give { display: none; }
   .menu-link,
   .js .menu-link,
   .nav-toggle,

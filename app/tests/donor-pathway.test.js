@@ -36,3 +36,15 @@ test('home page links to /get-involved/donor without promising online checkout',
   assert.match(res.text, /href="\/get-involved\/donor"/);
   assert.match(res.text, /Ask about giving/);
 });
+
+test('every giving button says the same thing and says what happens next', async () => {
+  const res = await anon.get('/');
+  assert.equal(res.status, 200);
+  assert.doesNotMatch(res.text, /Support our work/);
+  // Header button, phone panel button and the Give column link all use one label.
+  assert.ok((res.text.match(/>Ask about giving/g) || []).length >= 3);
+  // Short phone button beside Menu, so giving is not hidden in the panel.
+  assert.match(res.text, /class="btn btn--donate header-give"[^>]*>Give<\/a>/);
+  assert.match(res.text, /no payment is taken here/);
+  assert.match(res.text, /href="\/accountability">See how money is tracked/);
+});

@@ -1,6 +1,6 @@
 # The Whole Project on a Page: Team 4-07
 
-Written Mon Nov 30, evening. This is the one place that shows how everything fits together this week. The direction comes from [`BIG_PICTURE_DIRECTION.md`](BIG_PICTURE_DIRECTION.md). The day-to-day tracking is in [`COMMAND_CENTER.md`](COMMAND_CENTER.md), and the build board is in [`BUILD_COMMAND_CENTER.md`](BUILD_COMMAND_CENTER.md).
+Written Mon Nov 30, evening. This is the one place that shows how everything fits together this week. The direction comes from [`BIG_PICTURE_DIRECTION.md`](BIG_PICTURE_DIRECTION.md). The archived day-to-day trackers are in [`archive/COMMAND_CENTER.md`](archive/COMMAND_CENTER.md) and [`archive/BUILD_COMMAND_CENTER.md`](archive/BUILD_COMMAND_CENTER.md) (current status is in [`../context.md`](../context.md)).
 
 ## TL;DR
 - **We build one pipeline.** Samuel logs WASH and school-fee work offline. Staff approve it with consent. The public site and map update from the approved entries. Nothing is hardcoded.
@@ -175,7 +175,7 @@ Written Mon Nov 30, evening. This is the one place that shows how everything fit
 
 ## 10. Decisions only the team can make
 
-**Tue 9:00, before the schema session** (D-numbers match the [build board's decision log](BUILD_COMMAND_CENTER.md#4-decision-log), which has the defaults and reasons):
+**Tue 9:00, before the schema session** (D-numbers match the [archived build board's decision log](archive/BUILD_COMMAND_CENTER.md#4-decision-log), which has the defaults and reasons):
 - **D1** Field-staff role (submit-only). ✅ *MFA already decided: once per new phone for all staff.*
 - **D2** Photo storage
 - **D3** Map library

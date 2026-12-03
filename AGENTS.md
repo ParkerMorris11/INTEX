@@ -41,32 +41,40 @@ One app, three surfaces: public site `/`, admin `/admin` (login `/login`), offli
 Real tree (keep it this way; reconcile `docs/REPO_STRUCTURE.md` against this, not the other way round):
 
 ```
-AGENTS.md  CLAUDE.md  README.md
-.github/pull_request_template.md
+AGENTS.md  CLAUDE.md  README.md  context.md
+.github/pull_request_template.md  .github/workflows/
+scripts/                      make-submission-zip.sh (IS 403 submission ZIP)
 app/                          the one Express app (Beanstalk deploys this folder)
   server.js  Procfile  package.json  .nvmrc  .env.example
-  src/app.js                  express setup, helmet, sessions, route mounting
+  certs/                      public AWS RDS CA bundle (rds-ap-southeast-2-bundle.pem)
+  src/app.js                  express setup, helmet/CSP, sessions, route mounting
   src/config/                 env.js, db.js (pg Pool), loadSecrets.js, ssl.js, aws.js
-  src/middleware/             auth, permissions, csrf, rateLimit, audit, readOnly, fieldOnlyGuard
+  src/middleware/             auth, permissions, csrf, rateLimit, audit, readOnly, fieldOnlyGuard, siteMode, canonicalRedirect
   src/routes/public/          /, /about, /our-work/:pillar, /map, /businesses, /accountability, /get-involved, /contact, /privacy
-  src/routes/admin/           /admin dashboard, review queue, CRM, site editor, consent, users/roles, AI settings
+  src/routes/give.js          /give Stripe test-mode giving demo (off by default)
+  src/routes/admin/           /admin dashboard, review queue, CRM, gifts, site editor, consent, users/roles, AI settings
   src/routes/auth/            /login, /field/login, /logout, MFA, password, preview-as-role
   src/routes/api/             field.js (sync), public.js (stats, map), inquiries.js
-  src/services/               business logic (stats, triageRules, consent, email, photos, ai/)
+  src/services/               business logic (stats, triageRules, consent, email, photos, stripe, ai/)
   src/views/{public,admin,auth,layouts}/   EJS templates
-  src/db/migrations/  src/db/seeds/  migrate.js  bootstrap.js
-  public/                     static css/js/img for public + admin
+  src/db/migrations/  src/db/seeds/  migrate.js  bootstrap.js  preflight.js
+  public/                     static css/js/img/data for public + admin
   field-app/                  the offline PWA (index.html, sw.js, js/, manifest)
   tests/                      *.test.js + helpers/ + fixtures/   (see tests/README.md)
   scripts/                    smoke, check, scrub-check, eval_rubric, evaluate_ai_triage, a11y-*
-  infra/cloudformation/       VPC template (IS 404 extra credit)
-  .ebextensions/  .platform/  Beanstalk config + deploy hooks
+  infra/cloudformation/       VPC templates: srca-vpc.yaml (live) + srca-vpc-next.yaml (IS 404 extra credit)
+  .ebextensions/  .platform/  Beanstalk config + deploy hooks (predeploy/01_db_preflight.sh, postdeploy/02_email_dispatch.sh)
 docs/
   rubric/                     requirements + self-grading rubric (R1–R5)
   guidelines/                 DEFINITION_OF_DONE, TESTING, EVALS, rubric_scorecard.json
-  ai/                         AI accuracy report (generated)
+  is402/                      ERD (SRCA_ERD.png/svg/dbml), normalization workbooks, srca_init.sql, verification
+  is404/                      IS404_PDF.md, RUNBOOK_BOOTSTRAP_AND_DEPLOY.md, diagrams/ (PNG/HTML), evidence/
+  ops/                        COSTS, SES_SETUP, BACKUP_RESTORE, BUILD_VS_BUY, DATA_RETENTION_MATRIX
+  admin/  field/  ai/         staff how-tos, Slow-3G/offline evidence, AI product spec & accuracy report
+  design/  branding/  figjam/ UI specs, brand kit, IS 401 FigJam text
   plans/                      one file per plan (written on docs/* branches)
   worklog/                    one file per day: what was done (PRs, deploys, open items)
+  archive/                    superseded trackers, drafts and history (excluded from submission ZIP)
 ```
 
 New route? Put it in the matching `src/routes/<surface>/`, its view in `src/views/<surface>/`, its logic in `src/services/`, its test in `app/tests/`.

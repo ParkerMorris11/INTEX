@@ -1,5 +1,13 @@
-<%# Admin layout, bottom half. Closes the <main> and shell opened in admin-top. %>
-    </main>
+<%# Admin layout, bottom half. Closes the <main>, workspace, and shell opened in admin-top. %>
+<% const assetQ = locals.assetVersion ? '?v=' + locals.assetVersion : ''; %>
+      </main>
+    </div>
   </div>
+  <script src="/js/admin.js<%= assetQ %>" defer></script>
+  <% if (locals.loadAdminMap) { %>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+  <script src="/js/admin-map.js<%= assetQ %>" defer></script>
+  <% } %>
 </body>
 </html>

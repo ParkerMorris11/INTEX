@@ -19,10 +19,10 @@ const db = require('../config/db');
 
 // List consent records for the admin page. Newest first; withdrawn ones stay
 // visible (with a "Withdrawn" badge) so staff can see the history.
-async function listConsents({ includeWithdrawn = true } = {}) {
+async function listConsents({ includeWithdrawn = true, page = 1 } = {}) {
   const { rows } = await db.query(
     `SELECT cr.id, cr.person_name, cr.is_minor, cr.guardian_name, cr.guardian_relationship,
-            cr.permitted_uses, cr.recorded_at, cr.withdrawn_at,
+            cr.permitted_uses, cr.recorded_at, cr.withdrawn_at, cr.consent_given_at,
             cr.field_entry_id, cr.media_id,
             u.full_name AS recorded_by_name,
             fe.entry_date,
@@ -32,7 +32,8 @@ async function listConsents({ includeWithdrawn = true } = {}) {
        LEFT JOIN field_entries fe ON fe.id = cr.field_entry_id
       ${includeWithdrawn ? '' : 'WHERE cr.withdrawn_at IS NULL'}
       ORDER BY cr.withdrawn_at IS NOT NULL, cr.recorded_at DESC
-      LIMIT 500`
+      LIMIT 51 OFFSET $1`,
+    [(Math.max(1,Math.min(100000,Number(page)||1))-1)*50]
   );
   return rows;
 }
@@ -45,7 +46,9 @@ async function withdrawConsent(consentId, actorUserId) {
 
     // Lock the row so two staff clicking at once can't double-process it.
     const found = await client.query(
-      'SELECT id, field_entry_id, media_id, withdrawn_at FROM consent_records WHERE id = $1 FOR UPDATE',
+      // NO KEY UPDATE serializes withdrawals but permits FK key-share checks
+      // while a coverage confirmation is finishing on the same event.
+      'SELECT id, field_entry_id, media_id, withdrawn_at FROM consent_records WHERE id = $1 FOR NO KEY UPDATE',
       [consentId]
     );
     if (!found.rows.length) {
@@ -58,21 +61,20 @@ async function withdrawConsent(consentId, actorUserId) {
       return { ok: true, alreadyWithdrawn: true, mediaUnpublished: 0 };
     }
 
+    // Unpublish only this asset and items explicitly linked to this person's
+    // consent. Other correctly consented photos on a visit stay eligible.
+    // Keeping the files (not deleting them)
+    // means the audit trail stays intact and nothing breaks foreign keys.
+    const media = await client.query(
+      `WITH targets AS (SELECT m.id FROM media_assets m WHERE m.is_public AND
+          (m.id=$1 OR m.id IN (SELECT ci.media_id FROM consent_items ci JOIN consent_item_subjects cs ON cs.item_id=ci.id WHERE cs.consent_id=$2))
+          ORDER BY m.id FOR UPDATE)
+       UPDATE media_assets m SET is_public=FALSE,public_url=NULL FROM targets t WHERE m.id=t.id RETURNING m.id`,
+      [consent.media_id, consentId]
+    );
     await client.query(
       'UPDATE consent_records SET withdrawn_at = NOW(), withdrawn_by = $2 WHERE id = $1',
       [consentId, actorUserId]
-    );
-
-    // Unpublish linked media: the asset on the consent row plus every photo
-    // attached to the same field entry. Keeping the files (not deleting them)
-    // means the audit trail stays intact and nothing breaks foreign keys.
-    const media = await client.query(
-      `UPDATE media_assets
-          SET is_public = FALSE, public_url = NULL
-        WHERE id = $1
-           OR id IN (SELECT fep.media_id FROM field_entry_photos fep WHERE fep.entry_id = $2)
-        RETURNING id`,
-      [consent.media_id, consent.field_entry_id]
     );
 
     await client.query(

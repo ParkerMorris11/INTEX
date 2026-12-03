@@ -65,7 +65,7 @@ function forbidden(req, res, message = 'You do not have access to this page.') {
     title: 'No access',
     heading: 'You don’t have access to this page',
     message,
-    link: req.user && !isAdminUser(req.user) ? { href: '/field', text: 'Go to the field app' } : { href: '/', text: 'Go to the home page' },
+    link: req.user && !isAdminUser(req.user) ? { href: '/field/', text: 'Go to the field app' } : { href: '/', text: 'Go to the home page' },
   });
 }
 

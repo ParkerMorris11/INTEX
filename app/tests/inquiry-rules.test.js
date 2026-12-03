@@ -776,7 +776,7 @@ test('/contact serves conditional field markup, external inquiry-form.js, and st
   assert.match(page.text, /name="giving_range"/);
 
   // External deferred script loaded; no inline event handlers or inline script bodies.
-  assert.match(page.text, /<script src="\/js\/inquiry-form\.js" defer><\/script>/);
+  assert.match(page.text, /<script src="\/js\/inquiry-form\.js(?:\?v=[0-9a-f]+)?" defer><\/script>/);
   assert.doesNotMatch(page.text, /\bon(change|click|submit|input)=/i);
   assert.doesNotMatch(page.text, /<script(?![^>]*\bsrc=)[^>]*>/i);
 

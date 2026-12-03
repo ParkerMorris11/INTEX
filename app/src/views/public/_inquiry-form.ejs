@@ -157,6 +157,6 @@
   </div>
 </form>
 <% if (showTypeSelect) { %>
-<script src="/js/inquiry-form.js" defer></script>
+<script src="/js/inquiry-form.js<%= locals.assetVersion ? '?v=' + locals.assetVersion : '' %>" defer></script>
 <% } %>
 

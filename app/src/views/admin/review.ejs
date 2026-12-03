@@ -38,20 +38,44 @@
   }
   const consentLabel = { website_and_donor_reports: 'Website and donor reports', donor_reports_only: 'Donor reports only', internal_only: 'Internal only' };
 %>
-<header class="page-head">
-  <h1>Review queue</h1>
-  <p class="muted"><%= entries.length %> entr<%= entries.length === 1 ? 'y' : 'ies' %> waiting.</p>
+<header class="page-head page-head-row">
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li aria-current="page">Review queue</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Review queue</h1>
+      <%- include('_help', {
+        label: 'How field review works',
+        text: 'Approving an entry adds its numbers to public totals right away. Returning an entry sends it back to the field worker with your feedback.',
+        limit: 'Entries with a sync conflict must be resolved before they can be approved. Approving an entry does not automatically publish its photos.'
+      }) %>
+    </div>
+    <p class="page-lead num"><%= entries.length %> entr<%= entries.length === 1 ? 'y' : 'ies' %> waiting for review.</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-secondary" href="/admin/conflicts">Sync conflicts</a>
+    <a class="btn btn-secondary" href="/admin/corrections">Result corrections</a>
+  </div>
 </header>
 
-<details class="help-banner">
-  <summary>How review works</summary>
-  <p>Approving an entry adds its numbers to the public site right away. Photos stay private until someone with publish access publishes them in the Photos table below, and only if the person's consent allows website use (a guardian is required for children). Exact GPS and notes always stay private.</p>
-</details>
+<%- include('_help', {
+  banner: true,
+  label: 'How to use this page',
+  text: 'Review pending field entries in the first table, then manage photos on approved entries in the second table below.',
+  steps: [
+    'If an entry shows a Conflict badge, compare the Phone and Server versions and click Keep server version (or Return with feedback).',
+    'Click Approve to include the entry numbers in public totals, or enter a note and click Return.',
+    'In Photos on approved entries, verify consent and alt text before publishing a photo.'
+  ],
+  limit: 'Exact GPS coordinates and internal notes always stay private.'
+}) %>
 
 <% if (!entries.length) { %>
-  <p class="empty">Nothing to review. Nice work.</p>
+  <div class="panel"><p class="empty">Nothing to review. Nice work.</p></div>
 <% } else { %>
-  <div class="table-wrap">
+  <div class="table-wrap" role="region" aria-label="Field entries waiting for review" tabindex="0">
     <table class="data-table">
       <caption class="visually-hidden">Field entries waiting for review</caption>
       <thead>
@@ -151,7 +175,7 @@
   <% if (!photos.length) { %>
     <p class="empty">No photos on approved entries yet.</p>
   <% } else { %>
-    <div class="table-wrap">
+    <div class="table-wrap" role="region" aria-label="Photos on approved entries" tabindex="0">
       <table class="data-table">
         <caption class="visually-hidden">Photos on approved entries and whether they are public</caption>
         <thead>
@@ -169,6 +193,7 @@
               <td>
                 <img class="review-thumb" src="/admin/review/photos/<%= p.media_id %>/file" alt="<%= p.alt_text || ('Photo ' + p.media_id + ' from entry ' + p.entry_id) %>" loading="lazy" width="120">
                 <br><span class="muted">#<%= p.media_id %> · <%= p.photo_kind %></span>
+                 <% if(can('consent:manage')){ %><p><a href="/admin/consent/coverage/media/<%= p.media_id %>">Inspect or record consent coverage</a></p><% } %>
               </td>
               <td>#<%= p.entry_id %> <span class="muted"><%= String(p.entry_type || '').replace(/_/g, ' ') %></span><br><span class="muted"><%= fmtDate(p.entry_date) %></span></td>
               <td>

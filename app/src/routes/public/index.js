@@ -283,10 +283,14 @@ async function publicProjects({ kind, pillarSlug } = {}) {
 // Home
 // ---------------------------------------------------------------------------
 router.get('/', wrap(async (req, res) => {
-  const [homeStats, cms] = await Promise.all([
+  const pillarSlugs = Object.keys(PILLAR_COPY);
+  const [homeStats, cms, ...pillarRows] = await Promise.all([
     safely(() => stats.getHomeStats(), null),
     cmsSections('home'),
+    ...pillarSlugs.map((slug) => safely(() => stats.getPillarStats(slug), null)),
   ]);
+  const pillarStats = {};
+  pillarSlugs.forEach((slug, i) => { pillarStats[slug] = pillarRows[i]; });
   res.render('public/home', {
     title: null,
     active: 'home',
@@ -297,6 +301,7 @@ router.get('/', wrap(async (req, res) => {
     stats: homeStats,
     cms,
     pillarCopy: PILLAR_COPY,
+    pillarStats,
   });
 }));
 

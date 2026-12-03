@@ -8,10 +8,9 @@
   // (or is hidden), we show the built-in default below instead.
   const cmsData = (typeof cms !== 'undefined' && cms) || {};
   const hero = cmsData.hero || {
-    title: 'Helping families in the Solomon Islands rise',
-    body_text: 'Solomon Rise & Care works with local people to keep kids in school, bring clean water and safe homes, and create steady jobs.'
+    title: 'Helping Solomon Islands families build lasting opportunity.',
+    body_text: 'Locally led work supporting education, clean water and shelter, and meaningful employment.'
   };
-  const heroCta = hero.cta_label && hero.cta_url ? { label: hero.cta_label, url: hero.cta_url } : { label: 'Get involved', url: '/get-involved' };
   const impactIntro = cmsData.impact_intro || { title: 'Our work so far', body_text: '' };
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 
@@ -20,6 +19,13 @@
   // only after the mode is "full".
   const heroMediaHost = (locals.siteMode === 'auto' || locals.siteMode === 'full') ? (locals.mediaHost || '') : '';
 
+  const pillarIcon = {
+    education: '<svg class="pillar-card__icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><path d="M24 9 4 19l20 10 20-10L24 9Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 24v9c0 3 5.4 6 12 6s12-3 12-6v-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M44 19v13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
+    'water-shelter': '<svg class="pillar-card__icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><path d="M24 5C17 15 12 21 12 28a12 12 0 0 0 24 0c0-7-5-13-12-23Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 30a6 6 0 0 0 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
+    jobs: '<svg class="pillar-card__icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><rect x="5" y="15" width="38" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M17 15v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M5 26h38" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>'
+  };
+  const pillarLink = { education: 'Explore Education', 'water-shelter': 'Explore Water & Shelter', jobs: 'Explore Job Creation' };
+  const pillarStatsBy = (typeof pillarStats !== 'undefined' && pillarStats) || {};
   const pillarSwatch = { education: 'edu', 'water-shelter': 'water', jobs: 'jobs' };
   const arrow = '<svg class="arrow-link__icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 %>
@@ -47,8 +53,8 @@
       <h1 id="hero-title" class="hero__title" data-shimmer><%= hero.title %></h1>
       <p class="hero__lead"><%= hero.body_text %></p>
       <div class="btn-row hero__actions">
-        <a class="btn btn--light" href="<%= heroCta.url %>"><%= heroCta.label %></a>
-        <a class="btn btn--outline-light" href="/map">See our impact map</a>
+        <a class="btn btn--donate" href="/get-involved">Give or partner</a>
+        <a class="btn btn--outline-light" href="/accountability">See our impact</a>
       </div>
     </div>
   </div>
@@ -57,23 +63,32 @@
 <%# Everything after the hero. In full mode this block slides up over the sticky hero. %>
 <div class="page-cover">
 
-<%# ---------- 2. Mission ----------
-    The mission is SR&C's own sentence, word for word (docs/SITE_CONTENT_INVENTORY.md, Home, "Mission").
-    The paragraph beside it is the History text from the About page. %>
+<%# ---------- 2. Mission + community story ----------
+    The mission is SR&C's own sentence (docs/SITE_CONTENT_INVENTORY.md, Home, "Mission"). The line under
+    it is from the About page. The photo is one of the cleared field photos; its caption says only what it shows. %>
 <section class="band band--sand mission" aria-labelledby="mission-heading">
-  <div class="container mission__grid">
-    <h2 id="mission-heading" class="kicker mission__kicker" data-reveal>Our mission</h2>
-    <div class="mission__quote" data-reveal>
-      <p>Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
-    </div>
-    <div class="mission__aside" data-reveal>
-      <p>Solomon Rise &amp; Care (SR&amp;C), formerly Solomon Bridge, is a charitable association in the Solomon Islands. Our local team in Honiara works with families on education, clean water and shelter, and local jobs.</p>
+  <div class="container mission__split">
+    <div class="mission__text" data-reveal>
+      <h2 id="mission-heading" class="kicker mission__kicker">Our mission</h2>
+      <p class="mission__statement">Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
+      <p class="mission__story">Our local team in Honiara works with families on education, clean water and shelter, and local jobs.</p>
       <a class="arrow-link" href="/about">About SR&amp;C <%- arrow %></a>
     </div>
+    <figure class="mission__figure" data-reveal>
+      <div class="media-4x3">
+        <img src="/img/field/water-tanks-donated-800.jpg"
+             srcset="/img/field/water-tanks-donated-800.jpg 800w, /img/field/water-tanks-donated-1600.jpg 1600w"
+             sizes="(min-width: 900px) 45vw, 100vw"
+             width="1600" height="1066"
+             alt="A row of blue plastic water tanks outdoors. White lettering on the nearest tank reads: Donated by The Church of Jesus Christ of Latter-day Saints."
+             loading="lazy" decoding="async">
+      </div>
+      <figcaption class="field__caption">Blue water tanks in a row. The lettering says who donated them.</figcaption>
+    </figure>
   </div>
 </section>
 
-<%# ---------- 3. The numbers ---------- %>
+<%# ---------- 3. Live impact strip (every number is counted live from approved field reports) ---------- %>
 <section class="band band--navy on-dark numbers" aria-labelledby="stats-heading">
   <div class="container">
     <header class="band__head" data-reveal>
@@ -81,7 +96,6 @@
       <% if (impactIntro.body_text) { %><p class="band__lead"><%= impactIntro.body_text %></p><% } %>
     </header>
     <% if (stats && stats.tiles) { %>
-      <!-- Every number here is counted live from approved field reports. -->
       <ul class="figures">
         <% stats.tiles.forEach(function (t, i) { %>
           <li class="figure" data-reveal data-reveal-step="<%= i % 4 %>">
@@ -93,9 +107,9 @@
       </ul>
       <p class="figures__asof" data-reveal>
         <% if (stats.asOfLabel) { %>
-          Counted from field reports that SR&amp;C reviewers have approved. Updated <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>. <a href="/accountability">See how we count</a>.
+          As of <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>. Counted from field reports that SR&amp;C reviewers have approved. <a href="/accountability">See how we count</a>.
         <% } else { %>
-          No checked field reports yet. Numbers will show here once staff approve them.
+          No checked field reports yet. Numbers will show here once staff approve them. <a href="/accountability">See how we report</a>.
         <% } %>
       </p>
     <% } else { %>
@@ -104,76 +118,30 @@
   </div>
 </section>
 
-<%# ---------- 4. Three pillar bands (words from PILLAR_COPY in routes/public/index.js) ---------- %>
+<%# ---------- 4. Three pillars (words from PILLAR_COPY in routes/public/index.js; numbers live) ---------- %>
 <section class="band pillars" aria-labelledby="pillars-heading">
   <div class="container">
     <header class="band__head" data-reveal>
       <h2 id="pillars-heading" class="band__title">What we do</h2>
     </header>
-  </div>
-  <% Object.keys(pillarCopy).forEach(function (slug, i) { const p = pillarCopy[slug]; %>
-    <article class="pillar-band pillar-band--<%= pillarSwatch[slug] || 'edu' %>" data-reveal>
-      <div class="container pillar-band__inner">
-        <p class="pillar-band__index" aria-hidden="true"></p>
-        <div class="pillar-band__head">
-          <h3 class="pillar-band__title"><%= p.title %></h3>
-          <p class="pillar-band__tagline"><%= p.tagline %></p>
-        </div>
-        <div class="pillar-band__body">
-          <p><%= p.intro %></p>
-          <a class="arrow-link" href="/our-work/<%= slug %>">Learn about <%= p.title %><span class="sr-only"> work</span> <%- arrow %></a>
-        </div>
-      </div>
-    </article>
-  <% }) %>
-</section>
-
-<%# ---------- 5. From the field ----------
-    ONE list of photos. To swap or remove a photo, edit this list only. Each file needs a
-    800px and a 1600px copy in app/public/img/field/. Use only photos that are cleared.
-    Alt text and captions say only what the picture plainly shows. %>
-<%
-  const fieldPhotos = [
-    {
-      file: 'water-tanks-donated',
-      width: 1600,
-      height: 1066,
-      alt: 'A row of blue plastic water tanks outdoors. White lettering on the nearest tank reads: Donated by The Church of Jesus Christ of Latter-day Saints.',
-      caption: 'Blue water tanks in a row. The lettering says who donated them.'
-    },
-    {
-      file: 'wheelchair-donated',
-      width: 1600,
-      height: 1066,
-      alt: 'A person in a sun hat sits in a wheelchair, seen from behind, on a paved path. The back of the chair reads: The Church of Jesus Christ of Latter-day Saints.',
-      caption: 'A wheelchair in use, seen from behind. The back of the chair carries the donor\'s name.'
-    }
-  ];
-%>
-<% if (fieldPhotos.length) { %>
-<section class="band band--sand field" aria-labelledby="field-heading">
-  <div class="container">
-    <header class="band__head" data-reveal>
-      <h2 id="field-heading" class="band__title">From the field</h2>
-    </header>
-    <div class="field__grid">
-      <% fieldPhotos.forEach(function (photo) { %>
-        <figure class="field__item" data-reveal>
-          <img class="field__img"
-               src="/img/field/<%= photo.file %>-800.jpg"
-               srcset="/img/field/<%= photo.file %>-800.jpg 800w, /img/field/<%= photo.file %>-1600.jpg 1600w"
-               sizes="(min-width: 900px) 50vw, 100vw"
-               width="<%= photo.width %>" height="<%= photo.height %>"
-               alt="<%= photo.alt %>" loading="lazy" decoding="async">
-          <figcaption class="field__caption"><%= photo.caption %></figcaption>
-        </figure>
+    <div class="pillar-grid">
+      <% Object.keys(pillarCopy).forEach(function (slug, i) { const p = pillarCopy[slug]; const ps = pillarStatsBy[slug]; %>
+        <article class="pillar-card pillar-card--<%= pillarSwatch[slug] || 'edu' %>" data-reveal data-reveal-step="<%= i %>">
+          <div class="media-4x3 pillar-card__visual" aria-hidden="true"><%- pillarIcon[slug] %></div>
+          <h3 class="pillar-card__title"><%= p.title %></h3>
+          <p class="pillar-card__tagline"><%= p.tagline %></p>
+          <p class="pillar-card__intro"><%= p.intro %></p>
+          <% if (ps) { %>
+          <p class="pillar-card__metric"><span class="num"><%= fmt(ps.people) %></span> <%= p.peopleLabel %></p>
+          <% } %>
+          <a class="arrow-link pillar-card__link" href="/our-work/<%= slug %>"><%= pillarLink[slug] || ('Explore ' + p.title) %> <%- arrow %></a>
+        </article>
       <% }) %>
     </div>
   </div>
 </section>
-<% } %>
 
-<%# ---------- 6. Map teaser ---------- %>
+<%# ---------- 5. Impact map + accountability proof ---------- %>
 <section class="band band--mist map-teaser" aria-labelledby="map-heading">
   <div class="container map-teaser__grid">
     <div class="map-teaser__copy" data-reveal>
@@ -187,31 +155,29 @@
   </div>
 </section>
 
-<%# ---------- 7. Get involved: giving first, partners second ---------- %>
-<section class="band band--sand involve" aria-labelledby="involve-heading">
+<section class="band proof" aria-labelledby="proof-heading">
   <div class="container">
     <header class="band__head" data-reveal>
-      <h2 id="involve-heading" class="band__title">Get involved</h2>
+      <h2 id="proof-heading" class="band__title">Locally led, openly reported</h2>
+      <p class="band__lead">Our work is run by a local team in Honiara, and you can check what we report.</p>
     </header>
-    <div class="give-block on-dark" data-reveal>
-      <div class="give-block__copy">
-        <h3 class="give-block__title">Give</h3>
-        <p class="give-block__lead">Help pay for school, clean water and local jobs.</p>
-        <p class="give-block__note">This starts a conversation: a person on our team replies, and no payment is taken here. <a href="/accountability">See how money is tracked</a>.</p>
-      </div>
-      <a class="btn btn--donate give-block__btn" href="/get-involved/donor">Ask about giving</a>
-    </div>
-    <div class="doors">
-      <article class="door" data-reveal data-reveal-step="1">
-        <h3 class="door__title">Universities</h3>
-        <p>Bring your students to work on real problems with us.</p>
-        <a class="arrow-link" href="/get-involved/university">Partner as a university <%- arrow %></a>
-      </article>
-      <article class="door" data-reveal data-reveal-step="2">
-        <h3 class="door__title">Businesses</h3>
-        <p>Sponsor a project or help local businesses grow.</p>
-        <a class="arrow-link" href="/get-involved/business">Partner as a business <%- arrow %></a>
-      </article>
+    <ul class="proof__row" data-reveal>
+      <li><a class="arrow-link" href="/accountability">View project updates <%- arrow %></a></li>
+      <li><a class="arrow-link" href="/accountability">Read our reports <%- arrow %></a></li>
+      <li><a class="arrow-link" href="/accountability">How donations are used <%- arrow %></a></li>
+      <li><a class="arrow-link" href="/about">Meet our local team <%- arrow %></a></li>
+    </ul>
+  </div>
+</section>
+
+<%# ---------- 6. Final action ---------- %>
+<section class="band band--navy on-dark final-cta" aria-labelledby="final-heading">
+  <div class="container final-cta__inner" data-reveal>
+    <h2 id="final-heading" class="band__title">Help create the next opportunity.</h2>
+    <p class="band__lead">Giving starts a conversation: a person on our team replies, and no payment is taken here. <a href="/accountability">See how money is tracked</a>.</p>
+    <div class="btn-row">
+      <a class="btn btn--donate" href="/get-involved/donor">Give or partner</a>
+      <a class="btn btn--outline-light" href="/get-involved">Become a partner</a>
     </div>
   </div>
 </section>

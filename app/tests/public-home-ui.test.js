@@ -60,3 +60,14 @@ test('light version: no web fonts, no hero picture; full version loads the fonts
   assert.match(full, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com/);
   assert.ok(!full.includes('data-fonts='));
 });
+
+test('home ending: Give leads with a real button, partners follow, pillars are not numbered', async () => {
+  const page = await anon.get('/');
+  assert.equal(page.status, 200);
+  const give = page.text.indexOf('class="give-block');
+  const partners = page.text.indexOf('class="doors"');
+  assert.ok(give > 0 && partners > give, 'Give block comes before the partner doors');
+  assert.match(page.text, /class="btn btn--donate give-block__btn"[^>]*>Ask about giving<\/a>/);
+  assert.doesNotMatch(page.text, /There are three easy ways to help/);
+  assert.doesNotMatch(page.text, /pillar-band__index[^>]*>\s*0\d/, 'no 01/02/03 numbering on the pillars');
+});

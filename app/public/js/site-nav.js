@@ -169,6 +169,27 @@
       setDropdown(!isDropdownOpen(), false);
     });
 
+    /* Keyboard: the band sits after the nav in the page, so Tab from the button goes into it,
+       and Tab past its last link carries on to the next item in the nav. */
+    function menuLinks() { return workMenu.querySelectorAll('a[href]'); }
+    workBtn.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || e.shiftKey || !isDropdownOpen()) return;
+      var links = menuLinks();
+      if (links.length) { e.preventDefault(); links[0].focus(); }
+    });
+    workMenu.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      var links = menuLinks();
+      if (!links.length) return;
+      if (e.shiftKey && e.target === links[0]) {
+        e.preventDefault();
+        workBtn.focus();
+      } else if (!e.shiftKey && e.target === links[links.length - 1]) {
+        var next = dropdownWrap.nextElementSibling && dropdownWrap.nextElementSibling.querySelector('a[href], button');
+        if (next) { e.preventDefault(); setDropdown(false, false); next.focus(); }
+      }
+    });
+
     /* Close when keyboard focus leaves the button and the band */
     header.addEventListener('focusout', function (e) {
       if (!isDropdownOpen() || !inDropdown(e.target)) return;

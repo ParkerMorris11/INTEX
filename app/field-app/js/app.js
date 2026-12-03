@@ -147,7 +147,8 @@ async function showList() {
         h('span', {}, fixReason(e)),
         h('span', { class: 'fix-go' }, 'Tap to fix ›')))))) : null;
 
-  const items = entries.map((e) => {
+  // Entries that need fixing already sit in the box above, so they are not listed twice.
+  const items = entries.filter((e) => !needsFix(e)).map((e) => {
     const [sLabel, sClass] = syncBadge(e);
     const rb = reviewBadge(e);
     const ps = photos.filter((p) => p.entry_local_id === e.local_id);
@@ -179,7 +180,7 @@ async function showList() {
   main.replaceChildren(...[
     h('h2', {}, 'Today'),
     fixBox,
-    items.length ? h('ul', { class: 'entry-list' }, items) : h('p', { class: 'empty' }, 'No work yet. Tap "+ New entry" to start.'),
+    items.length ? h('ul', { class: 'entry-list' }, items) : (toFix.length ? null : h('p', { class: 'empty' }, 'No work yet. Tap "+ New entry" to start.')),
     otherNotice,
     // Stays at the bottom of the screen while the list scrolls.
     h('div', { class: 'add-bar' }, h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry')),

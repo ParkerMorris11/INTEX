@@ -1385,6 +1385,15 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
 /* Impact map preview: drawn as SVG, no outside map service */
 .admin-map-canvas { border: 0; border-radius: 10px; background: #0A2E63; }
 .admin-map-canvas .impact-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.admin-map-canvas { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.admin-map-canvas.is-zoomed { touch-action: none; }
+.admin-map-canvas.is-dragging { cursor: grabbing; }
+.admin-map-canvas:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.impact-controls { position: absolute; top: 10px; right: 10px; z-index: 4; display: flex; flex-direction: column; gap: 1px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 14px rgba(4, 20, 46, 0.35); }
+.impact-controls button { width: 40px; height: 40px; border: 0; background: var(--white); color: var(--navy); font: 700 20px/1 inherit; cursor: pointer; }
+.impact-controls button:hover:not(:disabled) { background: #E8F0FC; }
+.impact-controls button:focus-visible { outline: 3px solid var(--sun); outline-offset: -3px; }
+.impact-controls button:disabled { color: #8A97A6; cursor: default; }
 .impact-pin { cursor: pointer; outline: none; }
 .impact-pin circle:first-child { transition: r 0.15s ease, fill-opacity 0.15s ease; }
 .impact-pin:hover circle:first-child, .impact-pin:focus circle:first-child { r: 22; fill-opacity: 0.4; }

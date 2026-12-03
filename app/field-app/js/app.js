@@ -51,6 +51,29 @@ function reviewBadge(e) {
   return ['Waiting for a leader to check it', 'pending'];
 }
 
+/**
+ * True when the worker must do something with this entry: a leader sent it
+ * back, the server refused it, a photo failed, or two copies disagree. These
+ * go in the yellow "Needs fixing" box at the top so nobody has to hunt for them.
+ */
+function needsFix(e) {
+  if (e.sync_state === 'conflict' || e.sync_state === 'needs_fix') return true;
+  if (e.sync_state === 'error' && e.server_id && !e.dirty) return true;
+  return e.review_status === 'returned' && !e.dirty;
+}
+
+function entryHref(e) {
+  return e.sync_state === 'conflict' ? `#/conflict/${e.local_id}` : `#/entry/${e.local_id}`;
+}
+
+/** Why the entry needs fixing, in the worker's words. */
+function fixReason(e) {
+  if (e.sync_state === 'conflict') return 'Someone else also changed this. Pick the one to keep.';
+  if (e.review_status === 'returned' && e.reviewer_note) return `Leader says: ${e.reviewer_note}`;
+  if (e.review_status === 'returned') return 'A leader sent this back. Open it and check it.';
+  return e.last_error || 'Open it and check it.';
+}
+
 function projectName(id) {
   return (ref?.projects || []).find((p) => p.id === Number(id))?.name || 'Project';
 }
@@ -99,14 +122,26 @@ async function showList() {
   const [allEntries, photos] = await Promise.all([store.entries.all(), store.photos.all()]);
   const entries = me ? allEntries.filter((e) => e.owner_user_id === me.id) : [];
   const otherCount = me ? allEntries.length - entries.length : 0;
-  entries.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  // Newest first, but anything that needs fixing goes to the very top.
+  entries.sort((a, b) => (Number(needsFix(b)) - Number(needsFix(a)))
+    || (b.created_at || '').localeCompare(a.created_at || ''));
+
+  const toFix = entries.filter(needsFix);
+  const fixBox = toFix.length ? h('section', { class: 'fix-box', 'aria-labelledby': 'fix-title' },
+    h('h2', { id: 'fix-title' }, `⚠ ${toFix.length} ${toFix.length === 1 ? 'needs' : 'need'} fixing`),
+    h('ul', {}, toFix.map((e) => h('li', {},
+      h('a', { href: entryHref(e) },
+        h('strong', {}, TYPES[e.data.entry_type]?.label || 'Entry'),
+        h('span', { class: 'fix-date' }, e.data.entry_date),
+        h('span', {}, fixReason(e)),
+        h('span', { class: 'fix-go' }, 'Tap to fix ›')))))) : null;
 
   const items = entries.map((e) => {
     const [sLabel, sClass] = syncBadge(e);
     const rb = reviewBadge(e);
     const ps = photos.filter((p) => p.entry_local_id === e.local_id);
     const sent = ps.filter((p) => p.status === 'uploaded').length;
-    const href = e.sync_state === 'conflict' ? `#/conflict/${e.local_id}` : `#/entry/${e.local_id}`;
+    const href = entryHref(e);
     return h('li', {},
       h('a', { class: 'entry-card', href },
         h('div', { class: 'entry-top' },
@@ -128,11 +163,14 @@ async function showList() {
     otherNotice = h('p', { class: 'help' }, `${otherCount} ${otherCount === 1 ? 'entry' : 'entries'} from another worker ${otherCount === 1 ? 'is' : 'are'} saved on this phone. They must sign in to view or send ${otherCount === 1 ? 'it' : 'them'}.`);
   }
 
-  main.replaceChildren(
+  // replaceChildren() turns null into the text "null", so drop empty parts first.
+  main.replaceChildren(...[
     h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry'),
+    fixBox,
     h('h2', {}, 'My entries'),
     items.length ? h('ul', { class: 'entry-list' }, items) : h('p', { class: 'empty' }, 'No work yet. Tap "+ New entry" to start.'),
-    otherNotice);
+    otherNotice,
+  ].filter(Boolean));
 }
 
 async function showForm(localId) {
@@ -149,7 +187,12 @@ async function showForm(localId) {
   const readOnly = Boolean(entry && entry.review_status === 'approved');
 
   const wrap = h('div', {});
-  main.replaceChildren(h('h2', {}, entry ? (readOnly ? 'Entry (view only)' : 'Edit entry') : 'New entry'), wrap);
+  // Keep the reason in view while the worker fixes the entry.
+  const fixNote = entry && !readOnly && needsFix(entry)
+    ? h('div', { class: 'fix-note', role: 'note' }, h('strong', {}, 'What to fix'), h('p', {}, fixReason(entry)))
+    : null;
+  main.replaceChildren(...[h('h2', {}, entry ? (readOnly ? 'Entry (view only)' : (fixNote ? 'Fix this entry' : 'Edit entry')) : 'New entry'), fixNote, wrap]
+    .filter(Boolean));
   renderForm(wrap, {
     ref, entry, existingPhotos, readOnly,
     onRetryPhoto: (photoUuid) => sync.retryPhoto(photoUuid),

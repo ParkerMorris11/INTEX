@@ -139,3 +139,15 @@ textarea { min-height: 96px; }
 .compare-row em { color: var(--red); font-style: normal; font-size: 15px; }
 
 .foot { border-top: 1px solid #D5DAE1; margin-top: 24px; padding-bottom: 40px; }
+
+/* "Needs fixing" box: returned or stuck entries sit above everything else */
+.fix-box { margin: 16px 0 0; padding: 12px 14px; background: var(--amber-bg); border: 2px solid var(--sun); border-radius: 12px; }
+.fix-box h2 { margin: 0 0 8px; font-size: 20px; color: var(--ink); }
+.fix-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fix-box a { display: block; min-height: var(--tap); padding: 10px 12px; background: #fff; border-radius: 10px; color: var(--ink); text-decoration: none; }
+.fix-box a strong, .fix-box a span { display: block; }
+.fix-box a span { margin-top: 2px; font-size: 16px; }
+.fix-box .fix-date { color: var(--slate); font-size: 15px; }
+.fix-box .fix-go { margin-top: 6px; color: var(--blue); font-weight: 700; }
+.fix-note { margin: 0 0 16px; padding: 12px 14px; background: var(--amber-bg); border-left: 6px solid var(--sun); border-radius: 0; }
+.fix-note p { margin: 4px 0 0; font-size: 17px; }

@@ -366,7 +366,7 @@
     streets: { label: 'Streets', maxZ: 17, url: function (z, x, y) { return 'https://tile.openstreetmap.org/' + z + '/' + x + '/' + y + '.png'; },
       credit: '© OpenStreetMap contributors' },
     satellite: { label: 'Satellite', maxZ: 13, url: function (z, x, y) { return 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/' + z + '/' + y + '/' + x + '.jpg'; },
-      credit: 'Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024)' },
+      credit: 'Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024)', href: 'https://s2maps.eu' },
   };
 
   function lngOfTile(x, z) { return x / Math.pow(2, z) * 360 - 180; }
@@ -508,10 +508,19 @@
   mapEl.appendChild(credit);
   function updateCredit() {
     var parts = [];
-    if (baseMode !== 'drawn') parts.push(BASES[baseMode].credit);
+    if (baseMode !== 'drawn') parts.push({ text: BASES[baseMode].credit, href: BASES[baseMode].href });
     var anyPlaces = Object.keys(placeVisible).some(function (k) { return placeVisible[k]; });
-    if (anyPlaces && baseMode !== 'streets') parts.push('Places: © OpenStreetMap contributors (ODbL)');
-    credit.textContent = parts.join(' · ');
+    if (anyPlaces && baseMode !== 'streets') parts.push({ text: 'Places: \u00a9 OpenStreetMap contributors (ODbL)', href: 'https://www.openstreetmap.org/copyright' });
+    credit.textContent = '';
+    parts.forEach(function (part, i) {
+      if (i) credit.appendChild(document.createTextNode(' \u00b7 '));
+      var a = document.createElement('a');
+      a.href = part.href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = part.text;
+      credit.appendChild(a);
+    });
     credit.hidden = !parts.length;
   }
 

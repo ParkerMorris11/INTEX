@@ -1413,6 +1413,11 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
 .impact-place-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #8896A8; flex: none; }
 .impact-credit { position: absolute; right: 6px; bottom: 4px; z-index: 3; margin: 0; max-width: 70%; padding: 2px 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.85); color: #243040; font-size: 0.68rem; line-height: 1.3; pointer-events: none; }
 .impact-credit[hidden] { display: none; }
+.impact-credit a { color: inherit; text-decoration: underline; pointer-events: auto; }
+.impact-credit a:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
+/* The 2024 cloudless mosaic reads dark at country scale: lift it a little. */
+.admin-map-canvas[data-base="satellite"] .impact-tiles { filter: brightness(1.3) contrast(1.05) saturate(1.1); }
+.admin-map-canvas[data-base="streets"] .impact-place circle, .admin-map-canvas[data-base="satellite"] .impact-place circle { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
 .impact-place { cursor: pointer; }
 @media (max-width: 600px) { .impact-layers { font-size: 0.72rem; } }
 .impact-pin { cursor: pointer; outline: none; }

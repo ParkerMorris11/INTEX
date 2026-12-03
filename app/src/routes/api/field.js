@@ -661,7 +661,7 @@ function toApiNote(r) {
   };
 }
 
-router.get('/notes', async (req, res, next) => {
+router.get('/notes', requirePermission('field:submit_own'), async (req, res, next) => {
   try {
     const { rows } = await db.query(
       `SELECT * FROM field_notes
@@ -669,7 +669,8 @@ router.get('/notes', async (req, res, next) => {
         ORDER BY recorded_at DESC LIMIT 300`,
       [req.user.id]
     );
-    res.json({ notes: rows.map(toApiNote) });
+    // user_id lets the phone refuse a list that belongs to a different account than the one it synced for.
+    res.json({ user_id: req.user.id, notes: rows.map(toApiNote) });
   } catch (err) {
     next(err);
   }
@@ -697,21 +698,28 @@ router.put('/notes/:clientNoteId', requirePermission('field:submit_own'), async 
     const when = Date.parse(req.body.recorded_at);
     const recordedAt = Number.isFinite(when) && when <= Date.now() + 86400000 ? new Date(when).toISOString() : new Date().toISOString();
 
+    const ct = Date.parse(req.body.client_updated_at);
+    const clientAt = Number.isFinite(ct) && ct <= Date.now() + 86400000 ? new Date(ct).toISOString() : new Date().toISOString();
+
+    // An older queued write (smaller client_updated_at) never replaces a newer one.
     const { rows } = await db.query(
-      `INSERT INTO field_notes (client_note_id, recorded_by, entry_id, body, recorded_at)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO field_notes (client_note_id, recorded_by, entry_id, body, recorded_at, client_updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT (client_note_id) DO UPDATE
-          SET body = EXCLUDED.body, entry_id = EXCLUDED.entry_id, updated_at = NOW()
+          SET body = EXCLUDED.body, entry_id = EXCLUDED.entry_id,
+              client_updated_at = EXCLUDED.client_updated_at, updated_at = NOW()
         WHERE field_notes.recorded_by = $2 AND field_notes.deleted_at IS NULL
+          AND (field_notes.client_updated_at IS NULL OR EXCLUDED.client_updated_at >= field_notes.client_updated_at)
        RETURNING *, (xmax = 0) AS inserted`,
-      [csid, req.user.id, entryId, body, recordedAt]
+      [csid, req.user.id, entryId, body, recordedAt, clientAt]
     );
     if (!rows[0]) {
-      const cur = (await db.query('SELECT recorded_by FROM field_notes WHERE client_note_id = $1', [csid])).rows[0];
+      const cur = (await db.query('SELECT recorded_by, deleted_at FROM field_notes WHERE client_note_id = $1', [csid])).rows[0];
       if (cur && Number(cur.recorded_by) !== Number(req.user.id)) {
         return res.status(403).json({ error: 'not_owner', message: 'This note belongs to another user.' });
       }
-      return res.status(200).json({ deleted: true }); // deleted earlier: the retry is done, not an error
+      if (cur && cur.deleted_at) return res.status(200).json({ deleted: true }); // deleted earlier: the retry is done
+      return res.status(200).json({ stale: true }); // a newer edit is already saved: this older retry is done
     }
     return res.status(rows[0].inserted ? 201 : 200).json({ note: toApiNote(rows[0]) });
   } catch (err) {
@@ -721,16 +729,23 @@ router.put('/notes/:clientNoteId', requirePermission('field:submit_own'), async 
 
 router.delete('/notes/:clientNoteId', requirePermission('field:submit_own'), async (req, res, next) => {
   try {
+    if (wrongUser(req, res)) return undefined;
     const csid = req.params.clientNoteId;
     if (!UUID_RE.test(csid)) return res.status(400).json({ error: 'validation', messages: ['Bad note id.'] });
+    // Also writes a blank row when the server never saw the note, so a create
+    // that is still queued on a phone cannot bring it back after this delete.
     const { rows } = await db.query(
-      `UPDATE field_notes SET body = '', deleted_at = COALESCE(deleted_at, NOW()), updated_at = NOW()
-        WHERE client_note_id = $1 AND recorded_by = $2
-        RETURNING id`,
+      `INSERT INTO field_notes (client_note_id, recorded_by, body, deleted_at)
+       VALUES ($1, $2, '', NOW())
+       ON CONFLICT (client_note_id) DO UPDATE
+          SET body = '', deleted_at = COALESCE(field_notes.deleted_at, NOW()), updated_at = NOW()
+        WHERE field_notes.recorded_by = $2
+       RETURNING id`,
       [csid, req.user.id]
     );
-    if (rows[0]) await logAudit(req, 'FIELD_NOTE_DELETED', 'field_notes', rows[0].id, {});
-    res.json({ deleted: true }); // a note the server never had is also "gone"
+    if (!rows[0]) return res.status(403).json({ error: 'not_owner', message: 'This note belongs to another user.' });
+    await logAudit(req, 'FIELD_NOTE_DELETED', 'field_notes', rows[0].id, {});
+    res.json({ deleted: true });
   } catch (err) {
     next(err);
   }

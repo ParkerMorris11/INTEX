@@ -10,7 +10,7 @@
 
 import * as store from './db.js';
 import * as sync from './sync.js';
-import { renderForm, h, TYPES } from './form.js';
+import { renderForm, h, TYPES, taskIcon } from './form.js';
 import { renderConflict, keepMine, useServer } from './conflicts.js';
 import { formatBytes } from './photos.js';
 
@@ -21,6 +21,14 @@ const userEl = document.getElementById('user');
 const syncBtn = document.getElementById('sync-btn');
 const wifiToggle = document.getElementById('wifi-only');
 const signOutBtn = document.getElementById('sign-out');
+const menuBtn = document.getElementById('menu-btn');
+const menuEl = document.getElementById('menu');
+
+// Three-line menu: bring the menu into view and move focus to it (no screen change).
+menuBtn.addEventListener('click', () => {
+  menuEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  menuEl.focus({ preventScroll: true });
+});
 
 let me = null;   // last known signed-in user (cached so offline entries can be tagged)
 let ref = null;  // cached reference data (projects, pillars)
@@ -32,23 +40,46 @@ let ref = null;  // cached reference data (projects, pillars)
 // ---------------------------------------------------------------------------
 function syncBadge(e) {
   if (e.sync_state === 'conflict') return ['Conflict', 'conflict'];
-  if (e.sync_state === 'locked') return ['Approved — edit not applied', 'review'];
+  if (e.sync_state === 'locked') return ['Approved. Your change was not saved.', 'review'];
   // 'error' on a sent entry = a rejected photo (needs the user). On an unsent
   // entry it is a network failure that retries by itself, so it stays "Saved on phone".
-  if (e.sync_state === 'error' && e.server_id && !e.dirty) return ['Needs attention', 'conflict'];
-  if (e.review_status === 'returned' && !e.dirty) return ['Needs attention', 'review'];
-  if (e.sync_state === 'needs_fix') return ['Needs attention', 'review'];
+  if (e.sync_state === 'error' && e.server_id && !e.dirty) return ['Please check', 'conflict'];
+  if (e.review_status === 'returned' && !e.dirty) return ['Please check', 'review'];
+  if (e.sync_state === 'needs_fix') return ['Please check', 'review'];
   if (e.sync_state === 'photos_waiting') return ['Entry sent · photos waiting', 'syncing'];
-  if (e.sync_state === 'syncing') return ['Syncing', 'syncing'];
-  if (e.server_id && !e.dirty && e.sync_state === 'synced') return ['Synced', 'synced'];
+  if (e.sync_state === 'syncing') return ['Sending…', 'syncing'];
+  if (e.server_id && !e.dirty && e.sync_state === 'synced') return ['Sent', 'synced'];
   return ['Saved on phone', 'saved'];
 }
 
 function reviewBadge(e) {
   if (!e.server_id) return null;
   if (e.review_status === 'approved') return ['Approved', 'approved'];
-  if (e.review_status === 'returned') return ['Returned — please fix', 'returned'];
-  return ['Waiting for admin review', 'pending'];
+  if (e.review_status === 'returned') return ['Please fix this one', 'returned'];
+  return ['Waiting for a leader to check it', 'pending'];
+}
+
+/**
+ * True when the worker must do something with this entry: a leader sent it
+ * back, the server refused it, a photo failed, or two copies disagree. These
+ * go in the yellow "Needs fixing" box at the top so nobody has to hunt for them.
+ */
+function needsFix(e) {
+  if (e.sync_state === 'conflict' || e.sync_state === 'needs_fix') return true;
+  if (e.sync_state === 'error' && e.server_id && !e.dirty) return true;
+  return e.review_status === 'returned' && !e.dirty;
+}
+
+function entryHref(e) {
+  return e.sync_state === 'conflict' ? `#/conflict/${e.local_id}` : `#/entry/${e.local_id}`;
+}
+
+/** Why the entry needs fixing, in the worker's words. */
+function fixReason(e) {
+  if (e.sync_state === 'conflict') return 'Someone else also changed this. Pick the one to keep.';
+  if (e.review_status === 'returned' && e.reviewer_note) return `Leader says: ${e.reviewer_note}`;
+  if (e.review_status === 'returned') return 'A leader sent this back. Open it and check it.';
+  return e.last_error || 'Open it and check it.';
 }
 
 function projectName(id) {
@@ -64,22 +95,22 @@ async function renderHeader(s = sync.getState()) {
   if (count) parts.push(`${count} ${count === 1 ? 'entry' : 'entries'}`);
   if (photoCount) parts.push(`${photoCount} photo${photoCount === 1 ? '' : 's'}`);
   if (parts.length) {
-    pendingEl.textContent = `${parts.join(' + ')} waiting · ${formatBytes(bytes)} to upload` +
+    pendingEl.textContent = `${parts.join(' + ')} not sent yet · ${formatBytes(bytes)}` +
       (failedPhotoCount ? ` (${failedPhotoCount} photo${failedPhotoCount === 1 ? '' : 's'} need attention)` : '');
   } else if (failedPhotoCount) {
     pendingEl.textContent = `${failedPhotoCount} photo${failedPhotoCount === 1 ? '' : 's'} need attention`;
   } else {
-    pendingEl.textContent = 'Everything is sent';
+    pendingEl.textContent = 'All your work is sent ✓';
   }
 
   banner.className = 'banner';
   banner.replaceChildren();
   if (!navigator.onLine) {
     banner.classList.add('offline');
-    banner.append('You are offline. Keep working — entries are saved on this phone.');
+    banner.append('No internet. Keep working. Your work is saved on this phone.');
   } else if (s.signedOut) {
     banner.classList.add('warn');
-    banner.append('Session expired — sign in to sync your saved entries. ',
+    banner.append('Please sign in again to send your work. ',
       h('a', { href: '/field/login' }, 'Sign in'));
   } else if (s.message && s.message !== 'All caught up.') {
     banner.classList.add('info');
@@ -88,7 +119,7 @@ async function renderHeader(s = sync.getState()) {
   banner.hidden = banner.childNodes.length === 0;
 
   syncBtn.disabled = s.running;
-  syncBtn.textContent = s.running ? 'Syncing…' : 'Sync now';
+  syncBtn.textContent = s.running ? 'Sending…' : 'Send now';
   userEl.textContent = me ? `Signed in as ${me.name}` : 'Not signed in';
 }
 
@@ -97,18 +128,34 @@ async function renderHeader(s = sync.getState()) {
 // ---------------------------------------------------------------------------
 async function showList() {
   const [allEntries, photos] = await Promise.all([store.entries.all(), store.photos.all()]);
+  // A live refresh can finish after the worker already opened another screen
+  // (e.g. tapped "+ New entry" just as the signal dropped). Don't draw over it.
+  if (['new', 'entry', 'conflict', 'saved'].includes((location.hash || '#/').split('/')[1])) return;
   const entries = me ? allEntries.filter((e) => e.owner_user_id === me.id) : [];
   const otherCount = me ? allEntries.length - entries.length : 0;
-  entries.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  // Newest first, but anything that needs fixing goes to the very top.
+  entries.sort((a, b) => (Number(needsFix(b)) - Number(needsFix(a)))
+    || (b.created_at || '').localeCompare(a.created_at || ''));
+
+  const toFix = entries.filter(needsFix);
+  const fixBox = toFix.length ? h('section', { class: 'fix-box', 'aria-labelledby': 'fix-title' },
+    h('h2', { id: 'fix-title' }, `⚠ ${toFix.length} ${toFix.length === 1 ? 'needs' : 'need'} fixing`),
+    h('ul', {}, toFix.map((e) => h('li', {},
+      h('a', { href: entryHref(e) },
+        h('strong', {}, TYPES[e.data.entry_type]?.label || 'Entry'),
+        h('span', { class: 'fix-date' }, e.data.entry_date),
+        h('span', {}, fixReason(e)),
+        h('span', { class: 'fix-go' }, 'Tap to fix ›')))))) : null;
 
   const items = entries.map((e) => {
     const [sLabel, sClass] = syncBadge(e);
     const rb = reviewBadge(e);
     const ps = photos.filter((p) => p.entry_local_id === e.local_id);
     const sent = ps.filter((p) => p.status === 'uploaded').length;
-    const href = e.sync_state === 'conflict' ? `#/conflict/${e.local_id}` : `#/entry/${e.local_id}`;
+    const href = entryHref(e);
     return h('li', {},
       h('a', { class: 'entry-card', href },
+        taskIcon(e.data.entry_type in TYPES ? e.data.entry_type : 'visit'),
         h('div', { class: 'entry-top' },
           h('strong', {}, TYPES[e.data.entry_type]?.label || 'Entry'),
           h('span', { class: `badge ${sClass}` }, sLabel)),
@@ -117,7 +164,7 @@ async function showList() {
         ps.length ? h('div', { class: 'entry-meta' }, `Photos: ${sent} of ${ps.length} uploaded`) : null,
         e.progress ? h('div', { class: 'entry-meta' }, e.progress) : null,
         rb ? h('span', { class: `badge small ${rb[1]}` }, rb[0]) : null,
-        e.review_status === 'returned' && e.reviewer_note ? h('p', { class: 'note' }, `Admin says: ${e.reviewer_note}`) : null,
+        e.review_status === 'returned' && e.reviewer_note ? h('p', { class: 'note' }, `Leader says: ${e.reviewer_note}`) : null,
         e.last_error && e.sync_state !== 'synced' ? h('p', { class: 'note' }, e.last_error) : null));
   });
 
@@ -128,11 +175,15 @@ async function showList() {
     otherNotice = h('p', { class: 'help' }, `${otherCount} ${otherCount === 1 ? 'entry' : 'entries'} from another worker ${otherCount === 1 ? 'is' : 'are'} saved on this phone. They must sign in to view or send ${otherCount === 1 ? 'it' : 'them'}.`);
   }
 
-  main.replaceChildren(
-    h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry'),
-    h('h2', {}, 'My entries'),
-    items.length ? h('ul', { class: 'entry-list' }, items) : h('p', { class: 'empty' }, 'No entries yet. Tap "New entry" to start.'),
-    otherNotice);
+  // replaceChildren() turns null into the text "null", so drop empty parts first.
+  main.replaceChildren(...[
+    h('h2', {}, 'Today'),
+    fixBox,
+    items.length ? h('ul', { class: 'entry-list' }, items) : h('p', { class: 'empty' }, 'No work yet. Tap "+ New entry" to start.'),
+    otherNotice,
+    // Stays at the bottom of the screen while the list scrolls.
+    h('div', { class: 'add-bar' }, h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry')),
+  ].filter(Boolean));
 }
 
 async function showForm(localId) {
@@ -149,7 +200,12 @@ async function showForm(localId) {
   const readOnly = Boolean(entry && entry.review_status === 'approved');
 
   const wrap = h('div', {});
-  main.replaceChildren(h('h2', {}, entry ? (readOnly ? 'Entry (view only)' : 'Edit entry') : 'New entry'), wrap);
+  // Keep the reason in view while the worker fixes the entry.
+  const fixNote = entry && !readOnly && needsFix(entry)
+    ? h('div', { class: 'fix-note', role: 'note' }, h('strong', {}, 'What to fix'), h('p', {}, fixReason(entry)))
+    : null;
+  main.replaceChildren(...[h('h2', {}, entry ? (readOnly ? 'Entry (view only)' : (fixNote ? 'Fix this entry' : 'Edit entry')) : 'New entry'), fixNote, wrap]
+    .filter(Boolean));
   renderForm(wrap, {
     ref, entry, existingPhotos, readOnly,
     onRetryPhoto: (photoUuid) => sync.retryPhoto(photoUuid),
@@ -177,10 +233,25 @@ async function showForm(localId) {
 
       store.requestPersistence();
       sync.requestBackgroundSync();
-      location.hash = '#/';
+      // A clear "it worked" screen, so nobody wonders if the entry was kept.
+      location.hash = entry ? '#/saved/edit' : '#/saved/new';
       sync.syncNow();
     },
   });
+}
+
+/** Shown right after Save: one big tick, plain words, two big buttons. */
+function showSaved(kind) {
+  const online = navigator.onLine;
+  main.replaceChildren(h('section', { class: 'saved', 'aria-labelledby': 'saved-title' },
+    h('p', { class: 'saved-tick', 'aria-hidden': 'true' }, '✓'),
+    h('h2', { id: 'saved-title', tabindex: '-1' }, kind === 'edit' ? 'Changes saved' : 'Saved on your phone'),
+    h('p', {}, online
+      ? 'It is sending now. You can keep working.'
+      : 'No internet now. It will send by itself when you have internet.'),
+    h('a', { class: 'btn primary big', href: '#/new' }, '+ Add another'),
+    h('a', { class: 'btn secondary big', href: '#/' }, 'Done')));
+  main.querySelector('#saved-title')?.focus();
 }
 
 async function showConflict(localId) {
@@ -203,6 +274,7 @@ async function route() {
   if (screen === 'new') await showForm(null);
   else if (screen === 'entry' && id) await showForm(id);
   else if (screen === 'conflict' && id) await showConflict(id);
+  else if (screen === 'saved') showSaved(id);
   else await showList();
   window.scrollTo(0, 0);
   renderHeader();
@@ -248,8 +320,8 @@ async function start() {
     ref = (await store.meta.get('reference')) || null;
     wifiToggle.checked = await sync.getWifiOnly();
   } catch {
-    pendingEl.textContent = 'Storage unavailable';
-    main.replaceChildren(h('p', { class: 'empty' }, 'Offline storage is blocked in this browser (e.g. Private Browsing). Use a normal browser window.'));
+    pendingEl.textContent = 'Could not save. Try again.';
+    main.replaceChildren(h('p', { class: 'empty' }, 'This app can\'t save here. Open it in normal Chrome.'));
     return;
   }
 

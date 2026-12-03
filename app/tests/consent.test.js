@@ -329,7 +329,7 @@ test('field PWA shows one-person-per-photo consent guidance without enabling new
     const minorBox = controlByLabel('Someone in the photo is under 18');
     const guardianBox = controlByLabel('Parent or guardian says yes');
     const guardianName = controlByLabel('Guardian name');
-    const guardianRel = controlByLabel('Relationship to the child');
+    const guardianRel = controlByLabel('How are you family to the child?');
 
     // Name alone without consent tick stays blocked.
     nameIn.value = 'TEST Person';

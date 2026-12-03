@@ -60,3 +60,27 @@ test('light version: no web fonts, no hero picture; full version loads the fonts
   assert.match(full, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com/);
   assert.ok(!full.includes('data-fonts='));
 });
+
+test('home ending: Give leads with a real button, partners follow, pillars are not numbered', async () => {
+  const page = await anon.get('/');
+  assert.equal(page.status, 200);
+  const give = page.text.indexOf('class="give-block');
+  const partners = page.text.indexOf('class="doors"');
+  assert.ok(give > 0 && partners > give, 'Give block comes before the partner doors');
+  assert.match(page.text, /class="btn btn--donate give-block__btn"[^>]*>Ask about giving<\/a>/);
+  assert.doesNotMatch(page.text, /There are three easy ways to help/);
+  assert.doesNotMatch(page.text, /pillar-band__index[^>]*>\s*0\d/, 'no 01/02/03 numbering on the pillars');
+});
+
+test('home copy: plain stat label, no hard-coded month in the footnote, one Privacy link, sentence-case nav', async () => {
+  const page = await anon.get('/');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Water and hygiene stations built/);
+  assert.doesNotMatch(page.text, /November 2026, entered by our team/);
+  assert.match(page.text, /Counted from field reports that SR&amp;C reviewers have approved\. Updated/);
+  assert.equal((page.text.match(/>Privacy<\/a>/g) || []).length, 1, 'Privacy appears once in the footer');
+  assert.match(page.text, />Impact map<\/a>/);
+  assert.doesNotMatch(page.text, /<blockquote class="mission__quote"/, 'mission is a statement, not a quotation');
+  assert.match(page.text, />Get involved<\/a>/);
+  assert.doesNotMatch(page.text, />Impact Map<\/a>/);
+});

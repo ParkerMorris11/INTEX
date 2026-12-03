@@ -652,7 +652,8 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
   router.get('/field-notes', requirePermission('field:review_all'), async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
-      const worker = Number.isInteger(Number(req.query.worker)) && Number(req.query.worker) > 0 ? Number(req.query.worker) : null;
+      const w = Number(req.query.worker);
+      const worker = Number.isInteger(w) && w > 0 && w <= 2147483647 ? w : null;
       const { rows: notes } = await db.query(
         `SELECT n.id, n.body, n.recorded_at, n.entry_id, u.id AS worker_id, u.full_name AS worker_name,
                 fe.entry_type, fe.entry_date
@@ -669,7 +670,9 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
            FROM field_notes n JOIN users u ON u.id = n.recorded_by
           WHERE n.deleted_at IS NULL GROUP BY u.id, u.full_name ORDER BY u.full_name`
       );
-      await logAudit(req, 'FIELD_NOTES_VIEWED', 'field_notes', null, { worker_filter: worker, shown: notes.length });
+      // Passing db as the runner makes a failed audit write throw, so the notes are
+      // never shown without a durable audit record (the default helper only logs the error).
+      await logAudit(req, 'FIELD_NOTES_VIEWED', 'field_notes', null, { worker_filter: worker, shown: notes.length }, db);
       res.render('admin/field-notes', { title: 'Field notes', notes, workers, worker });
     } catch (err) {
       next(err);

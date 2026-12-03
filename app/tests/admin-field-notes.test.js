@@ -62,6 +62,7 @@ test('a deleted note disappears from the page; the worker filter narrows the lis
   assert.ok(!(await reviewer.client.get('/admin/field-notes')).text.includes(tag));
   const mine = await reviewer.client.get(`/admin/field-notes?worker=${worker.user.id}`);
   assert.equal(mine.status, 200);
+  assert.equal((await reviewer.client.get('/admin/field-notes?worker=2147483648')).status, 200);
   const none = await reviewer.client.get('/admin/field-notes?worker=999999');
   assert.ok(none.text.includes('No field notes yet'));
 });
@@ -76,4 +77,22 @@ test('viewing is audited without the note text', async () => {
   );
   assert.equal(rows.length, 1);
   assert.ok(!rows[0].m.includes(tag));
+});
+
+test('if the audit record cannot be written, the notes are not shown', async () => {
+  const audit = require('../src/middleware/audit');
+  const real = h.db.query.bind(h.db);
+  const original = h.db.query;
+  h.db.query = async (sql, ...rest) => {
+    if (typeof sql === 'string' && sql.includes('INSERT INTO audit_logs')) throw new Error('audit down');
+    return real(sql, ...rest);
+  };
+  try {
+    const res = await reviewer.client.get('/admin/field-notes');
+    assert.equal(res.status, 500);
+    assert.ok(!res.text.includes('TEST'), 'no note text on the error page');
+  } finally {
+    h.db.query = original;
+  }
+  assert.ok(audit);
 });

@@ -237,7 +237,7 @@
       '<span class="map-marker-pill ' + pillClass + '">' +
       (group.records.length > 1
         ? '<span class="map-marker-count" aria-hidden="true">' + group.records.length + '</span>'
-        : '<span class="map-marker-pin">' + PIN_SVG + '</span>') +
+        : '<span class="map-marker-cue ' + cueClass + '" aria-hidden="true"></span>') +
       '<span class="map-marker-label">' + esc(label) + '</span>' +
       '</span></span>';
   }
@@ -705,8 +705,7 @@
     }).setView(CENTER, ZOOM, { animate: false });
 
     /* Real map tiles (OpenStreetMap). If they cannot load, the pale blue sea colour and the province outlines remain. */
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      subdomains: 'abc',
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       minZoom: MIN_ZOOM,
       maxZoom: MAX_ZOOM,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

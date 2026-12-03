@@ -256,9 +256,10 @@
     video.poster = mediaUrl('hero-poster.v2.jpg');
 
     var onScreen = true;
+    var userPaused = false;
 
     function sync() {
-      var shouldPlay = onScreen && !document.hidden && active;
+      var shouldPlay = onScreen && !document.hidden && active && !userPaused;
       if (shouldPlay) {
         var p = video.play();
         if (p && typeof p.catch === 'function') p.catch(function () {});
@@ -270,6 +271,7 @@
     function giveUp() {
       /* The video did not load: take it away and keep the poster. */
       if (video.parentNode) video.parentNode.removeChild(video);
+      hero.classList.remove('has-video');
     }
 
     video.addEventListener('playing', function () {
@@ -291,6 +293,14 @@
     }, { threshold: 0.05 }).observe(hero);
     document.addEventListener('visibilitychange', sync);
     hero.motionSync = sync;
+    /* Click the picture (not a link, button or the words) to pause or play it. */
+    hero.addEventListener('click', function (e) {
+      if (!video.parentNode || e.target.closest('a, button, h1, p')) return;
+      userPaused = !userPaused;
+      hero.classList.toggle('is-video-paused', userPaused);
+      sync();
+    });
+    hero.classList.add('has-video');
     sync();
   }
 

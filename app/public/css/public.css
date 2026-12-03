@@ -729,6 +729,8 @@ html[data-mode="full"] .hero--video .hero__scrim {
     linear-gradient(180deg, rgb(7 42 92 / 0.8) 0, rgb(7 42 92 / 0.66) 4.5rem, rgb(7 42 92 / 0) 10rem),
     linear-gradient(0deg, rgb(7 42 92 / 0.9) 0, rgb(7 42 92 / 0.7) 50%, rgb(7 42 92 / 0.22) 78%, rgb(7 42 92 / 0) 100%);
 }
+.hero--video.has-video { cursor: pointer; }
+.hero--video.has-video a, .hero--video.has-video button { cursor: pointer; }
 .hero--video .hero__copy { text-shadow: 0 1px 14px rgb(7 42 92 / 0.55); }
 /* A header floating over the hero: keep the copy clear of the bar */
 .site-header.is-hero ~ main .hero__inner { padding-top: calc(4.5rem + var(--space-48)); }

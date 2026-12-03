@@ -56,6 +56,7 @@ const authHelpers = require('../../middleware/auth');
 const csrf = require('../../middleware/csrf');
 const businessDays = require('../../services/businessDays');
 const consentService = require('../../services/consent');
+const stripe = require('../../services/stripe');
 const triageRules = require('../../services/triageRules');
 const crmStaff = require('../../services/crmStaff');
 const emailOutbox = require('../../services/emailOutbox');
@@ -227,6 +228,7 @@ router.use((req, res, next) => {
   res.locals.user = req.user;
   res.locals.can = (key) => hasPermission(req.user, key);
   res.locals.isMaster = isMasterAdmin(req.user);
+  res.locals.giveDemoOn = stripe.isEnabled();
   res.locals.canEditCrm = canEditCrm(req.user);
   res.locals.currentPath = req.originalUrl.split('?')[0];
   res.locals.flash = req.session ? req.session.adminFlash : null;
@@ -977,6 +979,7 @@ router.use(require('./crmContacts')({ canViewCrm, requireCrmEdit }));
 router.use(require('./crmEmail')({ canViewCrm, requireCrmEdit }));
 router.use(require('./draftReplies')({ canViewCrm, requireCrmEdit }));
 router.use(require('./donorUpdates'));
+router.use(require('./donations'));
 router.use(require('./triageSpam')({ canViewCrm, requireCrmEdit }));
 router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
 // Team, reference data, email templates, university board, governance and

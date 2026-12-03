@@ -47,6 +47,7 @@ Some tables were added for the IS 402 database design (migration 016). They have
 | `ai_settings` | Read, Update (enable/model/budget) | `/admin/settings/ai` | Master Admin only | `ai-payload.test.js` | AI off by default. |
 | `ai_call_logs` | App-owned Create, Redacted Read | `/admin/governance` | `roles:manage` | `ai-payload.test.js`, `crud-coverage.test.js` | Protected history: no staff edit or delete. |
 | `donor_update_drafts` | Create (generate), Read, Update (introduction), Approve | `/admin/donor-updates`, `/admin/donor-updates/:id` | `field:review_all` + `crm:view_financials` | `donor-update-routes.test.js` | Migration 021. Local template only; nothing is sent automatically. |
+| `demo_donations` | Create (saved when a paid test gift lands on `/give/thanks`), Read | `/admin/donations` | `crm:view_financials` | `give-donations.test.js` | Migration 023. Stripe TEST-mode gifts from the `/give` demo. No real money. No edit or delete. |
 | `university_challenges` | Create, Read, Update, Safe Delete | `/admin/university` | `crm:view_general` (+ edit) | `crud-coverage.test.js` | Delete refused (409) when it has applications. |
 | `university_applications` | Read, Update (status, reviewer notes) | `/admin/university` | `crm:view_general` (+ edit) | `crud-coverage.test.js` | Application status workflow. |
 | `users` | Create, Read, Update (roles, active, password/MFA reset) | `/admin/users` | `roles:manage` | `rbac.test.js`, `password.test.js` | Deactivate (`is_active`) instead of delete, so history keeps its author; hashes never shown. |

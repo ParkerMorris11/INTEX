@@ -120,12 +120,20 @@ async function createCheckoutSession({ dollars, frequency, pillarLabel, baseUrl 
 async function getCheckoutSession(sessionId) {
   if (!/^cs_test_[A-Za-z0-9]{10,200}$/.test(String(sessionId || ''))) return null;
   const s = await call('GET', `/checkout/sessions/${encodeURIComponent(sessionId)}`);
+  const details = s.customer_details || {};
   return {
     paid: s.payment_status === 'paid',
     dollars: Number.isFinite(s.amount_total) ? s.amount_total / 100 : null,
     monthly: s.mode === 'subscription',
     pillar: (s.metadata && s.metadata.pillar) || '',
     testMode: s.livemode === false,
+    // For saving the gift (services/donations.js). Email and name may be missing.
+    sessionId: String(s.id || sessionId),
+    cents: Number.isInteger(s.amount_total) ? s.amount_total : null,
+    currency: String(s.currency || 'usd').toLowerCase(),
+    fund: (s.metadata && s.metadata.pillar) || '',
+    email: details.email || null,
+    name: details.name || null,
   };
 }
 

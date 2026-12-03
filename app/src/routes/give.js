@@ -6,6 +6,7 @@
  *   GET  /give            choose an amount, how often, and which work it is for
  *   POST /give/checkout   ask Stripe for a hosted Checkout page, then send the visitor there
  *   GET  /give/thanks     Stripe sends the visitor back here; we read the result from Stripe
+ *                         and save a paid test gift (services/donations.js; staff list at /admin/donations)
  *
  * Everything answers 404 unless the demo is switched on (services/stripe.js). It runs in
  * Stripe TEST mode only, and every page says so: no real money moves. The real giving path
@@ -16,6 +17,7 @@ const express = require('express');
 const env = require('../config/env');
 const stripe = require('../services/stripe');
 const stats = require('../services/stats');
+const donations = require('../services/donations');
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -120,6 +122,14 @@ router.get('/thanks', wrap(async (req, res) => {
     gift = await stripe.getCheckoutSession(req.query.session_id);
   } catch (err) {
     console.error('[give] could not read the checkout result:', err.message);
+  }
+  // Save paid TEST gifts so staff can list them. A saving problem must never break this page.
+  if (gift && gift.paid && gift.testMode && Number.isInteger(gift.cents) && gift.cents > 0) {
+    try {
+      await donations.recordPaidGift(gift);
+    } catch (err) {
+      console.error('[give] could not save the test gift:', err.code || err.message);
+    }
   }
   res.set('X-Robots-Tag', 'noindex');
   res.render('public/give-thanks', {

@@ -1,0 +1,51 @@
+<%- include('../layouts/admin-top') %>
+<%
+  const money = (cents) => '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+%>
+<header class="page-head">
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li aria-current="page">Test gifts (demo)</li>
+  </ol>
+  <h1>Test gifts (demo)</h1>
+  <p class="page-lead">Stripe test mode. No real money moved.</p>
+</header>
+
+<section class="panel" aria-labelledby="gift-totals-h">
+  <h2 id="gift-totals-h">Totals</h2>
+  <p><strong><%= total.count %></strong> test <%= total.count === 1 ? 'gift' : 'gifts' %>, <strong><%= money(total.cents) %></strong> in all (test money).</p>
+</section>
+
+<section class="panel" aria-labelledby="gift-list-h">
+  <h2 id="gift-list-h">Gifts, newest first</h2>
+  <% if (!gifts.length) { %>
+    <p>No test gifts yet. Make one on the <a href="/give">giving page</a> with Stripe's test card and it will show up here.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="visually-hidden">Test gifts from the giving demo, newest first</caption>
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Amount</th>
+            <th scope="col">How often</th>
+            <th scope="col">For which work</th>
+            <th scope="col">Donor email</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% gifts.forEach((g) => { %>
+            <tr>
+              <th scope="row"><%= new Date(g.created_at).toISOString().slice(0, 16).replace('T', ' ') %> UTC</th>
+              <td><%= money(g.amount_cents) %></td>
+              <td><%= g.frequency === 'monthly' ? 'Every month' : 'One time' %></td>
+              <td><%= g.fund %></td>
+              <td><%= g.donor_email || 'Not given' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+<%- include('../layouts/admin-bottom') %>

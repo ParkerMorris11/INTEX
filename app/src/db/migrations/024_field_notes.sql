@@ -3,7 +3,7 @@
 --
 -- Plain-text notes a field worker writes on the phone or Chromebook, with or
 -- without an entry. They are private: only the worker who wrote a note can read
--- it through the API (no admin screen yet). Notes never feed public stats, the map or any
+-- it in the app. Leaders with field:review_all read them on /admin/field-notes. Notes never feed public stats, the map or any
 -- public view, and photos are not part of a note.
 --
 --   client_note_id  UUID the phone makes before it sends, so a retry on a

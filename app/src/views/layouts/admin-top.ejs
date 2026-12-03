@@ -73,6 +73,7 @@
         { href: '/admin/settings/ai', label: 'AI helper', icon: 'sliders', show: !!locals.isMaster },
         { href: '/admin/reference-data', label: 'Reference data', icon: 'database', show: can('roles:manage') },
         { href: '/admin/email-templates', label: 'Email templates', icon: 'mail', show: can('roles:manage') },
+        { href: '/admin/field-notes', label: 'Field notes', icon: 'list', show: can('field:review_all') },
         { href: '/admin/conflicts', label: 'Sync conflicts', icon: 'alert', show: can('field:review_all') },
       ],
     },

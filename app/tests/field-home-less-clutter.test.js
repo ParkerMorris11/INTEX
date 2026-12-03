@@ -24,4 +24,7 @@ test('help box, tick on the chosen tile, no "keep mine" when a leader already ap
   assert.match(read('css/field.css'), /\.type-tile:has\(input:checked\)::after/);
   assert.match(read('js/conflicts.js'), /review_status === 'approved' \? null/);
   assert.doesNotMatch(read('css/field.css'), /font-size: 1[45]px/, 'no text under 16px');
+  const sync = read('js/sync.js');
+  assert.match(sync, /err\.permanent\s*\?\s*'Photo not sent\. Tap Retry or remove it\.'/);
+  assert.match(sync, /Could not send\. We will try again\./);
 });

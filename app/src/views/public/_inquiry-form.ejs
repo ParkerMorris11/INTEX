@@ -32,7 +32,7 @@
     }
   %></p>
 <% } %>
-<% if (inquiryType === 'donor') { %>
+<% if (inquiryType === 'donor' && locals.pathKey !== 'donor') { %>
   <p class="notice">This form starts a conversation &mdash; we do not collect payment online.</p>
 <% } %>
 <form class="form inquiry-form" method="post" action="/api/inquiries">

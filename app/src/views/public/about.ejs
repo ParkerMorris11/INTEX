@@ -22,9 +22,11 @@
     the built-in text. Numbers on this page come only from live stats. %>
 <section class="band about-story" aria-label="Our story">
   <div class="container">
+    <% if (locals.siteMode !== 'lite') { %>
     <figure class="about-banner media-16x9" data-reveal>
-      <img src="/img/field/water-tanks-donated-1600.jpg" alt="Water tanks donated to a village in the Solomon Islands" width="1600" height="900" loading="eager" decoding="async">
+      <img src="/img/hero-poster-sm.jpg" alt="" width="960" height="506" loading="lazy" decoding="async">
     </figure>
+    <% } %>
 
     <div class="about-origin">
       <header class="band__head" data-reveal>
@@ -38,7 +40,7 @@
           <% if (cmsData.story.media_id) { %><div class="media-4x3"><img src="/api/public/media/<%= cmsData.story.media_id %>" alt="<%= cmsData.story.media_alt || '' %>" loading="lazy" decoding="async"></div><% } %>
           <% if (cmsData.story.cta_url) { %><p><a href="<%= cmsData.story.cta_url %>"><%= cmsData.story.cta_label %></a></p><% } %>
         <% } else { %>
-          <p>About 90% of our work goes into two things: clean water and hygiene (WASH), and helping kids stay in school. Our local team in Honiara also works with families on safe shelter and local jobs.</p>
+          <p>Most of our work focuses on clean water and hygiene (WASH) and helping kids stay in school, alongside safe shelter and local jobs with our team in Honiara.</p>
         <% } %>
 
         <% if (cmsData.approach) { %>
@@ -57,6 +59,12 @@
     <header class="band__head" data-reveal>
       <h2>Our history</h2>
     </header>
+    <%
+      const hasDate = Boolean(st && st.asOfLabel);
+      const hasWash = Boolean(hasDate && wash && wash.value > 0);
+      const hasSchool = Boolean(hasDate && school && school.value > 0);
+      const hasCounts = hasWash || hasSchool;
+    %>
     <ol class="timeline">
       <li class="timeline__item" data-reveal data-reveal-step="0">
         <span class="timeline__when">2025</span>
@@ -66,10 +74,12 @@
       <li class="timeline__item" data-reveal data-reveal-step="1">
         <span class="timeline__when">Early work</span>
         <h3>Water stations and school support</h3>
-        <% if (wash && wash.value > 0) { %>
-          <p>We build water and hygiene stations and help kids stay in school. So far: <strong><%= fmt(wash.value) %></strong> water and hygiene stations<% if (school && school.value > 0) { %> and <strong><%= fmt(school.value) %></strong> kids in school<% } %>.</p>
+        <% if (!st) { %>
+          <p>We build water and hygiene stations and help kids stay in school. Live counts are temporarily unavailable.</p>
+        <% } else if (hasCounts) { %>
+          <p>We build water and hygiene stations and help kids stay in school. So far: <% if (hasWash) { %><strong><%= fmt(wash.value) %></strong> water and hygiene stations<% } %><% if (hasWash && hasSchool) { %> and <% } %><% if (hasSchool) { %><strong><%= fmt(school.value) %></strong> kids in school<% } %>.</p>
         <% } else { %>
-          <p>We build water and hygiene stations and help kids stay in school. Our running counts are on the <a href="/">home page</a>.</p>
+          <p>We build water and hygiene stations and help kids stay in school. Approved counts will appear here once staff approve field reports.</p>
         <% } %>
       </li>
       <li class="timeline__item" data-reveal data-reveal-step="2">
@@ -78,7 +88,7 @@
         <p>Our local team works with families in several provinces. <a href="/map">See where on the map</a>.</p>
       </li>
     </ol>
-    <% if (st && st.asOfLabel && wash && wash.value > 0) { %>
+    <% if (hasCounts) { %>
       <p class="as-of" data-reveal>Counted from field reports SR&amp;C reviewers have approved. Updated <time datetime="<%= st.asOf %>"><%= st.asOfLabel %></time>.</p>
     <% } %>
   </div>
@@ -96,12 +106,12 @@
             <% if (m.media_id) { %>
               <div class="media-4x3"><img src="/api/public/media/<%= m.media_id %>" alt="<%= m.media_alt || ('Photo of ' + m.name) %>" loading="lazy" decoding="async"></div>
             <% } else { %>
-              <div class="media-4x3 about-monogram" role="img" aria-label="<%= m.name %>"><span aria-hidden="true"><%= initials(m.name) %></span></div>
+              <div class="media-4x3 about-monogram" aria-hidden="true"><span><%= initials(m.name) %></span></div>
             <% } %>
             <h3><%= m.name %></h3>
             <p class="muted"><%= m.entity_type === 'board' ? 'Board' : 'Leadership' %><%= m.role_or_category ? ' · ' + m.role_or_category : '' %></p>
             <% if (m.bio_or_description) { %><p><%= m.bio_or_description %></p><% } %>
-            <% if (m.website_url && /^https?:\/\//i.test(m.website_url)) { %><p><a href="<%= m.website_url %>">Website</a></p><% } %>
+            <% if (m.website_url && /^https?:\/\//i.test(m.website_url)) { %><p><a href="<%= m.website_url %>" aria-label="<%= m.name %> website">Website</a></p><% } %>
           </article>
         <% }) %>
       </div>
@@ -119,20 +129,14 @@
     <ul class="plain-list about-strip">
       <li data-reveal data-reveal-step="0">
         <figure>
-          <div class="media-4x3"><img src="/img/field/water-tanks-donated-800.jpg" alt="Water tanks donated to a community" width="800" height="600" loading="lazy" decoding="async"></div>
-          <figcaption>Water tanks donated to a community.</figcaption>
+          <div class="media-4x3"><img src="/img/field/wheelchair-donated-800.jpg" alt="A donated wheelchair outdoors" width="800" height="533" loading="lazy" decoding="async"></div>
+          <figcaption>A donated wheelchair outdoors.</figcaption>
         </figure>
       </li>
       <li data-reveal data-reveal-step="1">
         <figure>
-          <div class="media-4x3"><img src="/img/field/wheelchair-donated-800.jpg" alt="A donated wheelchair" width="800" height="600" loading="lazy" decoding="async"></div>
-          <figcaption>A wheelchair donated to a family.</figcaption>
-        </figure>
-      </li>
-      <li data-reveal data-reveal-step="2">
-        <figure>
-          <div class="media-4x3"><img src="/img/hero-poster-sm.jpg" alt="Children and community members in the Solomon Islands" width="800" height="600" loading="lazy" decoding="async"></div>
-          <figcaption>Families we work with in the Solomon Islands.</figcaption>
+          <div class="media-4x3"><img src="/img/hero-poster-sm.jpg" alt="Community scene in the Solomon Islands" width="960" height="506" loading="lazy" decoding="async"></div>
+          <figcaption>Community work in the Solomon Islands.</figcaption>
         </figure>
       </li>
     </ul>
@@ -147,7 +151,7 @@
     <div class="about-legal">
       <div data-reveal>
         <h3>Legal status</h3>
-        <p>SR&amp;C is a charitable association in the Solomon Islands, formerly Solomon Bridge. Our annual reports and governance documents are public on the accountability page.</p>
+        <p>SR&amp;C is a charitable association in the Solomon Islands, formerly Solomon Bridge. Annual reports and governance documents are published on our accountability page as they become available.</p>
       </div>
       <div data-reveal data-reveal-step="1">
         <h3>Partners and supporters</h3>

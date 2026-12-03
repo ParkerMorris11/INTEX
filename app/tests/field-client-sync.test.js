@@ -13,6 +13,11 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
+function isMineEntriesRequest(input) {
+  const url = new URL(String(input), 'https://srca.test');
+  return url.pathname === '/api/field/entries' && url.searchParams.get('mine') === '1';
+}
+
 function makeIdbShim() {
   const stores = new Map([
     ['entries', new Map()],
@@ -242,7 +247,7 @@ test('permanent photo 400 error is not retried automatically; explicit retryPhot
   globalThis.fetch = async (url) => {
     if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
     if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
-    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (isMineEntriesRequest(url)) return jsonRes(200, { entries: [] });
     if (url === '/api/field/entries/42/photos/presign') {
       presignCalls += 1;
       if (rejectNext) return jsonRes(400, { messages: ['Bad photo'] });
@@ -301,7 +306,7 @@ test('429 Retry-After is respected and S3 403 expired URL retries with fresh pre
   globalThis.fetch = async (url, opts) => {
     if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
     if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
-    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (isMineEntriesRequest(url)) return jsonRes(200, { entries: [] });
     if (url === '/api/field/entries') {
       postAttempt += 1;
       if (postAttempt === 1) return jsonRes(429, { message: 'Slow down' }, { 'Retry-After': '120' });
@@ -367,7 +372,7 @@ test('423 Locked preserves local data with locked state and visible error', asyn
   globalThis.fetch = async (url, opts) => {
     if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
     if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
-    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (isMineEntriesRequest(url)) return jsonRes(200, { entries: [] });
     if (url === '/api/field/entries/105' && opts.method === 'PUT') {
       return jsonRes(423, {
         error: 'locked',
@@ -455,7 +460,7 @@ test('concurrent local edit during in-flight POST preserves newer data and dirty
   globalThis.fetch = async (url, opts) => {
     if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
     if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
-    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (isMineEntriesRequest(url)) return jsonRes(200, { entries: [] });
     if (url === '/api/field/entries' && opts.method === 'POST') {
       // User edits the entry while the POST is in flight!
       const cur = await store.entries.get(entryId);
@@ -540,7 +545,7 @@ test('editing an entry while its photos upload keeps the edit and pauses the rem
   globalThis.fetch = async (url, opts) => {
     if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
     if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
-    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (isMineEntriesRequest(url)) return jsonRes(200, { entries: [] });
     if (url === '/api/field/entries/401/photos/presign') {
       return jsonRes(200, { mode: 'direct', upload_url: '/api/field/entries/401/photos', csrf_token: 't' });
     }
@@ -591,7 +596,7 @@ test('a waiting photo under a conflicted entry does not wake the retry timer', a
   globalThis.fetch = async (url) => {
     if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
     if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
-    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (isMineEntriesRequest(url)) return jsonRes(200, { entries: [] });
     throw new Error(`Unexpected fetch ${url}`);
   };
 
@@ -624,7 +629,7 @@ test('409 photo_conflict is treated as a permanent photo error without retrying'
   globalThis.fetch = async (url) => {
     if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
     if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
-    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (isMineEntriesRequest(url)) return jsonRes(200, { entries: [] });
     if (url === '/api/field/entries/107/photos/presign') {
       return jsonRes(409, { error: 'photo_conflict', message: 'Photo belongs to another entry.' });
     }
@@ -658,7 +663,7 @@ test('pullStatuses clears local locked state when server un-approves an entry', 
   globalThis.fetch = async (url) => {
     if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
     if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
-    if (url === '/api/field/entries?mine=1') {
+    if (isMineEntriesRequest(url)) {
       return jsonRes(200, {
         entries: [{
           id: 108,
@@ -709,7 +714,7 @@ test('photo deleted mid-upload is not resurrected when upload finishes', async (
   globalThis.fetch = async (url) => {
     if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
     if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
-    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (isMineEntriesRequest(url)) return jsonRes(200, { entries: [] });
     if (url === '/api/field/entries/109/photos/presign') {
       // Simulate user deleting the photo while presign/upload is in flight
       await store.photos.remove(photoUuid);
@@ -777,7 +782,7 @@ test('a photo set back to waiting while a pass is running still gets a retry tim
   globalThis.fetch = async (url) => {
     if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
     if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
-    if (url === '/api/field/entries?mine=1') {
+    if (isMineEntriesRequest(url)) {
       // The worker taps Retry now: photos are already done for this pass, and
       // retryPhoto()'s own syncNow() returns early because a pass is running.
       const p = (await store.photos.all()).find((x) => x.photo_uuid === photoUuid);
@@ -810,7 +815,7 @@ test('saving a form opened before the first POST finished keeps the new server_i
   globalThis.fetch = async (url, opts) => {
     if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
     if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
-    if (url === '/api/field/entries?mine=1') return jsonRes(200, { entries: [] });
+    if (isMineEntriesRequest(url)) return jsonRes(200, { entries: [] });
     if (url === '/api/field/entries' && opts.method === 'POST') {
       return jsonRes(201, { entry: { id: 501, client_submission_id: entryId, version_number: 1, review_status: 'pending' } });
     }
@@ -891,7 +896,7 @@ test('entries saved on another device are copied down, without touching local co
   globalThis.fetch = async (url) => {
     if (url === '/api/field/me') return jsonRes(200, { id: 7, name: 'Samuel', can_review: false });
     if (url === '/api/field/reference-data') return jsonRes(200, { pillars: [], projects: [] });
-    if (url === '/api/field/entries?mine=1') {
+    if (isMineEntriesRequest(url)) {
       return jsonRes(200, { entries: [
         serverRow(201, mineHere, 'phone copy'),
         serverRow(202, fromLaptop, 'made on the laptop', { review_status: 'returned', reviewer_note: 'Add GPS' }),

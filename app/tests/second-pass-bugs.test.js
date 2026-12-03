@@ -60,22 +60,23 @@ test('NEXT-01: active service worker serves matching cached shell HTML and JS fr
   ctx.self.addEventListener = (t, fn) => { handlers[t] = fn; };
   vm.runInNewContext(swCode, ctx);
 
-  let navPromise;
-  handlers.fetch({
-    request: { method: 'GET', mode: 'navigate', url: 'https://example.org/field/' },
-    respondWith(p) { navPromise = p; },
-    waitUntil() {},
-  });
-  const navRes = await navPromise;
+  const runSwFetch = async (request) => {
+    let navPromise;
+    const lifetime = [];
+    handlers.fetch({
+      request,
+      respondWith(p) { navPromise = Promise.resolve(p); },
+      waitUntil(p) { lifetime.push(Promise.resolve(p)); },
+    });
+    const res = await navPromise;
+    await Promise.all(lifetime);
+    return res;
+  };
+
+  const navRes = await runSwFetch({ method: 'GET', mode: 'navigate', url: 'https://example.org/field/' });
   assert.equal(await navRes.text(), '<html>Release A</html>');
 
-  let jsPromise;
-  handlers.fetch({
-    request: { method: 'GET', mode: 'cors', url: 'https://example.org/field/js/app.js' },
-    respondWith(p) { jsPromise = p; },
-    waitUntil() {},
-  });
-  const jsRes = await jsPromise;
+  const jsRes = await runSwFetch({ method: 'GET', mode: 'cors', url: 'https://example.org/field/js/app.js' });
   assert.equal(await jsRes.text(), '// Release A JS');
 });
 

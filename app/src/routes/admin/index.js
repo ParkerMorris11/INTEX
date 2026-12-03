@@ -580,6 +580,14 @@ router.post('/review/:id/approve', requirePermission('field:review_all'), async 
           RETURNING fe.id, fe.is_public, fe.version_number`,
         [id, req.user.id]
       );
+      await client.query(
+        `UPDATE consent_items
+            SET covered_source_version = $2
+          WHERE field_entry_id = $1
+            AND coverage_verified
+            AND covered_source_version = $3`,
+        [id, result.rows[0].version_number, row.version_number]
+      );
       await logAudit(req, 'FIELD_ENTRY_APPROVED', 'field_entries', id, {
         is_public: result.rows[0].is_public,
         from_version: row.version_number,

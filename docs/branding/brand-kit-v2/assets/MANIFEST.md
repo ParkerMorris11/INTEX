@@ -143,7 +143,7 @@ All SVGs pass `xmllint --noout`. No `<text>` elements (all lettering is outlined
 ## 7. Flags, caveats and export notes
 
 - **>50 KB SVGs (flagged):** the 8 `srca-logo-full-*` and `srca-logo-horizontal-*` files are 51,545 to 51,609 bytes (50.3 KB). The cause is high-precision path coordinates in the mark and lettering. The artwork has to stay as it is, so cut the cost through delivery:
-  1. Serve the SVGs with gzip or brotli. They are about 14.5 KB on the wire, and Vercel and most static hosts compress them by default.
+  1. Serve the SVGs with gzip or brotli. They are about 14.5 KB on the wire, and most static hosts compress them by default.
   2. Use `srandc-short-horizontal-*` (36.5 KB, 13 KB gzipped) in the mobile and `/field` headers.
   3. If the logo appears more than once per page, inline it once as an SVG `<symbol>` and reuse it with `<use>`.
   4. Optional, needs team sign-off: an SVGO pass at 2-decimal precision would shrink the files a lot. It rewrites the path data, though, so it was **not** done here.

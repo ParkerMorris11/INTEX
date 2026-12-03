@@ -1,0 +1,170 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li><a href="/admin/consent">Consent records</a></li>
+      <li aria-current="page">Consent coverage</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Story and photo consent coverage</h1>
+      <%- include('_help', {
+        label: 'About consent coverage',
+        text: 'Every identifiable person needs their own consent record. For a minor under 18, guardian details and explicit guardian permission are required.',
+        limit: 'Confirming coverage does not publish the item automatically. Return to review or the content editor after confirming.'
+      }) %>
+    </div>
+    <p class="page-lead">Record individual permissions and verify that every identifiable person is covered.</p>
+  </div>
+  <a class="btn btn-secondary" href="/admin/consent">All consent records</a>
+</header>
+
+<% if(!target){ %>
+<section class="panel">
+  <h2>Look up a photo or story</h2>
+  <form method="get" class="form-grid">
+    <div>
+      <label for="kind">Item type</label>
+      <select id="kind" name="kind">
+        <option value="media">Photo / media</option>
+        <option value="stories">Story entry</option>
+      </select>
+    </div>
+    <div>
+      <label for="item-id">Item ID</label>
+      <input id="item-id" name="id" type="number" min="1" required>
+    </div>
+    <div><button type="submit" class="btn btn-primary">Open coverage</button></div>
+  </form>
+</section>
+<% } else { %>
+<section class="panel">
+  <h2><%= target.kind==='media'?'Media':'Story entry' %> #<%= target.id %></h2>
+  <p><%= target.label||'No label yet' %></p>
+  <p>
+    <span class="badge <%= ready ? 'badge-green' : 'badge-amber' %>">
+      <%= ready?'Consent coverage allows website use':'Needs consent confirmation or narrower permitted use' %>
+    </span>
+  </p>
+  <p class="muted">Every identifiable person needs their own record. Do not infer coverage from one person in a group. Recording or changing coverage makes this item private until publication is reviewed again.</p>
+</section>
+
+<section class="panel" aria-labelledby="rec-person-h">
+  <h2 id="rec-person-h">Record a person's consent</h2>
+  <form method="post" action="/admin/consent/coverage/<%= target.kind %>/<%= target.id %>/record" class="form-grid">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="event_key" value="<%= eventKey %>">
+    <div><label for="person">Person's name</label><input id="person" name="person_name" required maxlength="150"></div>
+    <div><label for="given">When consent was given (UTC)</label><input id="given" name="consent_given_at" type="datetime-local" required></div>
+    <div><label for="method">How permission was recorded</label><input id="method" name="consent_method" required maxlength="100" placeholder="e.g. verbal, recorded by staff"></div>
+    <div>
+      <label for="uses">Permitted use</label>
+      <select id="uses" name="permitted_uses" required>
+        <option value="">Choose what they agreed to</option>
+        <% uses.forEach(function(u){ %><option value="<%= u %>"><%= u.replace(/_/g,' ') %></option><% }) %>
+      </select>
+    </div>
+    <div class="span-all checkbox-field">
+      <input type="checkbox" id="is-minor" name="is_minor">
+      <label for="is-minor">Person is under 18 (minor)</label>
+    </div>
+    <div><label for="guardian">Guardian name (required for a minor)</label><input id="guardian" name="guardian_name" maxlength="150"></div>
+    <div><label for="relationship">Guardian relationship</label><input id="relationship" name="guardian_relationship" maxlength="80"></div>
+    <div class="span-all checkbox-field">
+      <input type="checkbox" id="guardian-perm" name="guardian_permission">
+      <label for="guardian-perm">Guardian explicitly gave permission</label>
+    </div>
+    <div class="span-all checkbox-field">
+      <input type="checkbox" id="consent-conf" name="consent_confirmed" required>
+      <label for="consent-conf">I confirm this person or their guardian gave the stated permission</label>
+    </div>
+    <div class="span-all"><button type="submit" class="btn btn-primary">Record consent</button></div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="check-cov-h">
+  <h2 id="check-cov-h">Check all people are covered</h2>
+  <form method="post" action="/admin/consent/coverage/<%= target.kind %>/<%= target.id %>/verify" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="version_number" value="<%= item?item.version_number:0 %>">
+    <% selectedElsewhere.forEach(function(cid){ %><input type="hidden" name="consent_ids" value="<%= cid %>"><% }) %>
+    <div class="form-grid">
+      <div>
+        <label for="classification">Classification</label>
+        <select id="classification" name="classification">
+          <option value="person" <%= !item||item.classification==='person'?'selected':'' %>>Identifiable people</option>
+          <option value="non_person" <%= item&&item.classification==='non_person'?'selected':'' %>>No identifiable people (justify below)</option>
+        </select>
+      </div>
+      <div>
+        <label for="count">Number of identifiable people</label>
+        <input id="count" name="people_count" type="number" min="0" max="500" required value="<%= item?item.people_count:1 %>">
+      </div>
+      <div class="span-all">
+        <label for="reason">Why this has no identifiable people (required for an exemption)</label>
+        <textarea id="reason" name="non_person_reason" maxlength="400"><%= item&&item.non_person_reason||'' %></textarea>
+      </div>
+    </div>
+    <fieldset>
+      <legend>One consent record for each person</legend>
+      <% if(!records.length){ %><p class="muted">No consent records yet. Record each person's permission above.</p><% } %>
+      <% records.forEach(function(c){ %>
+        <div class="checkbox-field">
+          <input type="checkbox" id="cid-<%= c.id %>" name="consent_ids" value="<%= c.id %>" <%= selected.includes(c.id)?'checked':'' %> <%= c.withdrawn_at?'disabled':'' %>>
+          <label for="cid-<%= c.id %>">
+            <%= c.person_name %> · <%= c.permitted_uses.replace(/_/g,' ') %>
+            <%= c.withdrawn_at?' · Withdrawn':!c.consent_given_at?' · Given date unknown':'' %>
+            — <a href="/admin/consent/records/<%= c.id %>">Inspect record #<%= c.id %></a>
+          </label>
+        </div>
+      <% }) %>
+    </fieldset>
+    <p class="muted">Selected records on other pages are retained when saving this page.</p>
+    <div class="checkbox-field">
+      <input type="checkbox" id="all-cov" name="all_people_covered" required>
+      <label for="all-cov">I checked the item and every identifiable person is covered, or the no-person classification is justified</label>
+    </div>
+    <button type="submit" class="btn btn-secondary">Save coverage confirmation</button>
+  </form>
+</section>
+
+<% if(recordPage > 1 || moreRecords){ %>
+<nav class="pagination" aria-label="Subject record pages">
+  <div class="pagination-links">
+    <% if(recordPage>1){ %><a class="btn btn-secondary btn-small" href="?records_page=<%= recordPage-1 %>">&larr; Previous consent records</a><% } %>
+    <% if(moreRecords){ %><a class="btn btn-secondary btn-small" href="?records_page=<%= recordPage+1 %>">Next consent records &rarr;</a><% } %>
+  </div>
+</nav>
+<% } %>
+
+<% if(target.kind==='stories'&&target.review_status==='approved'&&can('field:review_all')&&can('cms:publish')){ %>
+<section class="panel">
+  <h2>Reviewed story visibility</h2>
+  <form method="post" action="/admin/review/<%= target.id %>/story-publication" class="btn-row">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="version_number" value="<%= target.version_number %>">
+    <button type="submit" class="btn btn-primary" name="action" value="publish">Publish reviewed story location</button>
+    <button type="submit" class="btn btn-secondary" name="action" value="unpublish">Make story private</button>
+  </form>
+  <p class="muted">Publication rechecks source approval, version and current consent. Story text publishing is managed in the content editor.</p>
+</section>
+<% } %>
+
+<section class="panel">
+  <h2>Coverage history</h2>
+  <% if(!history.length){ %><p class="muted">No coverage history yet.</p><% } %>
+  <% history.forEach(function(h){ %>
+    <details>
+      <summary class="num"><%= h.created_at.toISOString() %> (UTC) · <%= h.actor %></summary>
+      <pre><%= JSON.stringify(h.snapshot_json,null,2) %></pre>
+    </details>
+  <% }) %>
+</section>
+
+<% if(historyPage > 1 || moreHistory){ %>
+<nav class="pagination" aria-label="Coverage history pages">
+  <div class="pagination-links">
+    <% if(historyPage>1){ %><a class="btn btn-secondary btn-small" href="?history_page=<%= historyPage-1 %>">&larr; Previous history</a><% } %>
+    <% if(moreHistory){ %><a class="btn btn-secondary btn-small" href="?history_page=<%= historyPage+1 %>">Next history &rarr;</a><% } %>
+  </div>
+</nav>
+<% } %>
+<% } %>
+<%- include('../layouts/admin-bottom') %>

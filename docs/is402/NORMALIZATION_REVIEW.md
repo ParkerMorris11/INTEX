@@ -1,6 +1,6 @@
 # IS 402 Normalization Workbook Review (`402-02`, `402-03`)
 
-**Reviewed file:** `docs/is402/IS402_Team4-07_Normalization.xlsx` (preserved unmodified; Spencer's review pending)  
+**Reviewed file:** `docs/is402/IS402_Team4-07_Normalization.xlsx` (corrected Dec 2, 2026: see §5 and [`WORKBOOK_CHANGES.md`](WORKBOOK_CHANGES.md); sections 1 to 2a describe the file as it was before)  
 **Review method:** Direct XML/cell extraction of all 5 sheets (`UNF`, `1NF`, `2NF`, `3NF`, `Surrogate Keys`) on December 1, 2026.
 
 ---
@@ -30,8 +30,23 @@
 
 The 2NF note on `inquiries` (row 13) is also wrong, as the table in §1 says.
 
-**What to do:** the workbook is Spencer's file and is not edited here. Draft PR #104 has a proposed corrected copy for Spencer to accept or decline. Until then, if asked in Q&A: the ERD and `srca_init.sql` are the exact schema; the workbook shows the normalization steps, and some of its column names were simplified.
+**Resolved Dec 2:** the corrected copy from draft PR #104 was adopted as the workbook (§5).
 
 ## 3. Pending Human Action
 - **Spencer:** Review each 2NF → 3NF split in `IS402_Team4-07_Normalization.xlsx` for Friday Q&A defense and confirm portal upload status.
-- **Spencer:** decide on draft PR #104 (proposed workbook corrections for §2a) before uploading the workbook.
+- **Spencer:** look over the adopted corrections ([`WORKBOOK_CHANGES.md`](WORKBOOK_CHANGES.md)); change or revert anything you disagree with before the upload.
+
+## 5. Corrections adopted (Wed Dec 2, 2026)
+
+The corrected copy drafted in PR #104 is now `IS402_Team4-07_Normalization.xlsx`, on Parker's decision. The cell-by-cell list is in [`WORKBOOK_CHANGES.md`](WORKBOOK_CHANGES.md). The earlier file is in git history (commit `76e5891`).
+
+| Tab | Finding | Now |
+| --- | --- | --- |
+| `2NF` | `inquiries` and `consent_records` were marked "no partial deps" but had them | Fixed: the partial dependencies are moved out at 2NF |
+| `3NF` | `consent_records` listed a nullable FK inside the primary key | Fixed |
+| `3NF` | `field_entries` keeps both project and pillar | Labelled a documented exception, with the composite FK that enforces it |
+| `3NF` | "27-table model", summary rows folding 23 tables together | One row per table: 33 |
+| `3NF` | Nothing said `country_state` is the contact's own location | Sentence added |
+| `Surrogate Keys` | 47 column names not in `srca_init.sql`; 139 real columns not listed | Checked by script against a database built from `srca_init.sql`: 0 wrong names, 0 missing columns, 33 tables |
+| All tabs | Keys not marked | PK bold + underline, FK italic, with a legend on each tab |
+| `UNF` | Some later attributes (project profile columns, `first_responded_at`) are not in the UNF | **Still open.** Not changed |

@@ -10,7 +10,7 @@ function interval(start, end) {
     }
   }
   const days = (Date.parse(end)-Date.parse(start))/86400000;
-  if (days < 0 || days > 366) throw problem(400,'Choose dates no more than 366 days apart.');
+  if (days < 0 || days > 365) throw problem(400,'Choose dates no more than 365 days apart.');
   return {start,end};
 }
 function introduction(value) {

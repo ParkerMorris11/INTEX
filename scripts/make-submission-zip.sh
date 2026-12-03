@@ -26,9 +26,8 @@ git -C "$ROOT" archive --format=tar "$SHA" | tar -x -C "$STAGE"
 
 # Remove local, scratch, runtime and secret material. Keeps .env.example, tests/, docs/ and SQL.
 rm -rf "$STAGE/app/node_modules" "$STAGE/app/.localpg" "$STAGE/app/uploads" \
-       "$STAGE/dist" "$STAGE/tools/dashboard" \
+       "$STAGE/dist" \
        "$STAGE/docs/archive" "$STAGE/docs/build-plan" "$STAGE/docs/neon-review"
-rm -f "$STAGE/docs/requirements.json" "$STAGE/docs/CHECKLIST.md"
 # Client material stays out of a class hand-in: meeting transcripts, the client
 # photo catalogue and the text of client documents, and any draft client emails.
 # The photos the site itself serves (under app/) are kept, or the app would not run.
@@ -43,7 +42,7 @@ BAD="$(find "$STAGE" \( -name ".env" -o \( -name ".env.*" ! -name ".env.example"
        -o -name "*.log" -o -name "*.pem" -o -name "*.key" -o -name node_modules \
        -o -name .git -o -name .localpg \) -print)"
 BAD="$BAD$(find "$STAGE" -type f \( -iname "*transcript*" -o -iname "*client-email*" -o -iname "*client_email*" \) -print)"
-for p in tools/dashboard docs/requirements.json docs/CHECKLIST.md docs/client-photos docs/client-emails; do
+for p in docs/client-photos docs/client-emails; do
   if [ -e "$STAGE/$p" ]; then BAD="$BAD
 $STAGE/$p"; fi
 done
@@ -65,7 +64,7 @@ done
 
 # Check the finished archive too.
 if unzip -Z1 "$OUTPATH" | grep -v '\.env\.example$' \
-   | grep -E '(^|/)(\.env($|\.)|node_modules/|\.git/|\.localpg/|tools/dashboard/)|\.log$|\.pem$|\.key$|^docs/requirements\.json$|^docs/CHECKLIST\.md$|^docs/client-photos/|^docs/client-emails/' | grep -q .; then
+   | grep -E '(^|/)(\.env($|\.)|node_modules/|\.git/|\.localpg/)|\.log$|\.pem$|\.key$|^docs/client-photos/|^docs/client-emails/' | grep -q .; then
   echo "ERROR: excluded files found in archive; deleting it" >&2
   rm -f "$OUTPATH"
   exit 1

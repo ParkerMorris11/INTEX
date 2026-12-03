@@ -1,23 +1,58 @@
 <%- include('../layouts/admin-top') %>
-<h1>Email status for inquiry #<%= inquiryId %></h1>
-<p><a href="/admin/crm/<%= inquiryId %>">Back to inquiry</a></p>
-<p>Accepted means SES accepted the message. It does not confirm inbox delivery.
-Development-only means no email was sent. Automatic mail never counts as a staff reply.</p>
-<% if (!jobs.length) { %><p>No email jobs. Spam is suppressed; older inquiries are not backfilled.</p><% } %>
+<header class="page-head">
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li><a href="/admin/crm">Inquiries</a></li>
+    <li><a href="/admin/crm/<%= inquiryId %>">Inquiry #<%= inquiryId %></a></li>
+    <li aria-current="page">Email status</li>
+  </ol>
+  <div class="page-title-row">
+    <h1>Email status for inquiry #<%= inquiryId %></h1>
+    <%- include('_help', {
+      label: 'About email status & retry',
+      text: 'Automatic submitter receipts and owner alerts are queued here. Accepted by SES means the email provider accepted the message; it does not confirm inbox delivery.',
+      limit: 'Development-only means no email was sent. Retrying or sending an automatic receipt never clears the 5-business-day staff reply deadline.'
+    }) %>
+  </div>
+  <p class="page-lead">Review automatic receipt and owner-alert delivery status for this inquiry.</p>
+  <nav aria-label="Inquiry sections">
+    <ul class="subnav">
+      <li><a href="/admin/crm/<%= inquiryId %>">Inquiry details</a></li>
+      <li><a href="/admin/crm/<%= inquiryId %>/contacts">Contacts</a></li>
+      <li><a href="/admin/crm/<%= inquiryId %>/tasks">Follow-up tasks</a></li>
+      <li><a href="/admin/crm/<%= inquiryId %>/email" aria-current="page">Email status</a></li>
+      <li><a href="/admin/crm/<%= inquiryId %>/draft-reply">Reply draft</a></li>
+    </ul>
+  </nav>
+</header>
+
+<% if (!jobs.length) { %><p class="empty">No email jobs. Spam is suppressed; older inquiries are not backfilled.</p><% } %>
 <% jobs.forEach(function(j){ %>
 <section class="panel">
-<h2><%= j.message_kind === 'receipt' ? 'Submitter receipt' : 'Assigned owner alert' %></h2>
-<p><%= j.state === 'simulated' ? 'Development-only (unsent)' : j.state %> · Attempts: <%= j.attempts %></p>
-<% if(j.accepted_at){ %><p>Provider accepted: <%= j.accepted_at.toISOString() %></p><% } %>
-<% if(j.last_safe_error){ %><p><%= j.last_safe_error %></p><% } %>
-<% if(canEditCrm && ['failed','simulated'].includes(j.state)){ %>
-<form method="post" action="/admin/crm/<%= inquiryId %>/email/<%= j.id %>/retry">
-<input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<button class="btn btn-secondary">Retry fixed message</button>
-</form><% } %>
-</section><% }) %>
-<nav aria-label="Email pages">
-<% if(page>1){ %><a href="?page=<%= page-1 %>">Previous</a><% } %>
-<% if(more){ %><a href="?page=<%= page+1 %>">Next</a><% } %>
+  <h2><%= j.message_kind === 'receipt' ? 'Submitter receipt' : 'Assigned owner alert' %></h2>
+  <p>
+    <span class="badge <%= j.state === 'accepted' ? 'badge-green' : (j.state === 'failed' ? 'badge-red' : 'badge-grey') %>">
+      <%= j.state === 'simulated' ? 'Development-only (unsent)' : j.state %>
+    </span>
+    <span class="muted num">Attempts: <%= j.attempts %></span>
+  </p>
+  <% if(j.accepted_at){ %><p class="num">Provider accepted (UTC): <%= j.accepted_at.toISOString() %></p><% } %>
+  <% if(j.last_safe_error){ %><p class="field-error"><%= j.last_safe_error %></p><% } %>
+  <% if(canEditCrm && ['failed','simulated'].includes(j.state)){ %>
+  <form method="post" action="/admin/crm/<%= inquiryId %>/email/<%= j.id %>/retry">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button type="submit" class="btn btn-secondary">Retry fixed message</button>
+  </form>
+  <% } %>
+</section>
+<% }) %>
+
+<% if (page > 1 || more) { %>
+<nav class="pagination" aria-label="Email pages">
+  <div class="pagination-links">
+    <% if(page>1){ %><a class="btn btn-secondary btn-small" href="?page=<%= page-1 %>">&larr; Previous</a><% } %>
+    <% if(more){ %><a class="btn btn-secondary btn-small" href="?page=<%= page+1 %>">Next &rarr;</a><% } %>
+  </div>
 </nav>
+<% } %>
 <%- include('../layouts/admin-bottom') %>

@@ -8,9 +8,24 @@
  */
 
 const express = require('express');
+const multer = require('multer');
 const db = require('../../config/db');
-const { requirePermission } = require('../../middleware/permissions');
+const { requirePermission, hasPermission } = require('../../middleware/permissions');
 const { logAudit } = require('../../middleware/audit');
+
+const MAX_ADMIN_PHOTO_BYTES = 250 * 1024; // 250 KB web cap (RBAC spec §3.2)
+const uploadTeamPhoto = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_ADMIN_PHOTO_BYTES },
+}).single('photo');
+
+function sniffImageMime(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 12) return null;
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') return 'image/webp';
+  return null;
+}
 
 function toId(raw) {
   const n = Number.parseInt(String(raw || ''), 10);
@@ -49,6 +64,59 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     } catch (err) {
       next(err);
     }
+  });
+
+  router.post('/team/upload-photo', requirePermission('cms:edit'), (req, res, next) => {
+    uploadTeamPhoto(req, res, async (uploadErr) => {
+      if (uploadErr) {
+        flash(req, 'error', uploadErr.code === 'LIMIT_FILE_SIZE'
+          ? 'Photo must be 250 KB or smaller. Resize/compress it first.'
+          : 'Could not read uploaded photo.');
+        return res.redirect(303, '/admin/team');
+      }
+      try {
+        const b = req.body || {};
+        const altText = String(b.alt_text || '').trim().slice(0, 300);
+        const isOrgLogo = b.is_org_logo === 'on' || b.is_org_logo === 'true';
+        if (!req.file || !req.file.buffer || !altText) {
+          flash(req, 'error', 'Choose an image file (250 KB max) and enter descriptive alt text.');
+          return res.redirect(303, '/admin/team');
+        }
+        const mime = sniffImageMime(req.file.buffer);
+        if (!mime) {
+          flash(req, 'error', 'Only JPEG, PNG, or WebP images are allowed.');
+          return res.redirect(303, '/admin/team');
+        }
+        const canPublish = hasPermission(req.user, 'cms:publish');
+        // Non-person logos can become selectable immediately if uploaded by a publisher;
+        // photos of people always start private until consent coverage is confirmed.
+        const requiresConsent = !isOrgLogo;
+        const isPublic = Boolean(isOrgLogo && canPublish);
+        const { rows: [media] } = await db.query(
+          `INSERT INTO media_assets
+             (storage_kind, file_bytes, alt_text, file_size_bytes, mime_type, requires_consent, uploaded_by, is_public)
+           VALUES ('db', $1, $2, $3, $4, $5, $6, $7)
+           RETURNING id`,
+          [req.file.buffer, altText, req.file.buffer.length, mime, requiresConsent, req.user.id, isPublic]
+        );
+        await logAudit(req, 'TEAM_PHOTO_UPLOADED', 'media_assets', media.id, {
+          mime_type: mime,
+          bytes: req.file.buffer.length,
+          requires_consent: requiresConsent,
+          is_public: isPublic,
+        });
+        if (requiresConsent) {
+          flash(req, 'success', `Photo #${media.id} uploaded. Record consent coverage before selecting it on the public site.`);
+          return res.redirect(303, `/admin/consent/coverage/media/${media.id}`);
+        }
+        flash(req, 'success', isPublic
+          ? `Logo/image #${media.id} uploaded and ready to select below.`
+          : `Logo/image #${media.id} uploaded (a publisher must make it public before it appears in the dropdown).`);
+        return res.redirect(303, '/admin/team');
+      } catch (err) {
+        next(err);
+      }
+    });
   });
 
   router.post('/team', requirePermission('cms:edit'), async (req, res, next) => {

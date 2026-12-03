@@ -39,6 +39,7 @@ Sorted Tue Dec 1. Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); tha
 | File | Use |
 |---|---|
 | [`STRATEGY.md`](STRATEGY.md) | Mission and strategy on one page |
+| [`../context.md`](../context.md) | **Source of truth for progress numbers** (rubric grade, completion by area, criteria). Wins over any older percentage elsewhere |
 | [`REQUIREMENTS_PROGRESS.md`](REQUIREMENTS_PROGRESS.md) | Requirement-by-requirement status (check date at top; pair with `plans/DEC2_WORKSTREAMS.md` and `cd app && npm run rubric`) |
 | [`INTEX_WEEK_CHECKLIST.md`](INTEX_WEEK_CHECKLIST.md) | Day-by-day due list |
 | [`AI_DISCLOSURE_DRAFT.md`](AI_DISCLOSURE_DRAFT.md) | Team AI disclosure, due Thursday |

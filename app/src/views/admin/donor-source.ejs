@@ -1,6 +1,22 @@
 <%- include('../layouts/admin-top') %>
-<h1>Approved source entry #<%= source.id %></h1>
-<p>This private staff view shows only the count fields used in donor fact sheets.</p>
-<dl><% Object.entries(source).forEach(([key,value])=>{ %><dt><%= key %></dt><dd><%= value === null ? 'Not recorded' : value %></dd><% }) %></dl>
-<p><a href="/admin/donor-updates">Donor updates</a></p>
+<header class="page-head page-head-row">
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li><a href="/admin/donor-updates">Donor updates</a></li>
+      <li aria-current="page">Source entry #<%= source.id %></li>
+    </ol>
+    <h1>Approved source entry #<%= source.id %></h1>
+    <p class="page-lead">This private staff view shows only the count fields used in donor fact sheets.</p>
+  </div>
+  <a class="btn btn-secondary" href="/admin/donor-updates">Back to donor updates</a>
+</header>
+<section class="panel">
+  <dl class="facts">
+    <% Object.entries(source).forEach(([key,value])=>{ %>
+      <dt><%= key %></dt>
+      <dd class="num"><%= value === null ? 'Not recorded' : value %></dd>
+    <% }) %>
+  </dl>
+</section>
 <%- include('../layouts/admin-bottom') %>

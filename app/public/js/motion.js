@@ -253,46 +253,25 @@
     video.preload = 'metadata';
     video.poster = mediaUrl('hero-poster.v2.jpg');
 
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'hero__toggle';
-    button.innerHTML =
-      '<svg class="hero__toggle-icon hero__toggle-icon--pause" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg>' +
-      '<svg class="hero__toggle-icon hero__toggle-icon--play" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.5v11l9-5.5z" fill="currentColor"/></svg>' +
-      '<span class="hero__toggle-label">Pause video</span>';
-    var label = button.querySelector('.hero__toggle-label');
-
-    var userPaused = false;
     var onScreen = true;
 
     function sync() {
-      var shouldPlay = !userPaused && onScreen && !document.hidden && active;
+      var shouldPlay = onScreen && !document.hidden && active;
       if (shouldPlay) {
         var p = video.play();
         if (p && typeof p.catch === 'function') p.catch(function () {});
       } else {
         video.pause();
       }
-      button.classList.toggle('is-paused', userPaused);
-      label.textContent = userPaused ? 'Play video' : 'Pause video';
     }
 
     function giveUp() {
       /* The video did not load: take it away and keep the poster. */
       if (video.parentNode) video.parentNode.removeChild(video);
-      if (button.parentNode) button.parentNode.removeChild(button);
     }
 
-    button.addEventListener('click', function () {
-      userPaused = !userPaused;
-      sync();
-    });
     video.addEventListener('playing', function () {
       video.classList.add('is-ready');
-      if (!button.parentNode) {
-        var slot = hero.querySelector('.hero__controls') || hero;
-        slot.appendChild(button);
-      }
     });
     video.addEventListener('error', giveUp);
 

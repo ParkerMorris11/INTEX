@@ -31,7 +31,10 @@
     @media (min-width:900px) {
       .auth-form { flex:0 0 50%; padding:48px 80px 40px; }
       .auth-panel { display:flex; flex:0 0 50%; background:var(--cream); padding:24px; }
-      .auth-panel div { flex:1; background:var(--deep); border-radius:28px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; padding:48px; color:#fff; }
+      .auth-panel div { flex:1; position:relative; overflow:hidden; background:var(--deep); border-radius:28px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; padding:48px; color:#fff; }
+      .auth-panel img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+      .auth-panel div::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(7,42,92,.55), rgba(7,42,92,.82)); z-index:1; }
+      .auth-panel b, .auth-panel span { position:relative; z-index:2; }
       .auth-panel b { font-size:40px; line-height:1.1; letter-spacing:-.01em; max-width:520px; }
       .auth-panel span { color:#C9D4E3; font-size:15px; }
     }

@@ -1396,6 +1396,12 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
 .impact-controls button:disabled { color: #8A97A6; cursor: default; }
 
 .impact-layers { position: absolute; top: 10px; left: 10px; z-index: 4; max-width: calc(100% - 70px); background: rgba(255, 255, 255, 0.96); color: var(--ink); border-radius: 8px; padding: 8px 10px; box-shadow: 0 4px 14px rgba(4, 20, 46, 0.35); font-size: 0.72rem; cursor: default; }
+.impact-layers-toggle { display: block; width: 100%; min-height: 32px; padding: 4px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--navy); font-weight: 700; font-size: 0.78rem; text-align: left; cursor: pointer; }
+.impact-layers-toggle::after { content: " \25BE"; }
+.impact-layers-toggle[aria-expanded="true"]::after { content: " \25B4"; }
+.impact-layers-toggle:focus-visible { outline: 3px solid var(--sun); outline-offset: 1px; }
+.impact-layers-body[hidden] { display: none; }
+.impact-layers-body { margin-top: 4px; }
 .impact-base { display: flex; gap: 2px; margin-bottom: 6px; }
 .impact-base button { flex: 1; min-height: 32px; padding: 4px 8px; border: 1px solid #C7D3E6; background: var(--white); color: var(--navy); font-weight: 600; font-size: 0.72rem; line-height: 1; cursor: pointer; }
 .impact-base button:first-child { border-radius: 6px 0 0 6px; }
@@ -1407,8 +1413,7 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
 .impact-place-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #8896A8; flex: none; }
 .impact-credit { position: absolute; right: 6px; bottom: 4px; z-index: 3; margin: 0; max-width: 70%; padding: 2px 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.85); color: #243040; font-size: 0.68rem; line-height: 1.3; pointer-events: none; }
 .impact-credit[hidden] { display: none; }
-.impact-place { cursor: pointer; outline: none; }
-.impact-place:focus-visible circle { stroke: var(--sun); stroke-width: 3; }
+.impact-place { cursor: pointer; }
 @media (max-width: 600px) { .impact-layers { font-size: 0.72rem; } }
 .impact-pin { cursor: pointer; outline: none; }
 .impact-pin circle:first-child { transition: r 0.15s ease, fill-opacity 0.15s ease; }

@@ -466,7 +466,10 @@
     b.addEventListener('click', function () { setBase(m[0]); });
     baseBtns.appendChild(b);
   });
-  panel.appendChild(baseBtns);
+  var panelBody = document.createElement('div');
+  panelBody.className = 'impact-layers-body';
+  panelBody.id = 'admin-map-layers-body';
+  panelBody.appendChild(baseBtns);
   var placeBox = document.createElement('div');
   placeBox.className = 'impact-place-toggles';
   Object.keys(PLACE_TYPES).forEach(function (k) {
@@ -485,7 +488,17 @@
     lab.appendChild(document.createTextNode(' ' + PLACE_TYPES[k].label));
     placeBox.appendChild(lab);
   });
-  panel.appendChild(placeBox);
+  panelBody.appendChild(placeBox);
+  var panelToggle = document.createElement('button');
+  panelToggle.type = 'button';
+  panelToggle.className = 'impact-layers-toggle';
+  panelToggle.textContent = 'Layers';
+  panelToggle.setAttribute('aria-controls', 'admin-map-layers-body');
+  function setPanel(open) { panelToggle.setAttribute('aria-expanded', open ? 'true' : 'false'); panelBody.hidden = !open; }
+  panelToggle.addEventListener('click', function () { setPanel(panelBody.hidden); });
+  setPanel(!(window.matchMedia && window.matchMedia('(max-width: 600px)').matches));
+  panel.appendChild(panelToggle);
+  panel.appendChild(panelBody);
   mapEl.appendChild(panel);
 
   var credit = document.createElement('p');
@@ -513,15 +526,15 @@
         if (!t || typeof pl.lat !== 'number' || typeof pl.lng !== 'number') return;
         var kindLabel = pl.k === 'lds' ? 'LDS meetinghouse' : pl.k === 'worship' ? 'Church or place of worship' : pl.k === 'school' ? 'School' : (pl.a === 'hospital' ? 'Hospital' : 'Clinic');
         var name = pl.n || kindLabel + ' (no name in OpenStreetMap)';
-        var g = el('g', { class: 'impact-place', tabindex: '0', role: 'img', 'aria-label': name + ', ' + kindLabel }, placesG);
+        // Reference places are mouse/touch only: 170+ of them would be 170 tab stops.
+        // SR&C records (the ones staff act on) stay keyboard reachable.
+        var g = el('g', { class: 'impact-place', 'aria-hidden': 'true' }, placesG);
         el('circle', { r: 6.5, fill: t.color, stroke: '#FFFFFF', 'stroke-width': '2' }, g);
         scaled.push([g, px(pl.lng), py(pl.lat)]);
         placeNodes.push({ node: g, kind: pl.k });
         var html = '<strong>' + esc(name) + '</strong><span>' + esc(kindLabel) + (pl.d ? ' · ' + esc(String(pl.d).replace(/_/g, ' ')) : '') + '</span>' + (pl.p ? '<span>' + esc(pl.p) + '</span>' : '') + '<span>Source: ' + (pl.s ? esc(pl.s) : 'OpenStreetMap ' + esc(pl.o)) + '</span>';
         g.addEventListener('mouseenter', function () { showTip(g, html); });
-        g.addEventListener('focus', function () { showTip(g, html); });
         g.addEventListener('mouseleave', hideTip);
-        g.addEventListener('blur', hideTip);
       });
       applyPlaceVisibility();
       applyView();

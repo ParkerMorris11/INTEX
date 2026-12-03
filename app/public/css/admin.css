@@ -1338,11 +1338,16 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
   z-index: 30;
   top: calc(100% + 6px);
   left: 0;
-  width: min(340px, 80vw);
+  width: min(340px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
   margin: 0;
   background: var(--white);
   border-color: var(--rule);
   box-shadow: 0 10px 28px rgba(16, 24, 40, 0.16);
+}
+@media (max-width: 640px) {
+  .help-tip { position: static; }
+  .help-tip .help-body { position: static; width: auto; max-width: 100%; margin-top: 8px; }
 }
 .help-banner {
   background: none;

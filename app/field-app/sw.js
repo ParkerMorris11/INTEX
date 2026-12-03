@@ -17,8 +17,8 @@
 // v3: one-person-per-photo consent guidance in form.js.
 // v13: empty-state cards and photo dropzone styles.
 // v4: safe update (no unconditional skipWaiting), no-CSRF login offline fallback.
-// v15: PERF-03 metadata-only photo reads in db.js, sync.js, app.js.
-const CACHE_VERSION = 'srca-field-v15';
+// v16: NEXT-01 release-consistent cache-first navigation for the installed shell.
+const CACHE_VERSION = 'srca-field-v16';
 const SHELL = [
   '/field/',
   '/field/css/field.css',
@@ -111,25 +111,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Page navigations inside the app all get the one cached shell (hash routing).
+  // Page navigations inside the app all get the installed release's cached
+  // shell (hash routing), keeping HTML and cached JS modules from one release.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          // A redirect to /field/login means signed out — still fine, let it through.
-          // Only the app's own start page refreshes the cached shell; any other
-          // page under /field must not be saved as "/field/".
+      caches.open(CACHE_VERSION).then((c) => c.match('/field/')).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
           const isShell = url.pathname === '/field' || url.pathname === '/field/';
           if (isShell && response.ok && !response.redirected) {
-            // Clone NOW, before we hand the response to the browser. Cloning later
-            // (inside the caches.open callback) fails once the browser has
-            // started reading the body, and the shell would silently go stale.
             const copy = response.clone();
-            caches.open(CACHE_VERSION).then((c) => c.put('/field/', copy));
+            event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.put('/field/', copy)));
           }
           return response;
-        })
-        .catch(() => caches.open(CACHE_VERSION).then((c) => c.match('/field/')))
+        });
+      })
     );
     return;
   }
@@ -141,7 +137,7 @@ self.addEventListener('fetch', (event) => {
     caches.open(CACHE_VERSION).then((c) => c.match(request)).then((cached) => cached || fetch(request).then((response) => {
       if (response.ok) {
         const copy = response.clone();
-        caches.open(CACHE_VERSION).then((c) => c.put(request, copy));
+        event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.put(request, copy)));
       }
       return response;
     }))

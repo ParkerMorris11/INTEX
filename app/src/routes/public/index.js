@@ -147,8 +147,16 @@ const DEFAULT_SUPPORT_FOR_TYPE = {
 
 // Shared bits every inquiry form needs. `query` is req.query: the inquiry
 // route redirects back with ?thanks=1 or ?error=missing.
-async function formLocals(query, extra) {
+async function formLocals(query, extra, req = null) {
   const [pillars, supportTypes] = await Promise.all([formPillars(), formSupportTypes()]);
+  let formValues = {};
+  if (req && req.session && req.session.inquiryDraft) {
+    const draft = req.session.inquiryDraft;
+    delete req.session.inquiryDraft;
+    if (draft && draft.values && (!extra || !extra.sourcePage || draft.values.source_page === extra.sourcePage)) {
+      formValues = draft.values;
+    }
+  }
   return Object.assign({
     givingRanges: GIVING_RANGES,
     pillars,
@@ -158,6 +166,7 @@ async function formLocals(query, extra) {
     showGiving: true,
     showTypeSelect: false,
     preselectPillar: null,
+    formValues,
     sent: query.thanks === '1' || query.sent === '1',
     formError: ['missing', 'country_state', 'organization', 'giving_range', 'university_program'].includes(query.error) ? query.error : null,
   }, extra);
@@ -265,6 +274,9 @@ function safeProject(r) {
 // Reads public projects/businesses. Only rows staff published with is_public = TRUE show.
 // We list the columns by name so private ones never reach the page.
 async function publicProjects({ kind, pillarSlug } = {}) {
+  const dbSlugs = pillarSlug
+    ? ((stats.PILLARS[pillarSlug] && stats.PILLARS[pillarSlug].dbSlugs) || [pillarSlug])
+    : null;
   const { rows } = await db.query(
     `SELECT pb.id, pb.slug,
             pb.published_name AS name,
@@ -286,13 +298,41 @@ async function publicProjects({ kind, pillarSlug } = {}) {
         AND pb.published_at IS NOT NULL
         AND pb.published_is_active = TRUE
         AND ($1::text IS NULL OR pb.record_kind = $1)
+        AND ($2::text[] IS NULL OR p.slug = ANY($2::text[]))
       ORDER BY pb.published_display_order, name
       LIMIT 500`,
-    [kind || null]
+    [kind || null, dbSlugs]
   );
-  return rows
-    .map(safeProject)
-    .filter((p) => !pillarSlug || p.pillar === pillarSlug);
+  return rows.map(safeProject);
+}
+
+async function publicBusinessBySlug(slug) {
+  const { rows } = await db.query(
+    `SELECT pb.id, pb.slug,
+            pb.published_name AS name,
+            pb.published_summary AS summary,
+            pb.published_area AS province_or_area,
+            pb.published_sustainability_status AS sustainability_status,
+            pb.published_start_date AS start_date,
+            pb.published_sustainability_notes AS sustainability_notes,
+            pm.id AS media_id, pm.alt_text AS media_alt,
+            (SELECT fe.active_employees FROM field_entries fe
+              WHERE fe.project_id = pb.id AND fe.entry_type = 'business_metrics'
+                AND fe.review_status = 'approved' AND fe.active_employees IS NOT NULL
+              ORDER BY fe.entry_date DESC, fe.approved_at DESC LIMIT 1) AS computed_employees,
+            pb.record_kind, p.slug AS pillar_slug, p.name AS pillar_name
+       FROM projects_businesses pb
+       JOIN pillars p ON p.id = pb.published_pillar_id
+       LEFT JOIN publishable_media pm ON pm.id = pb.published_media_id
+      WHERE pb.is_public = TRUE
+        AND pb.published_at IS NOT NULL
+        AND pb.published_is_active = TRUE
+        AND pb.record_kind = 'business'
+        AND pb.slug = $1
+      LIMIT 1`,
+    [slug]
+  );
+  return rows[0] ? safeProject(rows[0]) : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -387,9 +427,7 @@ router.get('/businesses', wrap(async (req, res) => {
 router.get('/businesses/:slug', wrap(async (req, res, next) => {
   const slug = String(req.params.slug || '').trim().toLowerCase();
   if (!/^[a-z0-9-]+$/.test(slug)) return next();
-  const businesses = await safely(() => publicProjects({ kind: 'business' }), null);
-  if (!businesses) return next();
-  const business = businesses.find((b) => b.slug === slug);
+  const business = await publicBusinessBySlug(slug);
   if (!business) return next();
   res.render('public/business-detail', {
     title: business.name,
@@ -468,7 +506,7 @@ router.get('/get-involved/:path', wrap(async (req, res, next) => {
     showGiving: path.showGiving,
     preselectPillar,
     sourcePage: '/get-involved/' + req.params.path,
-  }));
+  }, req));
 }));
 
 // ---------------------------------------------------------------------------
@@ -483,7 +521,7 @@ router.get('/contact', wrap(async (req, res) => {
     inquiryType: 'other',
     showTypeSelect: true,
     sourcePage: '/contact',
-  }));
+  }, req));
 }));
 
 // ---------------------------------------------------------------------------

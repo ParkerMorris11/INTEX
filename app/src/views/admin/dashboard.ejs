@@ -58,15 +58,15 @@
         }) %>
       </div>
     </div>
-    <div class="btn-row">
+    <div class="head-actions">
       <% if (locals.canEditCrm) { %>
         <a class="btn btn-primary btn-small" href="/admin/crm#new-inquiry">Log inquiry</a>
       <% } %>
       <% if (can('field:review_all')) { %>
-        <a class="btn btn-secondary btn-small" href="/admin/review">Review entries</a>
+        <a class="head-link" href="/admin/review"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2h10v12H3z"/><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3"/></svg>Review entries</a>
       <% } %>
       <% if (can('cms:edit') || can('cms:publish')) { %>
-        <a class="btn btn-secondary btn-small" href="/admin/site">Edit website</a>
+        <a class="head-link" href="/admin/site"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2l3 3-8 8H3v-3z"/></svg>Edit website</a>
       <% } %>
     </div>
   </div>
@@ -234,7 +234,7 @@
       <div class="widget-controls">
         <%- include('_help', {
           label: 'About this map preview',
-          text: 'This preview uses public records and approximate locations. It may contain fewer records than staff reports.'
+          text: 'This preview uses public records only. Locations are rounded to protect families: about 1 km for water stations and businesses, about 10 km for family visits. It may show fewer records than staff reports, so counts can differ from Verified impact totals.'
         }) %>
         <a class="widget-link" href="/map">Open full impact map</a>
       </div>
@@ -248,7 +248,14 @@
           </noscript>
         </div>
       </div>
-      <p class="widget-footnote muted">Public-safe records with rounded locations. Counts may differ from Verified impact totals.</p>
+      <div class="admin-map-key">
+        <ul class="admin-map-legend" aria-label="Map key">
+          <li><span class="legend-dot legend-dot--education" aria-hidden="true"></span>Education <span class="num" data-map-count="education"></span></li>
+          <li><span class="legend-dot legend-dot--water-shelter" aria-hidden="true"></span>Water &amp; Shelter <span class="num" data-map-count="water-shelter"></span></li>
+          <li><span class="legend-dot legend-dot--jobs" aria-hidden="true"></span>Local Jobs <span class="num" data-map-count="jobs"></span></li>
+        </ul>
+        <p id="admin-map-summary" class="admin-map-summary" role="status" aria-live="polite"></p>
+      </div>
     </div>
   </section>
 

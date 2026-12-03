@@ -201,6 +201,8 @@ Full control map and threat model: [`docs/SECURITY.md`](docs/SECURITY.md).
 
 ## Grade map: where each deliverable lives
 
+**Quick grader index (rubric ID → exact file, live URL & check command):** [`docs/GRADING_GUIDE.md`](docs/GRADING_GUIDE.md).
+
 Each bucket is 20% of the grade. Requirement IDs come from [`docs/rubric/`](docs/rubric/INTEX_REQUIREMENTS_AND_RUBRIC.md). Status by requirement: [`docs/REQUIREMENTS_PROGRESS.md`](docs/REQUIREMENTS_PROGRESS.md); headline numbers: [`context.md`](context.md).
 
 | Bucket | Rubric | Key deliverables |

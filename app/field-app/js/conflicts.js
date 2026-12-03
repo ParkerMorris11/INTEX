@@ -61,7 +61,10 @@ export function renderConflict(root, { entry, ref, onKeepMine, onUseServer, onBa
       h('span', { role: 'columnheader' }, 'My phone\'s copy'),
       h('span', { role: 'columnheader' }, 'Office copy')));
 
-  for (const [key, name] of rows(mine, theirs)) {
+  // Rows that differ come first, so the worker sees what is different without hunting.
+  const isDiff = ([key]) => String(valueOf(mine, key) ?? '') !== String(valueOf(theirs, key) ?? '');
+  const ordered = [...rows(mine, theirs).filter(isDiff), ...rows(mine, theirs).filter((r) => !isDiff(r))];
+  for (const [key, name] of ordered) {
     const a = valueOf(mine, key);
     const b = valueOf(theirs, key);
     // Compare loosely so 5 and "5" (or null and "") don't show as a difference.
@@ -69,20 +72,24 @@ export function renderConflict(root, { entry, ref, onKeepMine, onUseServer, onBa
     const shortKey = key.startsWith('details.') ? key.slice(8) : key;
     table.append(h('div', { class: `compare-row${differs ? ' differs' : ''}`, role: 'row' },
       h('span', { role: 'rowheader' }, name, differs ? h('em', {}, ' (different)') : null),
-      h('span', { role: 'cell' }, label(ref, shortKey, a, mine)),
-      h('span', { role: 'cell' }, label(ref, shortKey, b, theirs))));
+      h('span', { role: 'cell' }, h('small', { class: 'who' }, 'Phone: '), label(ref, shortKey, a, mine)),
+      h('span', { role: 'cell' }, h('small', { class: 'who' }, 'Office: '), label(ref, shortKey, b, theirs))));
   }
 
   const who = entry.server_copy.review_status === 'approved'
     ? 'A leader already approved the office copy.'
     : 'Someone else also changed this.';
 
+  const help = entry.server_copy.review_status === 'approved'
+    ? `${who} That approved copy stays active. The other copy is kept only in the conflict log.`
+    : `${who} Pick which version becomes the active entry. If a leader already approved the office copy, that copy stays.`;
+
   root.replaceChildren(
     h('h2', {}, 'Pick one'),
-    h('p', { class: 'help' }, `${who} Nothing is lost. Pick the one to keep.`),
+    h('p', { class: 'help' }, help),
     table,
     h('div', { class: 'actions' },
-      h('button', { type: 'button', class: 'btn primary big', onclick: onKeepMine }, 'Keep my phone\'s copy'),
+      h('button', { type: 'button', class: 'btn secondary big', onclick: onKeepMine }, 'Keep my phone\'s copy'),
       h('button', { type: 'button', class: 'btn secondary big', onclick: onUseServer }, 'Use the office copy'),
       h('button', { type: 'button', class: 'btn link', onclick: onBack }, 'Decide later')));
 }

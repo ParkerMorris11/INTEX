@@ -620,16 +620,17 @@ function buildConsentPanel(onPhoto) {
     field('Guardian name', guardianName),
     field('How are you family to the child?', guardianRel));
   const peopleBlock = h('div', {},
-    h('label', { class:'check' }, pendingConsent, h('span', {}, 'Consent is not ready — upload privately for staff follow-up')),
     h('label', { class: 'check' }, consentBox, h('span', {}, 'I asked, and they said yes to SR&C using this photo')),
-    h('label', { class:'check' }, onlyPerson, h('span', {}, 'The person named below is the only identifiable person in this photo')),
-    h('p', { class:'help' }, 'Group photos stay private until staff record every person and check full coverage.'),
+    h('label', { class:'check' }, onlyPerson, h('span', {}, 'Only one person is in this photo, the one named below')),
+    h('p', { class:'help' }, 'Group photos stay private until staff check that everyone in the photo said yes.'),
     field('Name of person in photo', nameIn),
-    field('When consent was given (UTC)',consentTime,'Enter the actual event time. Leave blank if unknown; the photo stays private.'),
-    h('button',{type:'button',class:'btn secondary',onclick:()=>{consentTime.value=new Date().toISOString().slice(0,16);refresh();}},'Permission was given just now'),
+    field('Time they said yes',consentTime,'Leave this empty if you are not sure. The photo then stays private.'),
+    h('button',{type:'button',class:'btn secondary',onclick:()=>{consentTime.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);refresh();}},'They said yes just now'),
     h('label', { class: 'check' }, minorBox, h('span', {}, 'Someone in the photo is under 18')),
     guardianBlock,
-    usesBlock);
+    usesBlock,
+    // The escape hatch comes last, so the usual "they said yes" path is the first thing seen.
+    h('label', { class:'check' }, pendingConsent, h('span', {}, 'I have not asked yet. Keep this photo private for now.')));
 
   // Two inputs: one opens the camera directly, one lets staff pick a saved photo (e.g. a receipt).
   const cameraIn = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
@@ -643,7 +644,8 @@ function buildConsentPanel(onPhoto) {
     if (siteRadio.checked) return { no_people: true, kind: 'site' };
     if (!peopleYes.checked) return null;
     if (pendingConsent.checked) return minorBox.checked ? null : { pending_consent: true, no_people: false, kind: 'person' };
-    const consentStamp = consentTime.value ? Date.parse(consentTime.value + 'Z') : null;
+    // The box shows the phone's own clock, so read it as local time (it used to be read as UTC).
+    const consentStamp = consentTime.value ? Date.parse(consentTime.value) : null;
     if (consentStamp !== null && !Number.isFinite(consentStamp)) return null;
     const c = {
       consent_given: consentBox.checked,
@@ -668,7 +670,7 @@ function buildConsentPanel(onPhoto) {
     const ok = consent() !== null;
     takeBtn.disabled = !ok;
     pickBtn.disabled = !ok;
-    status.textContent = ok ? '' : 'Fill in consent first — then the camera opens.';
+    status.textContent = ok ? '' : 'Answer the questions first. Then the camera opens.';
   }
   const panel = h('div', { class: 'consent-panel' },
     h('p', { class: 'help' }, PHOTO_CONSENT_GUIDANCE),

@@ -138,6 +138,33 @@ export const notes = {
       await done(s.put(cur));
       return unchanged;
     }),
+  /** A refusal from the office: flag the note only if it was not edited while the request was in flight. */
+  markRejected: (id, updatedAt, message) =>
+    withStore('notes', 'readwrite', async (s) => {
+      const cur = await done(s.get(id));
+      if (!cur || cur.updated_at !== updatedAt) return false;
+      cur.dirty = false;
+      cur.last_error = message;
+      await done(s.put(cur));
+      return true;
+    }),
+  /** Takes the office's text for a note with no unsent change of its own. */
+  applyServer: (id, body) =>
+    withStore('notes', 'readwrite', async (s) => {
+      const cur = await done(s.get(id));
+      if (!cur || cur.dirty || cur.deleted || cur.body === body) return false;
+      cur.body = body;
+      await done(s.put(cur));
+      return true;
+    }),
+  /** Drops a sent note the office no longer has (deleted on another device), if it has no unsent change. */
+  removeIfClean: (id) =>
+    withStore('notes', 'readwrite', async (s) => {
+      const cur = await done(s.get(id));
+      if (!cur || cur.dirty || !cur.synced) return false;
+      await done(s.delete(id));
+      return true;
+    }),
   /** Copies a note made on another device; never overwrites a local copy. */
   addIfAbsent: (note) =>
     withStore('notes', 'readwrite', async (s) => {

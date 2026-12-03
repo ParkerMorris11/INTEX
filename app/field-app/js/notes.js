@@ -35,7 +35,10 @@ export async function renderNotes(main, { me, id }) {
       h('a', { class: 'btn primary big', href: '/field/login' }, 'Sign in'));
     return;
   }
-  const mine = (await store.notes.all())
+  const all = await store.notes.all();
+  // A slower read can finish after the worker already tapped another tab. Don't draw over it.
+  if (!/^#\/notes?(\/|$)/.test(location.hash || '')) return;
+  const mine = all
     .filter((n) => n.owner_user_id === me.id && !n.deleted)
     .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   const open = id && id !== 'new' ? mine.find((n) => n.local_id === id) : null;
@@ -82,9 +85,10 @@ export async function renderNotes(main, { me, id }) {
   if (gone) {
     gone.addEventListener('click', async () => {
       if (!confirm('Delete this note?')) return;
-      // Never sent: just remove it. Already sent: keep a marker so the office copy is deleted too.
-      if (open.synced) await store.notes.put({ ...open, deleted: true, body: '', dirty: true });
-      else await store.notes.remove(open.local_id);
+      // Always keep a marker (read fresh: an upload may have finished since this screen opened),
+      // so the office copy is deleted too, and a copy still on its way cannot come back.
+      const cur = (await store.notes.get(open.local_id)) || open;
+      await store.notes.put({ ...cur, deleted: true, body: '', dirty: true });
       location.hash = '#/notes';
       document.dispatchEvent(new CustomEvent('srca-notes-saved'));
     });
@@ -104,11 +108,13 @@ export async function renderNotes(main, { me, id }) {
 }
 
 /**
- * Sends changed notes, then copies down notes written on another device.
- * A note changed on two devices keeps the last one sent; an already-saved local
- * copy is never replaced by the pull (known limit, small notes only).
+ * Sends changed notes, then brings down changes made on another device.
  * Best effort: anything that goes wrong here is retried at the next sync and
  * must never stop entries from sending, so only a sign-out (AuthError) escapes.
+ *
+ * Shared-device safety: every write carries expected_user_id, and the list the
+ * office sends back is only used if it says it belongs to the worker we synced
+ * for. A different account's notes are never stored under this one.
  */
 export async function syncNotes(me, fetchJson, AuthError) {
   try {
@@ -116,37 +122,46 @@ export async function syncNotes(me, fetchJson, AuthError) {
       if (n.owner_user_id !== me.id || !n.dirty) continue;
       const url = `/api/field/notes/${n.local_id}`;
       const sentAt = n.updated_at;
-      let res;
+      const json = { 'Content-Type': 'application/json' };
       if (n.deleted) {
-        res = await fetchJson(url, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const res = await fetchJson(url, { method: 'DELETE', headers: json, body: JSON.stringify({ expected_user_id: me.id }) });
         if (res.status === 401) throw new AuthError();
-        if (res.ok) await store.notes.remove(n.local_id);
+        // Only a real "deleted" answer clears the queue; 409 (other account) and errors keep it.
+        if (res.ok && (await res.json().catch(() => ({}))).deleted) await store.notes.remove(n.local_id);
         continue;
       }
-      res = await fetchJson(url, {
+      const res = await fetchJson(url, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ body: n.body, recorded_at: n.created_at, expected_user_id: n.owner_user_id }),
+        headers: json,
+        body: JSON.stringify({ body: n.body, recorded_at: n.created_at, client_updated_at: sentAt, expected_user_id: me.id }),
       });
       if (res.status === 401) throw new AuthError();
       if (res.ok) {
         await store.notes.markSent(n.local_id, sentAt);
       } else if (res.status === 400 || res.status === 403) {
-        // The office refused it. Say so once; sending resumes after the worker edits it.
-        n.last_error = 'The office could not take this note. Please change it and save again.';
-        n.dirty = false;
-        await store.notes.put(n);
+        await store.notes.markRejected(n.local_id, sentAt, 'The office could not take this note. Please change it and save again.');
       }
     }
     const res = await fetchJson('/api/field/notes');
     if (res.status === 401) throw new AuthError();
     if (!res.ok) return;
-    const { notes: server } = await res.json();
-    for (const s of server || []) {
-      await store.notes.addIfAbsent({
+    const data = await res.json();
+    if (data.user_id !== me.id) return; // the session now belongs to someone else: keep nothing from it
+    const server = Array.isArray(data.notes) ? data.notes : [];
+    const seen = new Set();
+    for (const s of server) {
+      seen.add(s.client_note_id);
+      const added = await store.notes.addIfAbsent({
         local_id: s.client_note_id, owner_user_id: me.id, body: s.body,
         created_at: s.recorded_at, dirty: false, synced: true,
       });
+      if (!added) await store.notes.applyServer(s.client_note_id, s.body);
+    }
+    // The list stops at 300, so only trust "missing" when it came back short.
+    if (server.length < 300) {
+      for (const n of await store.notes.all()) {
+        if (n.owner_user_id === me.id && !seen.has(n.local_id)) await store.notes.removeIfClean(n.local_id);
+      }
     }
   } catch (err) {
     if (AuthError && err instanceof AuthError) throw err;

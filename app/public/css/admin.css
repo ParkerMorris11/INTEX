@@ -190,7 +190,7 @@ code, .perm {
   justify-content: space-between;
   gap: 12px 14px;
   min-height: 72px;
-  padding: 14px 28px 0;
+  padding: 14px 24px 0;
   background: var(--admin-canvas);
 }
 .toolbar-right {

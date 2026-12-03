@@ -323,6 +323,8 @@
           scaled.push([g, cx, cy]);
           var html = '<strong>' + esc(title) + '</strong><span>' + esc(label) + (pin.date ? ' · ' + esc(pin.date) : '') + '</span>';
           g.addEventListener('mouseenter', function () { showTip(g, html); });
+        g.addEventListener('click', function () { showTip(g, html); }); // touch: tap shows the details
+          g.addEventListener('click', function () { showTip(g, html); }); // touch: tap shows the details
           g.addEventListener('focus', function () { showTip(g, html); });
           g.addEventListener('mouseleave', hideTip);
           g.addEventListener('blur', hideTip);
@@ -366,7 +368,7 @@
 
   var BASES = {
     streets: { label: 'Streets', maxZ: 17, url: function (z, x, y) { return 'https://tile.openstreetmap.org/' + z + '/' + x + '/' + y + '.png'; },
-      credit: '© OpenStreetMap contributors' },
+      credit: '© OpenStreetMap contributors', href: 'https://www.openstreetmap.org/copyright' },
     satellite: { label: 'Satellite', maxZ: 13, url: function (z, x, y) { return 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/' + z + '/' + y + '/' + x + '.jpg'; },
       credit: 'Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024)', href: 'https://s2maps.eu' },
   };

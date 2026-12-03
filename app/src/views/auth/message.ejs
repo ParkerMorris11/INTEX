@@ -6,9 +6,9 @@
 <div class="card">
   <h1><%= heading %></h1>
   <p><%= message %></p>
-  <% if (typeof link !== 'undefined' && link) { %>
-    <p><a href="<%= link.href %>"><%= link.text %></a></p>
-  <% } %>
+  <% const back = (typeof link !== 'undefined' && link) ? link : { href: '/', text: 'Go back' }; %>
+  <a class="btn" href="<%= back.href %>"><%= back.text %></a>
+  <p class="links">Still stuck? Tell an SR&amp;C admin.</p>
   <%# A preview can land on a 403 (the previewed role can't open this page or
       can't make changes). Always offer the way out. %>
   <% if (locals.user && user.previewing) { %>

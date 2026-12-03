@@ -131,6 +131,38 @@ test("DELETE under another account is refused and the note stays", async () => {
   assert.equal(rows[0].body, 'Keep me.');
 });
 
+test('DELETE also checks the account from the X-Expected-User-Id header, for networks that strip a DELETE body', async () => {
+  const id = newId();
+  await worker.client.putJson(`/api/field/notes/${id}`, { body: 'Header check.' });
+  const wrong = await other.client.request('DELETE', `/api/field/notes/${id}`, { json: {}, headers: { 'X-Expected-User-Id': String(worker.user.id) } });
+  assert.equal(wrong.status, 409);
+  const mismatch = await worker.client.request('DELETE', `/api/field/notes/${id}`, { json: { expected_user_id: worker.user.id }, headers: { 'X-Expected-User-Id': String(other.user.id) } });
+  assert.equal(mismatch.status, 409);
+  let { rows } = await h.db.query('SELECT body FROM field_notes WHERE client_note_id = $1', [id]);
+  assert.equal(rows[0].body, 'Header check.');
+  const ok = await worker.client.request('DELETE', `/api/field/notes/${id}`, { json: {}, headers: { 'X-Expected-User-Id': String(worker.user.id) } });
+  assert.equal(ok.status, 200, ok.text);
+  ({ rows } = await h.db.query('SELECT body, deleted_at FROM field_notes WHERE client_note_id = $1', [id]));
+  assert.equal(rows[0].body, '');
+  assert.ok(rows[0].deleted_at);
+});
+
+test('deleting a note clears its link to an entry', async () => {
+  const id = newId();
+  const mine = await worker.client.postJson('/api/field/entries', {
+    client_submission_id: h.uuid(), entry_type: 'visit', project_id: project, entry_date: h.today(),
+    people_served: 1, location_note: 'TEST place', notes: `TEST ${h.RUN}`,
+  });
+  assert.equal(mine.status, 201, mine.text);
+  h.trackEntry(mine.json().entry.id);
+  const put = await worker.client.putJson(`/api/field/notes/${id}`, { body: 'Linked.', entry_id: mine.json().entry.id });
+  assert.equal(put.status, 201, put.text);
+  const del = await worker.client.request('DELETE', `/api/field/notes/${id}`, { json: {} });
+  assert.equal(del.status, 200);
+  const { rows } = await h.db.query('SELECT entry_id FROM field_notes WHERE client_note_id = $1', [id]);
+  assert.equal(rows[0].entry_id, null);
+});
+
 test('the list says whose it is, and a worker without field:submit_own cannot read it', async () => {
   const mine = await worker.client.get('/api/field/notes');
   assert.equal(mine.json().user_id, worker.user.id);

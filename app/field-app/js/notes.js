@@ -122,7 +122,7 @@ export async function syncNotes(me, fetchJson, AuthError) {
       if (n.owner_user_id !== me.id || !n.dirty) continue;
       const url = `/api/field/notes/${n.local_id}`;
       const sentAt = n.updated_at;
-      const json = { 'Content-Type': 'application/json' };
+      const json = { 'Content-Type': 'application/json', 'X-Expected-User-Id': String(me.id) };
       if (n.deleted) {
         const res = await fetchJson(url, { method: 'DELETE', headers: json, body: JSON.stringify({ expected_user_id: me.id }) });
         if (res.status === 401) throw new AuthError();
@@ -137,7 +137,10 @@ export async function syncNotes(me, fetchJson, AuthError) {
       });
       if (res.status === 401) throw new AuthError();
       if (res.ok) {
-        await store.notes.markSent(n.local_id, sentAt);
+        // Deleted on another device: the office keeps it deleted, so drop it here too.
+        const ans = await res.json().catch(() => ({}));
+        if (ans.deleted) await store.notes.remove(n.local_id);
+        else await store.notes.markSent(n.local_id, sentAt);
       } else if (res.status === 400 || res.status === 403) {
         await store.notes.markRejected(n.local_id, sentAt, 'The office could not take this note. Please change it and save again.');
       }

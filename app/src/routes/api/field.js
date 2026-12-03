@@ -418,9 +418,12 @@ router.get('/entries', async (req, res, next) => {
 // belongs to someone else (another tab signed in mid-sync on a shared phone),
 // refuse rather than file the entry under the wrong person.
 function wrongUser(req, res) {
-  const expected = req.body && req.body.expected_user_id;
-  if (expected === undefined || expected === null) return false;
-  if (Number(expected) === Number(req.user.id)) return false;
+  // The id can also come in a header (X-Expected-User-Id), because some phone
+  // networks strip the body of a DELETE. Both are checked when both are sent.
+  const sent = [req.body && req.body.expected_user_id, req.get('x-expected-user-id')]
+    .filter((v) => v !== undefined && v !== null && v !== '');
+  if (!sent.length) return false;
+  if (sent.every((v) => Number(v) === Number(req.user.id))) return false;
   res.status(409).json({ error: 'wrong_user', message: 'Signed in as a different user. Sign in again to send this entry.' });
   return true;
 }
@@ -815,7 +818,7 @@ router.delete('/notes/:clientNoteId', requirePermission('field:submit_own'), asy
       `INSERT INTO field_notes (client_note_id, recorded_by, body, deleted_at)
        VALUES ($1, $2, '', NOW())
        ON CONFLICT (client_note_id) DO UPDATE
-          SET body = '', deleted_at = COALESCE(field_notes.deleted_at, NOW()), updated_at = NOW()
+          SET body = '', entry_id = NULL, deleted_at = COALESCE(field_notes.deleted_at, NOW()), updated_at = NOW()
         WHERE field_notes.recorded_by = $2
        RETURNING id`,
       [csid, req.user.id]

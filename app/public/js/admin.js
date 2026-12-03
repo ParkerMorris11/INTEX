@@ -1,21 +1,9 @@
 /*
  * admin.js — progressive enhancement for the SR&C Staff portal.
  * All core workflows work without JavaScript; this script only improves
- * navigation ergonomics (centering the active sidebar link on page load).
+ * navigation ergonomics (page jump, header popovers, help dialog).
  */
 'use strict';
-
-(function () {
-  var sidebar = document.querySelector('.admin-sidebar');
-  if (!sidebar) return;
-  var active = sidebar.querySelector('.desktop-nav-wrap a[aria-current="page"]');
-  if (!active || typeof active.scrollIntoView !== 'function') return;
-
-  // Only scroll if the sidebar actually overflows vertically.
-  if (sidebar.scrollHeight > sidebar.clientHeight) {
-    active.scrollIntoView({ block: 'center', behavior: 'auto' });
-  }
-})();
 
 /*
  * Command palette (Cmd/Ctrl+K). Only indexes links already rendered in the
@@ -119,4 +107,40 @@
     if (ev.target.closest && ev.target.closest('a')) dialog.close();
   });
   dialog.addEventListener('click', function (ev) { if (ev.target === dialog) dialog.close(); });
+})();
+
+/*
+ * Header polish: the Help item opens a plain dialog, and the bell / profile
+ * popovers close on Escape or an outside click. Without JS the popovers still
+ * open and close with the native <details> toggle, and the Help item stays hidden.
+ */
+(function () {
+  var pops = document.querySelectorAll('.toolbar-bell, .toolbar-account');
+  var helpBtn = document.getElementById('admin-help-open');
+  var help = document.getElementById('admin-help');
+
+  if (helpBtn && help && typeof help.showModal === 'function') {
+    helpBtn.hidden = false;
+    helpBtn.addEventListener('click', function () {
+      Array.prototype.forEach.call(pops, function (d) { d.removeAttribute('open'); });
+      help.showModal();
+    });
+    help.addEventListener('click', function (ev) { if (ev.target === help) help.close(); });
+  }
+
+  document.addEventListener('click', function (ev) {
+    Array.prototype.forEach.call(pops, function (d) {
+      if (d.open && !d.contains(ev.target)) d.removeAttribute('open');
+    });
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    Array.prototype.forEach.call(pops, function (d) {
+      if (d.open) {
+        d.removeAttribute('open');
+        var s = d.querySelector('summary');
+        if (s) s.focus();
+      }
+    });
+  });
 })();

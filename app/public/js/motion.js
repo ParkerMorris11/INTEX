@@ -174,7 +174,9 @@
 
   /* ---------- 4. Hero poster and video (from the media host, full mode only) ---------- */
   var VIDEO_MIN_WIDTH = 900;
-  var VIDEO_HD_WIDTH = 1600;
+  /* Real screen pixels (CSS width x pixel ratio), so a sharp laptop screen gets a sharp file. */
+  var VIDEO_1080_PIXELS = 1200;
+  var VIDEO_1440_PIXELS = 2400;
   var hero = document.querySelector('[data-hero-media]');
   var mediaHost = hero ? hero.getAttribute('data-media-host') : '';
   var posterDone = false;
@@ -215,7 +217,18 @@
       void img.offsetWidth;
       img.classList.add('is-ready');
     };
-    img.src = mediaUrl('hero-poster.v1.jpg');
+    img.src = mediaUrl('hero-poster.v2.jpg');
+  }
+
+  /* Which file to play. The names carry a version (v2) because the media host caches them for a
+     year: a new video needs a new name. A connection the browser reports as slower than 4G gets
+     one size down. */
+  function pickVideo() {
+    var pixels = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
+    var tier = pixels >= VIDEO_1440_PIXELS ? 2 : pixels >= VIDEO_1080_PIXELS ? 1 : 0;
+    var net = navigator.connection && navigator.connection.effectiveType;
+    if (net && net !== '4g' && tier > 0) tier -= 1;
+    return ['hero-720.v2.mp4', 'hero-1080.v2.mp4', 'hero-1440.v2.mp4'][tier];
   }
 
   function buildVideo() {
@@ -238,7 +251,7 @@
     video.setAttribute('aria-hidden', 'true');
     video.tabIndex = -1;
     video.preload = 'metadata';
-    video.poster = mediaUrl('hero-poster.v1.jpg');
+    video.poster = mediaUrl('hero-poster.v2.jpg');
 
     var button = document.createElement('button');
     button.type = 'button';
@@ -285,7 +298,7 @@
 
     var source = document.createElement('source');
     source.type = 'video/mp4';
-    source.src = mediaUrl(window.innerWidth >= VIDEO_HD_WIDTH ? 'hero-1080.v1.mp4' : 'hero-720.v1.mp4');
+    source.src = mediaUrl(pickVideo());
     source.addEventListener('error', giveUp);
     video.appendChild(source);
     box.appendChild(video);

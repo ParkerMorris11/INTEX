@@ -121,7 +121,9 @@ async function getCheckoutSession(sessionId) {
   if (!/^cs_test_[A-Za-z0-9]{10,200}$/.test(String(sessionId || ''))) return null;
   const s = await call('GET', `/checkout/sessions/${encodeURIComponent(sessionId)}`);
   return {
+    id: s.id,
     paid: s.payment_status === 'paid',
+    cents: Number.isInteger(s.amount_total) ? s.amount_total : null,
     dollars: Number.isFinite(s.amount_total) ? s.amount_total / 100 : null,
     monthly: s.mode === 'subscription',
     pillar: (s.metadata && s.metadata.pillar) || '',

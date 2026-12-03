@@ -206,3 +206,36 @@ test('thanks page: "What happens next" when paid, "Try again" when not', async (
   assert.doesNotMatch(unpaid.text, /What happens next/);
   assert.doesNotMatch(unpaid.text, /tax/i);
 });
+
+test('a paid test gift is saved once, shows in admin for financial staff only, and an unpaid or live one is never saved', async () => {
+  const id = 'cs_test_save' + h.RUN.replace(/[^A-Za-z0-9]/g, '').slice(0, 12).padEnd(10, 'x');
+  await h.db.query('DELETE FROM demo_gifts WHERE stripe_session_id = $1', [id]);
+  h.onCleanup(() => h.db.query('DELETE FROM demo_gifts WHERE stripe_session_id = $1', [id]));
+  switchOn();
+  const paid = { id, payment_status: 'paid', amount_total: 7500, mode: 'subscription', metadata: { pillar: 'Education' }, livemode: false };
+  fakeStripe(paid);
+  assert.equal((await h.client().get(`/give/thanks?session_id=${id}`)).status, 200);
+  assert.equal((await h.client().get(`/give/thanks?session_id=${id}`)).status, 200, 'a refresh is fine');
+  const { rows } = await h.db.query('SELECT * FROM demo_gifts WHERE stripe_session_id = $1', [id]);
+  assert.equal(rows.length, 1, 'one row, however often the page is opened');
+  assert.equal(rows[0].amount_cents, 7500);
+  assert.equal(rows[0].is_monthly, true);
+  assert.equal(rows[0].fund_label, 'Education');
+
+  const master = await h.signedIn('gifts-master', ['Master / Super Admin']);
+  const page = await master.client.get('/admin/gifts');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /\$75\.00/);
+  assert.match(page.text, /Every month/);
+  const viewer = await h.signedIn('gifts-viewer', ['Viewer']);
+  assert.equal((await viewer.client.get('/admin/gifts')).status, 403);
+  assert.equal((await h.client().get('/admin/gifts')).status === 200, false, 'signed-out visitors cannot see it');
+
+  // Unpaid and live-mode sessions are not kept.
+  const other = 'cs_test_unpaid' + h.RUN.replace(/[^A-Za-z0-9]/g, '').slice(0, 10).padEnd(10, 'y');
+  fakeStripe({ ...paid, id: other, payment_status: 'unpaid' });
+  await h.client().get(`/give/thanks?session_id=${other}`);
+  fakeStripe({ ...paid, id: other, livemode: true });
+  await h.client().get(`/give/thanks?session_id=${other}`);
+  assert.equal((await h.db.query('SELECT 1 FROM demo_gifts WHERE stripe_session_id = $1', [other])).rowCount, 0);
+});

@@ -1,0 +1,34 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head">
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li aria-current="page">Demo gifts</li>
+  </ol>
+  <h1>Demo gifts</h1>
+  <p class="page-lead">Gifts made on the public giving demo in Stripe test mode. No real money moved. Only the amount, how often, the work and the Stripe test id are kept. No card, name or email.</p>
+</header>
+
+<p><strong><%= count %></strong> test gift<%= count === 1 ? '' : 's' %>, <strong>$<%= (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></strong> in test money.</p>
+
+<% if (rows.length === 0) { %>
+  <p>No test gifts yet. Make one on the <a href="/give">giving page</a> (the page must be switched on) and finish it on Stripe's page.</p>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">Test gifts, newest first</caption>
+      <thead><tr><th scope="col">When</th><th scope="col">Amount</th><th scope="col">How often</th><th scope="col">For</th><th scope="col">Stripe test id</th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (g) { %>
+          <tr>
+            <td><%= new Date(g.created_at).toLocaleString('en-US', { timeZone: 'America/Denver', dateStyle: 'medium', timeStyle: 'short' }) %> MT</td>
+            <td>$<%= (g.amount_cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></td>
+            <td><%= g.is_monthly ? 'Every month' : 'One time' %></td>
+            <td><%= g.fund_label || 'Where it is needed most' %></td>
+            <td><code><%= g.stripe_session_id.slice(0, 16) %>…</code></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('../layouts/admin-bottom') %>

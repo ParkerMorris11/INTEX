@@ -30,16 +30,10 @@
   var VIDEO_IN_AUTO = true;
 
   var MIN_VIDEO_WIDTH = 900;
-  var TIMING_OK_MS = 400; // HTML and CSS this fast: good enough for "full"
-  
+  var SLOW_NAV_MS = 3000; // HTML taking > 3 s signals genuinely slow Wi-Fi / 3G -> fall back to Lite
+
   function num(v) {
     return typeof v === 'number' && isFinite(v) ? v : null;
-  }
-
-  function timingPasses(navMs, cssMs, limit) {
-    if (num(navMs) === null || navMs <= 0 || navMs > limit) return false;
-    if (num(cssMs) !== null && cssMs > limit) return false;
-    return true;
   }
 
   /**
@@ -54,25 +48,22 @@
     if (s.reducedMotion === true || s.saveData === true) return { mode: mode, video: false };
 
     var wide = num(s.viewportWidth) !== null && s.viewportWidth >= MIN_VIDEO_WIDTH;
-    // Explicit Full: the visitor chose the full site, but a 4.7 MB video is still skipped on a slow link.
-    var slow = s.effectiveType === 'slow-2g' || s.effectiveType === '2g' || s.effectiveType === '3g';
-    if (mode === 'full') return { mode: 'full', video: wide && !slow };
+    var slowType = s.effectiveType === 'slow-2g' || s.effectiveType === '2g' || s.effectiveType === '3g';
+    // Explicit Full: the visitor chose the full site, but a video is still skipped on a 2g/3g link.
+    if (mode === 'full') return { mode: 'full', video: wide && !slowType };
 
-    var hasApi = typeof s.effectiveType === 'string' && s.effectiveType !== '';
+    // Auto mode: load the Full site by default (works on Safari, Firefox, and Chrome across regions),
+    // and fall back to Lite whenever the device or Wi-Fi/cellular link is genuinely slow.
     var down = num(s.downlink);
     var mem = num(s.deviceMemory);
-    var ok;
-    var strong;
-    if (hasApi) {
-      ok = s.effectiveType === '4g' && (down === null || down >= 2) && (mem === null || mem >= 2);
-      strong = ok && down !== null && down >= 5 && (mem === null || mem >= 4);
-    } else {
-      ok = timingPasses(s.navMs, s.cssMs, TIMING_OK_MS);
-      // Timing measures latency, not bandwidth: it can never allow the video on its own.
-      strong = false;
+    var navMs = num(s.navMs);
+    var slowDownlink = down !== null && down < 1.5;
+    var lowMemory = mem !== null && mem < 2;
+    var slowTiming = navMs !== null && navMs > SLOW_NAV_MS;
+    if (slowType || slowDownlink || lowMemory || slowTiming) {
+      return { mode: 'lite', video: false };
     }
-    if (!ok) return { mode: 'auto', video: false };
-    return { mode: 'full', video: VIDEO_IN_AUTO && wide && strong };
+    return { mode: 'full', video: VIDEO_IN_AUTO && wide };
   }
 
   function readTiming() {
@@ -112,7 +103,7 @@
       navMs: timing.navMs,
       cssMs: timing.cssMs
     });
-    if (result.mode === 'full' && html.getAttribute('data-mode') !== 'full') html.setAttribute('data-mode', 'full');
+    if (result.mode !== html.getAttribute('data-mode')) html.setAttribute('data-mode', result.mode);
     if (result.video) html.setAttribute('data-video', 'on');
   }
 

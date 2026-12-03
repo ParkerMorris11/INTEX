@@ -335,15 +335,13 @@ export function renderForm(root, opts) {
         state.longitude = pos.coords.longitude;
         state.accuracy = pos.coords.accuracy;
         showGps();
+        saveDraft();
       },
       () => { gpsStatus.textContent = 'Could not get GPS. Type a place name below — that is fine.'; },
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 120000 }
     );
   }
   gpsBtn.addEventListener('click', captureGps);
-  showGps();
-  // Fill GPS by itself on a new entry so staff don't have to remember.
-  if (!entry && !readOnly) captureGps();
 
   // --- 6. Note --------------------------------------------------------------
   const notesIn = h('textarea', { name: 'notes', rows: '3', maxlength: '2000' }, d.notes || '');
@@ -551,6 +549,7 @@ export function renderForm(root, opts) {
       }));
     } catch { /* storage full or blocked: the form still works, there is just no draft */ }
   };
+  const plainCancel = opts.onCancel;
   let draftNote = null;
   if (draftKey && draftStore) {
     let draft = null;
@@ -573,13 +572,18 @@ export function renderForm(root, opts) {
         h('p', {}, 'Photos were not kept. Add them again.'),
         h('button', { type: 'button', class: 'btn link', onclick: () => {
           clearDraft();
-          renderForm(root, { ...opts, draftKey: null });
+          renderForm(root, { ...opts, onCancel: plainCancel });
+          root.querySelector('input, button')?.focus();
         } }, 'Start over'));
+    } else if (draft) {
+      clearDraft();
     }
     form.addEventListener('input', saveDraft);
     form.addEventListener('change', saveDraft);
   }
-  const plainCancel = opts.onCancel;
+  showGps();
+  // Fill GPS by itself on a new entry unless a restored draft already has a fix.
+  if (!entry && !readOnly && state.latitude === null) captureGps();
   opts = { ...opts, onCancel: () => { clearDraft(); plainCancel(); } };
   cancelBtn.onclick = () => opts.onCancel();
 

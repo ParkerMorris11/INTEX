@@ -11,10 +11,14 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'field-app', f), 
 test('new entries keep a draft on the phone, per signed-in worker, and clear it on save or cancel', () => {
   const form = read('js/form.js');
   const app = read('js/app.js');
-  assert.match(app, /draftKey: !entry && me \? `srca-field-draft-\$\{me\.id\}`/);
+  assert.match(app, /draftKey: !entry && me \? `srca-field-draft-\$\{formOwnerId\}`/);
+  assert.match(app, /if \(!me \|\| me\.id !== formOwnerId\)/);
+  assert.match(app, /if \(userChanged && screen\) location\.hash = '#\/'/);
   assert.match(form, /form\.addEventListener\('input', saveDraft\)/);
   assert.match(form, /await opts\.onSave\([^)]*\);\s*clearDraft\(\);/);
   assert.match(form, /opts = \{ \.\.\.opts, onCancel: \(\) => \{ clearDraft\(\); plainCancel\(\); \} \}/);
+  assert.match(form, /renderForm\(root, \{ \.\.\.opts, onCancel: plainCancel \}\)/);
+  assert.match(form, /if \(!entry && !readOnly && state\.latitude === null\) captureGps\(\)/);
   assert.match(form, /Photos were not kept/);
 });
 

@@ -9,107 +9,167 @@
   const teamRows = (typeof team !== 'undefined' && Array.isArray(team)) ? team : [];
   const leaders = teamRows.filter((m) => m.entity_type === 'leadership' || m.entity_type === 'board');
   const partners = teamRows.filter((m) => m.entity_type === 'partner');
+  const st = (typeof stats !== 'undefined' && stats) || null;
+  const tile = (key) => (st && Array.isArray(st.tiles)) ? st.tiles.find((t) => t.key === key) : null;
+  const wash = tile('wash');
+  const school = tile('school');
+  const fmt = (n) => Number(n).toLocaleString('en-US');
+  const initials = (name) => String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || 'SR';
 %>
 
-<%# Two About sections come from the admin Site Editor (CMS), matching
-    cms_sections keys for page 'about': story and approach. Unpublished or
-    hidden sections fall back to the built-in text. %>
-<section class="band" aria-label="History">
+<%# The Story and Approach text blocks come from the admin Site Editor (CMS
+    keys for page 'about': story, approach). Unpublished sections fall back to
+    the built-in text. Numbers on this page come only from live stats. %>
+<section class="band about-story" aria-label="Our story">
   <div class="container">
-    <!-- Clearly marked placeholder: SR&C fills in its own story and team.
-         We don't make up history, names or titles. -->
-    <div class="notice" data-reveal>
-      <strong>Client content pending in some sections.</strong> We only publish facts confirmed by SR&amp;C.
-    </div>
-
-    <header class="band__head" data-reveal>
-      <h2>History</h2>
-    </header>
-    <div class="prose" data-reveal>
-    <% if (cmsData.story) { %>
-      <h3><%= cmsData.story.title %></h3>
-      <p><%= cmsData.story.body_text %></p>
-      <% if (cmsData.story.media_id) { %><div class="media-4x3"><img src="/api/public/media/<%= cmsData.story.media_id %>" alt="<%= cmsData.story.media_alt || '' %>" loading="lazy" decoding="async"></div><% } %>
-      <% if (cmsData.story.cta_url) { %><p><a href="<%= cmsData.story.cta_url %>"><%= cmsData.story.cta_label %></a></p><% } %>
-    <% } else { %>
-      <p>Solomon Rise &amp; Care (SR&amp;C), formerly Solomon Bridge, is a charitable association in the Solomon Islands. Our local team in Honiara works with families on education, clean water and shelter, and local jobs.</p>
+    <% if (locals.siteMode !== 'lite') { %>
+    <figure class="about-banner media-16x9" data-reveal>
+      <img src="/img/hero-poster-sm.jpg" alt="" width="960" height="506" loading="lazy" decoding="async">
+    </figure>
     <% } %>
 
-    <% if (cmsData.approach) { %>
-      <h3><%= cmsData.approach.title %></h3>
-      <p><%= cmsData.approach.body_text %></p>
-      <% if (cmsData.approach.media_id) { %><div class="media-4x3"><img src="/api/public/media/<%= cmsData.approach.media_id %>" alt="<%= cmsData.approach.media_alt || '' %>" loading="lazy" decoding="async"></div><% } %>
-      <% if (cmsData.approach.cta_url) { %><p><a href="<%= cmsData.approach.cta_url %>"><%= cmsData.approach.cta_label %></a></p><% } %>
-    <% } %>
+    <div class="about-origin">
+      <header class="band__head" data-reveal>
+        <h2>Who we are</h2>
+      </header>
+      <div class="prose" data-reveal>
+        <p class="about-lead">Solomon Rise &amp; Care (SR&amp;C) is a charitable association in the Solomon Islands. <strong>We were formerly called Solomon Bridge</strong>, so if you knew us by that name, you are in the right place.</p>
+        <% if (cmsData.story) { %>
+          <h3><%= cmsData.story.title %></h3>
+          <p><%= cmsData.story.body_text %></p>
+          <% if (cmsData.story.media_id) { %><div class="media-4x3"><img src="/api/public/media/<%= cmsData.story.media_id %>" alt="<%= cmsData.story.media_alt || '' %>" loading="lazy" decoding="async"></div><% } %>
+          <% if (cmsData.story.cta_url) { %><p><a href="<%= cmsData.story.cta_url %>"><%= cmsData.story.cta_label %></a></p><% } %>
+        <% } else { %>
+          <p>Most of our work focuses on clean water and hygiene (WASH) and helping kids stay in school, alongside safe shelter and local jobs with our team in Honiara.</p>
+        <% } %>
+
+        <% if (cmsData.approach) { %>
+          <h3><%= cmsData.approach.title %></h3>
+          <p><%= cmsData.approach.body_text %></p>
+          <% if (cmsData.approach.media_id) { %><div class="media-4x3"><img src="/api/public/media/<%= cmsData.approach.media_id %>" alt="<%= cmsData.approach.media_alt || '' %>" loading="lazy" decoding="async"></div><% } %>
+          <% if (cmsData.approach.cta_url) { %><p><a href="<%= cmsData.approach.cta_url %>"><%= cmsData.approach.cta_label %></a></p><% } %>
+        <% } %>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="band band--sand" aria-label="Board and leadership">
+<section class="band band--sand" aria-label="Our history">
   <div class="container">
     <header class="band__head" data-reveal>
-      <h2>Board &amp; leadership</h2>
+      <h2>Our history</h2>
+    </header>
+    <%
+      const hasDate = Boolean(st && st.asOfLabel);
+      const hasWash = Boolean(hasDate && wash && wash.value > 0);
+      const hasSchool = Boolean(hasDate && school && school.value > 0);
+      const hasCounts = hasWash || hasSchool;
+    %>
+    <ol class="timeline">
+      <li class="timeline__item" data-reveal data-reveal-step="0">
+        <span class="timeline__when">2025</span>
+        <h3>Founded</h3>
+        <p>SR&amp;C starts as Solomon Bridge, a small charitable association built around local families.</p>
+      </li>
+      <li class="timeline__item" data-reveal data-reveal-step="1">
+        <span class="timeline__when">Early work</span>
+        <h3>Water stations and school support</h3>
+        <% if (!st) { %>
+          <p>We build water and hygiene stations and help kids stay in school. Live counts are temporarily unavailable.</p>
+        <% } else if (hasCounts) { %>
+          <p>We build water and hygiene stations and help kids stay in school. So far: <% if (hasWash) { %><strong><%= fmt(wash.value) %></strong> water and hygiene stations<% } %><% if (hasWash && hasSchool) { %> and <% } %><% if (hasSchool) { %><strong><%= fmt(school.value) %></strong> kids in school<% } %>.</p>
+        <% } else { %>
+          <p>We build water and hygiene stations and help kids stay in school. Approved counts will appear here once staff approve field reports.</p>
+        <% } %>
+      </li>
+      <li class="timeline__item" data-reveal data-reveal-step="2">
+        <span class="timeline__when">Today</span>
+        <h3>Across Solomon Islands provinces</h3>
+        <p>Our local team works with families in several provinces. <a href="/map">See where on the map</a>.</p>
+      </li>
+    </ol>
+    <% if (hasCounts) { %>
+      <p class="as-of" data-reveal>Counted from field reports SR&amp;C reviewers have approved. Updated <time datetime="<%= st.asOf %>"><%= st.asOfLabel %></time>.</p>
+    <% } %>
+  </div>
+</section>
+
+<section class="band" aria-label="Founders and local leadership">
+  <div class="container">
+    <header class="band__head" data-reveal>
+      <h2>Founders &amp; local leadership</h2>
     </header>
     <% if (leaders.length) { %>
-      <div class="card-grid">
+      <div class="card-grid about-team">
         <% leaders.forEach(function (m, i) { %>
           <article class="card" data-reveal data-reveal-step="<%= i % 4 %>">
+            <% if (m.media_id) { %>
+              <div class="media-4x3"><img src="/api/public/media/<%= m.media_id %>" alt="<%= m.media_alt || ('Photo of ' + m.name) %>" loading="lazy" decoding="async"></div>
+            <% } else { %>
+              <div class="media-4x3 about-monogram" aria-hidden="true"><span><%= initials(m.name) %></span></div>
+            <% } %>
             <h3><%= m.name %></h3>
             <p class="muted"><%= m.entity_type === 'board' ? 'Board' : 'Leadership' %><%= m.role_or_category ? ' · ' + m.role_or_category : '' %></p>
-            <% if (m.media_id) { %><div class="media-4x3"><img src="/api/public/media/<%= m.media_id %>" alt="<%= m.media_alt || '' %>" loading="lazy" decoding="async"></div><% } %>
             <% if (m.bio_or_description) { %><p><%= m.bio_or_description %></p><% } %>
-            <% if (m.website_url && /^https?:\/\//i.test(m.website_url)) { %><p><a href="<%= m.website_url %>">Website</a></p><% } %>
+            <% if (m.website_url && /^https?:\/\//i.test(m.website_url)) { %><p><a href="<%= m.website_url %>" aria-label="<%= m.name %> website">Website</a></p><% } %>
           </article>
         <% }) %>
       </div>
     <% } else { %>
-      <p data-reveal>Content pending from SR&amp;C: board and leadership names, roles, and bios will be added once confirmed.</p>
+      <p class="about-note" data-reveal>Our Honiara team and board are listed here as each person agrees to be named. To reach someone now, <a href="/contact">send us a message</a>.</p>
     <% } %>
   </div>
 </section>
 
-<section class="band" aria-label="Legal status">
+<section class="band band--mist" aria-label="Field work">
   <div class="container">
     <header class="band__head" data-reveal>
-      <h2>Legal status</h2>
+      <h2>Field work</h2>
     </header>
-    <p data-reveal>Content pending from SR&amp;C: formal registration details, country of registration, and tax-exempt status are waiting on client confirmation.</p>
-  </div>
-</section>
-
-<section class="band band--mist" aria-label="Partners">
-  <div class="container">
-    <header class="band__head" data-reveal>
-      <h2>Partners</h2>
-    </header>
-    <% if (partners.length) { %>
-      <div class="card-grid">
-        <% partners.forEach(function (m, i) { %>
-          <article class="card" data-reveal data-reveal-step="<%= i % 4 %>">
-            <h3><%= m.name %></h3>
-            <% if (m.role_or_category) { %><p class="muted"><%= m.role_or_category %></p><% } %>
-            <% if (m.media_id) { %><div class="media-4x3"><img src="/api/public/media/<%= m.media_id %>" alt="<%= m.media_alt || '' %>" loading="lazy" decoding="async"></div><% } %>
-            <% if (m.bio_or_description) { %><p><%= m.bio_or_description %></p><% } %>
-            <% if (m.website_url && /^https?:\/\//i.test(m.website_url)) { %><p><a href="<%= m.website_url %>">Website</a></p><% } %>
-          </article>
-        <% }) %>
-      </div>
-    <% } else { %>
-      <p data-reveal>Content pending from SR&amp;C: confirmed partner organizations and permission to list them will be added here.</p>
-    <% } %>
-  </div>
-</section>
-
-<section class="band" aria-label="Our three areas of work">
-  <div class="container">
-    <header class="band__head" data-reveal>
-      <h2>Our three areas of work</h2>
-    </header>
-    <ul class="plain-list point-list">
-      <li data-reveal data-reveal-step="0"><a href="/our-work/education">Education</a>: helping kids stay in school.</li>
-      <li data-reveal data-reveal-step="1"><a href="/our-work/water-shelter">Water &amp; Shelter</a>: clean water and safe homes.</li>
-      <li data-reveal data-reveal-step="2"><a href="/our-work/jobs">Local Jobs</a>: steady work for local people.</li>
+    <ul class="plain-list about-strip">
+      <li data-reveal data-reveal-step="0">
+        <figure>
+          <div class="media-4x3"><img src="/img/field/wheelchair-donated-800.jpg" alt="A donated wheelchair outdoors" width="800" height="533" loading="lazy" decoding="async"></div>
+          <figcaption>A donated wheelchair outdoors.</figcaption>
+        </figure>
+      </li>
+      <li data-reveal data-reveal-step="1">
+        <figure>
+          <div class="media-4x3"><img src="/img/hero-poster-sm.jpg" alt="Community scene in the Solomon Islands" width="960" height="506" loading="lazy" decoding="async"></div>
+          <figcaption>Community work in the Solomon Islands.</figcaption>
+        </figure>
+      </li>
     </ul>
+  </div>
+</section>
+
+<section class="band" aria-label="Legal status and partners">
+  <div class="container">
+    <header class="band__head" data-reveal>
+      <h2>Legal status &amp; partners</h2>
+    </header>
+    <div class="about-legal">
+      <div data-reveal>
+        <h3>Legal status</h3>
+        <p>SR&amp;C is a charitable association in the Solomon Islands, formerly Solomon Bridge. Annual reports and governance documents are published on our accountability page as they become available.</p>
+      </div>
+      <div data-reveal data-reveal-step="1">
+        <h3>Partners and supporters</h3>
+        <% if (partners.length) { %>
+          <ul class="plain-list about-badges">
+            <% partners.forEach(function (m) { %>
+              <li class="pill"><% if (m.website_url && /^https?:\/\//i.test(m.website_url)) { %><a href="<%= m.website_url %>"><%= m.name %></a><% } else { %><%= m.name %><% } %></li>
+            <% }) %>
+          </ul>
+        <% } else { %>
+          <p>We list partner organizations here once they agree to be named. Want to work with us? Start on the get involved page.</p>
+        <% } %>
+      </div>
+    </div>
+    <p class="about-cta" data-reveal>
+      <a class="btn btn-primary" href="/accountability">See accountability</a>
+      <a class="btn btn-secondary" href="/get-involved">Get involved</a>
+    </p>
   </div>
 </section>
 

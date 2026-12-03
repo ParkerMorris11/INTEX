@@ -4,7 +4,7 @@
  * Public content structure, honesty, and live DB-backed stats (B3; CL-B02..CL-B08, CL-B11).
  *
  *   - All public routes return 200.
- *   - /about renders History, Board & leadership, Legal status, Partners, and
+ *   - /about renders story, timeline, team, legal status and partners, and
  *     respects team_and_partners.is_public.
  *   - /accountability renders Where money goes, How we count, Annual reports,
  *     Governance documents, and hides withdrawn/unpublishable media links.
@@ -68,13 +68,54 @@ test('/about renders required sections and respects team_and_partners visibility
 
   const res = await anon.get('/about');
   assert.equal(res.status, 200);
-  assert.match(res.text, /<h2>History<\/h2>/);
-  assert.match(res.text, /<h2>Board &amp; leadership<\/h2>/);
-  assert.match(res.text, /<h2>Legal status<\/h2>/);
-  assert.match(res.text, /<h2>Partners<\/h2>/);
+  assert.match(res.text, /<h2>Our history<\/h2>/);
+  assert.match(res.text, /<h2>Founders &amp; local leadership<\/h2>/);
+  assert.match(res.text, /<h2>Legal status &amp; partners<\/h2>/);
+  assert.match(res.text, /formerly called Solomon Bridge/);
+  assert.match(res.text, /class="about-banner media-16x9/);
+  assert.match(res.text, /about-monogram[^>]*aria-hidden="true"><span>TP<\/span>/, 'no photo shows the decorative initials fallback');
+  assert.doesNotMatch(res.text, /water-tanks-donated/, 'restricted water-tanks asset does not appear on /about');
+  assert.doesNotMatch(res.text, /content pending/i);
+  assert.match(res.text, /href="\/accountability"/);
+  assert.match(res.text, /href="\/get-involved"/);
   assert.match(res.text, /Test Public Leader/);
   assert.doesNotMatch(res.text, /Hidden Private Partner/);
   assert.doesNotMatch(res.text, /World Vision/);
+});
+
+test('/about timeline handles school-only, zero, and unavailable stats cleanly', async () => {
+  const ejs = require('ejs');
+  const path = require('node:path');
+  const viewPath = path.join(__dirname, '..', 'src', 'views', 'public', 'about.ejs');
+  const baseLocals = {
+    title: 'About',
+    currentPath: '/about',
+    assetVersion: 'test',
+    siteMode: 'auto',
+    cms: {},
+    team: [],
+  };
+
+  const schoolOnly = await ejs.renderFile(viewPath, {
+    ...baseLocals,
+    stats: {
+      asOf: '2026-12-01',
+      asOfLabel: 'Dec 1, 2026',
+      tiles: [{ key: 'wash', value: 0 }, { key: 'school', value: 42 }],
+    },
+  });
+  assert.match(schoolOnly, /So far:\s*<strong>42<\/strong> kids in school/);
+  assert.match(schoolOnly, /Dec 1, 2026/);
+  assert.doesNotMatch(schoolOnly, /So far:\s*<strong>\d+<\/strong> water and hygiene stations/);
+
+  const zeroState = await ejs.renderFile(viewPath, {
+    ...baseLocals,
+    stats: { asOf: null, asOfLabel: null, tiles: [{ key: 'wash', value: 0 }, { key: 'school', value: 0 }] },
+  });
+  assert.match(zeroState, /Approved counts will appear here once staff approve field reports/);
+
+  const unavailable = await ejs.renderFile(viewPath, { ...baseLocals, stats: null });
+  assert.match(unavailable, /Live counts are temporarily unavailable/);
 });
 
 test('/accountability separates reports and governance docs and hides unpublishable media', async () => {

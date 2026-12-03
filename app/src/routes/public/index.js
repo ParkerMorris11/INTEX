@@ -491,7 +491,7 @@ router.get('/contact', wrap(async (req, res) => {
 // About + Privacy (static text; About is a marked placeholder)
 // ---------------------------------------------------------------------------
 router.get('/about', wrap(async (req, res) => {
-  const [cms, team] = await Promise.all([
+  const [cms, team, aboutStats] = await Promise.all([
     cmsSections('about'),
     safely(async () => {
       const { rows } = await db.query(
@@ -504,6 +504,7 @@ router.get('/about', wrap(async (req, res) => {
       );
       return rows;
     }, []),
+    safely(() => stats.getHomeStats(), null),
   ]);
   res.render('public/about', {
     heroHeader: true,
@@ -512,6 +513,7 @@ router.get('/about', wrap(async (req, res) => {
     active: 'about',
     cms,
     team,
+    stats: aboutStats,
   });
 }));
 

@@ -101,3 +101,18 @@ test('strength levels: required rules gate, boosters only raise the label', () =
   assert.equal(passphrase.accepted, true, 'a long lowercase passphrase is never blocked');
   assert.equal(passphrase.level, 1);
 });
+
+test('the decorative photo and navy logo: staff sign-in only, never field or Lite mode', async () => {
+  const photo = /auth-aerial\.jpg/;
+  const staff = await h.client().get('/login');
+  assert.match(staff.text, photo, 'full staff sign-in shows the photo panel');
+  assert.match(staff.text, /srca-logo-horizontal-solomon-flag\.svg/, 'logo with words');
+  const field = await h.client().get('/field/login?full=1');
+  assert.doesNotMatch(field.text, photo, 'field sign-in never loads the photo');
+  const liteClient = h.client();
+  await liteClient.get('/login?lite=1');
+  const lite = await liteClient.get('/login');
+  assert.equal(lite.status, 200);
+  assert.doesNotMatch(lite.text, photo, 'Lite mode never loads the photo');
+  assert.doesNotMatch(staff.text, /outline:3px solid var\(--sun\)/, 'focus ring is not yellow on white');
+});

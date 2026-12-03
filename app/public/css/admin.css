@@ -161,14 +161,6 @@ code, .perm {
   padding: 14px 28px 0;
   background: var(--admin-canvas);
 }
-.toolbar-welcome {
-  margin: 0;
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--slate);
-}
 .toolbar-right {
   display: flex;
   flex-wrap: wrap;
@@ -1152,7 +1144,7 @@ a.summary-metric:hover .summary-metric-label { color: var(--blue); text-decorati
   .admin-map-canvas { height: 220px; }
   .mobile-nav-current::before { content: " "; white-space: pre; }
   .admin-toolbar { padding: 10px 12px 0; }
-  .toolbar-welcome, .toolbar-who { display: none; }
+  .toolbar-who { display: none; }
   .toolbar-account-summary { padding-right: 8px; }
   .toolbar-pop { position: fixed; right: 12px; left: 12px; top: auto; width: auto; margin-top: 8px; }
   .admin-main { padding: 12px; }
@@ -1252,3 +1244,53 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
   .inbox-preview { white-space: normal; }
   .cmd-trigger { display: none; }
 }
+
+/* ---------- Calmer chrome: help is a small "?" icon, not a pill or banner ---------- */
+.help-tip { position: relative; }
+.help-tip .help-trigger {
+  min-height: 24px;
+  padding: 0;
+  gap: 0;
+  border: 0;
+  background: none;
+}
+.help-tip .help-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.help-tip .help-q {
+  width: 24px;
+  height: 24px;
+  background: var(--white);
+  color: var(--slate);
+  border: 1px solid var(--rule);
+  font-size: 0.78rem;
+}
+.help-tip .help-trigger:hover .help-q, .help-tip[open] .help-q { color: var(--navy); border-color: var(--blue); }
+.help-tip .help-body {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(340px, 80vw);
+  margin: 0;
+  background: var(--white);
+  border-color: var(--rule);
+  box-shadow: 0 10px 28px rgba(16, 24, 40, 0.16);
+}
+.help-banner {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin-bottom: var(--space-12);
+}
+.help-banner-summary { display: inline-flex; min-height: 24px; font-size: 0.85rem; color: var(--slate); }
+.help-banner .help-q { width: 20px; height: 20px; font-size: 0.7rem; background: var(--white); color: var(--slate); border: 1px solid var(--rule); border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
+.help-banner-summary:hover { color: var(--navy); }
+.help-banner .help-body { max-width: 64ch; }
+.dashboard-head { margin-bottom: 6px; }

@@ -45,17 +45,16 @@
   <div class="page-head-row">
     <div>
       <h1>Welcome back<%= user && user.name ? ', ' + user.name.split(' ')[0] : '' %></h1>
-      <p class="page-lead">Review what needs attention today and jump straight into your work queues.</p>
-    </div>
+          </div>
     <div class="btn-row">
       <% if (locals.canEditCrm) { %>
-        <a class="btn btn-primary" href="/admin/crm#new-inquiry">Log inquiry</a>
+        <a class="btn btn-primary btn-small" href="/admin/crm#new-inquiry">Log inquiry</a>
       <% } %>
       <% if (can('field:review_all')) { %>
-        <a class="btn btn-secondary" href="/admin/review">Review entries</a>
+        <a class="btn btn-secondary btn-small" href="/admin/review">Review entries</a>
       <% } %>
       <% if (can('cms:edit') || can('cms:publish')) { %>
-        <a class="btn btn-secondary" href="/admin/site">Edit website</a>
+        <a class="btn btn-secondary btn-small" href="/admin/site">Edit website</a>
       <% } %>
     </div>
   </div>

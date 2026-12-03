@@ -1882,12 +1882,14 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
   min-height: 44px;
   color: var(--text-on-dark-muted);
 }
+.footer-staff a { text-decoration: underline; }
 .footer-staff a:hover { color: var(--text-on-dark); }
 
 /* ===== AD2: Lite / Full version links (layouts/_mode-links.ejs) ===== */
 .mode-links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-4) var(--space-16);
   margin: 0;
   font-size: var(--text-caption);

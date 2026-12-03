@@ -71,3 +71,15 @@ test('home ending: Give leads with a real button, partners follow, pillars are n
   assert.doesNotMatch(page.text, /There are three easy ways to help/);
   assert.doesNotMatch(page.text, /pillar-band__index[^>]*>\s*0\d/, 'no 01/02/03 numbering on the pillars');
 });
+
+test('home copy: plain stat label, no hard-coded month in the footnote, one Privacy link, sentence-case nav', async () => {
+  const page = await anon.get('/');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Water and hygiene stations built/);
+  assert.doesNotMatch(page.text, /November 2026, entered by our team/);
+  assert.match(page.text, /Counted from field reports that SR&amp;C reviewers have approved\. Updated/);
+  assert.equal((page.text.match(/>Privacy<\/a>/g) || []).length, 1, 'Privacy appears once in the footer');
+  assert.match(page.text, />Impact map<\/a>/);
+  assert.match(page.text, />Get involved<\/a>/);
+  assert.doesNotMatch(page.text, />Impact Map<\/a>/);
+});

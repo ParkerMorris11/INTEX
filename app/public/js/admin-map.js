@@ -349,11 +349,12 @@
   // Everything below is optional: if the data or the tiles don't load, the
   // drawn map above keeps working on its own.
   var PLACE_TYPES = {
+    lds: { color: '#D4A017', label: 'LDS meetinghouses', full: 'The Church of Jesus Christ of Latter-day Saints (approximate positions)' },
     worship: { color: '#7B3FA0', label: 'Churches', full: 'Churches and places of worship' },
     school: { color: '#C2570C', label: 'Schools' },
     health: { color: '#B3261E', label: 'Clinics', full: 'Clinics and hospitals' },
   };
-  var placeVisible = { worship: true, school: false, health: true };
+  var placeVisible = { lds: true, worship: true, school: false, health: true };
   var placeNodes = [];
   var baseMode = 'drawn';
   var tileCache = {};
@@ -510,13 +511,13 @@
       doc.places.forEach(function (pl) {
         var t = PLACE_TYPES[pl.k];
         if (!t || typeof pl.lat !== 'number' || typeof pl.lng !== 'number') return;
-        var kindLabel = pl.k === 'worship' ? 'Church or place of worship' : pl.k === 'school' ? 'School' : (pl.a === 'hospital' ? 'Hospital' : 'Clinic');
+        var kindLabel = pl.k === 'lds' ? 'LDS meetinghouse' : pl.k === 'worship' ? 'Church or place of worship' : pl.k === 'school' ? 'School' : (pl.a === 'hospital' ? 'Hospital' : 'Clinic');
         var name = pl.n || kindLabel + ' (no name in OpenStreetMap)';
         var g = el('g', { class: 'impact-place', tabindex: '0', role: 'img', 'aria-label': name + ', ' + kindLabel }, placesG);
         el('circle', { r: 6.5, fill: t.color, stroke: '#FFFFFF', 'stroke-width': '2' }, g);
         scaled.push([g, px(pl.lng), py(pl.lat)]);
         placeNodes.push({ node: g, kind: pl.k });
-        var html = '<strong>' + esc(name) + '</strong><span>' + esc(kindLabel) + (pl.d ? ' · ' + esc(String(pl.d).replace(/_/g, ' ')) : '') + '</span><span>Source: OpenStreetMap ' + esc(pl.o) + '</span>';
+        var html = '<strong>' + esc(name) + '</strong><span>' + esc(kindLabel) + (pl.d ? ' · ' + esc(String(pl.d).replace(/_/g, ' ')) : '') + '</span>' + (pl.p ? '<span>' + esc(pl.p) + '</span>' : '') + '<span>Source: ' + (pl.s ? esc(pl.s) : 'OpenStreetMap ' + esc(pl.o)) + '</span>';
         g.addEventListener('mouseenter', function () { showTip(g, html); });
         g.addEventListener('focus', function () { showTip(g, html); });
         g.addEventListener('mouseleave', hideTip);

@@ -158,3 +158,51 @@ test('thanks page reads the result from Stripe; a made-up session id is not sent
   assert.match(bad.text, /did not report a finished gift/);
   assert.equal(calls.length, 0);
 });
+
+test('give page: one card per pillar with read and give links, and the form is the #gift target', async () => {
+  switchOn();
+  const page = await h.client().get('/give');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Where your gift goes/);
+  assert.match(page.text, /id="gift"/);
+  for (const slug of ['education', 'water-shelter', 'jobs']) {
+    assert.match(page.text, new RegExp(`href="/our-work/${slug}"`));
+    assert.match(page.text, new RegExp(`href="/give\\?fund=${slug}#gift"`));
+  }
+  assert.match(page.text, /Give to Local Jobs/);
+  assert.match(page.text, /href="\/accountability"/);
+});
+
+test('give page: ?fund= preselects that fund', async () => {
+  switchOn();
+  const page = await h.client().get('/give?fund=education');
+  assert.match(page.text, /<option value="education" selected>/);
+  assert.doesNotMatch(page.text, /<option value="general" selected>/);
+});
+
+test('give page: questions render, no tax talk, and no made-up example lines', async () => {
+  switchOn();
+  const page = await h.client().get('/give');
+  assert.match(page.text, /<details>/);
+  for (const q of ['Is this a real gift?', 'Where do my card details go?', 'Can I give every month?', 'How can I give for real today?']) {
+    assert.ok(page.text.includes(q), q);
+  }
+  assert.doesNotMatch(page.text, /tax/i);
+  assert.doesNotMatch(page.text, /school books|school fees|WASH station serve|data-example|A gift like this/i);
+});
+
+test('thanks page: "What happens next" when paid, "Try again" when not', async () => {
+  switchOn();
+  fakeStripe({ payment_status: 'paid', amount_total: 5000, mode: 'payment', livemode: false, metadata: { pillar: 'Education' } });
+  const paid = await h.client().get('/give/thanks?session_id=cs_test_abc1234567890');
+  assert.match(paid.text, /What happens next/);
+  assert.match(paid.text, /href="\/accountability"/);
+  assert.match(paid.text, /href="\/map"/);
+  assert.doesNotMatch(paid.text, /Try again/);
+
+  fakeStripe({ payment_status: 'unpaid', amount_total: 5000, mode: 'payment', livemode: false, metadata: {} });
+  const unpaid = await h.client().get('/give/thanks?session_id=cs_test_abc1234567890');
+  assert.match(unpaid.text, /Try again/);
+  assert.doesNotMatch(unpaid.text, /What happens next/);
+  assert.doesNotMatch(unpaid.text, /tax/i);
+});

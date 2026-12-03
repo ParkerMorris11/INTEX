@@ -147,7 +147,8 @@ async function showList() {
         h('span', {}, fixReason(e)),
         h('span', { class: 'fix-go' }, 'Tap to fix ›')))))) : null;
 
-  const items = entries.map((e) => {
+  // Entries that need fixing already sit in the box above, so they are not listed twice.
+  const items = entries.filter((e) => !needsFix(e)).map((e) => {
     const [sLabel, sClass] = syncBadge(e);
     const rb = reviewBadge(e);
     const ps = photos.filter((p) => p.entry_local_id === e.local_id);
@@ -179,7 +180,7 @@ async function showList() {
   main.replaceChildren(...[
     h('h2', {}, 'Today'),
     fixBox,
-    items.length ? h('ul', { class: 'entry-list' }, items) : h('p', { class: 'empty' }, 'No work yet. Tap "+ New entry" to start.'),
+    items.length ? h('ul', { class: 'entry-list' }, items) : (toFix.length ? null : h('p', { class: 'empty' }, 'No work yet. Tap "+ New entry" to start.')),
     otherNotice,
     // Stays at the bottom of the screen while the list scrolls.
     h('div', { class: 'add-bar' }, h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry')),
@@ -206,18 +207,25 @@ async function showForm(localId) {
     : null;
   main.replaceChildren(...[h('h2', {}, entry ? (readOnly ? 'Entry (view only)' : (fixNote ? 'Fix this entry' : 'Edit entry')) : 'New entry'), fixNote, wrap]
     .filter(Boolean));
+  const formOwnerId = me.id;
+  const formOwnerName = me.name;
   renderForm(wrap, {
     ref, entry, existingPhotos, readOnly,
+    draftKey: !entry && me ? `srca-field-draft-${formOwnerId}` : null,
     onRetryPhoto: (photoUuid) => sync.retryPhoto(photoUuid),
     onCancel: () => { location.hash = '#/'; },
     onSave: async (data, newPhotos, removed) => {
+      if (!me || me.id !== formOwnerId) {
+        location.hash = '#/';
+        throw new Error('Signed-in worker changed. Please sign in and try again.');
+      }
       const now = new Date().toISOString();
       const id = entry ? entry.local_id : store.uuid();
       const record = entry || {
         local_id: id,
         client_submission_id: id, // same UUID: the server dedupes on it
-        owner_user_id: me.id,
-        owner_name: me.name,
+        owner_user_id: formOwnerId,
+        owner_name: formOwnerName,
         server_id: null,
         version_number: null,
         review_status: null,
@@ -286,9 +294,11 @@ async function route() {
 signOutBtn.addEventListener('click', async () => {
   const { count, photoCount } = await sync.pendingSummary(me ? me.id : null);
   if (count || photoCount) {
-    const ok = confirm(`You have ${count} unsynced entries and ${photoCount} photos on this phone. ` +
-      'Signing out before they sync may delay your records. They will stay on this phone and send next time you sign in. Sign out anyway?');
+    const ok = confirm(`${count} ${count === 1 ? 'entry' : 'entries'} and ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'} not sent yet. ` +
+      'They stay safe on this phone and send after you sign in again. Sign out anyway?');
     if (!ok) return;
+  } else if (!confirm('You need internet to sign in again. Sign out?')) {
+    return;
   }
   // Clear cached user identity so another person on a shared phone cannot
   // record entries under the previous user while offline. Never clear entries/photos.
@@ -327,13 +337,18 @@ async function start() {
 
   sync.onChange(async (s) => {
     const fresh = await store.meta.get('me');
-    const userChanged = fresh && (!me || fresh.id !== me.id);
-    me = fresh || me;
+    const prevId = me ? me.id : null;
+    const nextId = fresh ? fresh.id : null;
+    const userChanged = prevId !== nextId;
+    me = fresh || null;
     ref = (await store.meta.get('reference')) || ref;
     renderHeader(s);
-    // Refresh the list live while it's on screen (not while someone is typing in a form).
+    // Refresh the list live while it's on screen. If the signed-in worker changed
+    // or signed out in another tab, dismiss any open form/conflict so drafts never
+    // stay visible or save under the wrong worker.
     const screen = (location.hash || '#/').split('/')[1];
-    if (!screen || userChanged) showList();
+    if (userChanged && screen) location.hash = '#/';
+    else if (!screen || userChanged) showList();
   });
 
   window.addEventListener('hashchange', route);

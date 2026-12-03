@@ -36,8 +36,8 @@
     <% if (stats) { %>
       <ul class="figures figures--3">
         <li class="figure" data-reveal data-reveal-step="0"><span class="figure__num num"><span data-count><%= fmt(stats.people) %></span></span><span class="figure__label"><%= copy.peopleLabel %></span></li>
-        <li class="figure" data-reveal data-reveal-step="1"><span class="figure__num num"><span data-count><%= fmt(stats.entries) %></span></span><span class="figure__label">checked field reports</span></li>
-        <li class="figure" data-reveal data-reveal-step="2"><span class="figure__num num"><span data-count><%= fmt(projectCount) %></span></span><span class="figure__label">public projects</span></li>
+        <li class="figure" data-reveal data-reveal-step="1"><span class="figure__num num"><span data-count><%= fmt(stats.entries) %></span></span><span class="figure__label"><%= Number(stats.entries) === 1 ? 'checked field report' : 'checked field reports' %></span></li>
+        <li class="figure" data-reveal data-reveal-step="2"><span class="figure__num num"><span data-count><%= fmt(projectCount) %></span></span><span class="figure__label"><%= Number(projectCount) === 1 ? 'public project' : 'public projects' %></span></li>
       </ul>
       <p class="figures__asof" data-reveal>
         <% if (stats.asOfLabel) { %>As of <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>. Only reports checked by staff are counted.

@@ -32,7 +32,9 @@ const CMS_FIELDS = [
 function safeCtaUrl(url) {
   const u = String(url || '').trim();
   if (!u) return null;
-  return /^(\/(?!\/)|https?:\/\/)/i.test(u) ? u : undefined;
+  if (u.startsWith('/') && !u.startsWith('//') && !u.startsWith('/\\')) return u;
+  if (/^https:\/\/[^\s]+$/i.test(u)) return u;
+  return undefined;
 }
 
 function toId(raw) {

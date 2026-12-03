@@ -180,7 +180,8 @@
   var VIDEO_1080_PIXELS = 1200;
   var VIDEO_1440_PIXELS = 2400;
   var hero = document.querySelector('[data-hero-media]');
-  var mediaHost = hero ? hero.getAttribute('data-media-host') : '';
+  var customHero = Boolean(hero && hero.hasAttribute('data-custom-hero'));
+  var mediaHost = hero && !customHero ? hero.getAttribute('data-media-host') : '';
   var posterDone = false;
   var videoDone = false;
   var videoQueued = false;
@@ -191,7 +192,7 @@
 
   /* A visitor upgraded to full after the page arrived has no hero picture yet: add the small local one. */
   function ensureSmallPoster() {
-    if (!hero || root.getAttribute('data-mode') !== 'full') return;
+    if (customHero || !hero || root.getAttribute('data-mode') !== 'full') return;
     var box = hero.querySelector('.hero__media');
     if (!box || box.querySelector('.hero__poster')) return;
     var small = new Image();
@@ -206,7 +207,7 @@
 
   /* Full mode: swap the small local poster for the sharp one. If it fails, nothing changes. */
   function loadPoster() {
-    if (posterDone || !hero || !mediaHost) return;
+    if (customHero || posterDone || !hero || !mediaHost) return;
     if (window.innerWidth < POSTER_MIN_WIDTH) return; /* phones keep the small local poster */
     posterDone = true;
     var box = hero.querySelector('.hero__media');
@@ -235,7 +236,7 @@
   }
 
   function buildVideo() {
-    if (videoDone || !active || !hero || !mediaHost) return;
+    if (customHero || videoDone || !active || !hero || !mediaHost) return;
     if (root.getAttribute('data-video') !== 'on') return;
     if (window.innerWidth < VIDEO_MIN_WIDTH) return;
     var box = hero.querySelector('.hero__media');

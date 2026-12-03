@@ -392,7 +392,7 @@ export function renderForm(root, opts) {
   }
 
   const consentPanel = buildConsentPanel(async (consent, file, status) => {
-    const remaining = MAX_PHOTOS - (state.existingPhotos.filter((p) => !state.removed.has(p.photo_uuid)).length + state.newPhotos.length);
+    const remaining = MAX_PHOTOS - (existingPhotos.filter((p) => !state.removed.has(p.photo_uuid)).length + state.newPhotos.length);
     if (remaining <= 0) {
       status.textContent = `You already have ${MAX_PHOTOS} photos on this entry.`;
       consentPanel.hidden = true;
@@ -401,7 +401,7 @@ export function renderForm(root, opts) {
     status.textContent = 'Making photo smaller…';
     try {
       const c = await compressPhoto(file);
-      const stillLeft = MAX_PHOTOS - (state.existingPhotos.filter((p) => !state.removed.has(p.photo_uuid)).length + state.newPhotos.length);
+      const stillLeft = MAX_PHOTOS - (existingPhotos.filter((p) => !state.removed.has(p.photo_uuid)).length + state.newPhotos.length);
       if (stillLeft <= 0) {
         status.textContent = `You already have ${MAX_PHOTOS} photos on this entry.`;
         consentPanel.hidden = true;
@@ -528,9 +528,23 @@ export function renderForm(root, opts) {
       clearDraft();
     } catch (err) {
       saveBtn.disabled = false;
-      saveBtn.textContent = 'Save entry';
-      errorBox.replaceChildren(`Could not save on this phone: ${err.message}. Free up some space and try again.`);
+      saveBtn.textContent = entry ? 'Save changes' : 'Save entry';
+      if (err && (err.code === 'LOCAL_REVISION_CONFLICT' || err.code === 'PHOTO_ALREADY_SENT' || err.code === 'PHOTO_UPLOADING')) {
+        const title = err.code === 'PHOTO_ALREADY_SENT'
+          ? 'Photo already sent'
+          : (err.code === 'PHOTO_UPLOADING' ? 'Photo upload in progress' : 'Newer copy saved on this phone');
+        errorBox.replaceChildren(
+          h('strong', {}, title),
+          h('p', {}, err.message),
+          opts.onReload && err.code !== 'PHOTO_UPLOADING'
+            ? h('button', { type: 'button', class: 'btn secondary', onclick: () => opts.onReload() }, 'Reload latest')
+            : null
+        );
+      } else {
+        errorBox.replaceChildren(`Could not save on this phone: ${err.message}. Free up some space and try again.`);
+      }
       errorBox.hidden = false;
+      if (typeof errorBox.focus === 'function') errorBox.focus();
     }
   });
 

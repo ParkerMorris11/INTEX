@@ -125,6 +125,7 @@
   <a class="skip-link" href="#admin-main">Skip to main content</a>
   <div class="admin-shell">
     <aside class="admin-sidebar" aria-label="Staff portal navigation">
+      <div class="admin-sidebar-panel">
       <a class="admin-brand" href="/admin" aria-label="Solomon Rise and Care Association, staff portal home">
         <img src="/img/brand/srca-logo-horizontal-solomon-flag-reverse.svg" width="176" height="54" alt="">
       </a>
@@ -137,6 +138,7 @@
           <%- include('./_admin-nav', { navGroups, isActive, navUid: 'm' }) %>
         </div>
       </details>
+      </div>
     </aside>
     <%# Command palette: JS fills the list from the permission-filtered sidebar links only. %>
     <dialog id="cmd-palette" class="cmd-palette" aria-label="Search and jump">

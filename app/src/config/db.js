@@ -26,6 +26,10 @@ if (ssl) config.ssl = ssl;
 config.max = env.PG_POOL_MAX; // small pool: a t3/t4g.micro RDS allows few connections
 config.idleTimeoutMillis = 30000;
 config.connectionTimeoutMillis = 5000; // fail fast instead of hanging a request
+// Bound established-connection queries so a lock or runaway query frees the
+// request and pool slot promptly (migrations reset statement_timeout to 0).
+config.statement_timeout = Number(process.env.DB_STATEMENT_TIMEOUT_MS) || 15000;
+config.query_timeout = Number(process.env.DB_QUERY_TIMEOUT_MS) || 15000;
 
 const pool = new Pool(config);
 

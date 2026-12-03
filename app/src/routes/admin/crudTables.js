@@ -48,7 +48,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
   router.get('/team', canCms, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
-      const [{ rows: members }, { rows: mediaOptions }] = await Promise.all([
+      const [{ rows: members }, { rows: mediaOptions }, { rows: standaloneMedia }] = await Promise.all([
         db.query(
           `SELECT tp.*, pm.alt_text AS media_alt
              FROM team_and_partners tp
@@ -59,8 +59,17 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
           `SELECT pm.id, COALESCE(NULLIF(BTRIM(pm.alt_text), ''), 'Image #' || pm.id) AS label
              FROM publishable_media pm ORDER BY pm.id DESC LIMIT 100`
         ),
+        db.query(
+          `SELECT m.id, m.alt_text, m.requires_consent, m.is_public,
+                  consent_website_ready(NULL, m.id) AS consent_ready
+             FROM media_assets m
+            WHERE m.is_public = FALSE
+              AND NOT EXISTS (SELECT 1 FROM field_entry_photos fep WHERE fep.media_id = m.id)
+              AND m.mime_type LIKE 'image/%'
+            ORDER BY m.id DESC LIMIT 50`
+        ),
       ]);
-      res.render('admin/team', { title: 'Team & partners', members, mediaOptions });
+      res.render('admin/team', { title: 'Team & partners', members, mediaOptions, standaloneMedia });
     } catch (err) {
       next(err);
     }
@@ -117,6 +126,100 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
         next(err);
       }
     });
+  });
+
+  // Private preview for standalone/consent media (never cached).
+  router.get('/media/:mediaId/file', requirePermission('cms:edit', 'consent:manage', 'field:review_all'), async (req, res) => {
+    const id = toId(req.params.mediaId);
+    res.set('Cache-Control', 'no-store, max-age=0');
+    if (!id) return res.status(404).end();
+    try {
+      const { rows } = await db.query(
+        `SELECT storage_kind, file_bytes, mime_type
+           FROM media_assets
+          WHERE id = $1 AND mime_type LIKE 'image/%'`,
+        [id]
+      );
+      const media = rows[0];
+      if (!media || media.storage_kind !== 'db' || !media.file_bytes) return res.status(404).end();
+      res.type(media.mime_type);
+      res.set('X-Content-Type-Options', 'nosniff');
+      return res.send(media.file_bytes);
+    } catch (err) {
+      return res.status(404).end();
+    }
+  });
+
+  // Publish standalone media (team headshots after consent verification, or org logos).
+  router.post('/media/:mediaId/publish', requirePermission('cms:publish'), async (req, res, next) => {
+    const id = toId(req.params.mediaId);
+    if (!id) return notFound(res, 'That image');
+    const redirectTo = String(req.body.return_to || '').startsWith('/admin/consent/')
+      ? `/admin/consent/coverage/media/${id}`
+      : '/admin/team';
+    try {
+      const outcome = await db.withTransaction(async (client) => {
+        const { rows } = await client.query(
+          `SELECT m.id, m.mime_type, m.alt_text,
+                  EXISTS (SELECT 1 FROM field_entry_photos fep WHERE fep.media_id = m.id) AS is_field_photo
+             FROM media_assets m
+            WHERE m.id = $1
+            FOR UPDATE OF m`,
+          [id]
+        );
+        const media = rows[0];
+        if (!media) return { status: 'missing' };
+        if (media.is_field_photo) return { status: 'field_photo' };
+        if (!String(media.mime_type || '').startsWith('image/')) return { status: 'bad_type' };
+        const altText = String((req.body && req.body.alt_text) || media.alt_text || '').trim().slice(0, 300);
+        if (!altText) return { status: 'no_alt' };
+
+        await client.query('UPDATE media_assets SET is_public = TRUE, alt_text = $2 WHERE id = $1', [id, altText]);
+        const ok = await client.query('SELECT 1 FROM publishable_media WHERE id = $1', [id]);
+        if (!ok.rowCount) {
+          throw Object.assign(new Error('This photo needs verified website consent before it can be published.'), { code: 'CONSENT_NOT_READY' });
+        }
+        await logAudit(req, 'STANDALONE_MEDIA_PUBLISHED', 'media_assets', id, {}, client);
+        return { status: 'ok' };
+      });
+      if (outcome.status === 'missing') return notFound(res, 'That image');
+      if (outcome.status === 'field_photo') {
+        flash(req, 'error', 'Field entry photos must be published through the Review Queue.');
+      } else if (outcome.status === 'bad_type' || outcome.status === 'no_alt') {
+        flash(req, 'error', 'Only images with descriptive alt text can be published.');
+      } else {
+        flash(req, 'success', `Image #${id} is now public and selectable in Team & partners.`);
+      }
+      return res.redirect(303, redirectTo);
+    } catch (err) {
+      if (err && err.code === 'CONSENT_NOT_READY') {
+        flash(req, 'error', err.message);
+        return res.redirect(303, redirectTo);
+      }
+      next(err);
+    }
+  });
+
+  router.post('/media/:mediaId/unpublish', requirePermission('cms:publish'), async (req, res, next) => {
+    const id = toId(req.params.mediaId);
+    if (!id) return notFound(res, 'That image');
+    const redirectTo = String(req.body.return_to || '').startsWith('/admin/consent/')
+      ? `/admin/consent/coverage/media/${id}`
+      : '/admin/team';
+    try {
+      const result = await db.query(
+        `UPDATE media_assets SET is_public = FALSE, public_url = NULL
+          WHERE id = $1 AND is_public = TRUE
+            AND NOT EXISTS (SELECT 1 FROM field_entry_photos fep WHERE fep.media_id = $1)
+          RETURNING id`,
+        [id]
+      );
+      if (result.rowCount) await logAudit(req, 'STANDALONE_MEDIA_UNPUBLISHED', 'media_assets', id, {});
+      flash(req, 'success', result.rowCount ? `Image #${id} is private again.` : `Image #${id} was already private.`);
+      return res.redirect(303, redirectTo);
+    } catch (err) {
+      next(err);
+    }
   });
 
   router.post('/team', requirePermission('cms:edit'), async (req, res, next) => {

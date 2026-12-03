@@ -70,7 +70,7 @@ test('CRM-authorized dashboard renders toolbar, inquiry-status donut, map previe
 
   // Toolbar & account disclosure (no duplicate sidebar footer userbox)
   assert.match(res.text, /class="admin-toolbar"/);
-  assert.match(res.text, /Public site/);
+  assert.match(res.text, /View public site/);
   assert.match(res.text, /Change password/);
   assert.match(res.text, /Sign out/);
 
@@ -80,7 +80,7 @@ test('CRM-authorized dashboard renders toolbar, inquiry-status donut, map previe
   assert.match(res.text, /Public impact map — Solomon Islands/);
   assert.match(res.text, /id="admin-impact-map"/);
   assert.match(res.text, /\/js\/admin-map\.js/);
-  assert.match(res.text, /leaflet\.js/);
+  assert.doesNotMatch(res.text, /leaflet/);
   assert.match(res.text, /Recent inquiries/);
   assert.match(res.text, /My follow-ups/);
   assert.match(res.text, /Verified impact/);
@@ -122,7 +122,7 @@ test('CMS-only role sees Work overview and Quick links, not CRM or review queues
   assert.doesNotMatch(res.text, /id="followups-h"/); // the widget; the help banner names it for everyone
 });
 
-test('Leaflet and admin-map.js only load on /admin dashboard, not on other admin pages', async () => {
+test('admin-map.js (plain SVG, no Leaflet) only loads on /admin dashboard, not on other admin pages', async () => {
   const crmRes = await master.client.get('/admin/crm');
   assert.equal(crmRes.status, 200);
   assert.doesNotMatch(crmRes.text, /\/js\/admin-map\.js/);

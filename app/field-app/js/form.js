@@ -17,7 +17,7 @@
  * said yes to that out loud.
  */
 
-import { compressPhoto, formatBytes } from './photos.js';
+import { compressPhoto, formatBytes, photoFileProblem, ALLOWED_TYPES } from './photos.js';
 import { uuid } from './db.js';
 
 /**
@@ -370,8 +370,10 @@ export function renderForm(root, opts) {
       const canRemove = !readOnly && p.status !== 'uploaded';
       const canRetry = !readOnly && p.status === 'error' && typeof opts.onRetryPhoto === 'function';
       photoList.append(h('li', { class: 'photo-item' },
-        h('img', { src: p.thumb, alt: '', width: '64', height: '64' }),
-        h('div', {}, h('strong', {}, who), h('span', {}, `${formatBytes(p.size)} · ${status}`)),
+        h('span', { class: 'thumb43' },
+          h('img', { src: p.thumb, alt: 'Photo preview', width: '96', height: '72' }),
+          h('span', { class: 'size-badge' }, formatBytes(p.size))),
+        h('div', {}, h('strong', {}, who), h('span', {}, status)),
         canRemove || canRetry ? h('div', {},
           canRetry ? h('button', { type: 'button', class: 'btn link', onclick: async (ev) => {
             ev.currentTarget.disabled = true;
@@ -642,9 +644,28 @@ function buildConsentPanel(onPhoto) {
 
   // Two inputs: one opens the camera directly, one lets staff pick a saved photo (e.g. a receipt).
   const cameraIn = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true });
-  const galleryIn = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  const galleryIn = h('input', { type: 'file', accept: ALLOWED_TYPES.join(','), hidden: true });
   const takeBtn = h('button', { type: 'button', class: 'btn primary', onclick: () => cameraIn.click() }, 'Take photo');
-  const pickBtn = h('button', { type: 'button', class: 'btn secondary', onclick: () => galleryIn.click() }, 'Choose saved photo');
+  const pickBtn = h('button', { type: 'button', class: 'btn secondary', onclick: (ev) => { ev.stopPropagation(); galleryIn.click(); } }, 'Choose saved photo');
+  // Tap or drop a photo here. Rules are shown up front so nobody is surprised by an error.
+  const dzError = h('p', { class: 'dz-error', role: 'alert', hidden: true });
+  const dropzone = h('div', { class: 'dropzone', onclick: () => { if (!pickBtn.disabled) galleryIn.click(); } },
+    h('span', { class: 'dz-icon', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V5M8 9l4-4 4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>' }),
+    h('strong', {}, 'Drop a photo here'),
+    h('span', { class: 'help' }, 'JPEG, PNG or WebP, up to 20 MB. This phone crops it to 4:3 and makes it smaller.'),
+    pickBtn);
+  const showDzError = (msg) => { dzError.textContent = msg || ''; dzError.hidden = !msg; };
+  for (const ev of ['dragenter', 'dragover']) {
+    dropzone.addEventListener(ev, (e) => { e.preventDefault(); if (!pickBtn.disabled) dropzone.classList.add('over'); });
+  }
+  for (const ev of ['dragleave', 'drop']) dropzone.addEventListener(ev, () => dropzone.classList.remove('over'));
+  dropzone.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    const c = consent();
+    if (!c) { showDzError('Answer the questions first. Then add the photo.'); return; }
+    await takeFile(file, c);
+  });
 
   function consent() {
     // Receipts and finished stations have nobody in them: no person consent needed.
@@ -686,7 +707,7 @@ function buildConsentPanel(onPhoto) {
     h('label', { class: 'check' }, peopleYes, h('span', {}, 'People')),
     h('label', { class: 'check' }, receiptRadio, h('span', {}, 'A receipt (no people)')),
     h('label', { class: 'check' }, siteRadio, h('span', {}, 'A station, building or place (no people)')),
-    peopleBlock, status, takeBtn, pickBtn, cameraIn, galleryIn);
+    peopleBlock, status, takeBtn, dropzone, dzError, cameraIn, galleryIn);
   panel.addEventListener('input', refresh);
   panel.addEventListener('change', refresh);
 
@@ -694,14 +715,20 @@ function buildConsentPanel(onPhoto) {
     const file = input.files && input.files[0];
     input.value = '';
     const c = consent();
-    if (file && c) await onPhoto(c, file, status);
+    if (file && c) await takeFile(file, c);
   };
+  async function takeFile(file, c) {
+    const problem = photoFileProblem(file);
+    showDzError(problem);
+    if (!problem) await onPhoto(c, file, status);
+  }
   cameraIn.addEventListener('change', handleFile(cameraIn));
   galleryIn.addEventListener('change', handleFile(galleryIn));
 
   panel.reset = () => {
     for (const el of [peopleYes, receiptRadio, siteRadio, consentBox, minorBox, guardianBox, pendingConsent, onlyPerson]) el.checked = false;
     consentTime.value = '';
+    showDzError('');
     useRadios.forEach((r, i) => { r.checked = i === 0; }); // back to the narrowest use for every new photo
     nameIn.value = '';
     guardianName.value = '';

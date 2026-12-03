@@ -24,6 +24,22 @@ const HARD_MAX_BYTES = Math.floor(1.4 * 1024 * 1024);
 const QUALITY_STEPS = [0.72, 0.62, 0.52, 0.45];
 const THUMB_EDGE = 160;
 
+// What the picker accepts. The phone re-encodes everything to a 4:3 JPEG anyway.
+export const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const MAX_INPUT_BYTES = 20 * 1024 * 1024;
+const EXT_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+
+/** Returns a plain-words problem for a bad picked file, or null when it is fine. */
+export function photoFileProblem(file) {
+  if (!file) return 'No photo was chosen.';
+  const ext = String(file.name || '').split('.').pop().toLowerCase();
+  const type = file.type || EXT_TYPES[ext] || '';
+  if (!ALLOWED_TYPES.includes(type)) return 'That file is not a JPEG, PNG or WebP photo. Pick a different one.';
+  if (file.size > MAX_INPUT_BYTES) return `That photo is too big (${formatBytes(file.size)}). The most is ${formatBytes(MAX_INPUT_BYTES)}.`;
+  if (!file.size) return 'That photo is empty. Pick a different one.';
+  return null;
+}
+
 /** Decodes a File into something drawable, respecting the camera's rotation. */
 async function decode(file) {
   if (self.createImageBitmap) {

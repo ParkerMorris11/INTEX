@@ -143,13 +143,23 @@ code, .perm {
 }
 .nav-group:first-child .nav-group-label { padding-top: 2px; }
 .nav-group-label, .nav-label { white-space: nowrap; transition: opacity 0.12s ease; }
-.admin-sidebar-panel:not(:hover):not(:focus-within) .nav-label { opacity: 0; }
+.admin-sidebar-panel:not(:hover):not(:focus-within) .nav-label {
+  /* Visually hidden but still read by screen readers (no opacity trick, so no contrast flag). */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
 .admin-sidebar-panel:not(:hover):not(:focus-within) .nav-group-label {
-  opacity: 0;
-  position: relative;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  padding: 0;
 }
 .admin-sidebar-panel:not(:hover):not(:focus-within) .nav-group + .nav-group { margin-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
-.admin-sidebar-panel:not(:hover):not(:focus-within) .nav-group + .nav-group .nav-group-label { height: 0; padding: 0; overflow: hidden; }
 .admin-sidebar ul { list-style: none; margin: 0; padding: 0; }
 .admin-sidebar nav a {
   white-space: nowrap;
@@ -1141,6 +1151,15 @@ a.summary-metric:hover .summary-metric-label { color: var(--blue); text-decorati
     gap: var(--space-8);
     transition: none;
   }
+  .admin-sidebar-panel:not(:hover):not(:focus-within) .nav-label,
+  .admin-sidebar-panel:not(:hover):not(:focus-within) .nav-group-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip: auto;
+    overflow: visible;
+  }
+  .admin-sidebar-panel:not(:hover):not(:focus-within) .nav-group + .nav-group { margin-top: 0; border-top: 0; }
   .admin-sidebar-panel:not(:hover):not(:focus-within) .admin-brand { width: 100%; padding: 4px 8px 14px; }
   .admin-sidebar-panel:not(:hover):not(:focus-within) .admin-brand img { width: 150px; margin-left: 0; }
   .desktop-nav-wrap { display: none; }

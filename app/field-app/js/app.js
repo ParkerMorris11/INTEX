@@ -89,6 +89,15 @@ function projectName(id) {
 // ---------------------------------------------------------------------------
 // Header: offline banner, sign-in banner, pending count + upload size
 // ---------------------------------------------------------------------------
+/** "10:42" for today, "2 Dec" for an earlier day. */
+function whenText(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+}
+
 async function renderHeader(s = sync.getState()) {
   const { count, photoCount, failedPhotoCount, bytes } = await sync.pendingSummary(me ? me.id : null);
   const parts = [];
@@ -102,6 +111,8 @@ async function renderHeader(s = sync.getState()) {
   } else {
     pendingEl.textContent = 'All your work is sent ✓';
   }
+  // When the app last checked in with the office. Useful when signal is rare and data is prepaid.
+  if (s.lastSyncAt) pendingEl.textContent += ` · Last checked ${whenText(s.lastSyncAt)}`;
 
   banner.className = 'banner';
   banner.replaceChildren();
@@ -147,7 +158,7 @@ async function showList() {
         h('span', {}, fixReason(e)),
         h('span', { class: 'fix-go' }, 'Tap to fix ›')))))) : null;
 
-  // Entries that need fixing already sit in the box above, so they are not listed twice.
+  // Entries in the yellow "needs fixing" box above are not listed a second time.
   const items = entries.filter((e) => !needsFix(e)).map((e) => {
     const [sLabel, sClass] = syncBadge(e);
     const rb = reviewBadge(e);

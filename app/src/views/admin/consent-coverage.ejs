@@ -41,11 +41,35 @@
 <section class="panel">
   <h2><%= target.kind==='media'?'Media':'Story entry' %> #<%= target.id %></h2>
   <p><%= target.label||'No label yet' %></p>
+  <% if(target.kind==='media' && String(target.mime_type||'').startsWith('image/')){ %>
+    <p><img class="review-thumb" src="/admin/media/<%= target.id %>/file" alt="<%= target.label || ('Media #' + target.id) %>" width="160"></p>
+  <% } %>
   <p>
     <span class="badge <%= ready ? 'badge-green' : 'badge-amber' %>">
       <%= ready?'Consent coverage allows website use':'Needs consent confirmation or narrower permitted use' %>
     </span>
+    <% if(target.kind==='media'){ %>
+      <span class="badge <%= target.is_public ? 'badge-green' : 'badge-grey' %>"><%= target.is_public ? 'Public' : 'Private' %></span>
+    <% } %>
   </p>
+  <% if(target.kind==='media' && !target.source_entry_id && can('cms:publish')){ %>
+    <div class="btn-row">
+      <% if(target.is_public){ %>
+        <form method="post" action="/admin/media/<%= target.id %>/unpublish">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="return_to" value="consent">
+          <button type="submit" class="btn btn-secondary">Make private</button>
+        </form>
+      <% } else if(ready){ %>
+        <form method="post" action="/admin/media/<%= target.id %>/publish">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="return_to" value="consent">
+          <button type="submit" class="btn btn-primary">Publish to team &amp; site options</button>
+        </form>
+      <% } %>
+      <a class="btn btn-secondary" href="/admin/team">Back to Team &amp; partners</a>
+    </div>
+  <% } %>
   <p class="muted">Every identifiable person needs their own record. Do not infer coverage from one person in a group. Recording or changing coverage makes this item private until publication is reviewed again.</p>
 </section>
 

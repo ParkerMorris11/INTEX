@@ -22,14 +22,15 @@
     body { margin:0; min-height:100vh; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#fff; }
     .auth { min-height:100vh; display:flex; }
     .auth-form { flex:1 1 auto; display:flex; flex-direction:column; justify-content:space-between; gap:32px; padding:32px 24px 28px; max-width:100%; }
-    .brand { display:flex; align-items:center; gap:10px; color:var(--navy); font-weight:800; font-size:24px; letter-spacing:-.01em; text-decoration:none; }
-    .brand i { width:34px; height:34px; border-radius:50%; background:var(--navy); display:block; }
+    .brand { display:block; align-self:flex-start; text-decoration:none; }
+    .brand img { display:block; width:min(300px,78vw); height:auto; }
     main { width:100%; max-width:560px; }
     .auth-foot { margin:0; font-size:13px; color:var(--slate); }
     .auth-foot a { color:var(--slate); }
     .auth-panel { display:none; }
     @media (min-width:900px) {
       .auth-form { flex:0 0 50%; padding:48px 80px 40px; }
+      .brand img { width:400px; }
       .auth-panel { display:block; flex:0 0 50%; position:relative; background:#4F6A82; }
       .auth-panel img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
     }
@@ -86,5 +87,5 @@
   <div class="auth">
   <aside class="auth-panel" aria-hidden="true"><img src="/img/auth-aerial.jpg" alt="" width="720" height="900" loading="lazy" decoding="async"></aside>
   <div class="auth-form">
-  <a class="brand" href="/" aria-label="SR&amp;C home"><i aria-hidden="true"></i>SR&amp;C</a>
+  <a class="brand" href="/" aria-label="Solomon Rise and Care Association home"><img src="/img/brand/srca-logo-horizontal-solomon-flag.svg" alt="Solomon Rise and Care Association" width="1076" height="328"></a>
   <main>

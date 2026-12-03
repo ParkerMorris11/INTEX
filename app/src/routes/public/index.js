@@ -226,7 +226,7 @@ async function impactData() {
   if (!home) return null;
   const programReach = Object.keys(stats.PILLARS).map((slug, i) => ({
     name: stats.PILLARS[slug].name,
-    people: perPillar[i] ? perPillar[i].people : 0,
+    people: perPillar[i] ? perPillar[i].people : null,
   }));
   return { tiles: home.tiles, programReach, asOf: home.asOf, asOfLabel: home.asOfLabel };
 }

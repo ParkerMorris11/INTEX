@@ -2264,10 +2264,13 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
 .result-card__detail { margin: var(--space-4) 0 0; color: var(--ink); }
 
 .reach-chart { margin: 0 0 var(--space-40); max-width: 46rem; }
-.reach-chart__title { margin-bottom: var(--space-8); }
-.reach-chart__svg { display: block; width: 100%; height: auto; }
-.reach-chart__name { font: 600 15px var(--font-body); fill: var(--ink); }
-.reach-chart__value { font: 700 18px var(--font-head); fill: var(--navy); }
+.reach-chart__title { margin-bottom: var(--space-12); }
+.reach-chart__list { list-style: none; margin: 0 0 var(--space-8); padding: 0; display: grid; gap: var(--space-16); }
+.reach-chart__row { display: grid; gap: var(--space-6); }
+.reach-chart__meta { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-12); }
+.reach-chart__name { font-weight: 600; color: var(--ink); }
+.reach-chart__value { font-family: var(--font-head); font-weight: 700; font-size: 1.15rem; color: var(--navy); }
+.reach-chart__svg { display: block; width: 100%; height: 14px; }
 .reach-chart__track { fill: var(--rule); }
 .reach-chart__bar { fill: var(--blue); }
 

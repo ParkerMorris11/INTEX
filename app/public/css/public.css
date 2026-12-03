@@ -283,6 +283,11 @@ html[data-mode="full"] .site-header { --m: var(--motion-slow); }
   display: flex;
   width: 100%;
 }
+/* Phone and tablet: a short "Give" button next to Menu (the full one lives in the panel). */
+.site-header .header-give {
+  margin-left: auto;
+  padding-inline: var(--space-16);
+}
 
 /* Phone menu control: no-JS anchor to #footer-nav vs JS toggle button */
 .menu-link,
@@ -898,26 +903,19 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
   gap: var(--space-24);
   padding-block: var(--space-48);
 }
-.pillar-band__index {
-  margin: 0;
-  font-size: var(--text-h4);
-  line-height: 1;
-  letter-spacing: 0;
-  color: var(--pillar-text);
-}
+.pillar-band__index { margin: 0; }
 .pillar-band__index::after {
   content: "";
   display: block;
   width: 48px;
   height: var(--border-rise);
-  margin-top: var(--space-12);
   background: var(--pillar);
 }
 .pillar-band__title {
   margin: 0 0 var(--space-12);
-  font-size: var(--text-h1);
-  line-height: var(--leading-h1);
-  letter-spacing: var(--tracking-h1);
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+  letter-spacing: var(--tracking-h3);
 }
 .pillar-band__tagline {
   margin: 0;
@@ -927,6 +925,7 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
   color: var(--pillar-text);
 }
 .pillar-band__body p {
+  text-wrap: pretty;
   margin: 0 0 var(--space-16);
   font-size: var(--text-body);
   line-height: var(--leading-body);
@@ -943,6 +942,7 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
   background: var(--rule);
 }
 .field__caption {
+  text-wrap: pretty;
   margin-top: var(--space-12);
   max-width: var(--measure-caption);
   font-size: var(--text-caption);
@@ -970,8 +970,50 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
   line-height: var(--leading-h3);
   letter-spacing: var(--tracking-h3);
 }
-.door p { margin: 0 0 var(--space-16); }
+.door p { margin: 0 0 var(--space-16); text-wrap: pretty; }
 .door .arrow-link { margin-top: auto; }
+/* Give comes first: one navy panel with a real button, partners sit under it. */
+.give-block {
+  display: grid;
+  gap: var(--space-24);
+  align-items: center;
+  margin-bottom: var(--space-48);
+  padding: var(--space-32);
+  background: var(--navy-deep);
+  color: var(--text-on-dark);
+  border-radius: var(--radius-sm);
+}
+.give-block__title {
+  margin: 0 0 var(--space-8);
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+  letter-spacing: var(--tracking-h2);
+  color: var(--white);
+}
+.give-block__lead {
+  margin: 0 0 var(--space-12);
+  max-width: var(--measure-lead);
+  font-size: var(--text-lead);
+  line-height: var(--leading-lead);
+}
+.give-block__note {
+  margin: 0;
+  max-width: 44ch;
+  font-size: var(--text-small);
+  color: var(--text-on-dark-muted);
+  text-wrap: pretty;
+}
+.give-block__note a { color: var(--white); }
+.give-block__btn { justify-self: start; white-space: nowrap; }
+@media (min-width: 900px) {
+  .give-block {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-48);
+    padding: var(--space-48);
+  }
+  .give-block__btn { justify-self: end; }
+}
+
 
 .page-head {
   background: var(--sand);
@@ -1718,6 +1760,8 @@ label.check {
   font-size: var(--text-small);
   line-height: var(--leading-small);
 }
+/* The home page ends on a colour band: no white gap before the footer. */
+main:has(.page-cover) + .site-footer { margin-top: 0; }
 .footer-flag {
   height: 6px;
   background: linear-gradient(90deg, var(--lagoon) 0 70%, var(--sun) 70% 100%);
@@ -1812,6 +1856,7 @@ label.check {
   padding-top: var(--space-24);
 }
 .footer-meta p {
+  text-wrap: pretty;
   margin: 0 0 var(--space-4);
   font-size: var(--text-caption);
   color: var(--text-on-dark-muted);
@@ -1837,12 +1882,14 @@ label.check {
   min-height: 44px;
   color: var(--text-on-dark-muted);
 }
+.footer-staff a { text-decoration: underline; }
 .footer-staff a:hover { color: var(--text-on-dark); }
 
 /* ===== AD2: Lite / Full version links (layouts/_mode-links.ejs) ===== */
 .mode-links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-4) var(--space-16);
   margin: 0;
   font-size: var(--text-caption);
@@ -1876,10 +1923,11 @@ label.check {
     row-gap: var(--space-48);
   }
   .mission__kicker { grid-column: 1 / -1; }
-  .mission__quote { grid-column: 1 / span 10; }
-  .mission__aside { grid-column: 8 / -1; }
+  .mission__grid { align-items: end; row-gap: var(--space-32); }
+  .mission__quote { grid-column: 1 / span 7; }
+  .mission__aside { grid-column: 9 / -1; }
 
-  .figures { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .figures { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; }
   .figure {
     padding: 0 var(--space-24);
     border-top: 0;
@@ -1892,7 +1940,7 @@ label.check {
     grid-template-columns: minmax(0, 2fr) minmax(0, 5fr) minmax(0, 5fr);
     column-gap: var(--space-48);
     align-items: start;
-    padding-block: var(--space-80);
+    padding-block: var(--space-64);
   }
   .pillar-band__body { padding-top: var(--space-8); }
 
@@ -1923,7 +1971,7 @@ label.check {
     box-shadow: 0 0 0 6px var(--sun);
   }
 
-  .doors { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-48); }
+  .doors { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-48); }
 }
 
 @media (min-width: 1100px) {
@@ -1939,6 +1987,7 @@ label.check {
     margin-left: auto;
   }
   .site-header .header-donate { min-height: 44px; }
+  .site-header .header-give { display: none; }
   .menu-link,
   .js .menu-link,
   .nav-toggle,

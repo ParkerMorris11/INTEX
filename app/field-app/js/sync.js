@@ -115,7 +115,7 @@ async function fetchMe() {
   const res = await fetchWithTimeout('/api/field/me');
   if (res.status === 401) throw new AuthError();
   if (!res.ok) {
-    const err = new Error(`Server answered ${res.status}`);
+    const err = new Error('Could not send. We will try again.');
     err.status = res.status;
     err.retryAfterMs = parseRetryAfterMs(res);
     throw err;
@@ -198,7 +198,7 @@ async function sendEntry(e) {
   if (!(res.ok && json && json.entry) && !(res.status === 409 && json && json.server)
     && !(res.status === 423 && json && json.server)
     && !(res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)) {
-    const err = new Error((json && json.message) || `Server answered ${res.status}`);
+    const err = new Error((json && json.message) || 'Could not send. We will try again.');
     err.status = res.status;
     err.retryAfterMs = parseRetryAfterMs(res);
     throw err;
@@ -227,10 +227,10 @@ async function sendEntry(e) {
       cur.resolution = null;
       cur.dirty = false;
       cur.sync_state = 'locked';
-      cur.last_error = 'Approved on server before your offline edit arrived. Your local changes were not applied.';
+      cur.last_error = 'A leader approved this first. Your change was not saved.';
     } else {
       cur.sync_state = 'needs_fix';
-      cur.last_error = (json && (json.messages ? json.messages.join(' ') : json.message)) || `Rejected (${res.status})`;
+      cur.last_error = (json && (json.messages ? json.messages.join(' ') : json.message)) || 'Could not send. Please check this entry.';
     }
     cur.progress = null;
     return cur;
@@ -259,7 +259,7 @@ async function sendPhotos(e, me) {
     if (failed.length && e.sync_state !== 'error' && e.sync_state !== 'locked') {
       await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
         cur.sync_state = 'error';
-        cur.last_error = 'A photo was rejected — open the entry to fix or retry.';
+        cur.last_error = 'A photo did not send. Open the entry to try again.';
         return cur;
       });
     }
@@ -271,13 +271,13 @@ async function sendPhotos(e, me) {
     for (const p of retryable) {
       p.status = 'error';
       p.next_try_at = null;
-      p.last_error = 'Entry was approved on the server — new photos cannot be added.';
+      p.last_error = 'A leader already approved this. New photos can\'t be added.';
       await store.photos.put(p);
     }
     await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
       cur.progress = null;
       cur.sync_state = 'locked';
-      cur.last_error = 'Entry was approved on the server — pending photos could not be added.';
+      cur.last_error = 'A leader already approved this. Some photos were not added.';
       return cur;
     });
     emit();
@@ -327,8 +327,8 @@ async function sendPhotos(e, me) {
       else if (left.length) cur.sync_state = 'photos_waiting';
       else cur.sync_state = 'synced';
     }
-    if (failed.length) cur.last_error = 'A photo was rejected — open the entry to fix or retry.';
-    else if (left.length) cur.last_error = 'Entry saved on server; some photos are waiting to upload.';
+    if (failed.length) cur.last_error = 'A photo did not send. Open the entry to try again.';
+    else if (left.length) cur.last_error = 'Entry sent. Some photos are not sent yet.';
     else if (cur.sync_state !== 'locked') cur.last_error = null;
     return cur;
   });
@@ -496,15 +496,15 @@ async function withCrossTabLock(fn) {
 export async function syncNow({ force = false } = {}) {
   if (state.running) return;
   state.online = typeof navigator !== 'undefined' && 'onLine' in navigator ? navigator.onLine : true;
-  if (!state.online) { state.message = 'Offline — entries are safe on this phone.'; emit(); return; }
+  if (!state.online) { state.message = 'No internet. Your work is safe on this phone.'; emit(); return; }
 
   state.wifiBlocked = !force && (await getWifiOnly()) && onMobileData();
-  if (state.wifiBlocked) { state.message = 'Wi-Fi only is on — waiting for Wi-Fi (or tap Sync now).'; emit(); return; }
+  if (state.wifiBlocked) { state.message = 'Waiting for Wi-Fi. Or tap "Send now".'; emit(); return; }
 
   return withCrossTabLock(async () => {
     if (state.running) return;
     state.running = true;
-    state.message = 'Syncing…';
+    state.message = 'Sending…';
     emit();
     let me = null;
     try {
@@ -528,7 +528,7 @@ export async function syncNow({ force = false } = {}) {
             cur.attempts = (cur.attempts || 0) + 1;
             cur.sync_state = 'error';
             cur.progress = null;
-            cur.last_error = err.name === 'AbortError' ? 'Connection too slow — will retry.' : 'Could not reach the server — will retry.';
+            cur.last_error = err.name === 'AbortError' ? 'Connection too slow — will retry.' : 'Could not send. We will try again.';
             cur.next_try_at = Date.now() + (err.retryAfterMs || backoffMs(cur.attempts));
             return cur;
           });
@@ -552,14 +552,14 @@ export async function syncNow({ force = false } = {}) {
       await store.meta.set('last_sync_at', state.lastSyncAt);
       const left = await pendingSummary(me.id);
       state.message = left.count || left.photoCount || left.failedPhotoCount
-        ? 'Some items are still waiting — will retry.'
+        ? 'Some work is not sent yet. We will try again.'
         : 'All caught up.';
     } catch (err) {
       if (err instanceof AuthError) {
         fetchMeFailures = 0;
         nextFetchMeRetryAt = null;
         state.signedOut = true;
-        state.message = 'Session expired — sign in to sync your saved entries.';
+        state.message = 'Please sign in again to send your work.';
         // Put anything left mid-flight back to "waiting"; nothing is deleted.
         for (const e of await store.entries.all()) {
           if (e.sync_state !== 'syncing') continue;
@@ -573,7 +573,7 @@ export async function syncNow({ force = false } = {}) {
       } else {
         fetchMeFailures += 1;
         nextFetchMeRetryAt = Date.now() + (err.retryAfterMs || backoffMs(fetchMeFailures));
-        state.message = 'Could not reach the server — will retry.';
+        state.message = 'Could not send. We will try again.';
       }
     } finally {
       state.running = false;
@@ -586,7 +586,7 @@ export async function syncNow({ force = false } = {}) {
 /** Wires up all the automatic triggers. Called once from app.js. */
 export function startAutoSync() {
   window.addEventListener('online', () => { state.online = true; emit(); syncNow(); });
-  window.addEventListener('offline', () => { state.online = false; state.message = 'Offline — entries are safe on this phone.'; emit(); });
+  window.addEventListener('offline', () => { state.online = false; state.message = 'No internet. Your work is safe on this phone.'; emit(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
   if (navigator.connection && navigator.connection.addEventListener) {
     navigator.connection.addEventListener('change', () => syncNow());

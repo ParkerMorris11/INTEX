@@ -103,7 +103,7 @@ async function getHomeStats() {
     {
       key: 'wash',
       value: toInt(s.wash_stations),
-      label: 'WASH stations built',
+      label: 'Water and hygiene stations built',
       detail: `serving ${toInt(s.wash_people_served).toLocaleString('en-US')} people`,
     },
     { key: 'school', value: toInt(s.children_in_school), label: 'kids in school', detail: null },

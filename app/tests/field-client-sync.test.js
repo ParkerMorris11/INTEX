@@ -383,7 +383,7 @@ test('423 Locked preserves local data with locked state and visible error', asyn
   assert.equal(entry.dirty, false);
   assert.equal(entry.data.notes, 'approved note', 'entry data follows the approved server version');
   assert.equal(entry.unapplied_data.notes, 'offline edit', 'the edit that did not apply is kept');
-  assert.match(entry.last_error, /Approved on server/);
+  assert.match(entry.last_error, /A leader approved this first/);
 });
 
 test('atomic saveEntryWithPhotos rolls back entry if photo write hits QuotaExceededError', async () => {

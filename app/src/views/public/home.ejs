@@ -65,9 +65,9 @@
 <section class="band band--sand mission" aria-labelledby="mission-heading">
   <div class="container mission__grid">
     <h2 id="mission-heading" class="kicker mission__kicker" data-reveal>Our mission</h2>
-    <blockquote class="mission__quote" data-reveal>
+    <div class="mission__quote" data-reveal>
       <p>Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
-    </blockquote>
+    </div>
     <div class="mission__aside" data-reveal>
       <p>Solomon Rise &amp; Care (SR&amp;C), formerly Solomon Bridge, is a charitable association in the Solomon Islands. Our local team in Honiara works with families on education, clean water and shelter, and local jobs.</p>
       <a class="arrow-link" href="/about">About SR&amp;C <%- arrow %></a>
@@ -95,13 +95,13 @@
       </ul>
       <p class="figures__asof" data-reveal>
         <% if (stats.asOfLabel) { %>
-          From SR&amp;C's records, November 2026, entered by our team. New field reports are added after a reviewer approves them. As of <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>.
+          Counted from field reports that SR&amp;C reviewers have approved. Updated <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>. <a href="/accountability">See how we count</a>.
         <% } else { %>
           No checked field reports yet. Numbers will show here once staff approve them.
         <% } %>
       </p>
     <% } else { %>
-      <p class="figures__notice">Our live numbers can't load right now. Please check back soon.</p>
+      <p class="figures__notice">Our live numbers can't load right now. Please check back soon, or see <a href="/accountability">how we report</a>.</p>
     <% } %>
   </div>
 </section>
@@ -116,7 +116,7 @@
   <% Object.keys(pillarCopy).forEach(function (slug, i) { const p = pillarCopy[slug]; %>
     <article class="pillar-band pillar-band--<%= pillarSwatch[slug] || 'edu' %>" data-reveal>
       <div class="container pillar-band__inner">
-        <p class="pillar-band__index num" aria-hidden="true"><%= String(i + 1).padStart(2, '0') %></p>
+        <p class="pillar-band__index" aria-hidden="true"></p>
         <div class="pillar-band__head">
           <h3 class="pillar-band__title"><%= p.title %></h3>
           <p class="pillar-band__tagline"><%= p.tagline %></p>
@@ -182,26 +182,28 @@
       <p class="kicker">Impact map</p>
       <h2 id="map-heading" class="band__title">See where we work</h2>
       <p class="band__lead">Our map shows places across the Solomon Islands where local staff have checked and reported our work. To keep families safe, each pin is placed near the spot, not on it.</p>
-      <div><a class="btn btn--solid" href="/map">Open the map</a></div>
+      <div><a class="btn btn--solid" href="/map">Open the impact map</a></div>
     </div>
     <%# Decoration only: a pin with rings around it, for "near the spot, not on it". %>
     <div class="map-teaser__rings" aria-hidden="true" data-reveal><span></span></div>
   </div>
 </section>
 
-<%# ---------- 7. Get involved ---------- %>
-<section class="band involve" aria-labelledby="involve-heading">
+<%# ---------- 7. Get involved: giving first, partners second ---------- %>
+<section class="band band--sand involve" aria-labelledby="involve-heading">
   <div class="container">
     <header class="band__head" data-reveal>
       <h2 id="involve-heading" class="band__title">Get involved</h2>
-      <p class="band__lead">There are three easy ways to help.</p>
     </header>
+    <div class="give-block on-dark" data-reveal>
+      <div class="give-block__copy">
+        <h3 class="give-block__title">Give</h3>
+        <p class="give-block__lead">Help pay for school, clean water and local jobs.</p>
+        <p class="give-block__note">This starts a conversation: a person on our team replies, and no payment is taken here. <a href="/accountability">See how money is tracked</a>.</p>
+      </div>
+      <a class="btn btn--donate give-block__btn" href="/get-involved/donor">Ask about giving</a>
+    </div>
     <div class="doors">
-      <article class="door" data-reveal data-reveal-step="0">
-        <h3 class="door__title">Give</h3>
-        <p>Help pay for school, clean water and local jobs.</p>
-        <a class="arrow-link" href="/get-involved/donor">Ask about giving <%- arrow %></a>
-      </article>
       <article class="door" data-reveal data-reveal-step="1">
         <h3 class="door__title">Universities</h3>
         <p>Bring your students to work on real problems with us.</p>

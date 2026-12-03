@@ -18,8 +18,9 @@ function makeIdbShim() {
     ['entries', new Map()],
     ['photos', new Map()],
     ['meta', new Map()],
+    ['notes', new Map()],
   ]);
-  const keyPaths = { entries: 'local_id', photos: 'photo_uuid', meta: null };
+  const keyPaths = { entries: 'local_id', photos: 'photo_uuid', meta: null, notes: 'local_id' };
 
   function reqWrap(fn) {
     const req = { result: undefined, error: null, onsuccess: null, onerror: null };
@@ -920,4 +921,82 @@ test('entries saved on another device are copied down, without touching local co
   assert.equal((await store.entries.all()).length, before.length);
   const summary = await sync.pendingSummary(7);
   assert.equal(summary.count, 0);
+});
+
+// ---------------------------------------------------------------------------
+// Notes tab (notes.js): sent after entries, text only, never stops entries.
+// ---------------------------------------------------------------------------
+async function loadNotes() {
+  const base = path.resolve(__dirname, '../field-app/js');
+  return import(pathToFileURL(path.join(base, 'notes.js')).href);
+}
+const ME = { id: 7 };
+const NOTE_ID = '33333333-3333-4333-8333-333333333333';
+class FakeAuthError extends Error {}
+
+test('a changed note is PUT once, marked sent, and kept for reading offline', async () => {
+  const { syncNotes } = await loadNotes();
+  await store.notes.put({ local_id: NOTE_ID, owner_user_id: 7, body: 'Tank is late.', created_at: '2026-12-03T10:00:00.000Z', dirty: true });
+  const calls = [];
+  const fetchJson = async (url, opts = {}) => {
+    calls.push([opts.method || 'GET', url, opts.body]);
+    return opts.method === 'PUT' ? jsonRes(201, { note: {} }) : jsonRes(200, { notes: [] });
+  };
+  await syncNotes(ME, fetchJson, FakeAuthError);
+  assert.equal(calls[0][0], 'PUT');
+  assert.equal(calls[0][1], `/api/field/notes/${NOTE_ID}`);
+  assert.equal(JSON.parse(calls[0][2]).body, 'Tank is late.');
+  const saved = await store.notes.get(NOTE_ID);
+  assert.equal(saved.dirty, false);
+  assert.equal(saved.synced, true);
+});
+
+test('an edit made while the PUT was in flight stays unsent', async () => {
+  const { syncNotes } = await loadNotes();
+  await store.notes.put({ local_id: NOTE_ID, owner_user_id: 7, body: 'one', created_at: '2026-12-03T10:00:00.000Z', dirty: true });
+  const fetchJson = async (url, opts = {}) => {
+    if (opts.method === 'PUT') {
+      await new Promise((r) => setTimeout(r, 5)); // keep updated_at different
+      await store.notes.put({ ...(await store.notes.get(NOTE_ID)), body: 'two', dirty: true });
+      return jsonRes(200, {});
+    }
+    return jsonRes(200, { notes: [] });
+  };
+  await syncNotes(ME, fetchJson, FakeAuthError);
+  const n = await store.notes.get(NOTE_ID);
+  assert.equal(n.body, 'two');
+  assert.equal(n.dirty, true);
+});
+
+test('deleting a sent note sends DELETE then removes it; offline it stays queued', async () => {
+  const { syncNotes } = await loadNotes();
+  await store.notes.put({ local_id: NOTE_ID, owner_user_id: 7, body: '', deleted: true, synced: true, dirty: true, created_at: '2026-12-03T10:00:00.000Z' });
+  await syncNotes(ME, async () => { throw new Error('offline'); }, FakeAuthError);
+  assert.ok(await store.notes.get(NOTE_ID), 'still queued while offline');
+  const calls = [];
+  await syncNotes(ME, async (url, opts = {}) => { calls.push(opts.method || 'GET'); return jsonRes(200, { notes: [] }); }, FakeAuthError);
+  assert.deepEqual(calls, ['DELETE', 'GET']);
+  assert.equal(await store.notes.get(NOTE_ID), undefined);
+});
+
+test('the office refusing a note flags it once instead of retrying forever', async () => {
+  const { syncNotes } = await loadNotes();
+  await store.notes.put({ local_id: NOTE_ID, owner_user_id: 7, body: 'x', dirty: true, created_at: '2026-12-03T10:00:00.000Z' });
+  await syncNotes(ME, async (url, opts = {}) => (opts.method === 'PUT' ? jsonRes(400, { error: 'validation' }) : jsonRes(200, { notes: [] })), FakeAuthError);
+  const n = await store.notes.get(NOTE_ID);
+  assert.equal(n.dirty, false);
+  assert.match(n.last_error, /office could not take/);
+});
+
+test('notes from another device are copied down without overwriting local ones; 401 stops the pass', async () => {
+  const { syncNotes } = await loadNotes();
+  await store.notes.put({ local_id: NOTE_ID, owner_user_id: 7, body: 'mine', dirty: false, synced: true, created_at: '2026-12-03T10:00:00.000Z' });
+  const server = [
+    { client_note_id: NOTE_ID, body: 'older server text', recorded_at: '2026-12-03T10:00:00.000Z' },
+    { client_note_id: '44444444-4444-4444-8444-444444444444', body: 'from my Chromebook', recorded_at: '2026-12-03T11:00:00.000Z' },
+  ];
+  await syncNotes(ME, async () => jsonRes(200, { notes: server }), FakeAuthError);
+  assert.equal((await store.notes.get(NOTE_ID)).body, 'mine');
+  assert.equal((await store.notes.get('44444444-4444-4444-8444-444444444444')).body, 'from my Chromebook');
+  await assert.rejects(syncNotes(ME, async () => jsonRes(401, {}), FakeAuthError), FakeAuthError);
 });

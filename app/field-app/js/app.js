@@ -6,6 +6,7 @@
  *   #/new           new entry form
  *   #/entry/<id>    edit (or view, once approved)
  *   #/conflict/<id> choose between phone and server versions
+ *   #/notes, #/note/new, #/note/<id>   the Notes tab (notes.js)
  */
 
 import * as store from './db.js';
@@ -13,6 +14,7 @@ import * as sync from './sync.js';
 import { renderForm, h, TYPES, taskIcon } from './form.js';
 import { renderConflict, keepMine, useServer } from './conflicts.js';
 import { formatBytes } from './photos.js';
+import { renderNotes } from './notes.js';
 
 const main = document.getElementById('main');
 const banner = document.getElementById('banner');
@@ -328,8 +330,15 @@ async function route() {
   else if (screen === 'entry' && id) await showForm(id);
   else if (screen === 'conflict' && id) await showConflict(id);
   else if (screen === 'saved') showSaved(id);
+  else if (screen === 'notes') await renderNotes(main, { me, id: null });
+  else if (screen === 'note' && id) await renderNotes(main, { me, id });
   else await showList();
   window.scrollTo(0, 0);
+  const onNotes = screen === 'notes' || screen === 'note';
+  for (const a of document.querySelectorAll('.tabs a')) {
+    const on = (a.getAttribute('href') === '#/notes') === onNotes;
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
   renderHeader();
 }
 
@@ -401,9 +410,11 @@ async function start() {
     const screen = (location.hash || '#/').split('/')[1];
     if (userChanged && screen) location.hash = '#/';
     else if (!screen || userChanged) showList();
+    else if (screen === 'notes') route(); // list only: refresh the Sent badges, never an open editor
   });
 
   window.addEventListener('hashchange', route);
+  document.addEventListener('srca-notes-saved', () => { sync.requestBackgroundSync(); sync.syncNow(); });
   window.addEventListener('online', () => renderHeader());
   window.addEventListener('offline', () => renderHeader());
 

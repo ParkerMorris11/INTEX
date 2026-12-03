@@ -69,7 +69,7 @@ docs/
   guidelines/                 DEFINITION_OF_DONE, TESTING, EVALS, rubric_scorecard.json
   is402/                      ERD (SRCA_ERD.png/svg/dbml), normalization workbooks, srca_init.sql, verification
   is404/                      IS404_PDF.md, RUNBOOK_BOOTSTRAP_AND_DEPLOY.md, diagrams/ (PNG/HTML), evidence/
-  ops/                        COSTS, SES_SETUP, BACKUP_RESTORE, BUILD_VS_BUY, RETENTION_MATRIX
+  ops/                        COSTS, SES_SETUP, BACKUP_RESTORE, BUILD_VS_BUY, DATA_RETENTION_MATRIX
   admin/  field/  ai/         staff how-tos, Slow-3G/offline evidence, AI product spec & accuracy report
   design/  branding/  figjam/ UI specs, brand kit, IS 401 FigJam text
   plans/                      one file per plan (written on docs/* branches)

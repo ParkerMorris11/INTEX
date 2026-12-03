@@ -67,5 +67,5 @@ Sorted Tue Dec 1. Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); tha
 
 - [`SECURITY.md`](SECURITY.md) — IS 403 security control map and threat model
 - [`ai/AI_PRODUCT_SPEC.md`](ai/AI_PRODUCT_SPEC.md) & [`ai/AI_ACCURACY_REPORT.md`](ai/AI_ACCURACY_REPORT.md) — Bedrock guardrails, zero-PII scrubber, and 30-inquiry eval report (replaces older `specs/ADMIN_AI_GUARDRAILS_SPEC.md`)
-- [`field/ANDROID_AIRPLANE_TEST.md`](field/ANDROID_AIRPLANE_TEST.md) — Offline PWA & Slow-3G verification
+- [`field/ANDROID_ACCEPTANCE_TEST.md`](field/ANDROID_ACCEPTANCE_TEST.md) & [`field/FIELD_PERFORMANCE_REPORT.md`](field/FIELD_PERFORMANCE_REPORT.md) — Offline PWA acceptance & Slow-3G performance verification
 - [`is404/IS404_PDF.md`](is404/IS404_PDF.md) & [`is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`](is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md) — Authoritative AWS infrastructure hand-in and deploy history (older trackers & `IS404_HANDOFF_DRAFT.md` are in `archive/`)

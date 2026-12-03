@@ -6,7 +6,7 @@ IS 403 `CL-F02` · IS 404 `404-01`, `404-30` · Presentation `PRES-15`
 
 - Steady state is about **$65 to $75 a month** at AWS Sydney list prices. Today's out-of-pocket is **$0.00**, because AWS course credits cover it.
 - Every number below is copied from [`docs/is404/IS404_PDF.md`](../is404/IS404_PDF.md) section 6. That PDF source was checked against the live account on 2026-12-01.
-- Where [`IS404_HANDOFF_DRAFT.md`](../is404/IS404_HANDOFF_DRAFT.md) section 7 disagrees (it says `$55 to $100`, a `t3.small`, and no ALB public IP line), **this file follows the PDF**. The draft is older and marked out of date in [`docs/README.md`](../README.md).
+- Where [`archive/IS404_HANDOFF_DRAFT.md`](../archive/IS404_HANDOFF_DRAFT.md) section 7 disagrees (it says `$55 to $100`, a `t3.small`, and no ALB public IP line), **this file follows the PDF**. The draft is older and archived.
 - Who owns each account is **not evidenced in the repo**. Slots are marked "needs confirmation" below.
 
 ## Monthly cost table

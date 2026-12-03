@@ -355,4 +355,4 @@ Last updated: **Wed Dec 2, 3:10 PM MT**, against `origin/main` @ `05d2ff1` (live
 | BR-15 | Ask SR&C if flag colors fit a nonprofit | 🟡 | Liam | Tue | Question queued for Devin |
 
 ## Update rule
-- Flip a status only with evidence, then re-run the counts (Area % and Overall %) and mirror the headline numbers into [`COMMAND_CENTER.md`](COMMAND_CENTER.md).
+- Flip a status only with evidence, then re-run the counts (Area % and Overall %) and mirror the headline numbers into [`../context.md`](../context.md).

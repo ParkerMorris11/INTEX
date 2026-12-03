@@ -470,13 +470,9 @@ html[data-mode="full"] .mobile-panel.is-open .mobile-nav__list > li:nth-child(7)
   justify-content: flex-end;
   gap: var(--space-4);
   padding: 0 var(--space-8);
-  border-left: var(--border-hairline) solid var(--rule-on-dark);
   min-width: 0;
 }
-.proof__item:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
+.proof__item:first-child { padding-left: 0; }
 .proof__item:last-child { padding-right: 0; }
 .proof__value {
   margin: 0;
@@ -609,7 +605,7 @@ html[data-mode="full"] .mobile-panel.is-open .mobile-nav__list > li:nth-child(7)
 .on-dark .kicker { color: var(--white); }
 
 /* ---------- Sections ---------- */
-.section { padding: var(--space-40) 0; }
+.section { padding: var(--space-48) 0; }
 .section-mist { background: var(--mist); }
 .lead { font-size: 1.1rem; color: var(--slate); }
 .eyebrow {
@@ -629,12 +625,12 @@ html[data-mode="full"] .mobile-panel.is-open .mobile-nav__list > li:nth-child(7)
 }
 .band--sand { background: var(--sand); }
 /* the first block under a page header needs less air than one between two sections */
-.hero--page ~ .page-cover > .band:first-child { padding-top: var(--space-64); }
+.hero--page ~ .page-cover > .band:first-child { padding-top: var(--space-48); }
 .band--mist { background: var(--mist); }
 .band--navy { background: var(--navy-deep); color: var(--text-on-dark); }
 .band__head {
   max-width: 46rem;
-  margin-bottom: var(--space-48);
+  margin-bottom: var(--space-32);
 }
 .band__head > h2,
 .band__title {
@@ -702,7 +698,7 @@ html[data-mode="full"] .mobile-panel.is-open .mobile-nav__list > li:nth-child(7)
   flex-direction: column;
   justify-content: flex-end;
   min-height: 26rem;
-  padding-block: var(--space-64) var(--space-48);
+  padding-block: var(--space-48) var(--space-32);
 }
 .hero__copy { max-width: 44rem; }
 .hero__title {
@@ -817,17 +813,16 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
 .figures {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-40) var(--space-24);
+  gap: var(--space-32) var(--space-24);
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* No divider lines between the headline numbers: the grid gap, the sun bar and the type scale do the separating. */
 .figure {
   display: flex;
   flex-direction: column;
   max-width: none;
-  padding-top: var(--space-24);
-  border-top: var(--border-hairline) solid var(--rule-on-dark);
 }
 .figure__num {
   display: block;
@@ -857,7 +852,7 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
   color: var(--text-on-dark-muted);
 }
 .figures__asof {
-  margin: var(--space-48) 0 0;
+  margin: var(--space-32) 0 0;
   max-width: none;
   font-size: var(--text-small);
   color: var(--text-on-dark-muted);
@@ -872,7 +867,7 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
 
 /* ---------- Home: three pillar bands ---------- */
 .pillars { padding-bottom: 0; }
-.pillars .band__head { margin-bottom: var(--space-48); }
+.pillars .band__head { margin-bottom: var(--space-32); }
 .pillar-band { border-top: var(--border-hairline) solid var(--rule); }
 .pillar-band--edu { --pillar: var(--pillar-education); --pillar-text: var(--pillar-education-text); }
 .pillar-band--water { --pillar: var(--pillar-water); --pillar-text: var(--pillar-water-text); }
@@ -917,6 +912,8 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
   border-radius: var(--radius-sm);
   background: var(--rule);
 }
@@ -1026,6 +1023,27 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
 .prose h3:first-child { margin-top: 0; }
 .band .notice { display: block; max-width: 46rem; margin-bottom: var(--space-40); }
 .card__img { max-width: 100%; height: auto; border-radius: var(--radius-sm); }
+
+/* ---------- Shared media crops (UI slice 1) ----------
+   Wrap any <img> in .media-4x3 (cards, stories, business photos) or .media-16x9 (wide heroes, banners).
+   The box fixes the shape and the image fills it, so an old photo that is not 4:3 is cropped, never
+   stretched, and neighbouring cards stay the same height. */
+.media-4x3,
+.media-16x9 {
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--rule);
+}
+.media-4x3 { aspect-ratio: 4 / 3; max-width: 32rem; margin-bottom: var(--space-16); }
+.media-16x9 { aspect-ratio: 16 / 9; }
+.media-4x3 > img,
+.media-16x9 > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
 .door__btn { align-self: flex-start; margin-top: auto; }
 .field--single .field__item { max-width: 60rem; }
 .figures--3 { grid-template-columns: 1fr; }
@@ -1985,14 +2003,9 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
   .mission__quote { grid-column: 1 / span 7; }
   .mission__aside { grid-column: 9 / -1; }
 
-  .figures { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; }
-  .figure {
-    padding: 0 var(--space-24);
-    border-top: 0;
-    border-left: var(--border-hairline) solid var(--rule-on-dark);
-  }
-  .figure:first-child { padding-left: 0; border-left: 0; }
-  .figures__asof { margin-top: var(--space-64); }
+  .figures { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .figures { column-gap: var(--space-48); }
+  .figures__asof { margin-top: var(--space-48); }
 
   .pillar-band__inner {
     grid-template-columns: minmax(0, 1fr) minmax(0, 5fr) minmax(0, 6fr);

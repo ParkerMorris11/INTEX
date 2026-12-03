@@ -197,7 +197,7 @@ font-style: italic; font-weight: 600; size-adjust: 86.9%; ascent-override: 112.6
 --content-wide: 85rem; 
 --page-margin: clamp(1rem, -0.7528rem + 7.191vw, 5rem); 
 --gutter: clamp(1rem, 0.7809rem + 0.8989vw, 1.5rem); 
---section-pad: clamp(4rem, 1.809rem + 8.9888vw, 9rem); 
+--section-pad: clamp(3rem, 2.4rem + 2.4vw, 4rem); 
 --grid-columns: 12; 
 --bp-phone: 390px; 
 --bp-tablet: 768px; 

@@ -14,6 +14,7 @@
  *   PUT  /entries/:id                 update — optimistic lock on version_number. On a clash the
  *                                     server keeps both versions in field_entry_conflicts and
  *                                     answers 409 with its copy
+ *   GET  /notes, PUT/DELETE /notes/:clientNoteId   private text notes (Notes tab); PUT is idempotent by the phone-made id
  *   POST /entries/:id/photos/presign  S3 presigned PUT, or tells the phone to upload directly
  *   POST /entries/:id/photos/complete record a photo the phone already PUT to S3
  *   POST /entries/:id/photos          direct multipart upload when there is no S3 bucket
@@ -641,6 +642,99 @@ async function photoPreflight(req, res) {
 }
 
 const caption = (b) => (b && typeof b.caption === 'string' && b.caption.trim() ? b.caption.trim().slice(0, 300) : null);
+
+// ---------------------------------------------------------------------------
+// Notes (the Notes tab). Plain text, private to the worker who wrote them.
+// The phone makes client_note_id, so PUT is a safe retry: same id = same row.
+// A delete keeps a blank row so a late retry cannot bring the note back.
+// The text of a note is never written to the audit log (it can name people).
+// ---------------------------------------------------------------------------
+const NOTE_MAX = 2000;
+
+function toApiNote(r) {
+  return {
+    client_note_id: r.client_note_id,
+    body: r.body,
+    entry_id: r.entry_id,
+    recorded_at: r.recorded_at,
+    updated_at: r.updated_at,
+  };
+}
+
+router.get('/notes', async (req, res, next) => {
+  try {
+    const { rows } = await db.query(
+      `SELECT * FROM field_notes
+        WHERE recorded_by = $1 AND deleted_at IS NULL
+        ORDER BY recorded_at DESC LIMIT 300`,
+      [req.user.id]
+    );
+    res.json({ notes: rows.map(toApiNote) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/notes/:clientNoteId', requirePermission('field:submit_own'), async (req, res, next) => {
+  try {
+    if (wrongUser(req, res)) return undefined;
+    const csid = req.params.clientNoteId;
+    if (!UUID_RE.test(csid)) return res.status(400).json({ error: 'validation', messages: ['Bad note id.'] });
+    const body = typeof (req.body && req.body.body) === 'string' ? req.body.body.trim() : '';
+    if (!body) return res.status(400).json({ error: 'validation', messages: ['Write something first.'] });
+    if (body.length > NOTE_MAX) {
+      return res.status(400).json({ error: 'validation', messages: [`Notes can be ${NOTE_MAX} letters at most.`] });
+    }
+    let entryId = null;
+    const rawEntry = req.body.entry_id;
+    if (rawEntry !== undefined && rawEntry !== null) {
+      entryId = parseId(rawEntry);
+      const entry = entryId && (await db.query('SELECT id, recorded_by FROM field_entries WHERE id = $1', [entryId])).rows[0];
+      if (!entry || !canAccess(req, entry)) {
+        return res.status(400).json({ error: 'validation', messages: ['That entry was not found.'] });
+      }
+    }
+    const when = Date.parse(req.body.recorded_at);
+    const recordedAt = Number.isFinite(when) && when <= Date.now() + 86400000 ? new Date(when).toISOString() : new Date().toISOString();
+
+    const { rows } = await db.query(
+      `INSERT INTO field_notes (client_note_id, recorded_by, entry_id, body, recorded_at)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (client_note_id) DO UPDATE
+          SET body = EXCLUDED.body, entry_id = EXCLUDED.entry_id, updated_at = NOW()
+        WHERE field_notes.recorded_by = $2 AND field_notes.deleted_at IS NULL
+       RETURNING *, (xmax = 0) AS inserted`,
+      [csid, req.user.id, entryId, body, recordedAt]
+    );
+    if (!rows[0]) {
+      const cur = (await db.query('SELECT recorded_by FROM field_notes WHERE client_note_id = $1', [csid])).rows[0];
+      if (cur && Number(cur.recorded_by) !== Number(req.user.id)) {
+        return res.status(403).json({ error: 'not_owner', message: 'This note belongs to another user.' });
+      }
+      return res.status(200).json({ deleted: true }); // deleted earlier: the retry is done, not an error
+    }
+    return res.status(rows[0].inserted ? 201 : 200).json({ note: toApiNote(rows[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/notes/:clientNoteId', requirePermission('field:submit_own'), async (req, res, next) => {
+  try {
+    const csid = req.params.clientNoteId;
+    if (!UUID_RE.test(csid)) return res.status(400).json({ error: 'validation', messages: ['Bad note id.'] });
+    const { rows } = await db.query(
+      `UPDATE field_notes SET body = '', deleted_at = COALESCE(deleted_at, NOW()), updated_at = NOW()
+        WHERE client_note_id = $1 AND recorded_by = $2
+        RETURNING id`,
+      [csid, req.user.id]
+    );
+    if (rows[0]) await logAudit(req, 'FIELD_NOTE_DELETED', 'field_notes', rows[0].id, {});
+    res.json({ deleted: true }); // a note the server never had is also "gone"
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.post('/entries/:id/photos/presign', requirePermission('field:submit_own'), async (req, res, next) => {
   try {

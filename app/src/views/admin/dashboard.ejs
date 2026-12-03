@@ -292,16 +292,16 @@
               <tbody>
                 <% recentInquiries.forEach(function (inq) { %>
                   <tr>
-                    <td>
+                    <td data-label="Contact">
                       <a class="table-primary-link" href="/admin/crm/<%= inq.id %>"><%= inq.contact_name || 'Unnamed contact' %></a>
                       <% if (inq.organization_name) { %>
                         <div class="table-subtext"><%= inq.organization_name %></div>
                       <% } %>
                     </td>
-                    <td><%= inq.inquiry_type || '—' %></td>
-                    <td class="num"><%= fmtShortDate(inq.created_at) %></td>
-                    <td><%= inq.owner_name || 'Unassigned' %></td>
-                    <td>
+                    <td data-label="Type"><%= inq.inquiry_type || '—' %></td>
+                    <td class="num" data-label="Received"><%= fmtShortDate(inq.created_at) %></td>
+                    <td data-label="Owner"><%= inq.owner_name || 'Unassigned' %></td>
+                    <td data-label="Status">
                       <span class="badge <%= statusBadgeClass(inq.status) %>"><%= inq.status %></span>
                       <% if (inq.overdue) { %>
                         <span class="badge badge-red">Overdue</span>
@@ -310,7 +310,7 @@
                         <span class="badge badge-grey">Suspected spam</span>
                       <% } %>
                     </td>
-                    <td><a class="btn btn-secondary btn-small" href="/admin/crm/<%= inq.id %>">View</a></td>
+                    <td data-label="Action"><a class="btn btn-secondary btn-small" href="/admin/crm/<%= inq.id %>">View</a></td>
                   </tr>
                 <% }); %>
               </tbody>
@@ -354,18 +354,18 @@
               <tbody>
                 <% entriesAwaitingReview.forEach(function (entry) { %>
                   <tr>
-                    <td>
+                    <td data-label="Entry">
                       <a class="table-primary-link" href="/admin/review#entry-<%= entry.id %>">#<%= entry.id %> · <%= entry.entry_type || 'Field entry' %></a>
                     </td>
-                    <td><%= entry.project_name || entry.pillar_name || '—' %></td>
-                    <td class="num"><%= fmtShortDate(entry.entry_date) %></td>
-                    <td>
+                    <td data-label="Program"><%= entry.project_name || entry.pillar_name || '—' %></td>
+                    <td class="num" data-label="Reported"><%= fmtShortDate(entry.entry_date) %></td>
+                    <td data-label="Status">
                       <span class="badge badge-amber"><%= entry.review_status %></span>
                       <% if (entry.open_conflicts > 0) { %>
                         <span class="badge badge-red">Conflict</span>
                       <% } %>
                     </td>
-                    <td><a class="btn btn-secondary btn-small" href="/admin/review#entry-<%= entry.id %>">View</a></td>
+                    <td data-label="View"><a class="btn btn-secondary btn-small" href="/admin/review#entry-<%= entry.id %>">View</a></td>
                   </tr>
                 <% }); %>
               </tbody>

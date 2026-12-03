@@ -1141,6 +1141,16 @@ a.summary-metric:hover .summary-metric-label { color: var(--blue); text-decorati
 }
 
 @media (max-width: 600px) {
+  /* Dashboard tables become stacked cards so no column is cut off on a phone. */
+  .dashboard-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .dashboard-table, .dashboard-table tbody, .dashboard-table tr { display: block; width: 100%; }
+  .dashboard-table tr { padding: 10px 14px; border-bottom: 1px solid var(--admin-border); }
+  .dashboard-table td { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 3px 0; border: 0; text-align: right; }
+  .dashboard-table td::before { content: attr(data-label); flex-shrink: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--slate); text-align: left; }
+  .dashboard-table td:first-child { display: block; text-align: left; padding-bottom: 6px; }
+  .dashboard-table td:first-child::before { display: none; }
+  .admin-map-canvas { height: 220px; }
+  .mobile-nav-current::before { content: " "; white-space: pre; }
   .admin-toolbar { padding: 10px 12px 0; }
   .toolbar-welcome, .toolbar-who { display: none; }
   .toolbar-account-summary { padding-right: 8px; }

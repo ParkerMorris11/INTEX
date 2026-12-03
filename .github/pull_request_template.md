@@ -40,6 +40,7 @@
 - [ ] Aim: **under ~300 changed lines** excluding lockfiles/generated files (actual: __). Bigger is OK if it's one concern; say why, or link the stacked slices:
 - [ ] Stacked slice? Based on: `__` (previous slice's branch, or `main`)
 - [ ] Small, focused commits (one idea each); no drive-by refactors or formatting
+- [ ] New or changed code has comments that explain **why** (decisions, trade-offs), not what each line does (`403-12`). N/A for docs-only PRs.
 - [ ] Everything in this diff is **in the plan**
 - [ ] No UI polish (or the plan explicitly asks for UI)
 - Out of scope / follow-ups found (not fixed here):

@@ -121,6 +121,15 @@ async function fetchMe() {
     throw err;
   }
   const me = await res.json();
+  // Never let an in-flight sync restore an identity that was just signed out.
+  const pl = await store.meta.get('pending_logout');
+  if (pl) {
+    if (pl.userId && me && me.id !== pl.userId) {
+      await store.meta.set('pending_logout', null).catch(() => {});
+    } else {
+      throw new AuthError();
+    }
+  }
   await store.meta.set('me', me);
   return me;
 }
@@ -497,8 +506,20 @@ async function withCrossTabLock(fn) {
  */
 export async function syncNow({ force = false } = {}) {
   if (state.running) return;
+  const pendingLogoutPre = await store.meta.get('pending_logout');
   state.online = typeof navigator !== 'undefined' && 'onLine' in navigator ? navigator.onLine : true;
-  if (!state.online) { state.message = 'No internet. Your work is safe on this phone.'; emit(); return; }
+  if (!state.online) {
+    if (pendingLogoutPre) {
+      state.signedOut = true;
+      state.message = 'Please sign in again to send your work.';
+      await store.meta.set('me', null).catch(() => {});
+      emit();
+      return;
+    }
+    state.message = 'No internet. Your work is safe on this phone.';
+    emit();
+    return;
+  }
 
   state.wifiBlocked = !force && (await getWifiOnly()) && onMobileData();
   if (state.wifiBlocked) { state.message = 'Waiting for Wi-Fi. Or tap "Send now".'; emit(); return; }
@@ -510,7 +531,38 @@ export async function syncNow({ force = false } = {}) {
     emit();
     let me = null;
     try {
-      me = await fetchMe();
+      const pl = await store.meta.get('pending_logout');
+      if (pl) {
+        // Check who holds the server cookie before calling /logout so we never
+        // destroy a different worker's newly created session on a shared phone.
+        const whoRes = await fetchWithTimeout('/api/field/me');
+        if (whoRes.status === 401) {
+          await store.meta.set('pending_logout', null).catch(() => {});
+          throw new AuthError('Signed out on this phone.');
+        }
+        if (whoRes.ok) {
+          const cur = await whoRes.json();
+          if (pl.userId && cur && cur.id !== pl.userId) {
+            await store.meta.set('pending_logout', null).catch(() => {});
+            await store.meta.set('me', cur);
+            me = cur;
+          } else {
+            const loRes = await fetchWithTimeout('/logout', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ entry: 'field' }),
+            });
+            if (loRes.ok || loRes.status === 401) {
+              await store.meta.set('pending_logout', null).catch(() => {});
+            }
+            throw new AuthError('Signed out on this phone.');
+          }
+        } else {
+          throw new AuthError('Signed out on this phone.');
+        }
+      } else {
+        me = await fetchMe();
+      }
       fetchMeFailures = 0;
       nextFetchMeRetryAt = null;
       state.signedOut = false;
@@ -562,6 +614,9 @@ export async function syncNow({ force = false } = {}) {
         nextFetchMeRetryAt = null;
         state.signedOut = true;
         state.message = 'Please sign in again to send your work.';
+        // Lock the local UI immediately on a shared phone while keeping unsent work safe.
+        await store.meta.set('me', null).catch(() => {});
+        me = null;
         // Put anything left mid-flight back to "waiting"; nothing is deleted.
         for (const e of await store.entries.all()) {
           if (e.sync_state !== 'syncing') continue;

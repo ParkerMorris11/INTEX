@@ -137,6 +137,23 @@ async function renderHeader(s = sync.getState()) {
 // ---------------------------------------------------------------------------
 // Screens
 // ---------------------------------------------------------------------------
+// One shared look for every empty state: same circle, same line style, same spacing.
+const EMPTY_ART = {
+  offline: '<path d="M7 18h10a4 4 0 0 0 .8-7.9A6 6 0 0 0 6.4 9.3 4.5 4.5 0 0 0 7 18z"/><path d="M4 4l16 16"/>',
+  caughtUp: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+  drafts: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
+};
+
+/** A friendly card: picture, short title, one plain sentence, and (optionally) one big button. */
+function emptyState(kind, title, text, action) {
+  return h('section', { class: `empty-state ${kind}`, 'aria-label': title },
+    h('span', { class: 'es-art', 'aria-hidden': 'true',
+      html: `<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${EMPTY_ART[kind === 'es-offline' ? 'offline' : kind === 'es-caught' ? 'caughtUp' : 'drafts']}</svg>` }),
+    h('h3', {}, title),
+    h('p', {}, text),
+    action ? h('a', { class: 'btn primary', href: '#/new' }, action) : null);
+}
+
 async function showList() {
   const [allEntries, photos] = await Promise.all([store.entries.all(), store.photos.all()]);
   // A live refresh can finish after the worker already opened another screen
@@ -187,11 +204,28 @@ async function showList() {
     otherNotice = h('p', { class: 'help' }, `${otherCount} ${otherCount === 1 ? 'entry' : 'entries'} from another worker ${otherCount === 1 ? 'is' : 'are'} saved on this phone. They must sign in to view or send ${otherCount === 1 ? 'it' : 'them'}.`);
   }
 
+  const offlineCard = navigator.onLine ? null
+    : emptyState('es-offline', 'You are offline', 'You are offline — entries save on this phone and sync later.');
+  let queueCard = null;
+  if (me && entries.length === 0 && !toFix.length) {
+    queueCard = emptyState('es-drafts', 'No saved drafts yet', 'Nothing is saved on this phone yet. Start your first entry.', 'Record a new entry');
+  } else if (me && !toFix.length) {
+    const { count, photoCount } = await sync.pendingSummary(me.id);
+    if (!count && !photoCount) {
+      queueCard = emptyState('es-caught', 'All caught up', 'All caught up — nothing waiting to sync.', 'Record a new entry');
+    }
+  }
+
+  // Recheck the active route after async work so a sync refresh never replaces an open form.
+  if (location.hash && location.hash !== '#' && location.hash !== '#/') return;
+
   // replaceChildren() turns null into the text "null", so drop empty parts first.
   main.replaceChildren(...[
     h('h2', {}, 'Today'),
+    offlineCard,
     fixBox,
-    items.length ? h('ul', { class: 'entry-list' }, items) : (toFix.length ? null : h('p', { class: 'empty' }, 'No work yet. Tap "+ New entry" to start.')),
+    items.length ? h('ul', { class: 'entry-list' }, items) : null,
+    queueCard,
     otherNotice,
     // Stays at the bottom of the screen while the list scrolls.
     h('div', { class: 'add-bar' }, h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry')),

@@ -2254,6 +2254,45 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
   margin-block: -10px;
 }
 
+/* ---- UI Slice 3: visual impact (result cards, reach chart, map banner) and donor trust callout ---- */
+.result-cards { list-style: none; margin: 0 0 var(--space-40); padding: 0; display: grid; grid-template-columns: 1fr; gap: var(--space-16); }
+.result-card { background: var(--white); border: 1px solid var(--rule); border-radius: var(--radius-md); padding: var(--space-16); }
+.result-card__media { max-width: none; display: flex; align-items: center; justify-content: center; }
+.result-card__icon { width: 40%; height: 40%; fill: none; stroke: var(--navy); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.result-card__num { font-family: var(--font-head); font-weight: 700; font-size: 2.5rem; line-height: 1.1; color: var(--navy); margin: 0; }
+.result-card__label { font-weight: 600; margin: 0; }
+.result-card__detail { margin: var(--space-4) 0 0; color: var(--ink); }
+
+.reach-chart { margin: 0 0 var(--space-40); max-width: 46rem; }
+.reach-chart__title { margin-bottom: var(--space-12); }
+.reach-chart__list { list-style: none; margin: 0 0 var(--space-8); padding: 0; display: grid; gap: var(--space-16); }
+.reach-chart__row { display: grid; gap: var(--space-6); }
+.reach-chart__meta { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-12); }
+.reach-chart__name { font-weight: 600; color: var(--ink); }
+.reach-chart__value { font-family: var(--font-head); font-weight: 700; font-size: 1.15rem; color: var(--navy); }
+.reach-chart__svg { display: block; width: 100%; height: 14px; }
+.reach-chart__track { fill: var(--rule); }
+.reach-chart__bar { fill: var(--blue); }
+
+.map-banner {
+  display: flex; align-items: center; gap: var(--space-16);
+  padding: var(--space-24); border-radius: var(--radius-md);
+  background: var(--navy); color: var(--white); text-decoration: none;
+}
+.map-banner:hover, .map-banner:focus-visible { background: var(--blue); color: var(--white); }
+.map-banner__text { display: flex; flex-direction: column; gap: var(--space-4); }
+.map-banner__title { font-family: var(--font-head); font-size: 1.4rem; }
+.map-banner__sub { font-size: 1rem; }
+
+.trust-band { padding-bottom: 0; }
+.trust-callout { border: 2px solid var(--navy); border-left-width: 8px; border-radius: var(--radius-md); background: #FFFBEA; padding: var(--space-24); }
+.trust-callout__title { font-size: 1.35rem; margin-bottom: var(--space-12); }
+.trust-callout__list { margin-bottom: var(--space-16); }
+.trust-callout__cta { margin: 0; }
+
+@media (min-width: 40rem) { .result-cards { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 64rem) { .result-cards { grid-template-columns: repeat(4, 1fr); } }
+
 /* ---------- Home slice 2: split mission, pillar cards, proof row, final band ---------- */
 .mission__split { display: grid; gap: var(--space-32); align-items: center; }
 .mission__kicker { margin: 0 0 var(--space-16); }
@@ -2297,9 +2336,12 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
 
 .proof__row { display: grid; gap: var(--space-16); margin: 0; padding: 0; list-style: none; }
 .final-cta__inner { max-width: 48rem; }
+.on-dark a:not(.btn) { color: var(--white); text-decoration: underline; text-underline-offset: 0.2em; }
+.on-dark a:not(.btn):hover, .on-dark a:not(.btn):focus-visible { color: var(--gold); }
+.on-dark a:not(.btn):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
 
 @media (min-width: 900px) {
   .mission__split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-64); }
   .pillar-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-32); }
-  .proof__row { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--space-24); }
+  .proof__row { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-24); }
 }

@@ -53,7 +53,7 @@
       <h1 id="hero-title" class="hero__title" data-shimmer><%= hero.title %></h1>
       <p class="hero__lead"><%= hero.body_text %></p>
       <div class="btn-row hero__actions">
-        <a class="btn btn--donate" href="/get-involved">Give or partner</a>
+        <a class="btn btn--donate" href="<%= (hero.cta_label && hero.cta_url) ? hero.cta_url : '/get-involved' %>"><%= (hero.cta_label && hero.cta_url) ? hero.cta_label : 'Give or partner' %></a>
         <a class="btn btn--outline-light" href="/accountability">See our impact</a>
       </div>
     </div>
@@ -131,8 +131,12 @@
           <h3 class="pillar-card__title"><%= p.title %></h3>
           <p class="pillar-card__tagline"><%= p.tagline %></p>
           <p class="pillar-card__intro"><%= p.intro %></p>
-          <% if (ps) { %>
-          <p class="pillar-card__metric"><span class="num"><%= fmt(ps.people) %></span> <%= p.peopleLabel %></p>
+          <% if (!ps) { %>
+          <p class="pillar-card__metric">Counts temporarily unavailable.</p>
+          <% } else if (ps.entries === 0) { %>
+          <p class="pillar-card__metric">No approved reports yet.</p>
+          <% } else { %>
+          <p class="pillar-card__metric"><span class="num"><%= fmt(ps.people) %></span> <%= p.peopleLabel %><% if (ps.asOfLabel) { %> · as of <time datetime="<%= ps.asOf %>"><%= ps.asOfLabel %></time><% } %></p>
           <% } %>
           <a class="arrow-link pillar-card__link" href="/our-work/<%= slug %>"><%= pillarLink[slug] || ('Explore ' + p.title) %> <%- arrow %></a>
         </article>
@@ -162,9 +166,8 @@
       <p class="band__lead">Our work is run by a local team in Honiara, and you can check what we report.</p>
     </header>
     <ul class="proof__row" data-reveal>
-      <li><a class="arrow-link" href="/accountability">View project updates <%- arrow %></a></li>
-      <li><a class="arrow-link" href="/accountability">Read our reports <%- arrow %></a></li>
-      <li><a class="arrow-link" href="/accountability">How donations are used <%- arrow %></a></li>
+      <li><a class="arrow-link" href="/accountability">See accountability &amp; reports <%- arrow %></a></li>
+      <li><a class="arrow-link" href="/businesses">Explore local businesses <%- arrow %></a></li>
       <li><a class="arrow-link" href="/about">Meet our local team <%- arrow %></a></li>
     </ul>
   </div>

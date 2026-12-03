@@ -66,57 +66,31 @@ test('decide: explicit full stays full; video only at 900 px or wider', () => {
   assert.deepEqual(decide({ mode: 'full', effectiveType: '4g', viewportWidth: 1200 }), { mode: 'full', video: true });
 });
 
-// ---------- decide(): auto with the connection API ----------
+// ---------- decide(): auto defaults to Full, falls back to Lite on slow links ----------
 
-test('decide: auto with a good connection upgrades to full', () => {
+test('decide: auto upgrades to full by default (including Safari/Firefox with no connection API)', () => {
   assert.deepEqual(decide({ ...GOOD, viewportWidth: 600 }), { mode: 'full', video: false });
-  assert.equal(decide(GOOD).mode, 'full');
+  assert.deepEqual(decide(GOOD), { mode: 'full', video: true });
+  assert.deepEqual(decide({ mode: 'auto', viewportWidth: 1400 }), { mode: 'full', video: true });
+  assert.deepEqual(decide({ mode: 'auto', navMs: 750, viewportWidth: 1200 }), { mode: 'full', video: true }, 'cross-region US->Sydney latency still gets full');
+  assert.deepEqual(decide({ mode: 'auto' }), { mode: 'full', video: false }, 'width unknown: full without video');
 });
 
-test('decide: auto with a poor connection stays auto', () => {
+test('decide: auto falls back to lite on slow cellular/Wi-Fi or low-memory devices', () => {
   for (const effectiveType of ['slow-2g', '2g', '3g']) {
-    assert.deepEqual(decide({ ...GOOD, effectiveType }), { mode: 'auto', video: false }, effectiveType);
+    assert.deepEqual(decide({ ...GOOD, effectiveType }), LITE_RESULT, effectiveType);
   }
-  assert.deepEqual(decide({ ...GOOD, downlink: 1.4 }), { mode: 'auto', video: false });
-  assert.deepEqual(decide({ ...GOOD, deviceMemory: 1 }), { mode: 'auto', video: false });
-  assert.deepEqual(decide({ ...GOOD, deviceMemory: 0.5 }), { mode: 'auto', video: false });
+  assert.deepEqual(decide({ ...GOOD, downlink: 1.4 }), LITE_RESULT);
+  assert.deepEqual(decide({ ...GOOD, deviceMemory: 1 }), LITE_RESULT);
+  assert.deepEqual(decide({ ...GOOD, deviceMemory: 0.5 }), LITE_RESULT);
+  assert.deepEqual(decide({ mode: 'auto', navMs: 3001, viewportWidth: 1200 }), LITE_RESULT, 'slow Wi-Fi > 3 s drops to lite');
+  assert.deepEqual(decide({ mode: 'auto', navMs: 3000, viewportWidth: 1200 }), { mode: 'full', video: true }, '3000 ms borderline stays full');
 });
 
-test('decide: auto at the borderline: downlink 2 and memory 2 pass, just under fails', () => {
-  assert.equal(decide({ ...GOOD, downlink: 2, deviceMemory: 2 }).mode, 'full');
-  assert.equal(decide({ ...GOOD, downlink: 1.99 }).mode, 'auto');
-  assert.equal(decide({ ...GOOD, deviceMemory: 1.99 }).mode, 'auto');
-});
-
-test('decide: auto with partly missing connection data', () => {
-  // downlink and deviceMemory are optional once effectiveType says 4g.
-  assert.equal(decide({ mode: 'auto', effectiveType: '4g' }).mode, 'full');
-  assert.equal(decide({ mode: 'auto', effectiveType: '4g', downlink: null, deviceMemory: undefined }).mode, 'full');
-  // Junk values are not positive evidence of anything.
-  assert.equal(decide({ mode: 'auto', effectiveType: '4g', downlink: 'fast' }).mode, 'full', 'non-number downlink counts as not reported');
-  assert.equal(decide({ mode: 'auto', effectiveType: '5g' }).mode, 'auto');
-});
-
-test('decide: auto with no signals at all stays auto (light)', () => {
-  assert.deepEqual(decide({ mode: 'auto' }), { mode: 'auto', video: false });
-  assert.deepEqual(decide({ mode: 'auto', viewportWidth: 1400, deviceMemory: 8 }), { mode: 'auto', video: false });
-  assert.deepEqual(decide({ mode: 'auto', effectiveType: '', navMs: null, cssMs: null }), { mode: 'auto', video: false });
-});
-
-// ---------- decide(): auto with the timing check (no connection API) ----------
-
-test('decide: timing path upgrades only when the HTML arrived fast', () => {
-  assert.equal(decide({ mode: 'auto', navMs: 300, cssMs: 250 }).mode, 'full');
-  assert.equal(decide({ mode: 'auto', navMs: 400, cssMs: null }).mode, 'full', 'CSS cached or unmeasured is fine if the HTML was fast');
-  assert.equal(decide({ mode: 'auto', navMs: 401 }).mode, 'auto');
-  assert.equal(decide({ mode: 'auto', navMs: 300, cssMs: 401 }).mode, 'auto');
-  assert.equal(decide({ mode: 'auto', cssMs: 50 }).mode, 'auto', 'HTML not measured: no upgrade');
-  assert.equal(decide({ mode: 'auto', navMs: 0 }).mode, 'auto', 'zero means not measured');
-  assert.equal(decide({ mode: 'auto', navMs: NaN }).mode, 'auto');
-});
-
-test('decide: timing path is ignored when the connection API reports a poor link', () => {
-  assert.equal(decide({ mode: 'auto', effectiveType: '3g', navMs: 50, cssMs: 50 }).mode, 'auto');
+test('decide: auto at the borderline: downlink 1.5 and memory 2 pass, just under falls back to lite', () => {
+  assert.equal(decide({ ...GOOD, downlink: 1.5, deviceMemory: 2 }).mode, 'full');
+  assert.equal(decide({ ...GOOD, downlink: 1.49 }).mode, 'lite');
+  assert.equal(decide({ ...GOOD, deviceMemory: 1.99 }).mode, 'lite');
 });
 
 // ---------- decide(): video after an automatic upgrade ----------
@@ -125,21 +99,11 @@ test('decide: VIDEO_IN_AUTO is true in the shipped file', () => {
   assert.equal(VIDEO_IN_AUTO, true);
 });
 
-test('decide: video after auto upgrade needs stronger evidence (connection API)', () => {
+test('decide: video after auto upgrade requires wide viewport (>= 900 px)', () => {
   assert.deepEqual(decide(STRONG), { mode: 'full', video: true });
-  assert.deepEqual(decide({ ...STRONG, downlink: 5 }), { mode: 'full', video: true });
-  assert.deepEqual(decide({ ...STRONG, downlink: 4.9 }), { mode: 'full', video: false });
-  assert.deepEqual(decide({ ...STRONG, deviceMemory: 2 }), { mode: 'full', video: false });
-  assert.deepEqual(decide({ ...STRONG, deviceMemory: 4 }), { mode: 'full', video: true });
-  assert.deepEqual(decide({ ...STRONG, deviceMemory: null }), { mode: 'full', video: true }, 'memory not reported');
-  assert.deepEqual(decide({ ...STRONG, downlink: null }), { mode: 'full', video: false }, 'downlink must be reported for video');
+  assert.deepEqual(decide({ ...STRONG, viewportWidth: 900 }), { mode: 'full', video: true });
   assert.deepEqual(decide({ ...STRONG, viewportWidth: 899 }), { mode: 'full', video: false });
   assert.deepEqual(decide({ ...STRONG, viewportWidth: undefined }), { mode: 'full', video: false });
-});
-
-test('decide: the timing check alone never allows video (it measures latency, not bandwidth)', () => {
-  assert.deepEqual(decide({ mode: 'auto', navMs: 50, cssMs: 50, viewportWidth: 1200 }), { mode: 'full', video: false });
-  assert.deepEqual(decide({ mode: 'auto', navMs: 120, cssMs: 100, viewportWidth: 1200 }), { mode: 'full', video: false });
 });
 
 test('decide: explicit Full skips the video on a 2g or 3g connection', () => {
@@ -153,7 +117,6 @@ test('decide: VIDEO_IN_AUTO = false means video only on an explicit Full choice'
   assert.deepEqual(off(STRONG), { mode: 'full', video: false });
   assert.deepEqual(off({ mode: 'auto', navMs: 50, cssMs: 50, viewportWidth: 1200 }), { mode: 'full', video: false });
   assert.deepEqual(off({ mode: 'full', viewportWidth: 1200 }), { mode: 'full', video: true });
-  // And with it true (copy of the file) it behaves like the shipped one.
   assert.deepEqual(decideWith(true)(STRONG), { mode: 'full', video: true });
 });
 

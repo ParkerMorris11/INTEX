@@ -71,11 +71,39 @@ test('home trust funnel: hero CTAs, three pillar cards with links, proof row, fi
     assert.ok(page.text.includes('href="/our-work/' + slug + '">' + label), 'pillar link ' + label);
   }
   assert.equal((page.text.match(/class="media-4x3 pillar-card__visual"/g) || []).length, 3);
-  for (const t of ['View project updates', 'Read our reports', 'How donations are used', 'Meet our local team']) assert.ok(page.text.includes(t), t);
+  for (const t of ['See accountability &amp; reports', 'Explore local businesses', 'Meet our local team']) assert.ok(page.text.includes(t), t);
   assert.match(page.text, /Help create the next opportunity\./);
   assert.match(page.text, /href="\/get-involved\/donor">Give or partner<\/a>/);
   assert.match(page.text, />Become a partner<\/a>/);
   assert.doesNotMatch(page.text, /pillar-band__index[^>]*>\s*0\d/, 'no 01/02/03 numbering on the pillars');
+});
+
+test('home pillar cards show per-pillar as-of dates and distinguish unavailable vs zero reports', async () => {
+  const ejs = require('ejs');
+  const path = require('node:path');
+  const viewPath = path.join(__dirname, '..', 'src', 'views', 'public', 'home.ejs');
+  const html = await ejs.renderFile(viewPath, {
+    title: 'Home',
+    currentPath: '/',
+    assetVersion: 'test',
+    siteMode: 'auto',
+    cms: { hero: { title: 'Custom Title', body_text: 'Body', cta_label: 'Custom CTA', cta_url: '/contact' } },
+    stats: null,
+    pillarCopy: {
+      education: { title: 'Education', tagline: 't', intro: 'i', peopleLabel: 'students' },
+      'water-shelter': { title: 'Water', tagline: 't', intro: 'i', peopleLabel: 'people' },
+      jobs: { title: 'Jobs', tagline: 't', intro: 'i', peopleLabel: 'workers' },
+    },
+    pillarStats: {
+      education: { people: 55, entries: 3, asOf: '2026-11-20', asOfLabel: 'Nov 20, 2026' },
+      'water-shelter': { people: 0, entries: 0, asOf: null, asOfLabel: null },
+      jobs: null,
+    },
+  });
+  assert.match(html, /href="\/contact">Custom CTA<\/a>/, 'published CMS hero CTA renders');
+  assert.match(html, /55<\/span> students · as of <time datetime="2026-11-20">Nov 20, 2026<\/time>/);
+  assert.match(html, /No approved reports yet\./);
+  assert.match(html, /Counts temporarily unavailable\./);
 });
 
 test('home copy: plain stat label, no hard-coded month in the footnote, one Privacy link, sentence-case nav', async () => {

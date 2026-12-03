@@ -89,6 +89,15 @@ function projectName(id) {
 // ---------------------------------------------------------------------------
 // Header: offline banner, sign-in banner, pending count + upload size
 // ---------------------------------------------------------------------------
+/** "10:42" for today, "2 Dec" for an earlier day. */
+function whenText(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+}
+
 async function renderHeader(s = sync.getState()) {
   const { count, photoCount, failedPhotoCount, bytes } = await sync.pendingSummary(me ? me.id : null);
   const parts = [];
@@ -102,6 +111,8 @@ async function renderHeader(s = sync.getState()) {
   } else {
     pendingEl.textContent = 'All your work is sent ✓';
   }
+  // When the app last got work to the office. Useful when signal is rare and data is prepaid.
+  if (s.lastSyncAt) pendingEl.textContent += ` · Last sent ${whenText(s.lastSyncAt)}`;
 
   banner.className = 'banner';
   banner.replaceChildren();
@@ -147,7 +158,8 @@ async function showList() {
         h('span', {}, fixReason(e)),
         h('span', { class: 'fix-go' }, 'Tap to fix ›')))))) : null;
 
-  const items = entries.map((e) => {
+  // Entries in the yellow "needs fixing" box above are not listed a second time.
+  const items = entries.filter((e) => !needsFix(e)).map((e) => {
     const [sLabel, sClass] = syncBadge(e);
     const rb = reviewBadge(e);
     const ps = photos.filter((p) => p.entry_local_id === e.local_id);
@@ -179,7 +191,7 @@ async function showList() {
   main.replaceChildren(...[
     h('h2', {}, 'Today'),
     fixBox,
-    items.length ? h('ul', { class: 'entry-list' }, items) : h('p', { class: 'empty' }, 'No work yet. Tap "+ New entry" to start.'),
+    items.length ? h('ul', { class: 'entry-list' }, items) : (toFix.length ? null : h('p', { class: 'empty' }, 'No work yet. Tap "+ New entry" to start.')),
     otherNotice,
     // Stays at the bottom of the screen while the list scrolls.
     h('div', { class: 'add-bar' }, h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry')),

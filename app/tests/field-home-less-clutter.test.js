@@ -1,0 +1,20 @@
+// Field app home list: a returned entry is shown once (in the "needs fixing" box), the header
+// says when work was last sent, and the fix screen folds the type tiles away.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'field-app', f), 'utf8');
+
+test('returned entries are listed once, and the header shows when work was last sent', () => {
+  const app = read('js/app.js');
+  assert.match(app, /entries\.filter\(\(e\) => !needsFix\(e\)\)\.map/);
+  assert.match(app, /Last sent \$\{whenText\(s\.lastSyncAt\)\}/);
+});
+
+test('fix screen folds the type tiles away', () => {
+  const form = read('js/form.js');
+  assert.match(form, /tap to change the type/);
+});

@@ -227,7 +227,15 @@ export function renderForm(root, opts) {
     });
     typeGroup.append(h('label', { class: 'type-tile' }, radio, taskIcon(key, true), h('strong', {}, t.label), h('span', {}, t.hint)));
   }
-  steps[0].append(h('fieldset', {}, h('legend', {}, 'What are you recording?'), typeGroup));
+  const typeFieldset = h('fieldset', {}, h('legend', {}, 'What are you recording?'), typeGroup);
+  if (!wizard && entry && !readOnly) {
+    // Fixing an entry: the type is rarely what is wrong, so fold the five big tiles away.
+    const summary = h('summary', {}, `${TYPES[state.type]?.label || 'Entry'} (tap to change the type)`);
+    typeGroup.addEventListener('change', () => { summary.textContent = `${TYPES[state.type]?.label || 'Entry'} (tap to change the type)`; });
+    steps[0].append(h('details', { class: 'more' }, summary, typeFieldset));
+  } else {
+    steps[0].append(typeFieldset);
+  }
 
   // --- 2. Project (the pillar comes from the project, never typed twice) -----
   // Short names only: long "Name — area (pillar)" labels get cut off on small phones.

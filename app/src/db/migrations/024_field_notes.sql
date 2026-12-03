@@ -2,8 +2,8 @@
 -- 024_field_notes.sql (IS 403: field app Notes tab)
 --
 -- Plain-text notes a field worker writes on the phone or Chromebook, with or
--- without an entry. They are private: only the worker who wrote a note (and a
--- field reviewer) can read it. Notes never feed public stats, the map or any
+-- without an entry. They are private: only the worker who wrote a note can read
+-- it through the API (no admin screen yet). Notes never feed public stats, the map or any
 -- public view, and photos are not part of a note.
 --
 --   client_note_id  UUID the phone makes before it sends, so a retry on a

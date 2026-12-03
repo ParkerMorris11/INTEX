@@ -33,6 +33,9 @@ export const TYPES = {
     hint: 'Water tank, toilet, shower and sink finished',
     people: 'People using the station(s)',
     notePlaceholder: 'Family name, anything to fix',
+    // Most installs are full stations. A tank-only job is rare, so it goes in the
+    // note instead of a new question for everyone (open question for SR&C).
+    tip: 'A station is a tank, toilet, shower and sink. Only tanks? Say so in the note.',
     fields: [
       { key: 'units_count', label: 'How many stations finished?', type: 'int', required: true },
     ],
@@ -78,6 +81,40 @@ export const TYPES = {
 };
 
 const MAX_PHOTOS = 4;
+
+/**
+ * One small line drawing per task, shown white on a coloured square (see
+ * .ico-<type> in field.css). Plain SVG paths: no image files, no downloads.
+ */
+const ICON_PATHS = {
+  wash_station: 'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',
+  school_fees: 'M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z',
+  food_support: 'M3 12h18a9 8 0 0 1-18 0zM8 8c0-1.5 1-2 1-3.5M12 8c0-1.5 1-2 1-3.5M16 8c0-1.5 1-2 1-3.5',
+  business_metrics: 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M10 20v-6h4v6',
+  visit: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5',
+};
+const svg = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+/** Coloured square icon for an entry type (the list in app.js uses it too). */
+export function taskIcon(type, big = false) {
+  return h('span', { class: `ico${big ? ' big' : ''} ico-${type}`, html: svg(ICON_PATHS[type] || ICON_PATHS.visit) });
+}
+const SPEAKER = svg('M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11');
+
+/**
+ * Big − and + buttons around a whole-number box. Typing still works; the
+ * buttons fire an 'input' event so everything that listens to the box updates.
+ */
+function stepper(input) {
+  const bump = (d) => () => {
+    const cur = input.value === '' ? (d > 0 ? 0 : 1) : Number(input.value);
+    input.value = String(Math.max(0, (Number.isFinite(cur) ? cur : 0) + d));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  return h('div', { class: 'stepper' },
+    h('button', { type: 'button', class: 'step-btn', 'aria-label': 'One less', onclick: bump(-1) }, '−'),
+    input,
+    h('button', { type: 'button', class: 'step-btn', 'aria-label': 'One more', onclick: bump(1) }, '+'));
+}
 
 export const PHOTO_CONSENT_GUIDANCE = 'Record one person per photo, or take photos with no faces.';
 
@@ -139,7 +176,10 @@ let fieldSeq = 0;
 function field(label, input, help) {
   const id = input.id || `f${++fieldSeq}`;
   input.id = id;
-  return h('div', { class: 'field' }, h('label', { for: id }, label), input, help ? h('p', { class: 'help' }, help) : null);
+  // Whole-number boxes get − and + buttons. (getAttribute may be missing in the
+  // tests' small fake DOM, so check it exists.)
+  const whole = input.type === 'number' && typeof input.getAttribute === 'function' && input.getAttribute('step') === '1';
+  return h('div', { class: 'field' }, h('label', { for: id }, label), whole ? stepper(input) : input, help ? h('p', { class: 'help' }, help) : null);
 }
 
 /**
@@ -185,7 +225,7 @@ export function renderForm(root, opts) {
       renderTypeFields();
       if (wizard && current === 0) goTo(1); // tapping a tile is the "Next"
     });
-    typeGroup.append(h('label', { class: 'type-tile' }, radio, h('strong', {}, t.label), h('span', {}, t.hint)));
+    typeGroup.append(h('label', { class: 'type-tile' }, radio, taskIcon(key, true), h('strong', {}, t.label), h('span', {}, t.hint)));
   }
   steps[0].append(h('fieldset', {}, h('legend', {}, 'What are you recording?'), typeGroup));
 
@@ -240,6 +280,7 @@ export function renderForm(root, opts) {
     autoProject();
     if (!t) return;
     peopleField.querySelector('label').textContent = t.people;
+    if (t.tip) typeBox.append(h('p', { class: 'help' }, t.tip));
     notesIn.placeholder = t.notePlaceholder || '';
     for (const f of t.fields) {
       const val = state.details[f.key] ?? f.default ?? '';
@@ -475,7 +516,22 @@ export function renderForm(root, opts) {
   renderTypeFields();
   if (readOnly) form.querySelectorAll('input,select,textarea').forEach((el) => { el.disabled = true; });
   if (readOnly) gpsBtn.hidden = true;
-  root.append(progress, errorBox, form);
+  // Hear it: reads this step's question out loud with the phone's own voice.
+  // (speechSynthesis is built into Android Chrome: nothing to download, works offline.)
+  let hearRow = null;
+  if (!readOnly && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    const say = () => {
+      const t = TYPES[state.type];
+      let words;
+      if (wizard && current === 0) words = 'What did you do? Tap a picture.';
+      else if (t && (!wizard || current === 1)) words = [t.people, ...t.fields.filter((f) => f.type !== 'choice').map((f) => f.label)].join('. ');
+      else words = wizard ? STEP_TITLES[current] : 'Fill in the boxes, then save.';
+      try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(words)); } catch { /* no voice installed */ }
+    };
+    hearRow = h('div', { class: 'form-head' }, h('span', {}),
+      h('button', { type: 'button', class: 'hear', html: `${SPEAKER}<span>Hear it</span>`, onclick: say }));
+  }
+  root.append(...[hearRow, progress, errorBox, form].filter(Boolean));
   if (wizard) goTo(0);
 }
 

@@ -76,7 +76,7 @@
   }
 
   /* ---------- 2. Count-up ---------- */
-  var COUNT_MS = 2000;
+  var COUNT_MS = 700;
 
   function runCount(el) {
     var finalText = el.textContent;
@@ -174,11 +174,15 @@
 
   /* ---------- 4. Hero poster and video (from the media host, full mode only) ---------- */
   var VIDEO_MIN_WIDTH = 900;
-  var VIDEO_HD_WIDTH = 1600;
+  var POSTER_MIN_WIDTH = 600; /* tablets get the sharp poster too, even without the video */
+  /* Real screen pixels (CSS width x pixel ratio), so a sharp laptop screen gets a sharp file. */
+  var VIDEO_1080_PIXELS = 1200;
+  var VIDEO_1440_PIXELS = 2400;
   var hero = document.querySelector('[data-hero-media]');
   var mediaHost = hero ? hero.getAttribute('data-media-host') : '';
   var posterDone = false;
   var videoDone = false;
+  var videoQueued = false;
 
   function mediaUrl(file) {
     return mediaHost + '/hero/' + file;
@@ -202,7 +206,7 @@
   /* Full mode: swap the small local poster for the sharp one. If it fails, nothing changes. */
   function loadPoster() {
     if (posterDone || !hero || !mediaHost) return;
-    if (window.innerWidth < VIDEO_MIN_WIDTH) return; /* phones keep the small local poster */
+    if (window.innerWidth < POSTER_MIN_WIDTH) return; /* phones keep the small local poster */
     posterDone = true;
     var box = hero.querySelector('.hero__media');
     if (!box) return;
@@ -215,7 +219,18 @@
       void img.offsetWidth;
       img.classList.add('is-ready');
     };
-    img.src = mediaUrl('hero-poster.v1.jpg');
+    img.src = mediaUrl('hero-poster.v2.jpg');
+  }
+
+  /* Which file to play. The names carry a version (v2) because the media host caches them for a
+     year: a new video needs a new name. A connection the browser reports as slower than 4G gets
+     one size down. */
+  function pickVideo() {
+    var pixels = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
+    var tier = pixels >= VIDEO_1440_PIXELS ? 2 : pixels >= VIDEO_1080_PIXELS ? 1 : 0;
+    var net = navigator.connection && navigator.connection.effectiveType;
+    if (net && net !== '4g' && tier > 0) tier -= 1;
+    return ['hero-720.v2.mp4', 'hero-1080.v2.mp4', 'hero-1440.v2.mp4'][tier];
   }
 
   function buildVideo() {
@@ -238,54 +253,35 @@
     video.setAttribute('aria-hidden', 'true');
     video.tabIndex = -1;
     video.preload = 'metadata';
-    video.poster = mediaUrl('hero-poster.v1.jpg');
+    video.poster = mediaUrl('hero-poster.v2.jpg');
 
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'hero__toggle';
-    button.innerHTML =
-      '<svg class="hero__toggle-icon hero__toggle-icon--pause" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg>' +
-      '<svg class="hero__toggle-icon hero__toggle-icon--play" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.5v11l9-5.5z" fill="currentColor"/></svg>' +
-      '<span class="hero__toggle-label">Pause video</span>';
-    var label = button.querySelector('.hero__toggle-label');
-
-    var userPaused = false;
     var onScreen = true;
+    var userPaused = false;
 
     function sync() {
-      var shouldPlay = !userPaused && onScreen && !document.hidden && active;
+      var shouldPlay = onScreen && !document.hidden && active && !userPaused;
       if (shouldPlay) {
         var p = video.play();
         if (p && typeof p.catch === 'function') p.catch(function () {});
       } else {
         video.pause();
       }
-      button.classList.toggle('is-paused', userPaused);
-      label.textContent = userPaused ? 'Play video' : 'Pause video';
     }
 
     function giveUp() {
       /* The video did not load: take it away and keep the poster. */
       if (video.parentNode) video.parentNode.removeChild(video);
-      if (button.parentNode) button.parentNode.removeChild(button);
+      hero.classList.remove('has-video');
     }
 
-    button.addEventListener('click', function () {
-      userPaused = !userPaused;
-      sync();
-    });
     video.addEventListener('playing', function () {
       video.classList.add('is-ready');
-      if (!button.parentNode) {
-        var slot = hero.querySelector('.hero__controls') || hero;
-        slot.appendChild(button);
-      }
     });
     video.addEventListener('error', giveUp);
 
     var source = document.createElement('source');
     source.type = 'video/mp4';
-    source.src = mediaUrl(window.innerWidth >= VIDEO_HD_WIDTH ? 'hero-1080.v1.mp4' : 'hero-720.v1.mp4');
+    source.src = mediaUrl(pickVideo());
     source.addEventListener('error', giveUp);
     video.appendChild(source);
     box.appendChild(video);
@@ -297,13 +293,32 @@
     }, { threshold: 0.05 }).observe(hero);
     document.addEventListener('visibilitychange', sync);
     hero.motionSync = sync;
+    /* Click the picture (not a link, button or the words) to pause or play it. */
+    hero.addEventListener('click', function (e) {
+      if (!video.parentNode || e.target.closest('a, button, h1, p')) return;
+      userPaused = !userPaused;
+      hero.classList.toggle('is-video-paused', userPaused);
+      sync();
+    });
+    hero.classList.add('has-video');
     sync();
   }
 
-  /* The video waits for the window load event, so it never slows the first paint. */
+  /* The video waits for the page to be parsed and the browser to be idle, so it never slows the first paint. */
   function queueVideo() {
-    if (document.readyState === 'complete') buildVideo();
-    else window.addEventListener('load', buildVideo, { once: true });
+    if (videoQueued) return;
+    videoQueued = true;
+    /* Start once the page itself is parsed and the browser is idle, not after every image. */
+    function go() {
+      videoQueued = false; /* buildVideo may bail (data-video not on yet); a later refresh can queue again */
+      buildVideo();
+    }
+    function later() {
+      if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 1500 });
+      else window.setTimeout(go, 300);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', later, { once: true });
+    else later();
   }
 
   /* ---------- Turning motion on and off ---------- */
@@ -330,6 +345,7 @@
   function refresh() {
     loadFonts();
     ensureSmallPoster();
+    if (root.getAttribute('data-mode') === 'full') loadPoster(); /* sharp poster even with reduced motion */
     var on = wanted();
     if (on && !active) turnOn();
     else if (!on && active) turnOff();

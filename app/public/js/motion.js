@@ -6,6 +6,7 @@
     2. Count-up          any element with [data-count], from 0 to the number already in the HTML
     3. Headline shimmer  the home hero <h1 data-shimmer>, letter by letter
     4. Hero video        the home hero, only when <html data-video="on"> and the screen is wide
+    5. Controls          prev/next/dots for [data-carousel], pause/play for [data-marquee]
 
   The mode contract:
     - "On" means html[data-mode="full"] and no prefers-reduced-motion. Then this script adds the
@@ -321,6 +322,97 @@
     else later();
   }
 
+  /* ---------- 5. Carousel and marquee controls (full mode only) ---------- */
+  var widgetsReady = false;
+
+  function makeBtn(cls, label, text) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.setAttribute('aria-label', label);
+    b.textContent = text;
+    return b;
+  }
+
+  function initCarousel(box) {
+    var track = box.querySelector('[data-carousel-track]');
+    var slides = track ? Array.prototype.slice.call(track.children) : [];
+    if (!track || slides.length < 2) return;
+    var controls = document.createElement('div');
+    controls.className = 'arc-carousel__controls';
+    var prev = makeBtn('arc-carousel__btn', 'Previous photo', '\u2039');
+    var next = makeBtn('arc-carousel__btn', 'Next photo', '\u203A');
+    var dots = document.createElement('div');
+    dots.className = 'arc-carousel__dots';
+    var dotEls = slides.map(function (slide, i) {
+      var d = makeBtn('arc-carousel__dot', 'Show photo ' + (i + 1) + ' of ' + slides.length, '');
+      d.addEventListener('click', function () { goTo(i); });
+      dots.appendChild(d);
+      return d;
+    });
+    controls.appendChild(prev);
+    controls.appendChild(dots);
+    controls.appendChild(next);
+    box.appendChild(controls);
+
+    function maxScroll() {
+      return Math.max(0, track.scrollWidth - track.clientWidth);
+    }
+    function targetFor(i) {
+      return Math.min(maxScroll(), Math.max(0, slides[i].offsetLeft - track.offsetLeft));
+    }
+    function current() {
+      var best = 0, bestGap = Infinity;
+      slides.forEach(function (sl, i) {
+        var gap = Math.abs(targetFor(i) - track.scrollLeft);
+        if (gap < bestGap) { bestGap = gap; best = i; }
+      });
+      return best;
+    }
+    function paint() {
+      var overflow = maxScroll() > 2;
+      controls.hidden = !overflow;
+      if (!overflow) return;
+      var at = current();
+      dotEls.forEach(function (d, i) {
+        if (i === at) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+      });
+      prev.disabled = at === 0;
+      next.disabled = at === slides.length - 1;
+    }
+    function goTo(i) {
+      i = Math.max(0, Math.min(slides.length - 1, i));
+      track.scrollTo({ left: targetFor(i), behavior: calmQuery.matches ? 'auto' : 'smooth' });
+    }
+    prev.addEventListener('click', function () { goTo(current() - 1); });
+    next.addEventListener('click', function () { goTo(current() + 1); });
+    track.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(current() - 1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); goTo(current() + 1); }
+    });
+    track.addEventListener('scroll', function () { window.requestAnimationFrame(paint); }, { passive: true });
+    window.addEventListener('resize', function () { window.requestAnimationFrame(paint); }, { passive: true });
+    paint();
+  }
+
+  function initMarquee(box) {
+    var btn = box.querySelector('[data-marquee-toggle]');
+    if (!btn) return;
+    function set(paused) {
+      box.classList.toggle('is-paused', paused);
+      btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    }
+    set(calmQuery.matches); /* starts paused when the visitor asked for less motion */
+    btn.addEventListener('click', function () { set(btn.getAttribute('aria-pressed') !== 'true'); });
+  }
+
+  function initWidgets() {
+    if (widgetsReady || root.getAttribute('data-mode') !== 'full') return;
+    widgetsReady = true;
+    each('[data-carousel]', initCarousel);
+    each('[data-marquee]', initMarquee);
+  }
+
   /* ---------- Turning motion on and off ---------- */
   function turnOn() {
     active = true;
@@ -344,6 +436,7 @@
 
   function refresh() {
     loadFonts();
+    initWidgets();
     ensureSmallPoster();
     if (root.getAttribute('data-mode') === 'full') loadPoster(); /* sharp poster even with reduced motion */
     var on = wanted();

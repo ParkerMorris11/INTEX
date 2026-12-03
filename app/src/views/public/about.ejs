@@ -126,7 +126,8 @@
     <header class="band__head" data-reveal>
       <h2>Field work</h2>
     </header>
-    <ul class="plain-list about-strip">
+    <div class="arc-carousel" data-carousel>
+    <ul class="plain-list about-strip arc-carousel__track" data-carousel-track tabindex="0" aria-label="Field work photos, scroll sideways">
       <li data-reveal data-reveal-step="0">
         <figure>
           <div class="media-4x3"><img src="/img/field/wheelchair-donated-800.jpg" alt="A donated wheelchair outdoors" width="800" height="533" loading="lazy" decoding="async"></div>
@@ -140,6 +141,7 @@
         </figure>
       </li>
     </ul>
+    </div>
   </div>
 </section>
 
@@ -156,11 +158,14 @@
       <div data-reveal data-reveal-step="1">
         <h3>Partners and supporters</h3>
         <% if (partners.length) { %>
-          <ul class="plain-list about-badges">
-            <% partners.forEach(function (m) { %>
-              <li class="pill"><% if (m.website_url && /^https?:\/\//i.test(m.website_url)) { %><a href="<%= m.website_url %>"><%= m.name %></a><% } else { %><%= m.name %><% } %></li>
-            <% }) %>
-          </ul>
+          <div class="logo-marquee" data-marquee>
+            <ul class="plain-list about-badges logo-marquee__track">
+              <% partners.forEach(function (m) { %>
+                <li class="pill"><% if (m.website_url && /^https?:\/\//i.test(m.website_url)) { %><a href="<%= m.website_url %>"><%= m.name %></a><% } else { %><%= m.name %><% } %></li>
+              <% }) %>
+            </ul>
+            <button type="button" class="logo-marquee__toggle btn btn-secondary" data-marquee-toggle aria-pressed="false">Pause</button>
+          </div>
         <% } else { %>
           <p>We list partner organizations here once they agree to be named. Want to work with us? Start on the get involved page.</p>
         <% } %>

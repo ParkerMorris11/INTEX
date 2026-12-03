@@ -201,3 +201,23 @@ test('pillar pages use honest copy and update live from approved field entries',
   const washAfter = statsAfter.tiles.find((t) => t.key === 'wash').value;
   assert.equal(washAfter, washBefore + 2);
 });
+
+test('arc polish: footer wordmark, carousel track, marquee pause control', async () => {
+  const ejs = require('ejs');
+  const path = require('node:path');
+  const html = await ejs.renderFile(path.join(__dirname, '..', 'src', 'views', 'public', 'about.ejs'), {
+    title: 'About', currentPath: '/about', assetVersion: 'test', siteMode: 'auto', cms: {}, stats: null,
+    team: [{ entity_type: 'partner', name: 'Test Partner', website_url: null }],
+  });
+  assert.match(html, /<div class="footer-mark" aria-hidden="true">SR&amp;C<\/div>/);
+  assert.doesNotMatch(html, /<input[^>]*type="email"/, 'no newsletter signup in the footer');
+  assert.match(html, /class="arc-carousel" data-carousel>/);
+  assert.match(html, /class="[^"]*arc-carousel__track[^"]*" data-carousel-track tabindex="0"/);
+  assert.match(html, /<ul class="plain-list about-badges logo-marquee__track">/);
+  assert.match(html, /<button type="button"[^>]*data-marquee-toggle aria-pressed="false">Pause<\/button>/);
+  assert.doesNotMatch(html, /water-tanks-donated/);
+  const none = await ejs.renderFile(path.join(__dirname, '..', 'src', 'views', 'public', 'about.ejs'), {
+    title: 'About', currentPath: '/about', assetVersion: 'test', siteMode: 'auto', cms: {}, stats: null, team: [],
+  });
+  assert.doesNotMatch(none, /logo-marquee/, 'no partners, no marquee');
+});

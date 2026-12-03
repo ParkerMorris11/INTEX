@@ -299,9 +299,13 @@
     if (videoQueued) return;
     videoQueued = true;
     /* Start once the page itself is parsed and the browser is idle, not after every image. */
+    function go() {
+      videoQueued = false; /* buildVideo may bail (data-video not on yet); a later refresh can queue again */
+      buildVideo();
+    }
     function later() {
-      if (window.requestIdleCallback) window.requestIdleCallback(buildVideo, { timeout: 1500 });
-      else window.setTimeout(buildVideo, 300);
+      if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 1500 });
+      else window.setTimeout(go, 300);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', later, { once: true });
     else later();

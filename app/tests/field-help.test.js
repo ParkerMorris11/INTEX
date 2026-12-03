@@ -35,3 +35,14 @@ test('Help is a tab, is routed, and is cached so it opens offline', () => {
 test('Help makes no network calls and has no inline styles', () => {
   assert.ok(!/fetch\(|XMLHttpRequest|style=/.test(help));
 });
+
+test('sw.js lists help.js in the offline cache, and every field-app script and the stylesheet are listed', () => {
+  const sw = read('sw.js');
+  const shell = sw.slice(sw.indexOf('const SHELL = ['), sw.indexOf('];', sw.indexOf('const SHELL = [')));
+  const listed = [...shell.matchAll(/'(\/field\/[^']+)'/g)].map((m) => m[1]);
+  assert.ok(listed.includes('/field/js/help.js'), 'help.js must be cached so Help opens offline');
+  for (const f of fs.readdirSync(path.join(dir, 'js')).filter((n) => n.endsWith('.js'))) {
+    assert.ok(listed.includes(`/field/js/${f}`), `${f} must be in the sw.js SHELL list`);
+  }
+  assert.ok(listed.includes('/field/css/field.css'));
+});

@@ -45,7 +45,7 @@
             <td class="num"><%= new Date(n.recorded_at).toLocaleString('en-GB', { timeZone: 'Pacific/Guadalcanal', dateStyle: 'medium', timeStyle: 'short' }) %></td>
             <td><%= n.worker_name %></td>
             <td class="note-body"><%= n.body %></td>
-            <td><% if (n.entry_id) { %><a href="/admin/review"><%= n.entry_type %> #<%= n.entry_id %></a><% } else { %><span class="muted">None</span><% } %></td>
+            <td><% if (n.entry_id) { %><a href="/admin/review#entry-<%= n.entry_id %>"><%= String(n.entry_type || '').replace(/_/g, ' ') %> #<%= n.entry_id %></a><% } else { %><span class="muted">None</span><% } %></td>
           </tr>
         <% }) %>
       </tbody>

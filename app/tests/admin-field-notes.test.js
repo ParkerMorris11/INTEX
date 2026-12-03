@@ -96,3 +96,22 @@ test('if the audit record cannot be written, the notes are not shown', async () 
   }
   assert.ok(audit);
 });
+
+test('a note linked to an entry points at that entry in the review queue', async () => {
+  const project = await h.projectId('wash-stations');
+  const mine = await worker.client.postJson('/api/field/entries', {
+    client_submission_id: h.uuid(), entry_type: 'visit', project_id: project, entry_date: h.today(),
+    people_served: 1, location_note: 'TEST place', notes: `TEST ${h.RUN}`,
+  });
+  assert.equal(mine.status, 201, mine.text);
+  const entryId = mine.json().entry.id;
+  h.trackEntry(entryId);
+  const id = h.uuid();
+  ids.push(id);
+  const tag = `TEST linked ${h.RUN}`;
+  assert.equal((await worker.client.putJson(`/api/field/notes/${id}`, { body: tag, entry_id: entryId })).status, 201);
+  const page = await reviewer.client.get('/admin/field-notes');
+  assert.ok(page.text.includes(`href="/admin/review#entry-${entryId}"`), 'link to the specific entry');
+  const queue = await reviewer.client.get('/admin/review');
+  assert.ok(queue.text.includes(`id="entry-${entryId}"`), 'the review queue row has the matching anchor');
+});

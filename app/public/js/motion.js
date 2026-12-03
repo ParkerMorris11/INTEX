@@ -355,15 +355,24 @@
     controls.appendChild(next);
     box.appendChild(controls);
 
+    function maxScroll() {
+      return Math.max(0, track.scrollWidth - track.clientWidth);
+    }
+    function targetFor(i) {
+      return Math.min(maxScroll(), Math.max(0, slides[i].offsetLeft - track.offsetLeft));
+    }
     function current() {
       var best = 0, bestGap = Infinity;
       slides.forEach(function (sl, i) {
-        var gap = Math.abs(sl.offsetLeft - track.offsetLeft - track.scrollLeft);
+        var gap = Math.abs(targetFor(i) - track.scrollLeft);
         if (gap < bestGap) { bestGap = gap; best = i; }
       });
       return best;
     }
     function paint() {
+      var overflow = maxScroll() > 2;
+      controls.hidden = !overflow;
+      if (!overflow) return;
       var at = current();
       dotEls.forEach(function (d, i) {
         if (i === at) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
@@ -373,7 +382,7 @@
     }
     function goTo(i) {
       i = Math.max(0, Math.min(slides.length - 1, i));
-      track.scrollTo({ left: slides[i].offsetLeft - track.offsetLeft, behavior: calmQuery.matches ? 'auto' : 'smooth' });
+      track.scrollTo({ left: targetFor(i), behavior: calmQuery.matches ? 'auto' : 'smooth' });
     }
     prev.addEventListener('click', function () { goTo(current() - 1); });
     next.addEventListener('click', function () { goTo(current() + 1); });
@@ -382,6 +391,7 @@
       else if (e.key === 'ArrowRight') { e.preventDefault(); goTo(current() + 1); }
     });
     track.addEventListener('scroll', function () { window.requestAnimationFrame(paint); }, { passive: true });
+    window.addEventListener('resize', function () { window.requestAnimationFrame(paint); }, { passive: true });
     paint();
   }
 
@@ -391,7 +401,6 @@
     function set(paused) {
       box.classList.toggle('is-paused', paused);
       btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
-      btn.textContent = paused ? 'Play' : 'Pause';
     }
     set(calmQuery.matches); /* starts paused when the visitor asked for less motion */
     btn.addEventListener('click', function () { set(btn.getAttribute('aria-pressed') !== 'true'); });

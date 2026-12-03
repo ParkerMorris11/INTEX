@@ -80,9 +80,13 @@ export function renderConflict(root, { entry, ref, onKeepMine, onUseServer, onBa
     ? 'A leader already approved the office copy.'
     : 'Someone else also changed this.';
 
+  const help = entry.server_copy.review_status === 'approved'
+    ? `${who} That approved copy stays active. The other copy is kept only in the conflict log.`
+    : `${who} Pick which version becomes the active entry. If a leader already approved the office copy, that copy stays.`;
+
   root.replaceChildren(
     h('h2', {}, 'Pick one'),
-    h('p', { class: 'help' }, `${who} Pick the one to keep. The other one will be thrown away.`),
+    h('p', { class: 'help' }, help),
     table,
     h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'btn secondary big', onclick: onKeepMine }, 'Keep my phone\'s copy'),

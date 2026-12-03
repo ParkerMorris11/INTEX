@@ -12,7 +12,9 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'field-app', f), 
 test('conflict screen: does not claim nothing is lost, labels each cell, shows differences first', () => {
   const c = read('js/conflicts.js');
   assert.doesNotMatch(c, /Nothing is lost/);
-  assert.match(c, /The other one will be thrown away/);
+  assert.doesNotMatch(c, /will be thrown away/);
+  assert.match(c, /Pick which version becomes the active entry/);
+  assert.match(c, /If a leader already approved the office copy, that copy stays/);
   assert.match(c, /'Phone: '/);
   assert.match(c, /'Office: '/);
   assert.match(c, /filter\(isDiff\)/);
@@ -21,6 +23,7 @@ test('conflict screen: does not claim nothing is lost, labels each cell, shows d
 test('consent card: plain words, "they said yes" first and "not asked yet" last, local time', () => {
   const f = read('js/form.js');
   assert.doesNotMatch(f, /identifiable|\(UTC\)|upload privately|Permission was given just now/);
+  assert.match(f, /Group photos stay private until staff check that everyone in the photo said yes\./);
   const yes = f.indexOf('I asked, and they said yes');
   const notYet = f.indexOf('I have not asked yet');
   assert.ok(yes > 0 && notYet > yes, 'the escape hatch comes after the yes box');

@@ -566,7 +566,7 @@ function buildConsentPanel(onPhoto) {
   const peopleBlock = h('div', {},
     h('label', { class: 'check' }, consentBox, h('span', {}, 'I asked, and they said yes to SR&C using this photo')),
     h('label', { class:'check' }, onlyPerson, h('span', {}, 'Only one person is in this photo, the one named below')),
-    h('p', { class:'help' }, 'Group photos stay private until staff write down every person.'),
+    h('p', { class:'help' }, 'Group photos stay private until staff check that everyone in the photo said yes.'),
     field('Name of person in photo', nameIn),
     field('Time they said yes',consentTime,'Leave this empty if you are not sure. The photo then stays private.'),
     h('button',{type:'button',class:'btn secondary',onclick:()=>{consentTime.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);refresh();}},'They said yes just now'),

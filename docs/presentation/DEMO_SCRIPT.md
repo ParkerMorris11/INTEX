@@ -7,7 +7,7 @@ Routes below were verified against `main` and live production (`b571037`) on Dec
 ## Segment A — Public Visitor Flows (Liam, ~3 min)
 1. **Home (`/?full=1` on laptop, plus Lite toggle):** Show the 1440p hero video, the 3 pillars (`education`, `water-shelter`, `jobs`), and the live Nov 2026 baseline figures (`105` WASH stations / `450+` people, `977` children, `110` staff, `65` widows). Point out the Lite/Full mode switch in the footer ("same site, two speeds").
 2. **Impact Map (`/map`):** Show the interactive OpenStreetMap Solomon Islands map with color- and shape-coded pillar pins (square/circle/diamond matching the legend), hover labels, and `~11 km` rounded coordinates for privacy.
-3. **Get involved & Giving (`/get-involved/donor`, `/give` on local demo):** Show the donor inquiry path with conditional fields, consent checkbox, and rate-limited submission; optionally show the Stripe **test-mode** `/give` demo flow on local (`STRIPE_DEMO_ENABLED=true`) and note it ships **off by default** in production.
+3. **Get involved & Giving (`/get-involved/donor`, `/give` on local demo):** Show the donor inquiry path with conditional fields, consent checkbox, and rate-limited submission; optionally show the Stripe **test-mode** `/give` demo flow + `/admin/gifts` on local (`DONATION_DEMO_ENABLED=true` with a Stripe `sk_test_…` key) and note it ships **off by default** in production and explicitly rejects live keys.
 4. **Businesses & Accountability (`/businesses`, `/accountability`):** Show published partner profiles, accountability documents, and published stories.
 - **Fallback:** Pre-captured screenshots of `/`, `/map`, and `/get-involved/donor`.
 

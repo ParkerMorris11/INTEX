@@ -132,7 +132,8 @@ async function showList() {
     h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry'),
     h('h2', {}, 'My entries'),
     items.length ? h('ul', { class: 'entry-list' }, items) : h('p', { class: 'empty' }, 'No entries yet. Tap "New entry" to start.'),
-    otherNotice);
+    // replaceChildren() turns null into the text "null", so only pass the notice when there is one.
+    ...(otherNotice ? [otherNotice] : []));
 }
 
 async function showForm(localId) {

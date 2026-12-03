@@ -1,0 +1,24 @@
+<%- include('../layouts/public-top') %>
+<%# Where Stripe sends the visitor after the demo checkout. `gift` is read back from Stripe, or null. %>
+<%- include('_page-hero', { heroKicker: 'Get involved', heroKickerHref: '/get-involved', heroTitle: (gift && gift.paid) ? 'Thank you' : 'Almost there', heroLead: (gift && gift.paid) ? 'Your test gift went through.' : 'We could not confirm a gift.' }) %>
+
+<div class="page-cover">
+<section class="band band--sand" aria-label="Gift result">
+  <div class="container">
+    <p class="notice give-demo" role="note"><strong>Demo only.</strong> This was a test payment. No real money moved and no card was charged.</p>
+    <% if (gift && gift.paid) { %>
+      <div class="give__summary give__summary--done">
+        <p class="give__summary-label">Test gift received</p>
+        <p class="give__summary-amount">$<%= Number(gift.dollars || 0).toLocaleString('en-US') %> <span class="give__summary-freq"><%= gift.monthly ? 'every month' : 'one time' %></span></p>
+        <% if (gift.pillar) { %><p class="give__summary-note">For: <%= gift.pillar %></p><% } %>
+      </div>
+      <p>With real giving switched on, this is where a donor would see their receipt and what happens next.</p>
+    <% } else { %>
+      <p>The payment page did not report a finished gift. Nothing was charged.</p>
+    <% } %>
+    <p class="band__cta"><a class="btn btn-primary" href="/give">Back to the giving page</a> <a class="arrow-link" href="/map">See where we work</a></p>
+  </div>
+</section>
+</div>
+
+<%- include('../layouts/public-bottom') %>

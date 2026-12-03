@@ -1,0 +1,87 @@
+<%- include('../layouts/public-top') %>
+<%#
+  Online giving DEMO (routes/give.js). Stripe TEST mode: no real money moves, and the page says
+  so before anything else. Card details are typed on Stripe's page, never here.
+  Works with JavaScript off: /js/give.js only updates the summary as choices change.
+%>
+<%- include('_page-hero', { heroKicker: 'Get involved', heroKickerHref: '/get-involved', heroTitle: 'Give online', heroLead: 'Choose an amount and the work you want to back. It takes about a minute.' }) %>
+
+<div class="page-cover">
+<section class="band band--sand" aria-labelledby="give-heading">
+  <div class="container">
+    <p class="notice give-demo" role="note"><strong>Demo only.</strong> This page runs in test mode, so no real money moves and no card is charged. SR&amp;C does not take gifts online yet. To give for real, <a href="/get-involved/donor">tell us how you'd like to help</a>.</p>
+
+    <% if (cancelled) { %><p class="form-status" role="status">You left the payment page. Nothing was charged.</p><% } %>
+    <% if (error) { %><p class="form-status err" role="alert"><%= error %></p><% } %>
+
+    <div class="give">
+      <form class="give__form" method="post" action="/give/checkout" data-give-form>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <h2 id="give-heading" class="give__title">Your gift</h2>
+
+        <fieldset class="give__group">
+          <legend>How often?</legend>
+          <div class="give__segments">
+            <% Object.keys(frequencies).forEach(function (key) { %>
+              <label class="give__segment">
+                <input type="radio" name="frequency" value="<%= key %>"<%= values.frequency === key ? ' checked' : '' %>>
+                <span><%= frequencies[key] %></span>
+              </label>
+            <% }) %>
+          </div>
+        </fieldset>
+
+        <fieldset class="give__group">
+          <legend>How much? <span class="hint">(US dollars)</span></legend>
+          <div class="give__amounts">
+            <% presets.forEach(function (amount) { %>
+              <label class="give__amount">
+                <input type="radio" name="amount" value="<%= amount %>" data-example="<%= examples[amount] || '' %>"<%= String(values.amount) === String(amount) ? ' checked' : '' %>>
+                <span class="give__amount-num">$<%= amount %></span>
+                <span class="give__amount-note"><%= examples[amount] || '' %></span>
+              </label>
+            <% }) %>
+            <label class="give__amount give__amount--other">
+              <input type="radio" name="amount" value="other"<%= values.amount === 'other' ? ' checked' : '' %>>
+              <span class="give__amount-num">Other</span>
+              <span class="give__amount-note">you choose</span>
+            </label>
+          </div>
+          <div class="field give__custom">
+            <label for="custom_amount">Other amount <span class="hint">(whole dollars, $<%= min %> to $<%= max.toLocaleString('en-US') %>)</span></label>
+            <input type="text" id="custom_amount" name="custom_amount" inputmode="numeric" autocomplete="off" maxlength="8" value="<%= values.custom %>" placeholder="75">
+          </div>
+        </fieldset>
+
+        <div class="field give__group">
+          <label for="fund">Which work is it for?</label>
+          <select id="fund" name="fund">
+            <% Object.keys(funds).forEach(function (key) { %>
+              <option value="<%= key %>"<%= values.fund === key ? ' selected' : '' %>><%= funds[key] %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary give__submit">Continue to secure payment</button>
+        <p class="hint give__after">Next you go to Stripe's payment page. You can come back without paying.</p>
+      </form>
+
+      <aside class="give__side" aria-label="Summary and safety">
+        <div class="give__summary" aria-live="polite">
+          <p class="give__summary-label">You are giving</p>
+          <p class="give__summary-amount"><span data-give-amount>$<%= values.amount === 'other' ? (values.custom || '0') : values.amount %></span> <span class="give__summary-freq" data-give-frequency><%= values.frequency === 'monthly' ? 'every month' : 'one time' %></span></p>
+          <p class="give__summary-note" data-give-example><%= examples[values.amount] ? 'A gift like this ' + examples[values.amount] + '.' : '' %></p>
+        </div>
+        <ul class="give__trust">
+          <li><strong>Your card stays with Stripe.</strong> You type it on their page. This site never sees or stores it.</li>
+          <li><strong>Counted in the open.</strong> Our numbers come from field reports a reviewer has approved. <a href="/accountability">See how we count</a>.</li>
+          <li><strong>Rather talk first?</strong> <a href="/get-involved/donor">Send us a message</a> and a person will reply.</li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+</section>
+</div>
+
+<script src="/js/give.js<%= locals.assetVersion ? '?v=' + locals.assetVersion : '' %>" defer></script>
+<%- include('../layouts/public-bottom') %>

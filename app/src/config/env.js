@@ -104,6 +104,12 @@ const env = {
   // separate host so the video never touches the app servers. Used by the CSP
   // (media-src, img-src) and by the home page. Only full-mode browsers ever call it.
   MEDIA_HOST: origin(process.env.MEDIA_HOST, 'https://media.srca.life'),
+
+  // Online giving DEMO (Stripe test mode). Off unless BOTH are set. The key must be a
+  // Stripe TEST secret key (sk_test_...): services/stripe.js refuses anything else, so this
+  // demo can never take real money. In AWS the key belongs in the APP_SECRET_ARN secret.
+  DONATION_DEMO_ENABLED: bool(process.env.DONATION_DEMO_ENABLED, false),
+  STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || '',
 };
 
 // Fail fast: a guessable session secret in production would let anyone forge logins.

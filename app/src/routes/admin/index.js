@@ -940,7 +940,7 @@ function crmFilters(query, user) {
 
 const CRM_SELECT = `
   SELECT i.id, i.inquiry_type, i.status, i.owner_user_id, i.giving_range,
-         i.university_program,
+         i.university_program, i.message,
          i.created_at, i.last_human_response_at, i.auto_reply_sent_at,
          i.triage_source, i.is_spam_suspected, i.partnership_fit,
          pl.slug AS pillar_slug, pl.name AS pillar_name,
@@ -1038,6 +1038,26 @@ router.get('/crm', canViewCrm, async (req, res, next) => {
       queryError = 'Could not load inquiries right now. Please refresh to try again.';
     }
 
+    // Live counts for the triage rail. Unfiltered, so staff see the whole queue.
+    let railCounts = null;
+    try {
+      const { rows: [c] } = await db.query(
+        `SELECT COUNT(*) FILTER (WHERE status <> 'Closed')::int AS open,
+                COUNT(*) FILTER (WHERE owner_user_id = $1 AND status <> 'Closed')::int AS mine,
+                COUNT(*) FILTER (WHERE owner_user_id IS NULL AND status <> 'Closed')::int AS unassigned,
+                COUNT(*) FILTER (WHERE is_spam_suspected)::int AS spam
+           FROM inquiries`,
+        [req.user.id]
+      );
+      const { rows: newRows } = await db.query(
+        `SELECT id, status, created_at, last_human_response_at FROM inquiries
+          WHERE status = 'New' AND last_human_response_at IS NULL`
+      );
+      railCounts = { ...c, overdue: newRows.filter((r) => businessDays.isOverdue(r)).length };
+    } catch (err) {
+      console.error('[admin/crm] rail counts failed:', err.message);
+    }
+
     const newInquiryDraft = req.session && req.session.newInquiryDraft ? req.session.newInquiryDraft : null;
     if (req.session && req.session.newInquiryDraft) delete req.session.newInquiryDraft;
 
@@ -1049,6 +1069,7 @@ router.get('/crm', canViewCrm, async (req, res, next) => {
       totalCount,
       totalPages,
       queryError,
+      railCounts,
       newInquiryDraft,
       statuses: INQUIRY_STATUSES,
       types: triageRules.INQUIRY_TYPES,

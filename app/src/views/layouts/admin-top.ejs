@@ -117,6 +117,9 @@
   <div class="admin-shell">
     <aside class="admin-sidebar" aria-label="Staff portal navigation">
       <a class="admin-brand" href="/admin">SR<span>&amp;</span>C <small>Staff portal</small></a>
+      <button type="button" class="cmd-trigger" id="cmd-open" aria-haspopup="dialog" aria-controls="cmd-palette" hidden>
+        <span>Search / Jump…</span><kbd id="cmd-kbd">Ctrl K</kbd>
+      </button>
       <div class="desktop-nav-wrap">
         <%- include('./_admin-nav', { navGroups, isActive }) %>
       </div>
@@ -127,6 +130,16 @@
         </div>
       </details>
     </aside>
+    <%# Command palette: JS fills the list from the permission-filtered sidebar links only. %>
+    <dialog id="cmd-palette" class="cmd-palette" aria-label="Search and jump">
+      <form method="dialog" class="cmd-form">
+        <label for="cmd-input" class="visually-hidden">Jump to a page</label>
+        <input id="cmd-input" type="search" autocomplete="off" placeholder="Jump to a page…" role="combobox" aria-expanded="true" aria-controls="cmd-list">
+        <ul id="cmd-list" class="cmd-list" role="listbox" aria-label="Pages"></ul>
+        <p class="cmd-empty muted" hidden>No matching pages.</p>
+        <p class="cmd-hint muted"><kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>Enter</kbd> open · <kbd>Esc</kbd> close</p>
+      </form>
+    </dialog>
     <div class="admin-workspace">
       <header class="admin-toolbar" aria-label="Portal utility bar">
         <div class="toolbar-left">

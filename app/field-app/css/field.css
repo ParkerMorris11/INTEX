@@ -290,3 +290,7 @@ section.saved .saved-tick { justify-self: center; width: 88px; height: 88px; mar
   .notes-split.editing .notes-list { display: block; }
   .notes-actions .btn.big { flex: 0 0 auto; width: auto; min-width: 200px; }
 }
+
+/* Help tab */
+.help-q { margin: 8px 0; }
+.help-q .help-a p { margin: 6px 0; font-size: 18px; }

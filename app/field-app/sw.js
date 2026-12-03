@@ -18,7 +18,8 @@
 // v13: empty-state cards and photo dropzone styles.
 // v4: safe update (no unconditional skipWaiting), no-CSRF login offline fallback.
 // v14: Notes tab (notes.js) and the Entries/Notes tabs.
-const CACHE_VERSION = 'srca-field-v14';
+// v15: Help tab (help.js).
+const CACHE_VERSION = 'srca-field-v15';
 const SHELL = [
   '/field/',
   '/field/css/field.css',
@@ -29,6 +30,7 @@ const SHELL = [
   '/field/js/photos.js',
   '/field/js/conflicts.js',
   '/field/js/notes.js',
+  '/field/js/help.js',
   '/field/manifest.webmanifest',
   '/field/icons/icon.svg',
   '/field/icons/icon-192.png',

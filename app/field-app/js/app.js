@@ -7,6 +7,7 @@
  *   #/entry/<id>    edit (or view, once approved)
  *   #/conflict/<id> choose between phone and server versions
  *   #/notes, #/note/new, #/note/<id>   the Notes tab (notes.js)
+ *   #/help          the Help tab (help.js)
  */
 
 import * as store from './db.js';
@@ -15,6 +16,7 @@ import { renderForm, h, TYPES, taskIcon } from './form.js';
 import { renderConflict, keepMine, useServer } from './conflicts.js';
 import { formatBytes } from './photos.js';
 import { renderNotes } from './notes.js';
+import { renderHelp } from './help.js';
 
 const main = document.getElementById('main');
 const banner = document.getElementById('banner');
@@ -160,7 +162,7 @@ async function showList() {
   const [allEntries, photos] = await Promise.all([store.entries.all(), store.photos.all()]);
   // A live refresh can finish after the worker already opened another screen
   // (e.g. tapped "+ New entry" just as the signal dropped). Don't draw over it.
-  if (['new', 'entry', 'conflict', 'saved', 'notes', 'note'].includes((location.hash || '#/').split('/')[1])) return;
+  if (['new', 'entry', 'conflict', 'saved', 'notes', 'note', 'help'].includes((location.hash || '#/').split('/')[1])) return;
   const entries = me ? allEntries.filter((e) => e.owner_user_id === me.id) : [];
   const otherCount = me ? allEntries.length - entries.length : 0;
   // Newest first, but anything that needs fixing goes to the very top.
@@ -330,13 +332,14 @@ async function route() {
   else if (screen === 'entry' && id) await showForm(id);
   else if (screen === 'conflict' && id) await showConflict(id);
   else if (screen === 'saved') showSaved(id);
+  else if (screen === 'help') renderHelp(main);
   else if (screen === 'notes') await renderNotes(main, { me, id: null });
   else if (screen === 'note' && id) await renderNotes(main, { me, id });
   else await showList();
   window.scrollTo(0, 0);
-  const onNotes = screen === 'notes' || screen === 'note';
+  const tab = screen === 'notes' || screen === 'note' ? '#/notes' : screen === 'help' ? '#/help' : '#/';
   for (const a of document.querySelectorAll('.tabs a')) {
-    const on = (a.getAttribute('href') === '#/notes') === onNotes;
+    const on = a.getAttribute('href') === tab;
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   renderHeader();

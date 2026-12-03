@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SR&amp;C Adaptive Site: Same Site, Two Speeds</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #FAF9F6;
+    color: #0F2340;
+    width: 1200px;
+    height: 640px;
+    padding: 36px 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .hdr { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #0B3A7E; padding-bottom: 14px; }
+  .hdr h1 { font-size: 28px; color: #0B3A7E; letter-spacing: -0.02em; }
+  .hdr p { font-size: 14px; color: #4A5D75; font-weight: 600; }
+  .badge { background: #FCD116; color: #0B3A7E; font-weight: 800; font-size: 12px; padding: 5px 12px; border-radius: 999px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .split { display: grid; grid-template-columns: 0.85fr 44px 1fr 24px 1fr; align-items: stretch; margin: 22px 0; flex: 1; }
+  .box-src { background: #0B3A7E; color: #FFFFFF; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  .box-src h2 { font-size: 21px; color: #FCD116; }
+  .box-src p { font-size: 13.5px; line-height: 1.45; color: #E2ECF8; }
+  .box-src code { background: rgba(255,255,255,0.14); padding: 2px 6px; border-radius: 4px; font-size: 12.5px; }
+  .lane { background: #FFFFFF; border: 2px solid #D8E1EC; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 4px 14px rgba(11,58,126,0.06); }
+  .lane.lite { border-top: 6px solid #217A3C; }
+  .lane.full { border-top: 6px solid #1B6B93; }
+  .lane .tag { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+  .lane.lite .tag { color: #217A3C; }
+  .lane.full .tag { color: #1B6B93; }
+  .lane h2 { font-size: 20px; color: #0F2340; }
+  .item { background: #F4F7FB; border: 1px solid #D8E1EC; border-radius: 10px; padding: 11px 13px; }
+  .item strong { display: block; font-size: 13.5px; color: #0B3A7E; margin-bottom: 2px; }
+  .item span { font-size: 13px; color: #364A63; line-height: 1.35; display: block; }
+  .arrow { display: flex; align-items: center; justify-content: center; color: #0B3A7E; font-size: 28px; font-weight: 900; }
+  .vs { display: flex; align-items: center; justify-content: center; font-weight: 800; color: #8A9BB0; font-size: 13px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #4A5D75; border-top: 1px solid #D8E1EC; padding-top: 12px; }
+  .foot strong { color: #0B3A7E; }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <h1>"Same Site, Two Speeds" — Adaptive Delivery Architecture</h1>
+      <p>One Express 4 + EJS app serves both Honiara prepaid 3G phones and global broadband donors</p>
+    </div>
+    <span class="badge">IS 403 · CL-D02 · PRES-02</span>
+  </div>
+
+  <div class="split">
+    <div class="box-src">
+      <h2>One Codebase</h2>
+      <p><strong>Server:</strong> <code>siteMode.js</code> checks cookie (<code>?lite=1</code> / <code>?full=1</code>), <code>Save-Data</code> header, and route (<code>/field</code> always lite).</p>
+      <p><strong>Client:</strong> <code>enhance.js</code> upgrades <code>auto</code> → <code>full</code> only on positive broadband + wide-screen evidence.</p>
+      <p><strong>Result:</strong> Same live database numbers and accessibility — zero duplicate websites to maintain.</p>
+    </div>
+
+    <div class="arrow">→</div>
+
+    <div class="lane lite">
+      <div class="tag">Lite Mode · Honiara / Slow 3G</div>
+      <h2>Prepaid Mobile &amp; Field Staff</h2>
+      <div class="item">
+        <strong>Tiny First Paint (&lt; 1 MB)</strong>
+        <span>No hero video, no heavy web-font downloads, system fonts, and small local poster only.</span>
+      </div>
+      <div class="item">
+        <strong>Zero Motion / Low CPU</strong>
+        <span>All content renders immediately in server HTML—works even with JavaScript disabled.</span>
+      </div>
+      <div class="item">
+        <strong>Save-Data Respected in Auto Mode</strong>
+        <span>Visitors with browser data-saver in auto mode or explicit <code>?lite=1</code> never trigger media host requests.</span>
+      </div>
+    </div>
+
+    <div class="vs">OR</div>
+
+    <div class="lane full">
+      <div class="tag">Full Mode · US / AU Donors &amp; Partners</div>
+      <h2>High-Impact Donor Experience</h2>
+      <div class="item">
+        <strong>1440p Hero Video via CloudFront</strong>
+        <span>Dedicated <code>media.srca.life</code> (private S3 + OAC) streams 720p / 1080p / 1440p v2 video by screen tier.</span>
+      </div>
+      <div class="item">
+        <strong>Brand Typography &amp; Motion</strong>
+        <span>Loads Google Fonts, fade-up reveals, and live count-up animations (respects <code>prefers-reduced-motion</code>).</span>
+      </div>
+      <div class="item">
+        <strong>1-Click Switch in Footer</strong>
+        <span>Any visitor can toggle between Lite and Full mode anytime (remembered in cookie).</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span><strong>CloudFront Cost Impact:</strong> Media-only distribution isolates video bandwidth from the ALB &amp; Express server</span>
+    <span>Team 4-07 · Solomon Rise &amp; Care (srca.life)</span>
+  </div>
+</body>
+</html>

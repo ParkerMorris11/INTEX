@@ -21,7 +21,8 @@
 // v15: PERF-03 metadata-only photo reads in db.js, sync.js, app.js.
 // v16: Notes tab and PERF-03 together.
 // v17: Help tab (help.js).
-const CACHE_VERSION = 'srca-field-v17';
+// v18: new look: sand page, bottom tabs (phone) and left rail (Chromebook).
+const CACHE_VERSION = 'srca-field-v18';
 const SHELL = [
   '/field/',
   '/field/css/field.css',

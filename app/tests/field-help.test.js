@@ -26,7 +26,7 @@ test('words the Help answers tell workers to tap or look for exist in the app', 
 });
 
 test('Help is a tab, is routed, and is cached so it opens offline', () => {
-  assert.match(read('index.html'), /href="#\/help">Help</);
+  assert.match(read('index.html'), /href="#\/help">.*Help</s);
   assert.match(read('js/app.js'), /screen === 'help'\) renderHelp\(main\)/);
   const sw = read('sw.js');
   assert.ok(sw.includes("'/field/js/help.js'") && sw.includes("'/field/js/notes.js'"));

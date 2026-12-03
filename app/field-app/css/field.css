@@ -6,9 +6,10 @@
   - every tap target at least 48px tall
   - no inline styles anywhere (FIELD_CSP is style-src 'self')
 
-  Look: light gray page, white rounded groups with thin dividers, large bold
-  titles, a coloured square icon per task (colour is never the only signal:
-  every icon has a word next to it). Brand colours match public/css/tokens.css
+  Look (Figma "Field app redesign"): warm sand page, white groups with a thin
+  warm border, navy titles, a coloured square icon per task (colour is never the
+  only signal: every icon has a word next to it). Bottom tabs on a phone, a
+  left rail on a Chromebook. Brand colours match public/css/tokens.css
   (copied, not imported, so the field app never downloads the public CSS).
 */
 :root {
@@ -18,17 +19,20 @@
   --lagoon: #0A8FC7;
   --sun: #FCD116;   /* accent only — never text on white */
   --ink: #16202A;
-  --slate: #56636F;  /* 4.6:1 on the gray page */
-  --page: #F2F2F7;   /* light gray page */
+  --slate: #56636F;  /* 4.6:1 on the sand page */
+  --page: #F7F3EA;   /* warm sand page */
   --group: #FFFFFF;  /* white groups on the page */
-  --sep: #C6C6C8;    /* thin dividers inside a group */
-  --fill: #E9E9EE;   /* gray buttons and inputs */
+  --sep: #DDD5C3;    /* thin dividers inside a group */
+  --edge: #E3DCCB;   /* thin border round a white group */
+  --line: #8A8272;   /* input border (3:1 on white) */
+  --fill: #ECE6D8;   /* sand buttons */
   --red: #B42318;
   --amber-bg: #FFF4CC;
   --focus: #07729F;
   --tap: 48px;
-  --r-group: 12px;
-  --r-btn: 16px;
+  --r-group: 10px;
+  --r-btn: 12px;
+  --tabs-h: 64px;
   /* one colour per task (white icon on each is 3:1 or more) */
   --t-water: #0A7BC2;
   --t-school: #5856D6;
@@ -57,7 +61,7 @@ body {
 .menu-btn svg { width: 28px; height: 28px; }
 
 /* "3 entries waiting" strip under the header */
-.pending { max-width: 608px; margin: 2px max(16px, calc(50% - 304px)) 0; padding: 6px 12px; border-radius: var(--r-group); background: var(--fill); color: #3C3C43; font-size: 16px; }
+.pending { max-width: 608px; margin: 2px max(16px, calc(50% - 304px)) 0; padding: 6px 12px; border-radius: 8px; background: var(--fill); color: #3F3A2E; font-size: 16px; }
 
 /* Banners */
 .banner { max-width: 608px; margin: 6px max(16px, calc(50% - 304px)) 0; padding: 8px 12px; border-radius: var(--r-group); font-weight: 600; }
@@ -67,13 +71,13 @@ body {
 .banner a { color: var(--blue); }
 
 /* Large titles: "Today", "New entry" */
-h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.1; color: var(--ink); margin: 10px 0 6px; }
+h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.15; color: var(--navy); margin: 14px 0 8px; }
 .section-label { font-size: 16px; font-weight: 600; color: var(--slate); margin: 18px 16px 6px; }
 
 /* Buttons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: var(--tap); padding: 10px 18px; border-radius: 10px;
+  min-height: var(--tap); padding: 10px 18px; border-radius: 8px;
   font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
   border: 2px solid transparent;
 }
@@ -101,7 +105,7 @@ h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.1
 .ico-visit { background: var(--t-visit); }
 
 /* Entry list: one white group, thin dividers that start after the icon */
-.entry-list { list-style: none; margin: 0; padding: 0; background: var(--group); border-radius: var(--r-group); overflow: hidden; }
+.entry-list { list-style: none; margin: 0; padding: 0; background: var(--group); border-radius: var(--r-group); overflow: hidden; border: 1px solid var(--edge); }
 .entry-list > li + li { border-top: 0.5px solid var(--sep); margin-left: 64px; }
 .entry-list > li + li .entry-card { margin-left: -64px; }
 .entry-card {
@@ -113,7 +117,7 @@ h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.1
 .entry-top strong { font-size: 18px; font-weight: 600; }
 .entry-meta { color: var(--slate); font-size: 16px; margin-top: 2px; }
 .note { margin: 8px 0 0; font-size: 16px; background: var(--page); padding: 8px 10px; border-radius: 8px; }
-.empty { color: var(--slate); background: var(--group); border-radius: var(--r-group); padding: 16px; margin: 0; }
+.empty { color: var(--slate); background: var(--group); border: 1px solid var(--edge); border-radius: var(--r-group); padding: 16px; margin: 0; }
 
 /* Status badges: colour + words, never colour alone */
 .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 16px; font-weight: 700; white-space: nowrap; }
@@ -131,13 +135,13 @@ h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.1
 fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
 legend { font-size: 16px; font-weight: 600; color: var(--slate); margin: 0 0 6px 16px; padding: 0; }
 .form-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.hear { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 14px; border-radius: 999px; border: 0; background: var(--fill); color: var(--navy); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.hear { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 14px; border-radius: 8px; border: 0; background: var(--fill); color: var(--navy); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .hear svg { width: 20px; height: 20px; }
-.field { margin-bottom: 14px; background: var(--group); border-radius: var(--r-group); padding: 12px 16px; }
+.field { margin-bottom: 14px; background: var(--group); border: 1px solid var(--edge); border-radius: var(--r-group); padding: 12px 16px; }
 .field label { display: block; font-weight: 600; margin-bottom: 6px; }
 input[type=text], input[type=number], input[type=date], select, textarea {
   width: 100%; min-height: var(--tap); padding: 10px 12px; font: inherit; color: var(--ink);
-  background: var(--fill); border: 0; border-radius: 10px;
+  background: #fff; border: 1.5px solid var(--line); border-radius: 8px;
 }
 textarea { min-height: 96px; }
 .help { color: var(--slate); font-size: 16px; margin: 6px 0; }
@@ -146,15 +150,15 @@ textarea { min-height: 96px; }
 
 /* Number boxes with big − and + buttons */
 .stepper { display: flex; align-items: center; gap: 10px; }
-.stepper input[type=number] { text-align: center; font-size: 26px; font-weight: 800; background: transparent; -moz-appearance: textfield; }
+.stepper input[type=number] { text-align: center; font-size: 26px; font-weight: 800; background: #fff; -moz-appearance: textfield; }
 .stepper input[type=number]::-webkit-inner-spin-button, .stepper input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.step-btn { width: 56px; height: 56px; flex: none; border: 0; border-radius: 14px; background: var(--fill); color: var(--navy); font: inherit; font-size: 30px; font-weight: 700; line-height: 1; cursor: pointer; }
+.step-btn { width: 56px; height: 56px; flex: none; border: 0; border-radius: 10px; background: var(--fill); color: var(--navy); font: inherit; font-size: 30px; font-weight: 700; line-height: 1; cursor: pointer; }
 
 /* Task tiles: two columns, a big coloured icon and the name */
 .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .type-tile {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  text-align: center; padding: 14px 8px; background: var(--group); border: 3px solid transparent; border-radius: 16px;
+  text-align: center; padding: 14px 8px; background: var(--group); border: 2px solid var(--edge); border-radius: 12px;
   min-height: 132px; cursor: pointer;
 }
 .type-tile input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -163,7 +167,7 @@ textarea { min-height: 96px; }
 .type-tile:has(input:checked) { border-color: var(--navy); background: #EAF1FB; }
 /* A tick as well as the colour, so the chosen tile is clear in bright sun. */
 .type-tile:has(input:checked)::after { content: "✓"; position: absolute; top: 6px; right: 10px; width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 18px; font-weight: 800; line-height: 28px; text-align: center; }
-.help-box { margin: 12px 0; padding: 12px 16px; background: var(--group); border-radius: var(--r-group); }
+.help-box { margin: 12px 0; padding: 12px 16px; background: var(--group); border: 1px solid var(--edge); border-radius: var(--r-group); }
 .help-box summary { font-weight: 700; color: var(--navy); min-height: var(--tap); display: flex; align-items: center; cursor: pointer; }
 .help-box ol { margin: 4px 0 4px 20px; padding: 0; }
 .help-box li { margin: 6px 0; }
@@ -176,7 +180,7 @@ textarea { min-height: 96px; }
 
 /* Photos + consent */
 .photo-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
-.photo-item { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; background: var(--group); padding: 8px; border-radius: var(--r-group); }
+.photo-item { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; align-items: center; background: var(--group); border: 1px solid var(--edge); padding: 8px; border-radius: var(--r-group); }
 .photo-item img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; background: var(--page); }
 .photo-item span { display: block; color: var(--slate); font-size: 16px; }
 .consent-panel { margin-top: 12px; padding: 14px; background: var(--group); border: 2px solid var(--navy); border-radius: var(--r-group); display: grid; gap: 4px; }
@@ -249,7 +253,7 @@ section.saved .saved-tick { justify-self: center; width: 88px; height: 88px; mar
 .errors { scroll-margin-top: 120px; }
 
 /* Empty states: one shared look (offline, all caught up, no drafts yet) */
-.empty-state { display: grid; justify-items: center; gap: 6px; text-align: center; margin: 12px 0; padding: 20px 16px; background: var(--group); border-radius: var(--r-group); }
+.empty-state { display: grid; justify-items: center; gap: 6px; text-align: center; margin: 12px 0; padding: 20px 16px; background: var(--group); border: 1px solid var(--edge); border-radius: var(--r-group); }
 .empty-state h3 { margin: 4px 0 0; font-size: 20px; font-weight: 800; color: var(--ink); }
 .empty-state p { margin: 0 0 6px; max-width: 32ch; color: var(--slate); font-size: 17px; }
 .es-art { width: 80px; height: 80px; border-radius: 50%; background: #E6EEF8; color: var(--navy); display: inline-flex; align-items: center; justify-content: center; }
@@ -269,23 +273,40 @@ section.saved .saved-tick { justify-self: center; width: 88px; height: 88px; mar
 .photo-item .thumb43 .size-badge { position: absolute; right: 4px; bottom: 4px; display: block; padding: 1px 6px; border-radius: 999px; background: rgba(22, 32, 42, .85); color: #fff; font-size: 13px; font-weight: 700; }
 .photo-item .btn.link { color: var(--red); }
 
-/* Entries / Notes tabs (same on phone and Chromebook) */
-.tabs { display: flex; gap: 8px; max-width: 608px; margin: 6px auto 0; padding: 0 16px; }
-.tabs a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: var(--tap); border-radius: 10px; background: var(--fill); color: var(--navy); font-weight: 700; text-decoration: none; }
-.tabs a[aria-current="page"] { background: var(--navy); color: #fff; }
+/* Entries / Notes / Help tabs: a bar at the bottom of a phone, a rail on the left of a Chromebook */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; margin: 0; padding: 0 0 env(safe-area-inset-bottom);
+  background: #fff; border-top: 1px solid var(--edge);
+}
+.tabs a {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: var(--tabs-h); color: var(--slate); font-size: 16px; font-weight: 700; text-decoration: none;
+  border-top: 3px solid transparent;
+}
+.tabs svg { width: 24px; height: 24px; }
+.tabs a[aria-current="page"] { color: var(--navy); border-top-color: var(--navy); }
+body { padding-bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom)); }
+.add-bar { bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom)); }
 
 /* Notes: list, then the editor. On a Chromebook they sit side by side. */
 .note-card { display: block; }
-.note-card.current { background: #E8F1FB; }
+.note-card.current { background: #EDF2F9; }
 .note-text { display: block; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
-.notes-editor { background: var(--group); border-radius: var(--r-group); padding: 16px; }
+.notes-editor { background: var(--group); border: 1px solid var(--edge); border-radius: var(--r-group); padding: 16px; }
 .notes-editor textarea { min-height: 200px; }
 .notes-editor .error { color: var(--red); font-weight: 600; }
 .notes-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .notes-actions .btn.big { flex: 1 1 100%; }
 .notes-split.editing .notes-list { display: none; }
 @media (min-width: 900px) {
-  .tabs { max-width: 828px; }
+  body { padding: 0 0 0 200px; }
+  .tabs {
+    right: auto; top: 0; width: 200px; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 76px 12px 0;
+    border-top: 0; border-right: 1px solid var(--edge);
+  }
+  .tabs a { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; min-height: var(--tap); padding: 0 12px; border-top: 0; border-radius: 8px; font-size: 18px; }
+  .tabs a[aria-current="page"] { background: #EDF2F9; }
+  .add-bar { bottom: 0; }
   .notes-split { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; align-items: start; }
   .notes-split.editing .notes-list { display: block; }
   .notes-actions .btn.big { flex: 0 0 auto; width: auto; min-width: 200px; }

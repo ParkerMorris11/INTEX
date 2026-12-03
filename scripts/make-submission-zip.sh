@@ -24,25 +24,32 @@ rm -f "$OUTPATH"
 
 git -C "$ROOT" archive --format=tar "$SHA" | tar -x -C "$STAGE"
 
-# Remove local, scratch, runtime and secret material. Keeps .env.example, tests/, docs/ and SQL.
+# Remove local, scratch, runtime, heavy design-research dumps, and secret material.
+# Keeps .env.example, tests/, docs/, SQL, and the public AWS RDS CA bundle.
 rm -rf "$STAGE/app/node_modules" "$STAGE/app/.localpg" "$STAGE/app/uploads" \
        "$STAGE/dist" \
-       "$STAGE/docs/archive" "$STAGE/docs/build-plan" "$STAGE/docs/neon-review"
+       "$STAGE/docs/archive" "$STAGE/docs/build-plan" \
+       "$STAGE/docs/neon-baseline" "$STAGE/docs/neon-ui" \
+       "$STAGE/docs/design/research" "$STAGE/docs/design/mockup-bf/_shots"
 # Client material stays out of a class hand-in: meeting transcripts, the client
 # photo catalogue and the text of client documents, and any draft client emails.
 # The photos the site itself serves (under app/) are kept, or the app would not run.
-rm -rf "$STAGE/docs/client-photos" "$STAGE/docs/client-emails"
+rm -rf "$STAGE/docs/client-photos" "$STAGE/docs/client-emails" "$STAGE/docs/updates"
 find "$STAGE" -type f \( -iname "*transcript*" -o -iname "*client-email*" -o -iname "*client_email*" \) -delete
 find "$STAGE" -type d \( -name node_modules -o -name .git -o -name .localpg \) -prune -exec rm -rf {} +
 find "$STAGE" -type f \( -name ".env" -o \( -name ".env.*" ! -name ".env.example" \) \
-       -o -name "*.log" -o -name ".DS_Store" -o -name "*.pem" -o -name "*.key" \) -delete
+       -o -name "*.log" -o -name ".DS_Store" \
+       -o \( -name "*.pem" ! -path "$STAGE/app/certs/rds-ap-southeast-2-bundle.pem" \) \
+       -o -name "*.key" \) -delete
 
 # Exclusion check before zipping. This checks names only; it does not read file contents.
 BAD="$(find "$STAGE" \( -name ".env" -o \( -name ".env.*" ! -name ".env.example" \) \
-       -o -name "*.log" -o -name "*.pem" -o -name "*.key" -o -name node_modules \
+       -o -name "*.log" \
+       -o \( -name "*.pem" ! -path "$STAGE/app/certs/rds-ap-southeast-2-bundle.pem" \) \
+       -o -name "*.key" -o -name node_modules \
        -o -name .git -o -name .localpg \) -print)"
 BAD="$BAD$(find "$STAGE" -type f \( -iname "*transcript*" -o -iname "*client-email*" -o -iname "*client_email*" \) -print)"
-for p in docs/client-photos docs/client-emails; do
+for p in docs/client-photos docs/client-emails docs/updates; do
   if [ -e "$STAGE/$p" ]; then BAD="$BAD
 $STAGE/$p"; fi
 done
@@ -52,8 +59,8 @@ if [ -n "$BAD" ]; then
   exit 1
 fi
 
-# What the rubric line 403-13 asks to be inside: the code, .env.example and the docs.
-for need in app/package.json app/server.js app/.env.example README.md AGENTS.md docs/rubric docs/is402 docs/admin; do
+# What the rubric line 403-13 asks to be inside: the code, .env.example, public RDS CA cert, and the docs.
+for need in app/package.json app/server.js app/.env.example app/certs/rds-ap-southeast-2-bundle.pem README.md AGENTS.md docs/rubric docs/is402 docs/admin; do
   if [ ! -e "$STAGE/$need" ]; then
     echo "ERROR: $need is missing from the staging tree; the ZIP would be incomplete" >&2
     exit 1
@@ -64,7 +71,8 @@ done
 
 # Check the finished archive too.
 if unzip -Z1 "$OUTPATH" | grep -v '\.env\.example$' \
-   | grep -E '(^|/)(\.env($|\.)|node_modules/|\.git/|\.localpg/)|\.log$|\.pem$|\.key$|^docs/client-photos/|^docs/client-emails/' | grep -q .; then
+   | grep -v '^app/certs/rds-ap-southeast-2-bundle\.pem$' \
+   | grep -E '(^|/)(\.env($|\.)|node_modules/|\.git/|\.localpg/)|\.log$|\.pem$|\.key$|^docs/client-photos/|^docs/client-emails/|^docs/updates/' | grep -q .; then
   echo "ERROR: excluded files found in archive; deleting it" >&2
   rm -f "$OUTPATH"
   exit 1

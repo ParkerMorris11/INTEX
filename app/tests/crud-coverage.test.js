@@ -119,7 +119,8 @@ test('reference data (pillars, support_types, currency_rates), email_templates, 
   // Governance, email templates, conflicts load with 200 for admin and 403 for viewer.
   const govAll = await admin.client.get('/admin/governance');
   assert.equal(govAll.status, 200);
-  assert.match(govAll.text, /href="\/admin\/governance"[^>]*>\s*Governance &amp; audit/);
+  // The sidebar link wraps its label in an icon + <span>, so allow markup before the text.
+  assert.match(govAll.text, /href="\/admin\/governance"[^>]*>(?:\s|<[^>]+>)*Governance &amp; audit/);
   const govFiltered = await admin.client.get('/admin/governance?action_type=UNIVERSITY_CHALLENGE_CREATED&page=1');
   assert.equal(govFiltered.status, 200);
   assert.match(govFiltered.text, /UNIVERSITY_CHALLENGE_CREATED/);

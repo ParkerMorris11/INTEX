@@ -1,16 +1,36 @@
 <%- include('../layouts/admin-top') %>
-<h1>Contacts for inquiry #<%= inquiry.id %></h1>
-<p><a href="/admin/crm/<%= inquiry.id %>">Back to inquiry</a></p>
-<section class="panel">
-  <h2>Primary contact</h2>
-  <p><%= inquiry.full_name %> · <%= inquiry.email %></p>
+<header class="page-head">
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li><a href="/admin/crm">Inquiries</a></li>
+    <li><a href="/admin/crm/<%= inquiry.id %>">Inquiry #<%= inquiry.id %></a></li>
+    <li aria-current="page">Contacts</li>
+  </ol>
+  <h1>Contacts for inquiry #<%= inquiry.id %></h1>
+  <p class="page-lead">View the primary contact and manage additional people linked to this inquiry.</p>
+  <nav aria-label="Inquiry sections">
+    <ul class="subnav">
+      <li><a href="/admin/crm/<%= inquiry.id %>">Inquiry details</a></li>
+      <li><a href="/admin/crm/<%= inquiry.id %>/contacts" aria-current="page">Contacts</a></li>
+      <li><a href="/admin/crm/<%= inquiry.id %>/tasks">Follow-up tasks</a></li>
+      <li><a href="/admin/crm/<%= inquiry.id %>/email">Email status</a></li>
+      <li><a href="/admin/crm/<%= inquiry.id %>/draft-reply">Reply draft</a></li>
+    </ul>
+  </nav>
+</header>
+
+<section class="panel" aria-labelledby="primary-contact-h">
+  <h2 id="primary-contact-h">Primary contact</h2>
+  <p><strong><%= inquiry.full_name %></strong> · <a href="mailto:<%= inquiry.email %>"><%= inquiry.email %></a></p>
 </section>
-<h2>Additional contacts</h2>
-<p>Unlink removes this case's connection. It keeps the person and their other inquiries.</p>
-<% if (!people.length) { %><p>No additional contacts.</p><% } %>
+
+<h2 class="section-title">Additional contacts</h2>
+<p class="muted">Unlink removes this case's connection. It keeps the person and their other inquiries.</p>
+<% if (!people.length) { %><p class="empty">No additional contacts linked to this inquiry.</p><% } %>
 <% people.forEach(function(p) { %>
 <section class="panel">
-  <h3><%= p.full_name %></h3><p><%= p.email %> · <%= p.relationship_label %></p>
+  <h3><%= p.full_name %></h3>
+  <p><a href="mailto:<%= p.email %>"><%= p.email %></a> · <span class="badge badge-blue"><%= p.relationship_label %></span></p>
   <% if (canEditCrm) { %>
   <form method="post" action="/admin/crm/<%= inquiry.id %>/contacts/<%= p.id %>" class="stack">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -18,12 +38,19 @@
     <input type="hidden" name="link_token" value="<%= p.link_token %>">
     <label for="label-<%= p.id %>">Relationship</label>
     <input id="label-<%= p.id %>" name="relationship_label" maxlength="100" required value="<%= p.relationship_label %>">
-    <button class="btn btn-secondary" name="action" value="edit">Save relationship</button>
-    <label><input type="checkbox" name="confirm"> Confirm unlink</label>
-    <button class="btn btn-ghost" name="action" value="unlink">Unlink</button>
+    <div class="btn-row">
+      <button type="submit" class="btn btn-secondary" name="action" value="edit">Save relationship</button>
+    </div>
+    <div class="inline-form">
+      <div class="checkbox-field">
+        <input type="checkbox" id="unlink-<%= p.id %>" name="confirm">
+        <label for="unlink-<%= p.id %>">Confirm unlink (keeps contact and other cases)</label>
+      </div>
+      <button type="submit" class="btn btn-ghost btn-small" name="action" value="unlink">Unlink</button>
+    </div>
   </form>
-  <details><summary>Edit shared contact details</summary>
-    <p>These changes affect every inquiry linked to this person.</p>
+  <details class="section-title"><summary><strong>Edit shared contact details</strong> <span class="muted">(affects all inquiries linked to this person)</span></summary>
+    <p class="muted">These changes affect every inquiry linked to this person.</p>
     <form method="post" action="/admin/crm/<%= inquiry.id %>/contacts/<%= p.id %>/details" class="stack">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <input type="hidden" name="updated_at" value="<%= p.contact_version %>">
@@ -36,26 +63,33 @@
       <input id="phone-<%= p.id %>" name="phone" maxlength="50" value="<%= p.phone || '' %>">
       <label for="org-<%= p.id %>">Organization</label>
       <input id="org-<%= p.id %>" name="organization_name" maxlength="150" value="<%= p.organization_name || '' %>">
-      <button class="btn btn-secondary">Save shared details</button>
+      <button type="submit" class="btn btn-secondary">Save shared details</button>
     </form>
   </details>
   <% } %>
 </section>
 <% }) %>
-<nav aria-label="Contact pages">
-  <% if (page > 1) { %><a href="?page=<%= page - 1 %>">Previous</a><% } %>
-  <% if (more) { %><a href="?page=<%= page + 1 %>">Next</a><% } %>
+
+<% if (page > 1 || more) { %>
+<nav class="pagination" aria-label="Contact pages">
+  <div class="pagination-links">
+    <% if (page > 1) { %><a class="btn btn-secondary btn-small" href="?page=<%= page - 1 %>">&larr; Previous</a><% } %>
+    <% if (more) { %><a class="btn btn-secondary btn-small" href="?page=<%= page + 1 %>">Next &rarr;</a><% } %>
+  </div>
 </nav>
+<% } %>
+
 <% if (canEditCrm) { %>
-<section class="panel"><h2>Attach a contact</h2>
-<p>Enter an existing contact's email to reuse it. For a new person, also enter their name.
-Existing details stay as saved; use “Edit shared contact details” to correct them.</p>
-<form method="post" action="/admin/crm/<%= inquiry.id %>/contacts" class="stack">
-  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <label for="email">Email</label><input id="email" name="email" type="email" maxlength="255" required>
-  <label for="name">Full name (required for a new person)</label><input id="name" name="full_name" maxlength="150">
-  <label for="relationship">Relationship to this inquiry</label><input id="relationship" name="relationship_label" maxlength="100" required>
-  <button class="btn btn-primary">Attach contact</button>
-</form></section>
+<section class="panel" aria-labelledby="attach-contact-h">
+  <h2 id="attach-contact-h">Attach a contact</h2>
+  <p class="muted">Enter an existing contact's email to reuse it. For a new person, also enter their name. Existing details stay as saved; use "Edit shared contact details" to correct them.</p>
+  <form method="post" action="/admin/crm/<%= inquiry.id %>/contacts" class="stack">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="email">Email</label><input id="email" name="email" type="email" maxlength="255" required>
+    <label for="name">Full name (required for a new person)</label><input id="name" name="full_name" maxlength="150">
+    <label for="relationship">Relationship to this inquiry</label><input id="relationship" name="relationship_label" maxlength="100" required>
+    <button type="submit" class="btn btn-primary">Attach contact</button>
+  </form>
+</section>
 <% } %>
 <%- include('../layouts/admin-bottom') %>

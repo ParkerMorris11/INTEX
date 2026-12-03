@@ -212,7 +212,7 @@ test('footer links: automatic by default, on several public pages, with no JavaS
     assert.equal(info.label, 'Automatic', p);
     assert.equal(info.liteActive, false, p);
     assert.equal(info.fullActive, false, p);
-    assert.match(res.text, /<script src="\/js\/enhance\.js" defer[^>]*><\/script>/, p);
+    assert.match(res.text, /<script src="\/js\/enhance\.js(?:\?v=[0-9a-f]+)?" defer[^>]*><\/script>/, p);
     assert.ok(res.text.indexOf('/js/enhance.js') < res.text.indexOf('/js/site-nav.js'), 'enhance.js loads before other page scripts');
   }
 });

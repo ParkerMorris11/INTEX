@@ -8,8 +8,20 @@
   const isOn = status.key !== 'off';
 %>
 <header class="page-head">
-  <h1>AI helper</h1>
-  <p><span class="badge <%= badge %>"><%= status.label %></span></p>
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li aria-current="page">AI helper</li>
+  </ol>
+  <div class="page-title-row">
+    <h1>AI helper</h1>
+    <span class="badge <%= badge %>"><%= status.label %></span>
+    <%- include('_help', {
+      label: 'About AI helper guardrails',
+      text: 'The AI helper ships OFF ($0 when off). It only sees categories and counts, never names, emails, phone numbers, messages, locations, or photos.',
+      limit: 'It never picks the owner and never sends or publishes anything.'
+    }) %>
+  </div>
+  <p class="page-lead">Master Admin control for optional AI triage suggestions and override reporting.</p>
 </header>
 
 <section class="panel">
@@ -22,6 +34,7 @@
     <li>It gives up after <%= Math.round(settings.triage_timeout_ms / 100) / 10 %> seconds and stops at <%= settings.monthly_call_limit %> calls a month ("Monthly limit reached"). Paid usage depends on the configured model and volume; no paid cost estimate is asserted here.</li>
   </ul>
   <% if (status.used !== undefined) { %><p class="muted">Calls this month: <%= status.used %> of <%= settings.monthly_call_limit %>.</p><% } %>
+  <p class="muted">AI reply suggestions: <%= settings.reply_drafts_enabled ? 'on' : 'off' %>. When on (and the helper is on), staff can ask for suggested wording on a reply draft. The model is given the reply template and categories only. A person approves every draft and nothing is sent. This is a separate database setting: the button below does not change it, so turning it on needs a database change (see docs/ai/REPLY_DRAFTS.md).</p>
 
   <form method="post" action="/admin/settings/ai">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -31,16 +44,37 @@
 </section>
 <section class="panel">
   <h2>Triage override reporting</h2>
-  <form method="get" action="/admin/settings/ai" class="stack">
-    <label for="report-start">Start date (UTC)</label><input type="date" id="report-start" name="start" required value="<%= overrides.start %>">
-    <label for="report-end">End date (UTC, inclusive)</label><input type="date" id="report-end" name="end" required value="<%= overrides.end %>">
-    <button class="btn">Show interval</button>
+  <form method="get" action="/admin/settings/ai" class="filters">
+    <div><label for="report-start">Start date (UTC)</label><input type="date" id="report-start" name="start" required value="<%= overrides.start %>"></div>
+    <div><label for="report-end">End date (UTC, inclusive)</label><input type="date" id="report-end" name="end" required value="<%= overrides.end %>"></div>
+    <div class="filter-buttons"><button type="submit" class="btn btn-secondary">Show interval</button></div>
   </form>
-  <% if(overrides.rate === null){ %><p>No triaged inquiries in this interval.</p><% } else { %>
-  <p><%= overrides.numerator %> distinct overridden inquiries / <%= overrides.denominator %> triaged inquiries: <%= overrides.rate %>%.</p><% } %>
-  <table><caption>Suggestion sources</caption><thead><tr><th>Source</th><th>Overridden</th><th>Triaged</th><th>Rate</th></tr></thead><tbody>
-  <% Object.entries(overrides.groups).forEach(([source,g])=>{ %><tr><td><%= source %></td><td><%= g.numerator %></td><td><%= g.denominator %></td><td><%= g.rate === null ? 'No data' : g.rate+'%' %></td></tr><% }) %>
-  </tbody></table>
+  <% if(overrides.rate === null){ %><p class="muted">No triaged inquiries in this interval.</p><% } else { %>
+  <p class="num"><strong><%= overrides.numerator %></strong> distinct overridden inquiries / <strong><%= overrides.denominator %></strong> triaged inquiries: <strong><%= overrides.rate %>%</strong>.</p><% } %>
+  <div class="table-wrap" role="region" aria-label="Suggestion sources" tabindex="0">
+    <table class="data-table">
+      <caption class="visually-hidden">Suggestion sources</caption>
+      <thead>
+        <tr>
+          <th scope="col">Source</th>
+          <th scope="col" class="num-right">Overridden</th>
+          <th scope="col" class="num-right">Triaged</th>
+          <th scope="col" class="num-right">Override rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% const sourceLabels = { rules: 'Rules', provider: 'AI provider', manual: 'Manual' }; %>
+        <% Object.entries(overrides.groups).forEach(([source,g])=>{ %>
+          <tr>
+            <td><strong><%= sourceLabels[source] || (source.charAt(0).toUpperCase() + source.slice(1)) %></strong></td>
+            <td class="num-right"><%= g.numerator %></td>
+            <td class="num-right"><%= g.denominator %></td>
+            <td class="num-right"><%= g.rate === null ? 'No data' : g.rate + '%' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
   <p>This is an override rate, not model accuracy. Cohort: surviving inquiries triaged in this interval. Only real type, pillar, owner or spam changes logged in the same interval count; repeated changes count once per inquiry. Deleted inquiries and changes outside this cohort or interval are excluded. Manual sorting is an override, not new triage. Staff intake routed by rules counts. Provider means a completed saved provider suggestion; all other triaged inquiries use the rules group.</p>
 </section>
 <%- include('../layouts/admin-bottom') %>

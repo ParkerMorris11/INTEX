@@ -69,7 +69,6 @@ Sources: [`../04_moscow_okr.md`](../04_moscow_okr.md) (the plan), [`../../plans/
 | Hostile security tests, security control map and threat model | Judges and faculty will probe the live site overnight. | PRs #75, #76; `docs/SECURITY.md` |
 | Admin table screens (team, reference data, email templates, university, governance) | Needed for full create, read, update and delete coverage. On `main`, not live. | PR #100; `app/src/routes/admin/crudTables.js` |
 | Data retention table, build-vs-buy and donations options | Handoff and honesty about gifts and data. | PRs #79, #84; `docs/ops/` |
-| Internal project tracker dashboard (`tools/dashboard`) | Team progress view. It is an internal tool, not part of SR&C's product. Whether it stays on `main` for turn-in is `[DECISION: PARKER]`. | PR #68 |
 
 ---
 

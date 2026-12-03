@@ -36,17 +36,17 @@
   ];
 
   const desktopLinks = [
-    { key: 'map', href: '/map', label: 'Impact Map' },
+    { key: 'map', href: '/map', label: 'Impact map' },
     { key: 'accountability', href: '/accountability', label: 'Accountability' },
     { key: 'about', href: '/about', label: 'About' },
-    { key: 'involved', href: '/get-involved', label: 'Get Involved' }
+    { key: 'involved', href: '/get-involved', label: 'Get involved' }
   ];
 
   const mobileLinks = [
-    { key: 'map', href: '/map', label: 'Impact Map', idx: '02' },
+    { key: 'map', href: '/map', label: 'Impact map', idx: '02' },
     { key: 'accountability', href: '/accountability', label: 'Accountability', idx: '03' },
     { key: 'about', href: '/about', label: 'About', idx: '04' },
-    { key: 'involved', href: '/get-involved', label: 'Get Involved', idx: '05' },
+    { key: 'involved', href: '/get-involved', label: 'Get involved', idx: '05' },
     { key: 'contact', href: '/contact', label: 'Contact', idx: '06' }
   ];
 
@@ -89,8 +89,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="<%- fontsHref %>">
   <% } %>
-  <link rel="stylesheet" href="/css/tokens.css">
-  <link rel="stylesheet" href="/css/public.css">
+  <% const assetQ = locals.assetVersion ? '?v=' + locals.assetVersion : ''; %>
+  <link rel="stylesheet" href="/css/tokens.css<%= assetQ %>">
+  <link rel="stylesheet" href="/css/public.css<%= assetQ %>">
   <% if (locals.loadMap) { %>
   <!-- Leaflet 1.9.4, pinned with an integrity hash so a changed CDN file is refused -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
@@ -133,9 +134,11 @@
             </li>
           <% }) %>
         </ul>
-        <a class="btn btn--donate header-donate" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Support our work</a>
+        <a class="btn btn--donate header-donate" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Ask about giving</a>
       </nav>
 
+      <%# Phone and tablet: the same giving link, short, so it is not hidden inside the Menu panel. %>
+      <a class="btn btn--donate header-give" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Give</a>
       <a class="menu-link" href="#footer-nav">Menu</a>
       <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="mobile-panel">
         <span class="nav-toggle__icon" aria-hidden="true">
@@ -216,7 +219,7 @@
             <% } %>
           </div>
         <% } %>
-        <a class="btn btn--donate btn--block" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Support our work</a>
+        <a class="btn btn--donate btn--block" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Ask about giving</a>
         <p class="mobile-panel__staff"><a href="/login"<% if (isPage('/login')) { %> aria-current="page"<% } %>>Staff sign in</a></p>
       </div>
     </div>

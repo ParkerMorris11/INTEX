@@ -88,6 +88,10 @@ test('1. Staff user publishes a home-page update and rolls it back via /admin/si
   const { rows: revs } = await h.db.query(
     `SELECT id FROM cms_revisions
       WHERE section_id = $1 AND revision_kind IN ('publish', 'rollback')
+        -- Skip versions whose image is no longer publishable (cms.test.js leaves
+        -- one behind after withdrawing its consent); rollback rightly refuses those.
+        AND (NULLIF(snapshot_json->>'media_id', '') IS NULL
+             OR (snapshot_json->>'media_id')::int IN (SELECT id FROM publishable_media))
       ORDER BY created_at DESC, id DESC LIMIT 1`,
     [originalHero.id]
   );
@@ -130,8 +134,8 @@ test('1. Staff user publishes a home-page update and rolls it back via /admin/si
     '/admin/site includes the publish form for home hero'
   );
   assert.ok(
-    siteWithDraft.text.includes('Publish saved draft'),
-    '/admin/site includes the Publish saved draft button'
+    siteWithDraft.text.includes('Publish now'),
+    '/admin/site includes the Publish now button'
   );
 
   // Publish the draft; anonymous visitors now see the new text.

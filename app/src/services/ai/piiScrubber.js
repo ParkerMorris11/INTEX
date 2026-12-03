@@ -157,6 +157,14 @@ function containsPII(text) {
   return new RegExp(EMAIL_RE.source).test(s) || new RegExp(PHONE_RE.source).test(s);
 }
 
+// Does this string hold a web link? Also catches a bare domain such as
+// "example.org". Used to check model-written text before it is stored.
+const BARE_DOMAIN_RE = /\b[a-z0-9-]+\.(?:com|org|net|edu|gov|io|co|life|info|me|app|ly)\b/i;
+function containsLink(text) {
+  const s = String(text || '');
+  return new RegExp(URL_RE.source, 'i').test(s) || BARE_DOMAIN_RE.test(s);
+}
+
 // The only values that may reach the model. Everything is checked HERE, at
 // the sink, against fixed lists: whatever a caller passes, an unknown value is
 // dropped (or becomes 'other' / null), never forwarded.
@@ -185,5 +193,5 @@ function sanitizeInquiryForAI(inquiry) {
 }
 
 module.exports = {
-  scrubText, containsPII, sanitizeInquiryForAI, AI_INQUIRY_TYPES, AI_PILLAR_SLUGS, AI_SUPPORT_KEYS, AI_GIVING_RANGES,
+  scrubText, containsPII, containsLink, sanitizeInquiryForAI, AI_INQUIRY_TYPES, AI_PILLAR_SLUGS, AI_SUPPORT_KEYS, AI_GIVING_RANGES,
 };

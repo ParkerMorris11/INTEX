@@ -106,11 +106,11 @@ test('CSV export: 403 for Viewer and for an editor without financials, 200 for M
 });
 
 test('Field Worker: /login sends them to /field and /admin is 403', async () => {
-  assert.equal(fieldWorker.landing, '/field', 'signing in on the desktop page still lands on /field');
+  assert.equal(fieldWorker.landing, '/field/', 'signing in on the desktop page still lands on /field');
 
   const login = await fieldWorker.client.get('/login');
   assert.equal(login.status, 302);
-  assert.equal(login.location, '/field');
+  assert.equal(login.location, '/field/');
 
   for (const path of ['/admin', '/admin/crm', '/admin/review', '/admin/users']) {
     assert.equal((await fieldWorker.client.get(path)).status, 403, `GET ${path}`);

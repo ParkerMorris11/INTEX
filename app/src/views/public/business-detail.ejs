@@ -1,0 +1,30 @@
+<%- include('../layouts/public-top') %>
+
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow"><%= business.pillarName %></span>
+    <h1><%= business.name %></h1>
+    <p class="btn-row">
+      <% if (business.area) { %><span class="pill"><%= business.area %></span><% } %>
+      <% if (business.status) { %><span class="pill"><%= business.status %></span><% } %>
+      <% if (business.startDate) { %><span class="pill">Started <%= business.startDate %></span><% } %>
+      <% if (business.employees != null) { %><span class="pill"><%= business.employees %> employees (latest approved)</span><% } %>
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <% if (business.mediaId) { %>
+      <p><img src="/api/public/media/<%= business.mediaId %>" alt="<%= business.mediaAlt %>" style="max-width:520px;height:auto;border-radius:8px;"></p>
+    <% } %>
+    <p class="lead"><%= business.summary %></p>
+    <% if (business.sustainabilityNotes) { %>
+      <h2>Progress toward self-sustaining</h2>
+      <p><%= business.sustainabilityNotes %></p>
+    <% } %>
+    <p><a class="btn btn-secondary" href="/businesses">Back to all businesses</a></p>
+  </div>
+</section>
+
+<%- include('../layouts/public-bottom') %>

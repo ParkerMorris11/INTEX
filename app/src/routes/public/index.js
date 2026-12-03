@@ -17,6 +17,7 @@
 const express = require('express');
 const db = require('../../config/db');
 const stats = require('../../services/stats');
+const { getPublishedStories } = require('../../services/storiesAndCorrections');
 
 const router = express.Router();
 
@@ -178,12 +179,16 @@ async function cmsSections(pageSlug) {
   try {
     // Only the PUBLISHED copy is read here; drafts stay inside /admin.
     const { rows } = await db.query(
-      `SELECT section_key, published_title, published_body, published_cta_label, published_cta_url
-         FROM cms_sections
-        WHERE page_slug = $1
-          AND is_visible = TRUE
-          AND published_at IS NOT NULL
-        ORDER BY display_order`,
+      `SELECT s.section_key, s.published_title, s.published_body,
+              s.published_cta_label, s.published_cta_url,
+              pm.id AS media_id, pm.alt_text AS media_alt
+         FROM cms_sections s
+         LEFT JOIN publishable_media pm ON pm.id = s.published_media_id
+        WHERE s.page_slug = $1
+          AND s.is_visible = TRUE
+          AND s.is_archived = FALSE
+          AND s.published_at IS NOT NULL
+        ORDER BY s.display_order, s.id`,
       [pageSlug]
     );
     const out = {};
@@ -195,6 +200,8 @@ async function cmsSections(pageSlug) {
         // A button needs both a label and a safe link, or we show none.
         cta_label: ctaUrl ? r.published_cta_label : null,
         cta_url: r.published_cta_label ? ctaUrl : null,
+        media_id: r.media_id || null,
+        media_alt: r.media_alt || '',
       };
     });
     return out;
@@ -223,27 +230,46 @@ function safeProject(r) {
   const pillar = stats.publicPillarFor(r.pillar_slug);
   return {
     id: r.id,
+    slug: r.slug,
     name: r.name,
     summary: r.summary || '',
     area: r.province_or_area || '',
     status: r.sustainability_status || '',
+    startDate: r.start_date ? stats.isoDate(r.start_date) : null,
+    sustainabilityNotes: r.sustainability_notes || '',
+    mediaId: r.media_id || null,
+    mediaAlt: r.media_alt || '',
+    employees: r.computed_employees != null ? Number(r.computed_employees) : null,
     pillar: pillar ? pillar.slug : null,
     pillarName: pillar ? pillar.name : (r.pillar_name || ''),
   };
 }
 
-// Reads public projects/businesses. Only rows staff marked is_public show.
+// Reads public projects/businesses. Only rows staff published with is_public = TRUE show.
 // We list the columns by name so private ones never reach the page.
 async function publicProjects({ kind, pillarSlug } = {}) {
   const { rows } = await db.query(
-    `SELECT pb.id, pb.name, pb.summary, pb.province_or_area, pb.sustainability_status,
+    `SELECT pb.id, pb.slug,
+            pb.published_name AS name,
+            pb.published_summary AS summary,
+            pb.published_area AS province_or_area,
+            pb.published_sustainability_status AS sustainability_status,
+            pb.published_start_date AS start_date,
+            pb.published_sustainability_notes AS sustainability_notes,
+            pm.id AS media_id, pm.alt_text AS media_alt,
+            (SELECT fe.active_employees FROM field_entries fe
+              WHERE fe.project_id = pb.id AND fe.entry_type = 'business_metrics'
+                AND fe.review_status = 'approved' AND fe.active_employees IS NOT NULL
+              ORDER BY fe.entry_date DESC, fe.approved_at DESC LIMIT 1) AS computed_employees,
             pb.record_kind, p.slug AS pillar_slug, p.name AS pillar_name
        FROM projects_businesses pb
-       JOIN pillars p ON p.id = pb.pillar_id
+       JOIN pillars p ON p.id = pb.published_pillar_id
+       LEFT JOIN publishable_media pm ON pm.id = pb.published_media_id
       WHERE pb.is_public = TRUE
-        AND pb.is_active = TRUE
+        AND pb.published_at IS NOT NULL
+        AND pb.published_is_active = TRUE
         AND ($1::text IS NULL OR pb.record_kind = $1)
-      ORDER BY pb.display_order, pb.name
+      ORDER BY pb.published_display_order, name
       LIMIT 500`,
     [kind || null]
   );
@@ -283,9 +309,11 @@ router.get('/our-work/:pillar', wrap(async (req, res, next) => {
   const copy = PILLAR_COPY[slug];
   if (!copy) return next(); // unknown pillar -> the app's normal 404 page
 
-  const [pillarStats, projects] = await Promise.all([
+  const dbSlugs = (stats.PILLARS[slug] && stats.PILLARS[slug].dbSlugs) || [slug];
+  const [pillarStats, projects, stories] = await Promise.all([
     safely(() => stats.getPillarStats(slug), null),
     safely(() => publicProjects({ pillarSlug: slug }), []),
+    safely(() => getPublishedStories(dbSlugs), []),
   ]);
 
   res.render('public/pillar', {
@@ -299,20 +327,25 @@ router.get('/our-work/:pillar', wrap(async (req, res, next) => {
     stats: pillarStats,
     projectCount: projects.length,
     projects,
+    stories,
   });
 }));
 
 // ---------------------------------------------------------------------------
 // Impact map (Leaflet + OpenStreetMap, data from /api/public/map)
 // ---------------------------------------------------------------------------
-router.get('/map', (req, res) => {
+router.get('/map', wrap(async (req, res) => {
+  // Server-render the safe public table so records remain available without JS
+  // or if a later client refresh fails. null means the DB query failed.
+  const initialPins = await safely(() => stats.getMapPins(), null);
   res.render('public/map', {
     title: 'Impact Map',
     description: 'See where SR&C works across the Solomon Islands.',
     active: 'map',
     loadMap: true, // tells the layout to add Leaflet + map.js
+    initialPins,
   });
-});
+}));
 
 // ---------------------------------------------------------------------------
 // Businesses: real rows from projects_businesses (record_kind = 'business')
@@ -324,6 +357,21 @@ router.get('/businesses', wrap(async (req, res) => {
     description: 'Local businesses SR&C helps start and grow.',
     active: 'businesses',
     businesses,
+  });
+}));
+
+router.get('/businesses/:slug', wrap(async (req, res, next) => {
+  const slug = String(req.params.slug || '').trim().toLowerCase();
+  if (!/^[a-z0-9-]+$/.test(slug)) return next();
+  const businesses = await safely(() => publicProjects({ kind: 'business' }), null);
+  if (!businesses) return next();
+  const business = businesses.find((b) => b.slug === slug);
+  if (!business) return next();
+  res.render('public/business-detail', {
+    title: business.name,
+    description: business.summary.slice(0, 150),
+    active: 'businesses',
+    business,
   });
 }));
 

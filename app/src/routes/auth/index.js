@@ -102,10 +102,10 @@ function safeLocalPath(p) {
 /** Where a fully signed-in user should land. */
 function destinationFor(user, entry, returnTo) {
   // Field-only accounts never see /admin, whatever they clicked earlier.
-  if (!isAdminUser(user)) return '/field';
+  if (!isAdminUser(user)) return '/field/';
   const back = safeLocalPath(returnTo);
   if (back && !back.startsWith('/login') && !back.startsWith('/mfa')) return back;
-  return entry === 'field' ? '/field' : '/admin';
+  return entry === 'field' ? '/field/' : '/admin';
 }
 
 /** Minimal cookie reader (avoids another dependency just for this). */
@@ -343,7 +343,7 @@ function renderLogin(res, entry, extra = {}) {
 function showLogin(entry) {
   return (req, res) => {
     // Already signed in? Skip the form. Field-only users always go to /field (spec 1.1).
-    if (req.user) return res.redirect(entry === 'field' ? '/field' : destinationFor(req.user, entry));
+    if (req.user) return res.redirect(entry === 'field' ? '/field/' : destinationFor(req.user, entry));
     // ?next=/field/ (used by the field app) says where to go after signing in.
     const next = safeLocalPath(req.query.next);
     if (next) req.session.returnTo = next;
@@ -651,7 +651,7 @@ function renderPassword(req, res, { error = null, changed = false } = {}) {
     error,
     changed,
     required: Boolean(req.user && req.user.mustChangePassword),
-    backHref: isAdminUser(req.user) ? '/admin' : '/field',
+    backHref: isAdminUser(req.user) ? '/admin' : '/field/',
   });
 }
 

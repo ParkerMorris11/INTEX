@@ -40,15 +40,30 @@ export function onChange(fn) { listeners.add(fn); return () => listeners.delete(
 function emit() { for (const fn of listeners) fn({ ...state }); }
 export function getState() { return { ...state }; }
 
-/** fetch with a timeout: slow 3G connections can hang forever without one. */
-export async function fetchWithTimeout(url, opts = {}, ms = 30000) {
+/** fetch with a timeout covering both headers and optional body consumption. */
+export async function fetchWithTimeout(url, opts = {}, ms = 30000, consume = null) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ms);
   try {
-    return await fetch(url, { credentials: 'same-origin', ...opts, signal: ctrl.signal });
+    const res = await fetch(url, { credentials: 'same-origin', ...opts, signal: ctrl.signal });
+    if (typeof consume === 'function') return await consume(res);
+    return res;
   } finally {
     clearTimeout(t);
   }
+}
+
+async function fetchJsonWithTimeout(url, opts = {}, ms = 30000) {
+  return fetchWithTimeout(url, opts, ms, async (res) => {
+    let json = null;
+    try {
+      const text = await res.text();
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      json = null;
+    }
+    return { res, json };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -112,7 +127,7 @@ export async function pendingSummary(ownerId) {
 
 /** Who is signed in right now (server truth). Cached so offline entries can be tagged. */
 async function fetchMe() {
-  const res = await fetchWithTimeout('/api/field/me');
+  const { res, json: me } = await fetchJsonWithTimeout('/api/field/me');
   if (res.status === 401) throw new AuthError();
   if (!res.ok) {
     const err = new Error('Could not send. We will try again.');
@@ -120,7 +135,7 @@ async function fetchMe() {
     err.retryAfterMs = parseRetryAfterMs(res);
     throw err;
   }
-  const me = await res.json();
+  if (!me) throw new Error('Could not send. We will try again.');
   // Never let an in-flight sync restore an identity that was just signed out.
   const pl = await store.meta.get('pending_logout');
   if (pl) {
@@ -137,9 +152,8 @@ async function fetchMe() {
 /** Refreshes dropdown data for offline use. Failure is fine: we keep the old copy. */
 export async function refreshReferenceData() {
   try {
-    const res = await fetchWithTimeout('/api/field/reference-data');
-    if (!res.ok) return null;
-    const data = await res.json();
+    const { res, json: data } = await fetchJsonWithTimeout('/api/field/reference-data');
+    if (!res.ok || !data) return null;
     await store.meta.set('reference', data);
     return data;
   } catch {
@@ -183,23 +197,19 @@ async function sendEntry(e) {
   // expected_user_id: the server refuses (409 wrong_user) if the session cookie
   // now belongs to someone else, e.g. another tab signed in mid-pass.
   const body = { ...e.data, client_submission_id: e.client_submission_id, expected_user_id: e.owner_user_id };
-  let res;
-  if (!e.server_id) {
-    res = await fetchWithTimeout('/api/field/entries', {
+  const { res, json } = !e.server_id
+    ? await fetchJsonWithTimeout('/api/field/entries', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-    });
-  } else {
-    res = await fetchWithTimeout(`/api/field/entries/${e.server_id}`, {
+    })
+    : await fetchJsonWithTimeout(`/api/field/entries/${e.server_id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       // resolution is only set right after the worker picked a side on the
       // "Two versions" screen; it tells the server to close that conflict.
       body: JSON.stringify({ ...body, version_number: e.version_number, ...(e.resolution ? { resolution: e.resolution } : {}) }),
     });
-  }
-  const json = await res.json().catch(() => null);
 
   if (res.status === 401) throw new AuthError();
   // Signed in as someone else now: stop this pass without touching the entry.
@@ -213,14 +223,45 @@ async function sendEntry(e) {
     throw err;
   }
 
+  let needsPutAfterDuplicate = false;
   const outcome = await store.entries.updateIfRevision(e.local_id, sentRevision, (cur) => {
     if (res.ok && json && json.entry) {
-      applyServer(cur, json.entry);
-      cur.resolution = null;
-      cur.dirty = false;
-      cur.attempts = 0;
-      cur.last_error = null;
-      cur.sync_state = 'synced';
+      if (!e.server_id && json.duplicate) {
+        // BUG-02: duplicate POST means an earlier create committed, NOT that
+        // the current payload was applied. Recover identity/version and
+        // either lock, surface a conflict, or follow up with an optimistic PUT.
+        if (json.entry.review_status === 'approved') {
+          cur.unapplied_data = cur.data;
+          applyServer(cur, json.entry);
+          cur.data = serverToData(json.entry);
+          cur.server_copy = json.entry;
+          cur.resolution = null;
+          cur.dirty = false;
+          cur.sync_state = 'locked';
+          cur.last_error = 'A leader approved this first. Your change was not saved.';
+        } else if ((json.entry.version_number || 1) > 1) {
+          cur.server_id = json.entry.id;
+          cur.version_number = json.entry.version_number;
+          cur.review_status = json.entry.review_status;
+          cur.reviewer_note = json.entry.reviewer_note || null;
+          cur.sync_state = 'conflict';
+          cur.server_copy = json.entry;
+        } else {
+          cur.server_id = json.entry.id;
+          cur.version_number = json.entry.version_number;
+          cur.review_status = json.entry.review_status;
+          cur.reviewer_note = json.entry.reviewer_note || null;
+          cur.sync_state = 'local';
+          needsPutAfterDuplicate = true;
+        }
+      } else {
+        applyServer(cur, json.entry);
+        cur.resolution = null;
+        cur.dirty = false;
+        cur.attempts = 0;
+        cur.last_error = null;
+        cur.sync_state = 'synced';
+      }
     } else if (res.status === 409 && json && json.server) {
       cur.sync_state = 'conflict';
       cur.server_copy = json.server;
@@ -251,12 +292,17 @@ async function sendEntry(e) {
     const cur = outcome.current;
     await store.entries.updateIfRevision(e.local_id, cur.local_revision || 0, (latest) => {
       if (!latest.server_id) latest.server_id = json.entry.id;
-      latest.version_number = json.entry.version_number;
+      latest.version_number = (!e.server_id && json.duplicate && (json.entry.version_number || 1) > 1)
+        ? 1
+        : json.entry.version_number;
       latest.progress = null;
       return latest;
     });
   }
   emit();
+  if (needsPutAfterDuplicate && outcome.applied && outcome.current) {
+    return sendEntry(outcome.current);
+  }
 }
 
 async function sendPhotos(e, me) {
@@ -347,10 +393,10 @@ async function sendPhotos(e, me) {
 
 /** Pulls review status (and admin edits) for my entries that aren't being edited here. */
 async function pullStatuses(me) {
-  const res = await fetchWithTimeout('/api/field/entries?mine=1');
+  const { res, json } = await fetchJsonWithTimeout('/api/field/entries?mine=1');
   if (res.status === 401) throw new AuthError();
-  if (!res.ok) return;
-  const { entries: serverRows } = await res.json();
+  if (!res.ok || !json || !Array.isArray(json.entries)) return;
+  const serverRows = json.entries;
   const byCsid = new Map(serverRows.map((s) => [s.client_submission_id, s]));
   for (const e of await store.entries.all()) {
     const s = byCsid.get(e.client_submission_id);

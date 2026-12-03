@@ -254,10 +254,12 @@ async function showForm(localId) {
     .filter(Boolean));
   const formOwnerId = me.id;
   const formOwnerName = me.name;
+  const expectedRevision = entry ? (entry.local_revision || 0) : null;
   renderForm(wrap, {
     ref, entry, existingPhotos, readOnly,
     draftKey: !entry && me ? `srca-field-draft-${formOwnerId}` : null,
     onRetryPhoto: (photoUuid) => sync.retryPhoto(photoUuid),
+    onReload: entry ? () => showForm(entry.local_id) : null,
     onCancel: () => { location.hash = '#/'; },
     onSave: async (data, newPhotos, removed) => {
       if (!me || me.id !== formOwnerId) {
@@ -266,7 +268,7 @@ async function showForm(localId) {
       }
       const now = new Date().toISOString();
       const id = entry ? entry.local_id : store.uuid();
-      const record = entry || {
+      const record = entry ? structuredClone(entry) : {
         local_id: id,
         client_submission_id: id, // same UUID: the server dedupes on it
         owner_user_id: formOwnerId,
@@ -282,7 +284,7 @@ async function showForm(localId) {
       record.attempts = 0;
       record.next_try_at = null;
       record.last_error = null;
-      await store.saveEntryWithPhotos(record, newPhotos, removed);
+      await store.saveEntryWithPhotos(record, newPhotos, removed, expectedRevision);
 
       store.requestPersistence();
       sync.requestBackgroundSync();

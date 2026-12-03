@@ -155,15 +155,32 @@ async function jsonOrNull(res) {
  * the file as multipart to our own server instead.) Every step is keyed by photo_uuid, so if the
  * connection drops halfway the retry simply carries on — no duplicates.
  */
+async function fetchAndRead(fetchWithTimeout, url, opts, ms, parseJson = true) {
+  let rawText = '';
+  const consume = async (res) => {
+    rawText = await res.text().catch(() => '');
+    return res;
+  };
+  const res = await fetchWithTimeout(url, opts, ms, consume);
+  let body = null;
+  if (parseJson) {
+    if (rawText) {
+      try { body = JSON.parse(rawText); } catch { body = null; }
+    } else if (res && typeof res.json === 'function' && !res.bodyUsed) {
+      body = await jsonOrNull(res);
+    }
+  }
+  return { res, body };
+}
+
 export async function uploadPhoto(serverEntryId, photo, fetchWithTimeout) {
   const base = `/api/field/entries/${serverEntryId}/photos`;
-  const presignRes = await fetchWithTimeout(`${base}/presign`, {
+  const { res: presignRes, body: presign } = await fetchAndRead(fetchWithTimeout, `${base}/presign`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ photo_uuid: photo.photo_uuid, content_type: photo.type, size: photo.size }),
   });
   if (presignRes.status === 401) throw new AuthError();
-  const presign = await jsonOrNull(presignRes);
   if (!presignRes.ok || !presign) throw httpError(presignRes, presign);
 
   if (presign.mode === 'done') return; // server already has it (an earlier try got through)
@@ -179,22 +196,22 @@ export async function uploadPhoto(serverEntryId, photo, fetchWithTimeout) {
   };
 
   if (presign.mode === 's3') {
-    const put = await fetchWithTimeout(presign.upload_url, {
+    const { res: put } = await fetchAndRead(fetchWithTimeout, presign.upload_url, {
       method: 'PUT',
       headers: presign.headers || { 'Content-Type': photo.type },
       body: photo.blob,
       credentials: 'omit', // S3 is another origin; never send our session cookie there
-    }, 120000);
+    }, 120000, false);
     // 403 on S3 PUT usually means the presigned URL expired; retry gets a fresh one.
     if (!put.ok) throw httpError(put, null, { retryable403: true });
 
-    const complete = await fetchWithTimeout(presign.complete_url, {
+    const { res: complete, body: completeBody } = await fetchAndRead(fetchWithTimeout, presign.complete_url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(meta),
     });
     if (complete.status === 401) throw new AuthError();
-    if (!complete.ok) throw httpError(complete, await jsonOrNull(complete));
+    if (!complete.ok) throw httpError(complete, completeBody);
     return;
   }
 
@@ -210,14 +227,14 @@ export async function uploadPhoto(serverEntryId, photo, fetchWithTimeout) {
   form.append('height', String(meta.height || ''));
   form.append('consent', JSON.stringify(meta.consent));
   form.append('photo', photo.blob, `${photo.photo_uuid}.jpg`); // file last so fields parse first
-  const up = await fetchWithTimeout(presign.upload_url, {
+  const { res: up, body: upBody } = await fetchAndRead(fetchWithTimeout, presign.upload_url, {
     method: 'POST',
     headers: presign.csrf_token ? { 'X-CSRF-Token': presign.csrf_token } : {},
     body: form,
   }, 120000);
   if (up.status === 401) throw new AuthError();
   // 403 on direct upload may be an expired CSRF token; retry gets a fresh token from presign.
-  if (!up.ok) throw httpError(up, await jsonOrNull(up), { retryable403: true });
+  if (!up.ok) throw httpError(up, upBody, { retryable403: true });
 }
 
 export function parseRetryAfterMs(res) {

@@ -463,8 +463,8 @@
             "404-14",
             "404-20"
           ],
-          "level": "proficient",
-          "evidence": "Live RDS + APP_SECRET_ARN only (no master secret on EB); RDS table screenshot in local PDF export (verify 5 columns legible)",
+          "level": "exemplary",
+          "evidence": "Live RDS + APP_SECRET_ARN only (no master secret on EB), re-checked in the EB console Dec 2 16:53 MST; RDS table capture with all 5 columns legible in docs/is404/evidence/rds-databases-table-2026-12-02.png",
           "hints": [
             "app/src/config/loadSecrets.js",
             "app/tests/secrets.test.js"
@@ -523,8 +523,8 @@
           "reqs": [
             "404-31"
           ],
-          "level": "proficient",
-          "evidence": "app/infra/cloudformation/srca-vpc.yaml live & IN_SYNC 13/13; attach full YAML text in final PDF export",
+          "level": "exemplary",
+          "evidence": "app/infra/cloudformation/srca-vpc.yaml live & IN_SYNC 13/13; full YAML text is Appendix B of docs/is404/IS404_PDF.md",
           "hints": [
             "app/infra/cloudformation/srca-vpc.yaml"
           ]

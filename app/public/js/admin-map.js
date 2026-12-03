@@ -83,6 +83,9 @@
   var view = el('g', { class: 'impact-view' }, svg);
   el('rect', { x: -W, y: -H, width: W * 3, height: H * 3, fill: 'url(#sea-grad)' }, view);
 
+  var tilesG = el('g', { class: 'impact-tiles' }, view);
+  tilesG.setAttribute('display', 'none');
+
   // Faint graticule every 2 degrees, so the sea reads as a map and not a flat block.
   var grid = el('g', { class: 'impact-grid', fill: 'none', stroke: '#FFFFFF', 'stroke-opacity': '0.07', 'stroke-width': '1', 'vector-effect': 'non-scaling-stroke' }, view);
   for (var lng = 156; lng <= 169; lng += 2) el('line', { x1: px(lng), y1: 0, x2: px(lng), y2: H, 'vector-effect': 'non-scaling-stroke' }, grid);
@@ -94,11 +97,13 @@
   var forestClip = el('clipPath', { id: 'land-clip' }, defs);
   var forestG = el('g', { 'clip-path': 'url(#land-clip)' }, view);
   var labelsG = el('g', { class: 'impact-labels' }, view);
+  var placesG = el('g', { class: 'impact-places' }, view);
   var pinsG = el('g', { class: 'impact-pins' }, view);
 
   // ---- pan and zoom (viewBox) ---------------------------------------------
   var MAX_ZOOM = 14;
   var vb = { x: 0, y: 0, w: W, h: H };
+  var onView = null; // set below: refreshes map tiles after a move or zoom
   var scaled = []; // nodes that keep a constant on-screen size: [node, cx, cy]
 
   function zoomLevel() { return W / vb.w; }
@@ -120,6 +125,7 @@
     var zout = document.getElementById('admin-map-zoom-out');
     if (zin) zin.disabled = zoomLevel() >= MAX_ZOOM - 0.01;
     if (zout) zout.disabled = zoomLevel() <= 1.01;
+    if (onView) onView();
   }
   function zoomAt(factor, fx, fy) {
     // fx, fy: focus point as a 0..1 fraction of the visible box
@@ -337,6 +343,190 @@
     .catch(function () {
       showStatus('Public map pins are unavailable right now.', true);
     });
+
+
+  // ---- real places (OpenStreetMap) + street / satellite base ---------------
+  // Everything below is optional: if the data or the tiles don't load, the
+  // drawn map above keeps working on its own.
+  var PLACE_TYPES = {
+    worship: { color: '#7B3FA0', label: 'Churches', full: 'Churches and places of worship' },
+    school: { color: '#C2570C', label: 'Schools' },
+    health: { color: '#B3261E', label: 'Clinics', full: 'Clinics and hospitals' },
+  };
+  var placeVisible = { worship: true, school: false, health: true };
+  var placeNodes = [];
+  var baseMode = 'drawn';
+  var tileCache = {};
+  var tileOk = 0, tileErr = 0;
+
+  var BASES = {
+    streets: { label: 'Streets', maxZ: 17, url: function (z, x, y) { return 'https://tile.openstreetmap.org/' + z + '/' + x + '/' + y + '.png'; },
+      credit: '© OpenStreetMap contributors' },
+    satellite: { label: 'Satellite', maxZ: 13, url: function (z, x, y) { return 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/' + z + '/' + y + '/' + x + '.jpg'; },
+      credit: 'Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024)' },
+  };
+
+  function lngOfTile(x, z) { return x / Math.pow(2, z) * 360 - 180; }
+  function latOfTile(y, z) { var n = Math.PI - 2 * Math.PI * y / Math.pow(2, z); return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); }
+  function tileX(lng, z) { return Math.floor((lng + 180) / 360 * Math.pow(2, z)); }
+  function tileY(lat, z) { var r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * Math.pow(2, z)); }
+
+  function visibleBox() {
+    var r = svg.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    var scale = Math.max(r.width / vb.w, r.height / vb.h);
+    var vw = r.width / scale, vh = r.height / scale;
+    var cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2;
+    return {
+      lngMin: LNG0 + (cx - vw / 2) / (KX * 100), lngMax: LNG0 + (cx + vw / 2) / (KX * 100),
+      latMax: LAT1 - (cy - vh / 2) / 100, latMin: LAT1 - (cy + vh / 2) / 100,
+      ppd: r.width / (vw / (KX * 100)),
+    };
+  }
+
+  var tileTimer = null;
+  function refreshTiles() {
+    if (baseMode === 'drawn') return;
+    var base = BASES[baseMode];
+    var box = visibleBox();
+    if (!box) return;
+    var z = Math.round(Math.log(box.ppd * 360 / 256) / Math.LN2);
+    z = Math.max(5, Math.min(base.maxZ, z));
+    var x0, x1, y0, y1;
+    for (;;) {
+      x0 = tileX(box.lngMin, z); x1 = tileX(box.lngMax, z);
+      y0 = tileY(Math.min(85, box.latMax), z); y1 = tileY(Math.max(-85, box.latMin), z);
+      if ((x1 - x0 + 1) * (y1 - y0 + 1) <= 70 || z <= 5) break;
+      z -= 1;
+    }
+    var want = {};
+    for (var tx = x0; tx <= x1; tx++) {
+      for (var ty = y0; ty <= y1; ty++) {
+        var key = baseMode + '/' + z + '/' + tx + '/' + ty;
+        want[key] = true;
+        if (tileCache[key]) continue;
+        var left = px(lngOfTile(tx, z)), right = px(lngOfTile(tx + 1, z));
+        var top = py(latOfTile(ty, z)), bottom = py(latOfTile(ty + 1, z));
+        var img = el('image', {
+          x: left.toFixed(2), y: top.toFixed(2),
+          width: (right - left + 0.6).toFixed(2), height: (bottom - top + 0.6).toFixed(2),
+          preserveAspectRatio: 'none', 'data-z': z,
+        }, tilesG);
+        img.setAttribute('href', base.url(z, tx, ty));
+        img.addEventListener('load', function () { tileOk += 1; });
+        img.addEventListener('error', function () {
+          tileErr += 1;
+          if (tileOk === 0 && tileErr >= 4) { setBase('drawn'); showStatus('Street and satellite pictures could not load, so the drawn map is showing.', false); }
+        });
+        tileCache[key] = img;
+      }
+    }
+    // Keep tiles from the other zoom level until new ones are in, then drop anything off screen.
+    Object.keys(tileCache).forEach(function (k) {
+      var parts = k.split('/');
+      var keep = parts[0] === baseMode && (want[k] || (Math.abs(+parts[1] - z) <= 1 && tileErr === 0 && tilesG.childNodes.length < 140));
+      if (!keep) { if (tileCache[k].parentNode) tileCache[k].parentNode.removeChild(tileCache[k]); delete tileCache[k]; }
+    });
+  }
+  onView = function () {
+    if (baseMode === 'drawn') return;
+    clearTimeout(tileTimer);
+    tileTimer = setTimeout(refreshTiles, 120);
+  };
+
+  var drawnGroups = [shallowG, landG, forestG, grid];
+  function setBase(mode) {
+    baseMode = mode;
+    var drawn = mode === 'drawn';
+    drawnGroups.forEach(function (g) { g.setAttribute('display', drawn ? 'inline' : 'none'); });
+    tilesG.setAttribute('display', drawn ? 'none' : 'inline');
+    labelsG.setAttribute('display', mode === 'streets' ? 'none' : 'inline');
+    Object.keys(tileCache).forEach(function (k) { if (tileCache[k].parentNode) tileCache[k].parentNode.removeChild(tileCache[k]); delete tileCache[k]; });
+    tileOk = 0; tileErr = 0;
+    mapEl.setAttribute('data-base', mode);
+    Array.prototype.forEach.call(baseBtns.children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === mode ? 'true' : 'false'); });
+    updateCredit();
+    if (!drawn) refreshTiles();
+  }
+
+  // Controls: base picker + place layers (real buttons / checkboxes).
+  var panel = document.createElement('div');
+  panel.className = 'impact-layers';
+  panel.setAttribute('role', 'group');
+  panel.setAttribute('aria-label', 'Map layers');
+  var baseBtns = document.createElement('div');
+  baseBtns.className = 'impact-base';
+  [['drawn', 'Drawn'], ['streets', 'Streets'], ['satellite', 'Satellite']].forEach(function (m) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = m[1];
+    b.setAttribute('data-mode', m[0]);
+    b.setAttribute('aria-pressed', m[0] === 'drawn' ? 'true' : 'false');
+    b.addEventListener('click', function () { setBase(m[0]); });
+    baseBtns.appendChild(b);
+  });
+  panel.appendChild(baseBtns);
+  var placeBox = document.createElement('div');
+  placeBox.className = 'impact-place-toggles';
+  Object.keys(PLACE_TYPES).forEach(function (k) {
+    var lab = document.createElement('label');
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = placeVisible[k];
+    cb.addEventListener('change', function () { placeVisible[k] = cb.checked; applyPlaceVisibility(); updateCredit(); });
+    var dot = document.createElement('span');
+    dot.className = 'impact-place-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    dot.style.background = PLACE_TYPES[k].color;
+    lab.appendChild(cb);
+    lab.appendChild(dot);
+    lab.title = PLACE_TYPES[k].full || PLACE_TYPES[k].label;
+    lab.appendChild(document.createTextNode(' ' + PLACE_TYPES[k].label));
+    placeBox.appendChild(lab);
+  });
+  panel.appendChild(placeBox);
+  mapEl.appendChild(panel);
+
+  var credit = document.createElement('p');
+  credit.className = 'impact-credit';
+  mapEl.appendChild(credit);
+  function updateCredit() {
+    var parts = [];
+    if (baseMode !== 'drawn') parts.push(BASES[baseMode].credit);
+    var anyPlaces = Object.keys(placeVisible).some(function (k) { return placeVisible[k]; });
+    if (anyPlaces && baseMode !== 'streets') parts.push('Places: © OpenStreetMap contributors (ODbL)');
+    credit.textContent = parts.join(' · ');
+    credit.hidden = !parts.length;
+  }
+
+  function applyPlaceVisibility() {
+    placeNodes.forEach(function (n) { n.node.setAttribute('display', placeVisible[n.kind] ? 'inline' : 'none'); });
+  }
+
+  fetch('/data/places.json', { credentials: 'same-origin' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (doc) {
+      if (!doc || !Array.isArray(doc.places)) return;
+      doc.places.forEach(function (pl) {
+        var t = PLACE_TYPES[pl.k];
+        if (!t || typeof pl.lat !== 'number' || typeof pl.lng !== 'number') return;
+        var kindLabel = pl.k === 'worship' ? 'Church or place of worship' : pl.k === 'school' ? 'School' : (pl.a === 'hospital' ? 'Hospital' : 'Clinic');
+        var name = pl.n || kindLabel + ' (no name in OpenStreetMap)';
+        var g = el('g', { class: 'impact-place', tabindex: '0', role: 'img', 'aria-label': name + ', ' + kindLabel }, placesG);
+        el('circle', { r: 6.5, fill: t.color, stroke: '#FFFFFF', 'stroke-width': '2' }, g);
+        scaled.push([g, px(pl.lng), py(pl.lat)]);
+        placeNodes.push({ node: g, kind: pl.k });
+        var html = '<strong>' + esc(name) + '</strong><span>' + esc(kindLabel) + (pl.d ? ' · ' + esc(String(pl.d).replace(/_/g, ' ')) : '') + '</span><span>Source: OpenStreetMap ' + esc(pl.o) + '</span>';
+        g.addEventListener('mouseenter', function () { showTip(g, html); });
+        g.addEventListener('focus', function () { showTip(g, html); });
+        g.addEventListener('mouseleave', hideTip);
+        g.addEventListener('blur', hideTip);
+      });
+      applyPlaceVisibility();
+      applyView();
+    })
+    .catch(function () { /* SR&C pins and the drawn map still work */ });
+  updateCredit();
 
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') hideTip(); });
 })();

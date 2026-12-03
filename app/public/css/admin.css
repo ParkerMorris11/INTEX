@@ -1394,6 +1394,22 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
 .impact-controls button:hover:not(:disabled) { background: #E8F0FC; }
 .impact-controls button:focus-visible { outline: 3px solid var(--sun); outline-offset: -3px; }
 .impact-controls button:disabled { color: #8A97A6; cursor: default; }
+
+.impact-layers { position: absolute; top: 10px; left: 10px; z-index: 4; max-width: calc(100% - 70px); background: rgba(255, 255, 255, 0.96); color: var(--ink); border-radius: 8px; padding: 8px 10px; box-shadow: 0 4px 14px rgba(4, 20, 46, 0.35); font-size: 0.72rem; cursor: default; }
+.impact-base { display: flex; gap: 2px; margin-bottom: 6px; }
+.impact-base button { flex: 1; min-height: 32px; padding: 4px 8px; border: 1px solid #C7D3E6; background: var(--white); color: var(--navy); font-weight: 600; font-size: 0.72rem; line-height: 1; cursor: pointer; }
+.impact-base button:first-child { border-radius: 6px 0 0 6px; }
+.impact-base button:last-child { border-radius: 0 6px 6px 0; }
+.impact-base button[aria-pressed="true"] { background: var(--navy); color: var(--white); border-color: var(--navy); }
+.impact-base button:focus-visible, .impact-place-toggles input:focus-visible { outline: 3px solid var(--sun); outline-offset: 1px; }
+.impact-place-toggles { display: flex; flex-direction: column; gap: 2px; }
+.impact-place-toggles label { display: flex; align-items: center; gap: 4px; min-height: 24px; font-weight: 600; font-size: 0.72rem; line-height: 1.2; cursor: pointer; }
+.impact-place-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #8896A8; flex: none; }
+.impact-credit { position: absolute; right: 6px; bottom: 4px; z-index: 3; margin: 0; max-width: 70%; padding: 2px 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.85); color: #243040; font-size: 0.68rem; line-height: 1.3; pointer-events: none; }
+.impact-credit[hidden] { display: none; }
+.impact-place { cursor: pointer; outline: none; }
+.impact-place:focus-visible circle { stroke: var(--sun); stroke-width: 3; }
+@media (max-width: 600px) { .impact-layers { font-size: 0.72rem; } }
 .impact-pin { cursor: pointer; outline: none; }
 .impact-pin circle:first-child { transition: r 0.15s ease, fill-opacity 0.15s ease; }
 .impact-pin:hover circle:first-child, .impact-pin:focus circle:first-child { r: 22; fill-opacity: 0.4; }

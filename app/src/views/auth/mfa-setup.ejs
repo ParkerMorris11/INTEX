@@ -5,8 +5,8 @@
 %>
 <%- include('../layouts/fieldLogin-top') %>
 <div class="card">
-  <h1>Set up sign-in codes</h1>
-  <p class="muted">One time per phone. Install an authenticator app (Google Authenticator, Microsoft Authenticator or 2FAS), then scan this code.</p>
+  <h1>Set up your authenticator</h1>
+  <p class="muted">Scan the code with an authenticator app (Google Authenticator, Microsoft Authenticator or 2FAS). Then enter the 6-digit code it shows.</p>
 
   <% if (error) { %><div class="error" role="alert"><%= error %></div><% } %>
 
@@ -25,7 +25,7 @@
       <input id="code" name="code" type="text" class="code" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="one-time-code" required autofocus>
     </div>
     <label class="check"><input type="checkbox" name="trust" checked> Trust this device for 30 days</label>
-    <button type="submit">Finish setup</button>
+    <button type="submit">Turn on authenticator</button>
   </form>
 </div>
 <script src="/js/auth-ui.js<%= locals.assetVersion ? '?v=' + locals.assetVersion : '' %>" defer></script>

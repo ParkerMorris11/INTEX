@@ -430,7 +430,7 @@ router.get('/mfa/setup', async (req, res, next) => {
     const qrDataUrl = await QRCode.toDataURL(otpauthUrl, { margin: 1, width: 200 });
 
     return res.render('auth/mfa-setup', {
-      title: 'Set up sign-in codes',
+      title: 'Set up your authenticator',
       entry: pending.entry,
       qrDataUrl,
       otpauthUrl,
@@ -462,7 +462,7 @@ router.post('/mfa/setup', loginLimiter, csrf.verify, async (req, res, next) => {
       const { rows } = await db.query('SELECT email FROM users WHERE id = $1', [pending.userId]);
       const otpauthUrl = totp.keyuri(rows[0].email, ISSUER, pending.setupSecret);
       return res.status(401).render('auth/mfa-setup', {
-        title: 'Set up sign-in codes',
+        title: 'Set up your authenticator',
         entry: pending.entry,
         qrDataUrl: await QRCode.toDataURL(otpauthUrl, { margin: 1, width: 200 }),
         otpauthUrl,

@@ -5,9 +5,9 @@
 %>
 <%- include('../layouts/fieldLogin-top') %>
 <div class="card">
-  <h1><%= entry === 'field' ? 'Field sign in' : 'Staff sign in' %></h1>
+  <h1><%= entry === 'field' ? 'Field team sign in' : 'Staff sign in' %></h1>
   <p class="muted">
-    <%= entry === 'field' ? 'Sign in while you have signal. You can keep saving entries offline afterwards.' : 'For SR&C staff and volunteers.' %>
+    <%= entry === 'field' ? 'Sign in while you have signal. After that, the app works offline.' : 'For SR&C team members only. Need an account? Ask an SR&C admin. There is no self sign-up.' %>
   </p>
 
   <% if (notice) { %><div class="notice" role="status"><%= notice %></div><% } %>
@@ -31,7 +31,7 @@
     <% } else { %>
       Field staff on a phone? <a href="/field/login">Use the light sign in</a>
     <% } %>
-    <br>Forgot your password or lost your phone? Ask an SR&amp;C admin to reset it.
+    <br>Forgot your password? Ask an admin to reset it.
   </div>
 </div>
 <script src="/js/auth-ui.js<%= locals.assetVersion ? '?v=' + locals.assetVersion : '' %>" defer></script>

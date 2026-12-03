@@ -619,12 +619,28 @@ router.put('/entries/:id', requirePermission('field:submit_own'), async (req, re
     );
     // Any worker (including a reviewer fixing their own entry via the field app)
     // moves a "returned" entry back to the pending review queue.
-    if (row.review_status === 'returned') sets.push("review_status = 'pending'");
+    sets.push("review_status = CASE WHEN review_status = 'returned' THEN 'pending' ELSE review_status END");
 
-    // One transaction: closing the conflict, the edit and its audit row all
-    // land together or not at all.
+    // One transaction: lock the entry first so approval, conflict insertion/
+    // resolution, and the edit itself serialize in a consistent order.
     client = await db.pool.connect();
     await client.query('BEGIN');
+    const { rows: [locked] } = await client.query('SELECT * FROM field_entries WHERE id = $1 FOR UPDATE', [id]);
+    if (!locked) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'not_found' });
+    }
+    if (locked.review_status === 'approved' && !isReviewer) {
+      if (resolution === 'kept_server') await resolveOpenConflicts(client, id, req.user.id, 'kept_server');
+      await client.query('COMMIT');
+      return res.status(423).json({ error: 'locked', message: 'Approved entries can no longer be edited.', server: toApiEntry(locked) });
+    }
+    if (locked.version_number !== expected) {
+      await client.query('ROLLBACK');
+      client.release();
+      client = null;
+      return await sendConflict(locked);
+    }
     const resolved = resolution ? await resolveOpenConflicts(client, id, req.user.id, resolution) : 0;
 
     // Version check + write in ONE statement: if a second editor slips in
@@ -641,7 +657,7 @@ router.put('/entries/:id', requirePermission('field:submit_own'), async (req, re
       client = null;
       return await sendConflict(await loadEntry(id));
     }
-    if (v.entry_type==='story'||row.entry_type==='story') {
+    if (v.entry_type==='story'||locked.entry_type==='story') {
       await client.query('UPDATE field_entries SET is_public=FALSE WHERE id=$1',[id]);
       updated.rows[0].is_public=false;
     }
@@ -854,4 +870,5 @@ router.use((err, req, res, next) => {
 });
 
 module.exports = router;
+module.exports.toApiEntry = toApiEntry;
 module.exports.ENTRY_TYPES = ENTRY_TYPES;

@@ -45,6 +45,47 @@
   </form>
 </details>
 
+<% if (typeof standaloneMedia !== 'undefined' && standaloneMedia.length) { %>
+<section class="panel" aria-labelledby="pending-media-h">
+  <h2 id="pending-media-h">Uploaded images waiting to be published</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th scope="col">Preview</th><th scope="col">Alt text</th><th scope="col">Consent</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+        <% standaloneMedia.forEach(function (sm) { %>
+          <tr>
+            <td><img class="review-thumb" src="/admin/media/<%= sm.id %>/file" alt="<%= sm.alt_text || ('Image #' + sm.id) %>" width="96" loading="lazy"><br><span class="muted">#<%= sm.id %></span></td>
+            <td><%= sm.alt_text || 'No alt text' %></td>
+            <td>
+              <% if (!sm.requires_consent) { %>
+                <span class="badge badge-grey">Logo / non-person</span>
+              <% } else if (sm.consent_ready) { %>
+                <span class="badge badge-green">Consent verified</span>
+              <% } else { %>
+                <span class="badge badge-amber">Needs consent coverage</span>
+              <% } %>
+            </td>
+            <td class="actions">
+              <% if (sm.requires_consent && can('consent:manage')) { %>
+                <a class="btn btn-secondary" href="/admin/consent/coverage/media/<%= sm.id %>">Consent coverage</a>
+              <% } %>
+              <% if (can('cms:publish') && (!sm.requires_consent || sm.consent_ready)) { %>
+                <form method="post" action="/admin/media/<%= sm.id %>/publish">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="btn btn-primary">Publish</button>
+                </form>
+              <% } else if (!can('cms:publish')) { %>
+                <span class="muted">Needs publisher access to make public.</span>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<% } %>
+
 <section class="panel" aria-labelledby="new-tp-h">
   <h2 id="new-tp-h">Add team member, board member, or partner</h2>
   <form method="post" action="/admin/team" class="form-grid">

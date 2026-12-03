@@ -34,6 +34,13 @@ const EXAMPLES = {
   250: 'helps a WASH station serve more families',
 };
 
+// One plain line per fund, matching the wording on the Our Work pages.
+const FUND_BLURBS = {
+  education: { name: 'Education', line: 'Helping kids start school and stay there.', href: '/our-work/education' },
+  'water-shelter': { name: 'Water & Shelter', line: 'Clean water and safer homes for families.', href: '/our-work/water-shelter' },
+  jobs: { name: 'Local Jobs', line: 'Steady work for local people.', href: '/our-work/jobs' },
+};
+
 router.use((req, res, next) => (stripe.isEnabled() ? next() : next('router')));
 
 function baseUrl(req) {
@@ -51,6 +58,7 @@ function pageLocals(extra) {
     examples: EXAMPLES,
     frequencies: stripe.FREQUENCIES,
     funds: FUNDS,
+    blurbs: FUND_BLURBS,
     min: stripe.MIN_DOLLARS,
     max: stripe.MAX_DOLLARS,
     values: { amount: '50', custom: '', frequency: 'once', fund: 'general' },

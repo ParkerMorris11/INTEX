@@ -12,7 +12,15 @@
         <p class="give__summary-amount">$<%= Number(gift.dollars || 0).toLocaleString('en-US') %> <span class="give__summary-freq"><%= gift.monthly ? 'every month' : 'one time' %></span></p>
         <% if (gift.pillar) { %><p class="give__summary-note">For: <%= gift.pillar %></p><% } %>
       </div>
-      <p>With real giving switched on, this is where a donor would see their receipt and what happens next.</p>
+      <section class="give-more" aria-labelledby="next-heading">
+        <h2 id="next-heading" class="give-more__title">What happens next</h2>
+        <ol class="give-steps">
+          <li><strong>A receipt.</strong> With real giving on, Stripe would email one to the donor.</li>
+          <li><strong>The work.</strong> The gift would go to <%= gift.pillar || 'where it is needed most' %>, and the donor could follow it on the <a href="/map">impact map</a>.</li>
+          <li><strong>A person.</strong> A team member would write to say thank you. <a href="/get-involved/donor">Send us a message</a> if you want to talk now.</li>
+        </ol>
+      </section>
+      <p class="give__print"><button type="button" class="btn btn-secondary" onclick="window.print()">Print this page</button></p>
     <% } else { %>
       <p>The payment page did not report a finished gift. Nothing was charged.</p>
     <% } %>

@@ -35,7 +35,7 @@ test('header shows the bell with a count, the settings gear and the profile menu
   assert.doesNotMatch(res.text, /<script(?![^>]*\bsrc=)[^>]*>/);
 });
 
-test('sidebar groups Sync conflicts under Field results and keeps the nav always open', async () => {
+test('sidebar groups Sync conflicts under Field results and is a flat list with no collapsible groups', async () => {
   const res = await master.client.get('/admin');
   assert.match(res.text, /Field results[\s\S]*?href="\/admin\/conflicts"[\s\S]*?Website/);
   assert.doesNotMatch(res.text, /<details class="nav-group/);

@@ -30,13 +30,8 @@
     .auth-panel { display:none; }
     @media (min-width:900px) {
       .auth-form { flex:0 0 50%; padding:48px 80px 40px; }
-      .auth-panel { display:flex; flex:0 0 50%; background:var(--cream); padding:24px; }
-      .auth-panel div { flex:1; position:relative; overflow:hidden; background:var(--deep); border-radius:28px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; padding:48px; color:#fff; }
+      .auth-panel { display:block; flex:0 0 50%; position:relative; background:#4F6A82; }
       .auth-panel img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-      .auth-panel div::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(7,42,92,.55), rgba(7,42,92,.82)); z-index:1; }
-      .auth-panel b, .auth-panel span { position:relative; z-index:2; }
-      .auth-panel b { font-size:40px; line-height:1.1; letter-spacing:-.01em; max-width:520px; }
-      .auth-panel span { color:#C9D4E3; font-size:15px; }
     }
     .card { background:transparent; padding:0; }
     h1 { font-size:34px; line-height:1.1; letter-spacing:-.01em; margin:0 0 16px; color:var(--navy); }
@@ -89,6 +84,7 @@
 </head>
 <body>
   <div class="auth">
+  <aside class="auth-panel" aria-hidden="true"><img src="/img/auth-aerial.jpg" alt="" width="720" height="900" loading="lazy" decoding="async"></aside>
   <div class="auth-form">
   <a class="brand" href="/" aria-label="SR&amp;C home"><i aria-hidden="true"></i>SR&amp;C</a>
   <main>

@@ -216,6 +216,9 @@ async function showList() {
     }
   }
 
+  // Recheck the active route after async work so a sync refresh never replaces an open form.
+  if (location.hash && location.hash !== '#' && location.hash !== '#/') return;
+
   // replaceChildren() turns null into the text "null", so drop empty parts first.
   main.replaceChildren(...[
     h('h2', {}, 'Today'),

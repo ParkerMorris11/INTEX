@@ -76,7 +76,7 @@
   }
 
   /* ---------- 2. Count-up ---------- */
-  var COUNT_MS = 2000;
+  var COUNT_MS = 700;
 
   function runCount(el) {
     var finalText = el.textContent;
@@ -174,6 +174,7 @@
 
   /* ---------- 4. Hero poster and video (from the media host, full mode only) ---------- */
   var VIDEO_MIN_WIDTH = 900;
+  var POSTER_MIN_WIDTH = 600; /* tablets get the sharp poster too, even without the video */
   /* Real screen pixels (CSS width x pixel ratio), so a sharp laptop screen gets a sharp file. */
   var VIDEO_1080_PIXELS = 1200;
   var VIDEO_1440_PIXELS = 2400;
@@ -181,6 +182,7 @@
   var mediaHost = hero ? hero.getAttribute('data-media-host') : '';
   var posterDone = false;
   var videoDone = false;
+  var videoQueued = false;
 
   function mediaUrl(file) {
     return mediaHost + '/hero/' + file;
@@ -204,7 +206,7 @@
   /* Full mode: swap the small local poster for the sharp one. If it fails, nothing changes. */
   function loadPoster() {
     if (posterDone || !hero || !mediaHost) return;
-    if (window.innerWidth < VIDEO_MIN_WIDTH) return; /* phones keep the small local poster */
+    if (window.innerWidth < POSTER_MIN_WIDTH) return; /* phones keep the small local poster */
     posterDone = true;
     var box = hero.querySelector('.hero__media');
     if (!box) return;
@@ -292,10 +294,17 @@
     sync();
   }
 
-  /* The video waits for the window load event, so it never slows the first paint. */
+  /* The video waits for the page to be parsed and the browser to be idle, so it never slows the first paint. */
   function queueVideo() {
-    if (document.readyState === 'complete') buildVideo();
-    else window.addEventListener('load', buildVideo, { once: true });
+    if (videoQueued) return;
+    videoQueued = true;
+    /* Start once the page itself is parsed and the browser is idle, not after every image. */
+    function later() {
+      if (window.requestIdleCallback) window.requestIdleCallback(buildVideo, { timeout: 1500 });
+      else window.setTimeout(buildVideo, 300);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', later, { once: true });
+    else later();
   }
 
   /* ---------- Turning motion on and off ---------- */
@@ -322,6 +331,7 @@
   function refresh() {
     loadFonts();
     ensureSmallPoster();
+    if (root.getAttribute('data-mode') === 'full') loadPoster(); /* sharp poster even with reduced motion */
     var on = wanted();
     if (on && !active) turnOn();
     else if (!on && active) turnOff();

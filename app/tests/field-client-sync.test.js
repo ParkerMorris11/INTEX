@@ -1036,6 +1036,25 @@ test('another device\'s notes are copied down, edits and deletions follow, unsen
   assert.ok(await store.notes.get('mine-2'), 'unsent local edit is never dropped');
 });
 
+test('a PUT answered "deleted" removes the note here instead of calling it sent', async () => {
+  const { syncNotes } = await loadNotes();
+  await store.notes.put(local({ body: 'Edited after it was deleted elsewhere.' }));
+  await syncNotes(ME, async (url, opts = {}) => (opts.method === 'PUT' ? jsonRes(200, { deleted: true }) : { ok: false, status: 500, json: async () => ({}) }), FakeAuthError);
+  assert.equal(await store.notes.get(NOTE_ID), undefined);
+});
+
+test('every note write also sends the account in the X-Expected-User-Id header, DELETE included', async () => {
+  const { syncNotes } = await loadNotes();
+  await store.notes.put(local({ body: 'One.' }));
+  await store.notes.put(local({ local_id: OTHER_ID, deleted: true, body: '' }));
+  const seen = [];
+  await syncNotes(ME, async (url, opts = {}) => {
+    if (opts.method) seen.push([opts.method, opts.headers['X-Expected-User-Id']]);
+    return opts.method === 'DELETE' ? jsonRes(200, { deleted: true }) : opts.method === 'PUT' ? jsonRes(200, { note: {} }) : list([{ client_note_id: NOTE_ID, body: 'One.', recorded_at: '2026-12-03T10:00:00.000Z' }]);
+  }, FakeAuthError);
+  assert.deepEqual(seen.sort(), [['DELETE', '7'], ['PUT', '7']]);
+});
+
 test('a 401 stops the notes pass with a sign-out', async () => {
   const { syncNotes } = await loadNotes();
   await assert.rejects(syncNotes(ME, async () => jsonRes(401, {}), FakeAuthError), FakeAuthError);

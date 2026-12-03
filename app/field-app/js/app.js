@@ -103,10 +103,13 @@ function whenText(iso) {
 async function renderHeader(s = sync.getState()) {
   const { count, photoCount, failedPhotoCount, bytes } = await sync.pendingSummary(me ? me.id : null);
   const parts = [];
-  const unsentNotes = me ? (await store.notes.all()).filter((n) => n.owner_user_id === me.id && n.dirty).length : 0;
+  const myNotes = me ? (await store.notes.all()).filter((n) => n.owner_user_id === me.id && n.dirty) : [];
+  const unsentNotes = myNotes.filter((n) => !n.deleted).length;
+  const unsentDeletes = myNotes.length - unsentNotes; // deleted here, not yet told to the office
   if (count) parts.push(`${count} ${count === 1 ? 'entry' : 'entries'}`);
   if (photoCount) parts.push(`${photoCount} photo${photoCount === 1 ? '' : 's'}`);
   if (unsentNotes) parts.push(`${unsentNotes} note${unsentNotes === 1 ? '' : 's'}`);
+  if (unsentDeletes) parts.push(`${unsentDeletes} deleted note${unsentDeletes === 1 ? '' : 's'}`);
   if (parts.length) {
     pendingEl.textContent = `${parts.join(' + ')} not sent yet · ${formatBytes(bytes)}` +
       (failedPhotoCount ? ` (${failedPhotoCount} photo${failedPhotoCount === 1 ? '' : 's'} need attention)` : '');

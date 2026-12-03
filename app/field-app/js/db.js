@@ -67,7 +67,7 @@ async function withStores(names, mode, fn) {
       });
     tx.oncomplete = () => resolve(result);
     tx.onerror = () => reject(fnError || tx.error);
-    tx.onabort = () => reject(fnError || tx.error || new Error('Transaction aborted'));
+    tx.onabort = () => reject(fnError || tx.error || new Error('Could not save. Try again.'));
   });
 }
 

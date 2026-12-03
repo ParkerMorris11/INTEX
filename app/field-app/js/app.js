@@ -32,23 +32,23 @@ let ref = null;  // cached reference data (projects, pillars)
 // ---------------------------------------------------------------------------
 function syncBadge(e) {
   if (e.sync_state === 'conflict') return ['Conflict', 'conflict'];
-  if (e.sync_state === 'locked') return ['Approved — edit not applied', 'review'];
+  if (e.sync_state === 'locked') return ['Approved. Your change was not saved.', 'review'];
   // 'error' on a sent entry = a rejected photo (needs the user). On an unsent
   // entry it is a network failure that retries by itself, so it stays "Saved on phone".
-  if (e.sync_state === 'error' && e.server_id && !e.dirty) return ['Needs attention', 'conflict'];
-  if (e.review_status === 'returned' && !e.dirty) return ['Needs attention', 'review'];
-  if (e.sync_state === 'needs_fix') return ['Needs attention', 'review'];
+  if (e.sync_state === 'error' && e.server_id && !e.dirty) return ['Please check', 'conflict'];
+  if (e.review_status === 'returned' && !e.dirty) return ['Please check', 'review'];
+  if (e.sync_state === 'needs_fix') return ['Please check', 'review'];
   if (e.sync_state === 'photos_waiting') return ['Entry sent · photos waiting', 'syncing'];
-  if (e.sync_state === 'syncing') return ['Syncing', 'syncing'];
-  if (e.server_id && !e.dirty && e.sync_state === 'synced') return ['Synced', 'synced'];
+  if (e.sync_state === 'syncing') return ['Sending…', 'syncing'];
+  if (e.server_id && !e.dirty && e.sync_state === 'synced') return ['Sent', 'synced'];
   return ['Saved on phone', 'saved'];
 }
 
 function reviewBadge(e) {
   if (!e.server_id) return null;
   if (e.review_status === 'approved') return ['Approved', 'approved'];
-  if (e.review_status === 'returned') return ['Returned — please fix', 'returned'];
-  return ['Waiting for admin review', 'pending'];
+  if (e.review_status === 'returned') return ['Please fix this one', 'returned'];
+  return ['Waiting for a leader to check it', 'pending'];
 }
 
 function projectName(id) {
@@ -64,22 +64,22 @@ async function renderHeader(s = sync.getState()) {
   if (count) parts.push(`${count} ${count === 1 ? 'entry' : 'entries'}`);
   if (photoCount) parts.push(`${photoCount} photo${photoCount === 1 ? '' : 's'}`);
   if (parts.length) {
-    pendingEl.textContent = `${parts.join(' + ')} waiting · ${formatBytes(bytes)} to upload` +
+    pendingEl.textContent = `${parts.join(' + ')} not sent yet · ${formatBytes(bytes)}` +
       (failedPhotoCount ? ` (${failedPhotoCount} photo${failedPhotoCount === 1 ? '' : 's'} need attention)` : '');
   } else if (failedPhotoCount) {
     pendingEl.textContent = `${failedPhotoCount} photo${failedPhotoCount === 1 ? '' : 's'} need attention`;
   } else {
-    pendingEl.textContent = 'Everything is sent';
+    pendingEl.textContent = 'All your work is sent ✓';
   }
 
   banner.className = 'banner';
   banner.replaceChildren();
   if (!navigator.onLine) {
     banner.classList.add('offline');
-    banner.append('You are offline. Keep working — entries are saved on this phone.');
+    banner.append('No internet. Keep working. Your work is saved on this phone.');
   } else if (s.signedOut) {
     banner.classList.add('warn');
-    banner.append('Session expired — sign in to sync your saved entries. ',
+    banner.append('Please sign in again to send your work. ',
       h('a', { href: '/field/login' }, 'Sign in'));
   } else if (s.message && s.message !== 'All caught up.') {
     banner.classList.add('info');
@@ -88,7 +88,7 @@ async function renderHeader(s = sync.getState()) {
   banner.hidden = banner.childNodes.length === 0;
 
   syncBtn.disabled = s.running;
-  syncBtn.textContent = s.running ? 'Syncing…' : 'Sync now';
+  syncBtn.textContent = s.running ? 'Sending…' : 'Send now';
   userEl.textContent = me ? `Signed in as ${me.name}` : 'Not signed in';
 }
 
@@ -117,7 +117,7 @@ async function showList() {
         ps.length ? h('div', { class: 'entry-meta' }, `Photos: ${sent} of ${ps.length} uploaded`) : null,
         e.progress ? h('div', { class: 'entry-meta' }, e.progress) : null,
         rb ? h('span', { class: `badge small ${rb[1]}` }, rb[0]) : null,
-        e.review_status === 'returned' && e.reviewer_note ? h('p', { class: 'note' }, `Admin says: ${e.reviewer_note}`) : null,
+        e.review_status === 'returned' && e.reviewer_note ? h('p', { class: 'note' }, `Leader says: ${e.reviewer_note}`) : null,
         e.last_error && e.sync_state !== 'synced' ? h('p', { class: 'note' }, e.last_error) : null));
   });
 
@@ -131,7 +131,7 @@ async function showList() {
   main.replaceChildren(
     h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry'),
     h('h2', {}, 'My entries'),
-    items.length ? h('ul', { class: 'entry-list' }, items) : h('p', { class: 'empty' }, 'No entries yet. Tap "New entry" to start.'),
+    items.length ? h('ul', { class: 'entry-list' }, items) : h('p', { class: 'empty' }, 'No work yet. Tap "+ New entry" to start.'),
     otherNotice);
 }
 
@@ -248,8 +248,8 @@ async function start() {
     ref = (await store.meta.get('reference')) || null;
     wifiToggle.checked = await sync.getWifiOnly();
   } catch {
-    pendingEl.textContent = 'Storage unavailable';
-    main.replaceChildren(h('p', { class: 'empty' }, 'Offline storage is blocked in this browser (e.g. Private Browsing). Use a normal browser window.'));
+    pendingEl.textContent = 'Could not save. Try again.';
+    main.replaceChildren(h('p', { class: 'empty' }, 'This app can\'t save here. Open it in normal Chrome.'));
     return;
   }
 

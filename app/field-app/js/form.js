@@ -40,10 +40,10 @@ export const TYPES = {
   school_fees: {
     label: 'School enrollment',
     hint: 'Children registered, school fee receipt',
-    people: 'Children enrolled (fees paid)',
+    people: 'Children in school (fees paid)',
     notePlaceholder: 'School name and class',
     fields: [
-      { key: 'receipt_amount', label: 'Fee amount on the receipt', type: 'money' },
+      { key: 'receipt_amount', label: 'Money on the receipt', type: 'money' },
       { key: 'currency_code', label: 'Receipt currency', type: 'choice', options: [['SBD', 'SBD (Solomon $)'], ['USD', 'USD']], default: 'SBD' },
     ],
   },
@@ -215,7 +215,7 @@ export function renderForm(root, opts) {
   const gpsBtn = h('button', { type: 'button', class: 'btn secondary' }, 'Get GPS location');
   const placeIn = h('input', { type: 'text', name: 'location_note', value: d.location_note || '', maxlength: '300',
     placeholder: 'e.g. Auki village, near church' });
-  form.append(h('fieldset', {}, h('legend', {}, 'Location'), gpsStatus, gpsBtn, field('Place name (if no GPS)', placeIn)));
+  form.append(h('fieldset', {}, h('legend', {}, 'Location'), gpsStatus, gpsBtn, field('Place name (if the map can\'t find you)', placeIn)));
 
   function showGps() {
     gpsStatus.textContent = state.latitude !== null
@@ -256,7 +256,7 @@ export function renderForm(root, opts) {
     for (const p of all) {
       const who = p.consent.pending_consent ? 'Needs consent confirmation — private' : p.consent.no_people ? (p.consent.kind === 'receipt' ? 'Receipt' : 'Place / station (no people)')
         : `${p.consent.person_name}${p.consent.is_minor ? ' (child — guardian agreed)' : ''} · ${useLabel(p.consent.permitted_uses)}`;
-      const status = p.status === 'uploaded' ? 'Uploaded' : p.status === 'error' ? `Problem: ${p.last_error || 'upload failed'}` : 'Waiting to upload';
+      const status = p.status === 'uploaded' ? 'Sent ✓' : p.status === 'error' ? (p.last_error || 'Could not send. We will try again.') : 'Not sent yet';
       const canRemove = !readOnly && p.status !== 'uploaded';
       const canRetry = !readOnly && p.status === 'error' && typeof opts.onRetryPhoto === 'function';
       photoList.append(h('li', { class: 'photo-item' },
@@ -280,7 +280,7 @@ export function renderForm(root, opts) {
   }
 
   const consentPanel = buildConsentPanel(async (consent, file, status) => {
-    status.textContent = 'Shrinking photo…';
+    status.textContent = 'Making photo smaller…';
     try {
       const c = await compressPhoto(file);
       state.newPhotos.push({
@@ -397,7 +397,7 @@ function buildConsentPanel(onPhoto) {
   const guardianBlock = h('div', { class: 'guardian' },
     h('label', { class: 'check' }, guardianBox, h('span', {}, 'Parent or guardian says yes')),
     field('Guardian name', guardianName),
-    field('Relationship to the child', guardianRel));
+    field('How are you family to the child?', guardianRel));
   const peopleBlock = h('div', {},
     h('label', { class:'check' }, pendingConsent, h('span', {}, 'Consent is not ready — upload privately for staff follow-up')),
     h('label', { class: 'check' }, consentBox, h('span', {}, 'I asked, and they said yes to SR&C using this photo')),

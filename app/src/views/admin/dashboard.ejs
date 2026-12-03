@@ -242,13 +242,16 @@
     <div class="widget-body widget-body--map">
       <div id="admin-impact-map" class="admin-map-canvas" data-api="/api/public/map" data-geo="/data/solomon-islands.json">
         <div class="admin-map-fallback">
-          <p id="admin-map-status" class="admin-map-status" role="status" aria-live="polite">Loading public impact map…</p>
+          <p class="admin-map-status">Loading public impact map…</p>
           <noscript>
             <p class="muted">Map preview requires JavaScript. <a href="/map">Open the full impact map</a> to view the accessible record table.</p>
           </noscript>
         </div>
       </div>
-      <p class="widget-footnote muted">Public-safe records with rounded locations. Counts may differ from Verified impact totals.</p>
+      <div class="admin-map-foot">
+        <ul id="admin-map-legend" class="impact-legend" aria-label="Map key"></ul>
+        <p id="admin-map-status" class="admin-map-status widget-footnote muted" role="status" aria-live="polite">Public-safe records with rounded locations.</p>
+      </div>
     </div>
   </section>
 

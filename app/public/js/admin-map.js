@@ -93,14 +93,15 @@
   for (var lng = 156; lng <= 169; lng += 2) el('line', { x1: px(lng), y1: 0, x2: px(lng), y2: H, 'vector-effect': 'non-scaling-stroke' }, grid);
   for (var lat = -8; lat >= -12; lat -= 2) el('line', { x1: 0, y1: py(lat), x2: W, y2: py(lat), 'vector-effect': 'non-scaling-stroke' }, grid);
 
-  // Layers, bottom to top: shallow water, beach edge, land, inner "forest" shade, labels, pins.
+  // Layers, bottom to top: shallow water, beach edge, land, inner "forest" shade, pins, labels.
   var shallowG = el('g', { filter: 'url(#shallows)' }, view);
   var landG = el('g', { filter: 'url(#land-shade)' }, view);
   var forestClip = el('clipPath', { id: 'land-clip' }, defs);
   var forestG = el('g', { 'clip-path': 'url(#land-clip)' }, view);
-  var labelsG = el('g', { class: 'impact-labels' }, view);
   var placesG = el('g', { class: 'impact-places' }, view);
   var pinsG = el('g', { class: 'impact-pins' }, view);
+  // Town names sit above the pins on a pale plate so stacked pins never hide them.
+  var labelsG = el('g', { class: 'impact-labels', 'pointer-events': 'none' }, view);
 
   // ---- pan and zoom (viewBox) ---------------------------------------------
   var MAX_ZOOM = 14;
@@ -285,8 +286,9 @@
       // town labels for orientation (fixed on-screen size)
       [['Honiara', -9.43, 159.95], ['Gizo', -8.10, 156.84], ['Auki', -8.76, 160.70], ['Kirakira', -10.45, 161.92], ['Lata', -10.72, 165.80]].forEach(function (t) {
         var g = el('g', {}, labelsG);
-        el('circle', { r: 3.2, fill: '#FFFFFF', 'fill-opacity': '0.9' }, g);
-        var tx = el('text', { x: 7, y: 4, fill: '#FFFFFF', 'font-size': '12', 'font-weight': '600', 'paint-order': 'stroke', stroke: '#06224D', 'stroke-width': '3', 'stroke-linejoin': 'round' }, g);
+        var plate = el('rect', { x: 5, y: -8, width: t[0].length * 7.2 + 8, height: 16, rx: 8, fill: '#FFFFFF', 'fill-opacity': '0.9' }, g);
+        el('circle', { r: 3.2, fill: '#0B3A7E' }, g);
+        var tx = el('text', { x: 9, y: 4, fill: '#16202A', 'font-size': '11', 'font-weight': '600' }, g);
         tx.textContent = t[0];
         scaled.push([g, px(t[2]), py(t[1])]);
       });
@@ -498,7 +500,7 @@
   panelToggle.setAttribute('aria-controls', 'admin-map-layers-body');
   function setPanel(open) { panelToggle.setAttribute('aria-expanded', open ? 'true' : 'false'); panelBody.hidden = !open; }
   panelToggle.addEventListener('click', function () { setPanel(panelBody.hidden); });
-  setPanel(!(window.matchMedia && window.matchMedia('(max-width: 600px)').matches));
+  setPanel(false); // starts as one small button; staff open it when they need layers
   panel.appendChild(panelToggle);
   panel.appendChild(panelBody);
   mapEl.appendChild(panel);
@@ -510,7 +512,7 @@
     var parts = [];
     if (baseMode !== 'drawn') parts.push({ text: BASES[baseMode].credit, href: BASES[baseMode].href });
     var anyPlaces = Object.keys(placeVisible).some(function (k) { return placeVisible[k]; });
-    if (anyPlaces && baseMode !== 'streets') parts.push({ text: 'Places: \u00a9 OpenStreetMap contributors (ODbL)', href: 'https://www.openstreetmap.org/copyright' });
+    if (anyPlaces && baseMode !== 'streets') parts.push({ text: 'Places \u00a9 OpenStreetMap (ODbL)', href: 'https://www.openstreetmap.org/copyright' });
     credit.textContent = '';
     parts.forEach(function (part, i) {
       if (i) credit.appendChild(document.createTextNode(' \u00b7 '));

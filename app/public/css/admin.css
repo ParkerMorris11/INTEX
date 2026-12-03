@@ -1383,19 +1383,20 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
 @media (max-width: 600px) { .admin-map-canvas { height: 220px; min-height: 220px; flex: none; } }
 
 /* Impact map preview: drawn as SVG by default; optional OSM/EOX tiles for staff */
-.admin-map-canvas { border: 0; border-radius: 10px; background: #0A2E63; }
+.admin-map-canvas { border: 1px solid #E7E2D6; border-radius: 12px; background: #0A2E63; }
 .admin-map-canvas .impact-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .admin-map-canvas { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .admin-map-canvas.is-zoomed { touch-action: none; }
 .admin-map-canvas.is-dragging { cursor: grabbing; }
 .admin-map-canvas:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
-.impact-controls { position: absolute; top: 10px; right: 10px; z-index: 4; display: flex; flex-direction: column; gap: 1px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 14px rgba(4, 20, 46, 0.35); }
+.impact-controls { position: absolute; top: 10px; right: 10px; z-index: 4; display: flex; flex-direction: column; gap: 1px; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(4, 20, 46, 0.25); }
 .impact-controls button { width: 40px; height: 40px; border: 0; background: var(--white); color: var(--navy); font: 700 20px/1 inherit; cursor: pointer; }
-.impact-controls button:hover:not(:disabled) { background: #E8F0FC; }
+.impact-controls button:hover:not(:disabled) { background: #EFEBE0; }
 .impact-controls button:focus-visible { outline: 3px solid var(--sun); outline-offset: -3px; }
 .impact-controls button:disabled { color: #8A97A6; cursor: default; }
 
-.impact-layers { position: absolute; top: 10px; left: 10px; z-index: 4; max-width: calc(100% - 70px); background: rgba(255, 255, 255, 0.96); color: var(--ink); border-radius: 8px; padding: 8px 10px; box-shadow: 0 4px 14px rgba(4, 20, 46, 0.35); font-size: 0.72rem; cursor: default; }
+.impact-layers { position: absolute; top: 10px; left: 10px; z-index: 4; max-width: calc(100% - 70px); background: rgba(255, 255, 255, 0.96); color: var(--ink); border-radius: 10px; padding: 4px; box-shadow: 0 2px 8px rgba(4, 20, 46, 0.25); font-size: 0.72rem; cursor: default; }
+.impact-layers-body { padding: 4px 6px 6px; }
 .impact-layers-toggle { display: block; width: 100%; min-height: 32px; padding: 4px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--navy); font-weight: 700; font-size: 0.78rem; text-align: left; cursor: pointer; }
 .impact-layers-toggle::after { content: " \25BE"; }
 .impact-layers-toggle[aria-expanded="true"]::after { content: " \25B4"; }
@@ -1403,7 +1404,7 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
 .impact-layers-body[hidden] { display: none; }
 .impact-layers-body { margin-top: 4px; }
 .impact-base { display: flex; gap: 2px; margin-bottom: 6px; }
-.impact-base button { flex: 1; min-height: 32px; padding: 4px 8px; border: 1px solid #C7D3E6; background: var(--white); color: var(--navy); font-weight: 600; font-size: 0.72rem; line-height: 1; cursor: pointer; }
+.impact-base button { flex: 1; min-height: 32px; padding: 4px 8px; border: 1px solid #E7E2D6; background: var(--white); color: var(--navy); font-weight: 600; font-size: 0.72rem; line-height: 1; cursor: pointer; }
 .impact-base button:first-child { border-radius: 6px 0 0 6px; }
 .impact-base button:last-child { border-radius: 0 6px 6px 0; }
 .impact-base button[aria-pressed="true"] { background: var(--navy); color: var(--white); border-color: var(--navy); }

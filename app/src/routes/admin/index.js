@@ -584,6 +584,16 @@ router.post('/review/:id/approve', requirePermission('field:review_all'), async 
           RETURNING fe.id, fe.is_public, fe.version_number`,
         [id, req.user.id]
       );
+      // Approving bumps version_number, but it does not change what the
+      // people on the entry agreed to. Move verified coverage to the new
+      // version so an approved, consented story is not hidden until someone
+      // re-verifies it. Only coverage that was current at the version being
+      // approved moves; coverage already stale from an edit stays stale.
+      await client.query(
+        `UPDATE consent_items SET covered_source_version = $2
+          WHERE field_entry_id = $1 AND coverage_verified AND covered_source_version = $3`,
+        [id, result.rows[0].version_number, row.version_number]
+      );
       await logAudit(req, 'FIELD_ENTRY_APPROVED', 'field_entries', id, {
         is_public: result.rows[0].is_public,
         from_version: row.version_number,

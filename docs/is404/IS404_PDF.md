@@ -166,9 +166,13 @@ Tags:
 
 *Captured 2026-12-02 16:54 MST from the RDS console in `ap-southeast-2`, cropped to the table (no account ID in frame). All five required columns are readable: `srca-db`, `Available`, `Instance`, `PostgreSQL`, `ap-southeast-2b`.*
 
-![RDS Connectivity and Security](/Users/parkermorris/.srca-work/is404-evidence/rds-connectivity.png)
+![RDS security group rules: inbound only from the app security group](evidence/rds-connectivity-2026-12-02.png)
 
-![RDS Configuration](/Users/parkermorris/.srca-work/is404-evidence/rds-configuration.png)
+*Captured 2026-12-02 17:03 MST. Inbound is allowed only from the app's EC2 security group; the instance sits in `ap-southeast-2b`. The console also shows Internet access gateway: Disabled.*
+
+![RDS configuration: PostgreSQL 16.13, db.t4g.micro, encrypted storage](evidence/rds-configuration-2026-12-02.png)
+
+*Captured 2026-12-02 17:03 MST. Automated backups are enabled with 7-day retention (Maintenance & backups tab, same time).*
 
 ---
 

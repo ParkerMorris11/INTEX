@@ -510,6 +510,20 @@ export async function syncNow({ force = false } = {}) {
     emit();
     let me = null;
     try {
+      if (await store.meta.get('pending_logout')) {
+        try {
+          const res = await fetch('/logout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ entry: 'field' }),
+          });
+          if (res.ok || res.status < 500) {
+            await store.meta.set('pending_logout', false).catch(() => {});
+          }
+        } catch { /* still offline/unreachable: stay locked */ }
+        throw new AuthError('Signed out on this phone.');
+      }
       me = await fetchMe();
       fetchMeFailures = 0;
       nextFetchMeRetryAt = null;
@@ -562,6 +576,9 @@ export async function syncNow({ force = false } = {}) {
         nextFetchMeRetryAt = null;
         state.signedOut = true;
         state.message = 'Please sign in again to send your work.';
+        // Lock the local UI immediately on a shared phone while keeping unsent work safe.
+        await store.meta.set('me', null).catch(() => {});
+        me = null;
         // Put anything left mid-flight back to "waiting"; nothing is deleted.
         for (const e of await store.entries.all()) {
           if (e.sync_state !== 'syncing') continue;

@@ -314,15 +314,19 @@ signOutBtn.addEventListener('click', async () => {
   // Clear cached user identity so another person on a shared phone cannot
   // record entries under the previous user while offline. Never clear entries/photos.
   await store.meta.set('me', null).catch(() => {});
+  await store.meta.set('pending_logout', true).catch(() => {});
   me = null;
   try {
-    await fetch('/logout', {
+    const res = await fetch('/logout', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ entry: 'field' }),
     });
-  } catch { /* offline: the cookie stays until it expires */ }
+    if (res.ok || res.status < 500) {
+      await store.meta.set('pending_logout', false).catch(() => {});
+    }
+  } catch { /* offline: pending_logout keeps the UI locked until /logout succeeds */ }
   location.href = '/field/login';
 });
 

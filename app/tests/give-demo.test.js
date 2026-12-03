@@ -71,7 +71,7 @@ test('on: the page says it is a demo, is not indexed, and the CSP allows only St
 
 test('a preset one-time gift asks Stripe for a payment session and redirects to checkout.stripe.com', async () => {
   switchOn();
-  fakeStripe({ id: 'cs_test_abc1234567890', url: 'https://checkout.stripe.com/c/pay/cs_test_abc1234567890' });
+  fakeStripe({ id: 'cs_test_abc1234567890', livemode: false, url: 'https://checkout.stripe.com/c/pay/cs_test_abc1234567890' });
   const res = await formPost(h.client(), { amount: '50', frequency: 'once', fund: 'education' });
   assert.equal(res.status, 303);
   assert.equal(res.headers.get('location'), 'https://checkout.stripe.com/c/pay/cs_test_abc1234567890');
@@ -89,7 +89,7 @@ test('a preset one-time gift asks Stripe for a payment session and redirects to 
 
 test('a monthly custom amount becomes a subscription session', async () => {
   switchOn();
-  fakeStripe({ id: 'cs_test_abc1234567890', url: 'https://checkout.stripe.com/c/pay/x' });
+  fakeStripe({ id: 'cs_test_abc1234567890', livemode: false, url: 'https://checkout.stripe.com/c/pay/x' });
   const res = await formPost(h.client(), { amount: 'other', custom_amount: '75', frequency: 'monthly', fund: 'general' });
   assert.equal(res.status, 303);
   const b = calls[0].body;

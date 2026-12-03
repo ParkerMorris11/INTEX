@@ -109,9 +109,9 @@ async function createCheckoutSession({ dollars, frequency, pillarLabel, baseUrl 
   else pairs.push(['submit_type', 'donate']);
 
   const session = await call('POST', '/checkout/sessions', pairs);
-  // Only ever send the visitor to Stripe's own checkout host.
-  if (!session || typeof session.url !== 'string' || !session.url.startsWith(CHECKOUT_HOST)) {
-    throw new Error('Stripe did not return a checkout address.');
+  // Only ever send the visitor to Stripe's own TEST-mode checkout host.
+  if (!session || session.livemode !== false || typeof session.url !== 'string' || !session.url.startsWith(CHECKOUT_HOST)) {
+    throw new Error('Stripe did not return a test-mode checkout address.');
   }
   return { id: session.id, url: session.url };
 }
@@ -120,6 +120,7 @@ async function createCheckoutSession({ dollars, frequency, pillarLabel, baseUrl 
 async function getCheckoutSession(sessionId) {
   if (!/^cs_test_[A-Za-z0-9]{10,200}$/.test(String(sessionId || ''))) return null;
   const s = await call('GET', `/checkout/sessions/${encodeURIComponent(sessionId)}`);
+  if (!s || s.livemode !== false) return null;
   return {
     id: s.id,
     paid: s.payment_status === 'paid',

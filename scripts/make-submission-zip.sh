@@ -35,7 +35,8 @@ rm -rf "$STAGE/app/node_modules" "$STAGE/app/.localpg" "$STAGE/app/uploads" \
 # photo catalogue and the text of client documents, and any draft client emails.
 # The photos the site itself serves (under app/) are kept, or the app would not run.
 rm -rf "$STAGE/docs/client-photos" "$STAGE/docs/client-emails" "$STAGE/docs/updates" \
-       "$STAGE/docs/context/PRESENTATION_DECKS_DIGEST.md"
+       "$STAGE/docs/context/PRESENTATION_DECKS_DIGEST.md" \
+       "$STAGE/docs/branding/brand-guide-v1/kit/docs/README.md"
 find "$STAGE" -type f \( -iname "*transcript*" -o -iname "*client-email*" -o -iname "*client_email*" \) -delete
 find "$STAGE" -type d \( -name node_modules -o -name .git -o -name .localpg \) -prune -exec rm -rf {} +
 find "$STAGE" -type f \( -name ".env" -o \( -name ".env.*" ! -name ".env.example" \) \
@@ -50,7 +51,7 @@ BAD="$(find "$STAGE" \( -name ".env" -o \( -name ".env.*" ! -name ".env.example"
        -o -name "*.key" -o -name node_modules \
        -o -name .git -o -name .localpg \) -print)"
 BAD="$BAD$(find "$STAGE" -type f \( -iname "*transcript*" -o -iname "*client-email*" -o -iname "*client_email*" \) -print)"
-for p in docs/client-photos docs/client-emails docs/updates docs/context/PRESENTATION_DECKS_DIGEST.md; do
+for p in docs/client-photos docs/client-emails docs/updates docs/context/PRESENTATION_DECKS_DIGEST.md docs/branding/brand-guide-v1/kit/docs/README.md; do
   if [ -e "$STAGE/$p" ]; then BAD="$BAD
 $STAGE/$p"; fi
 done
@@ -73,7 +74,7 @@ done
 # Check the finished archive too.
 if unzip -Z1 "$OUTPATH" | grep -v '\.env\.example$' \
    | grep -v '^app/certs/rds-ap-southeast-2-bundle\.pem$' \
-   | grep -E '(^|/)(\.env($|\.)|node_modules/|\.git/|\.localpg/)|\.log$|\.pem$|\.key$|^docs/client-photos/|^docs/client-emails/|^docs/updates/|^docs/context/PRESENTATION_DECKS_DIGEST\.md$' | grep -q .; then
+   | grep -E '(^|/)(\.env($|\.)|node_modules/|\.git/|\.localpg/)|\.log$|\.pem$|\.key$|^docs/client-photos/|^docs/client-emails/|^docs/updates/|^docs/context/PRESENTATION_DECKS_DIGEST\.md$|^docs/branding/brand-guide-v1/kit/docs/README\.md$' | grep -q .; then
   echo "ERROR: excluded files found in archive; deleting it" >&2
   rm -f "$OUTPATH"
   exit 1

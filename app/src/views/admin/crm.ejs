@@ -14,7 +14,22 @@
     return String(t).replace(/_/g, ' ').replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
   }
   function statusClass(s) { return s === 'Closed' ? 'badge-grey' : (s === 'New' ? 'badge-amber' : (s === 'Partner-Donor' ? 'badge-green' : 'badge-blue')); }
+  function initials(n) {
+    const parts = String(n || '?').trim().split(/\s+/).filter(Boolean);
+    return ((parts[0] || '?').charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : '')).toUpperCase();
+  }
+  function relTime(d) {
+    if (!d) return '';
+    const mins = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000));
+    if (mins < 60) return mins <= 1 ? 'just now' : mins + ' min ago';
+    if (mins < 1440) return Math.round(mins / 60) + ' h ago';
+    const days = Math.round(mins / 1440);
+    return days < 30 ? days + ' d ago' : fmtDate(d);
+  }
+  function typePill(t) { return t === 'donor' || t === 'funder' ? 'type-donor' : (t === 'university' ? 'type-university' : (t === 'business' ? 'type-business' : 'type-other')); }
+  function preview(m) { const t = String(m || '').replace(/\s+/g, ' ').trim(); return t.length > 140 ? t.slice(0, 137) + '…' : t; }
   const f = filters || {};
+  const rc = locals.railCounts || null;
   const draft = newInquiryDraft || {};
 
   function buildQs(overrides) {
@@ -182,12 +197,27 @@
 </details>
 <% } %>
 
-<nav class="quick-views" aria-label="Quick views">
-  <a class="quick-view-link" href="/admin/crm"<%= !hasAnyFilter ? ' aria-current="true"' : '' %>>All inquiries</a>
-  <a class="quick-view-link" href="/admin/crm?overdue=1"<%= f.overdue === '1' && chips.length === 1 ? ' aria-current="true"' : '' %>>Overdue</a>
-  <a class="quick-view-link" href="/admin/crm?owner=unassigned"<%= f.owner === 'unassigned' && chips.length === 1 ? ' aria-current="true"' : '' %>>Unassigned</a>
-  <a class="quick-view-link" href="/admin/crm?mine=1"<%= f.mine === '1' && chips.length === 1 ? ' aria-current="true"' : '' %>>Assigned to me</a>
-</nav>
+<div class="triage">
+<aside class="triage-rail" aria-label="Triage views">
+  <h2 class="triage-rail-title">Inbox</h2>
+  <nav aria-label="Quick views">
+    <ul class="triage-views">
+      <% [
+        { label: 'All inquiries', n: rc && rc.open, href: urlWith({ mine: '', overdue: '', owner: '', spam: '', status: '', page: '' }), cur: !f.mine && !f.overdue && !f.owner && !f.spam && !f.status },
+        { label: 'Assigned to me', n: rc && rc.mine, href: urlWith({ mine: '1', overdue: '', owner: '', spam: '', status: '', page: '' }), cur: f.mine === '1' },
+        { label: 'Overdue', n: rc && rc.overdue, href: urlWith({ overdue: '1', mine: '', owner: '', spam: '', status: '', page: '' }), cur: f.overdue === '1', alert: true },
+        { label: 'Unassigned', n: rc && rc.unassigned, href: urlWith({ owner: 'unassigned', mine: '', overdue: '', spam: '', status: '', page: '' }), cur: f.owner === 'unassigned' },
+        { label: 'Spam', n: rc && rc.spam, href: urlWith({ spam: 'flagged', mine: '', overdue: '', owner: '', status: '', page: '' }), cur: f.spam === 'flagged' }
+      ].forEach(function (v) { %>
+        <li><a class="triage-view<%= v.alert && v.n ? ' is-alert' : '' %>" href="<%= v.href %>"<% if (v.cur) { %> aria-current="true"<% } %>>
+          <span><%= v.label %></span><% if (v.n !== null && v.n !== undefined) { %><span class="triage-count num"><%= v.n %></span><% } %>
+        </a></li>
+      <% }) %>
+    </ul>
+  </nav>
+  <p class="muted triage-rail-note">Counts cover the whole queue. Replies are due within 5 business days.</p>
+</aside>
+<div class="triage-main">
 
 <% if (f.filterError) { %>
   <div class="flash flash-error" role="alert"><%= f.filterError %></div>
@@ -296,59 +326,53 @@
     <p><a class="btn btn-secondary" href="<%= urlWith({}) %>">Try again</a></p>
   </div>
 <% } else if (!total) { %>
-  <div class="panel">
+  <div class="panel empty-state">
+    <svg class="empty-art" width="96" height="96" viewBox="0 0 96 96" fill="none" aria-hidden="true" focusable="false">
+      <rect x="14" y="26" width="68" height="46" rx="8" stroke="currentColor" stroke-width="3"/>
+      <path d="M14 52h18l5 8h22l5-8h18" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="72" cy="24" r="10" fill="var(--white)" stroke="currentColor" stroke-width="3"/>
+      <path d="M68 24h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </svg>
     <% if (hasAnyFilter) { %>
-      <p class="empty">No inquiries match these filters.</p>
-      <p><a class="btn btn-secondary" href="/admin/crm">Clear all filters</a></p>
+      <h2>No matching inquiries</h2>
+      <p class="muted">Nothing fits these filters. Remove a filter or start over.</p>
+      <p><a class="btn btn-secondary" href="/admin/crm">Clear filters</a></p>
     <% } else { %>
-      <p class="empty">No inquiries yet.</p>
+      <h2>No inquiries yet</h2>
+      <p class="muted">New inquiries from the website and logged calls show up here.</p>
       <% if (locals.canEditCrm) { %>
         <p><a class="btn btn-primary" href="#new-inquiry">Log the first inquiry</a></p>
       <% } %>
     <% } %>
   </div>
 <% } else { %>
-  <p class="muted num">Showing <%= startRow %>–<%= endRow %> of <%= total.toLocaleString('en-US') %> matching inquiries.</p>
-  <div class="table-wrap" role="region" aria-label="Inquiries table" tabindex="0">
-    <table class="data-table">
-      <caption class="visually-hidden">Inquiries</caption>
-      <thead>
-        <tr>
-          <th scope="col" aria-sort="<%= ariaSortFor('name') %>">
-            <a href="<%= sortHref('name') %>">Contact &amp; ID</a>
-          </th>
-          <th scope="col" aria-sort="<%= ariaSortFor('received') %>">
-            <a href="<%= sortHref('received') %>">Received (UTC)</a>
-          </th>
-          <th scope="col">Type</th>
-          <th scope="col">Pillar</th>
-          <th scope="col">Giving range (USD)</th>
-          <th scope="col">Owner</th>
-          <th scope="col">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% inquiries.forEach(function (i) { %>
-          <tr>
-            <td>
-              <a href="/admin/crm/<%= i.id %>"><strong><%= i.contact_name %></strong> <span class="num">#<%= i.id %></span></a><br>
-              <span class="muted"><%= i.organization_name || i.contact_email %></span>
-            </td>
-            <td class="num"><%= fmtDate(i.created_at) %></td>
-            <td><%= label(i.inquiry_type) %></td>
-            <td><%= i.pillar_name || '–' %></td>
-            <td><%= i.giving_masked ? 'Hidden' : (i.giving_range || '–') %></td>
-            <td><%= i.owner_name || 'Unassigned' %></td>
-            <td>
-              <span class="badge <%= statusClass(i.status) %>"><%= i.status %></span>
-              <% if (i.overdue) { %><span class="badge badge-red"><span aria-hidden="true">&#9650;</span> Overdue</span><% } %>
-              <% if (i.is_spam_suspected) { %><span class="badge badge-grey">Possible spam</span><% } %>
-            </td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  </div>
+  <p class="muted num">Showing <%= startRow %>–<%= endRow %> of <%= total.toLocaleString('en-US') %> matching inquiries.
+    <a href="<%= sortHref('received') %>">Sort: <%= f.sort === 'oldest' ? 'oldest first' : 'newest first' %></a> ·
+    <a href="<%= sortHref('name') %>">Name A–Z</a></p>
+  <ul class="inbox-list" aria-label="Inquiries">
+    <% inquiries.forEach(function (i) { %>
+      <li class="inbox-row<%= i.overdue ? ' is-overdue' : '' %>">
+        <span class="inbox-avatar" aria-hidden="true"><%= initials(i.contact_name) %></span>
+        <div class="inbox-body">
+          <div class="inbox-top">
+            <a class="inbox-name" href="/admin/crm/<%= i.id %>"><strong><%= i.contact_name %></strong> <span class="num">#<%= i.id %></span></a>
+            <span class="inbox-org muted"><%= i.organization_name || i.contact_email %></span>
+            <time class="inbox-time num muted" datetime="<%= new Date(i.created_at).toISOString() %>" title="<%= fmtDate(i.created_at) %> (UTC)"><%= relTime(i.created_at) %></time>
+          </div>
+          <p class="inbox-preview"><%= preview(i.message) %></p>
+          <div class="inbox-meta">
+            <span class="type-pill <%= typePill(i.inquiry_type) %>"><%= label(i.inquiry_type) %></span>
+            <span class="badge <%= statusClass(i.status) %>"><%= i.status %></span>
+            <% if (i.overdue) { %><span class="badge badge-red"><span aria-hidden="true">&#9650;</span> Overdue</span><% } %>
+            <% if (i.is_spam_suspected) { %><span class="badge badge-grey">Possible spam</span><% } %>
+            <% if (i.pillar_name) { %><span class="muted"><%= i.pillar_name %></span><% } %>
+            <span class="muted">Giving: <%= i.giving_masked ? 'Hidden' : (i.giving_range || '–') %></span>
+            <span class="inbox-owner"><%= i.owner_name ? 'Owner: ' + i.owner_name : 'Unassigned' %></span>
+          </div>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
 
   <% if (totalPages > 1) { %>
     <nav class="pagination" aria-label="Pagination">
@@ -364,4 +388,6 @@
     </nav>
   <% } %>
 <% } %>
+</div>
+</div>
 <%- include('../layouts/admin-bottom') %>

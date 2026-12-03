@@ -73,7 +73,15 @@
 }) %>
 
 <% if (!entries.length) { %>
-  <div class="panel"><p class="empty">Nothing to review. Nice work.</p></div>
+  <div class="panel empty-state">
+    <svg class="empty-art" width="96" height="96" viewBox="0 0 96 96" fill="none" aria-hidden="true" focusable="false">
+      <circle cx="48" cy="48" r="32" stroke="currentColor" stroke-width="3"/>
+      <path d="M34 49l9 9 20-22" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M16 18l4 4M80 18l-4 4M48 8v5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <h2>All caught up</h2>
+    <p class="muted">Nothing is waiting for review. Nice work.</p>
+  </div>
 <% } else { %>
   <div class="table-wrap" role="region" aria-label="Field entries waiting for review" tabindex="0">
     <table class="data-table">

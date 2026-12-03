@@ -940,7 +940,7 @@ function crmFilters(query, user) {
 
 const CRM_SELECT = `
   SELECT i.id, i.inquiry_type, i.status, i.owner_user_id, i.giving_range,
-         i.university_program,
+         i.university_program, i.message,
          i.created_at, i.last_human_response_at, i.auto_reply_sent_at,
          i.triage_source, i.is_spam_suspected, i.partnership_fit,
          pl.slug AS pillar_slug, pl.name AS pillar_name,
@@ -1038,6 +1038,24 @@ router.get('/crm', canViewCrm, async (req, res, next) => {
       queryError = 'Could not load inquiries right now. Please refresh to try again.';
     }
 
+    // Live counts for the triage rail. Counts match each rail link's exact filter predicate.
+    let railCounts = null;
+    try {
+      const { rows: [c] } = await db.query(
+        `SELECT COUNT(*)::int AS open,
+                COUNT(*) FILTER (WHERE i.owner_user_id = $1)::int AS mine,
+                COUNT(*) FILTER (WHERE i.owner_user_id IS NULL)::int AS unassigned,
+                COUNT(*) FILTER (WHERE i.is_spam_suspected)::int AS spam,
+                COUNT(*) FILTER (WHERE f.is_overdue)::int AS overdue
+           FROM inquiries i
+           LEFT JOIN inquiry_flags f ON f.inquiry_id = i.id`,
+        [req.user.id]
+      );
+      railCounts = c;
+    } catch (err) {
+      console.error('[admin/crm] rail counts failed:', err.message);
+    }
+
     const newInquiryDraft = req.session && req.session.newInquiryDraft ? req.session.newInquiryDraft : null;
     if (req.session && req.session.newInquiryDraft) delete req.session.newInquiryDraft;
 
@@ -1049,6 +1067,7 @@ router.get('/crm', canViewCrm, async (req, res, next) => {
       totalCount,
       totalPages,
       queryError,
+      railCounts,
       newInquiryDraft,
       statuses: INQUIRY_STATUSES,
       types: triageRules.INQUIRY_TYPES,

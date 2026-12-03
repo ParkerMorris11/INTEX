@@ -75,9 +75,9 @@
   </div>
 </dl>
 
-<div class="two-col">
-  <div>
-    <section class="panel" aria-labelledby="msg-h">
+<div class="two-col thread-layout">
+  <div class="thread-pane">
+    <section class="panel thread-message" aria-labelledby="msg-h">
       <h2 id="msg-h">Message &amp; details</h2>
       <p class="message-body"><%= i.message %></p>
       <dl class="facts">
@@ -114,7 +114,7 @@
       </dl>
     </section>
 
-    <section class="panel" aria-labelledby="notes-h">
+    <section class="panel thread-notes" aria-labelledby="notes-h">
       <div class="page-title-row">
         <h2 id="notes-h">Internal staff notes</h2>
         <%- include('_help', {
@@ -144,7 +144,7 @@
       <% if (!notes.length) { %>
         <p class="muted">No notes yet.</p>
       <% } else { %>
-        <ul class="note-list">
+        <ul class="note-list note-cards">
           <% notes.forEach(function (n) {
                var canDelete = editable && (seesMoney || (!n.is_financial && String(n.author_user_id) === String(currentUserId))); %>
             <li>
@@ -186,7 +186,20 @@
     <% } %>
   </div>
 
-  <div>
+  <aside class="inspector-pane" aria-label="Contact &amp; details">
+    <section class="panel inspector-contact" aria-labelledby="contact-h">
+      <h2 id="contact-h">Contact &amp; details</h2>
+      <p class="inspector-name"><span class="inbox-avatar" aria-hidden="true"><%= String(i.contact_name || '?').trim().split(/\s+/).map(function (w, k, a) { return (k === 0 || k === a.length - 1) ? w.charAt(0) : ''; }).join('').toUpperCase() %></span>
+        <span><strong><%= i.contact_name %></strong><br><span class="muted"><%= i.organization_name || label(i.inquiry_type) %></span></span></p>
+      <dl class="facts">
+        <dt>Email</dt><dd><a href="mailto:<%= i.contact_email %>"><%= i.contact_email %></a></dd>
+        <dt>Pillar</dt><dd><%= i.pillar_name || 'General' %></dd>
+        <dt>Giving</dt><dd><%= i.giving_masked ? 'Hidden (needs financial access)' : (i.giving_range || '–') %></dd>
+        <dt>Status</dt><dd><%= i.status %></dd>
+        <dt>Owner</dt><dd><%= i.owner_name || 'Unassigned' %></dd>
+      </dl>
+      <% if (editable) { %><p><a href="/admin/crm/<%= i.id %>/draft-reply">Open saved reply draft</a></p><% } %>
+    </section>
     <% if (editable) { %>
     <section class="panel" aria-labelledby="status-h">
       <h2 id="status-h">Status</h2>
@@ -313,6 +326,6 @@
       </form>
     </section>
     <% } %>
-  </div>
+  </aside>
 </div>
 <%- include('../layouts/admin-bottom') %>

@@ -38,6 +38,7 @@
         { href: '/admin/corrections', label: 'Result corrections', icon: 'edit', show: can('field:review_all') || can('cms:edit') },
         { href: '/admin/donor-updates', label: 'Donor updates', icon: 'heart', show: can('field:review_all') && can('crm:view_financials') },
         { href: '/admin/gifts', label: 'Demo gifts', icon: 'heart', show: can('crm:view_financials') },
+        { href: '/admin/conflicts', label: 'Sync conflicts', icon: 'alert', show: can('field:review_all') },
       ],
     },
     {
@@ -47,7 +48,7 @@
         { href: '/admin/businesses', label: 'Businesses & projects', icon: 'briefcase', show: hasCms },
         { href: '/admin/stories', label: 'Stories', icon: 'book', show: hasCms },
         { href: '/admin/team', label: 'Team & partners', icon: 'users', show: hasCms },
-        { href: '/admin/documents', label: 'Accountability documents', icon: 'file', show: hasCms },
+        { href: '/admin/documents', label: 'Accountability docs', icon: 'file', show: hasCms },
       ],
     },
     {
@@ -73,14 +74,13 @@
         { href: '/admin/settings/ai', label: 'AI helper', icon: 'sliders', show: !!locals.isMaster },
         { href: '/admin/reference-data', label: 'Reference data', icon: 'database', show: can('roles:manage') },
         { href: '/admin/email-templates', label: 'Email templates', icon: 'mail', show: can('roles:manage') },
-        { href: '/admin/conflicts', label: 'Sync conflicts', icon: 'alert', show: can('field:review_all') },
       ],
     },
   ];
 
   const navGroups = rawGroups
     .map(function (g) {
-      return { title: g.title, items: g.items.filter(function (i) { return i.show; }) };
+      return { title: g.title, slug: g.title.toLowerCase().replace(/[^a-z]+/g, '-'), items: g.items.filter(function (i) { return i.show; }) };
     })
     .filter(function (g) { return g.items.length > 0; });
 
@@ -93,6 +93,16 @@
   const userRolesText = (locals.user && Array.isArray(user.roles))
     ? user.roles.map(function (r) { return typeof r === 'string' ? r : (r.role_name || r.name); }).filter(Boolean).join(', ')
     : '';
+
+  const nameText = (locals.user && user.name) ? String(user.name).trim() : '';
+  const firstName = nameText ? nameText.split(/\s+/)[0] : '';
+  const initials = nameText ? nameText.split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase() : 'S';
+  const primaryRole = userRolesText ? userRolesText.split(', ')[0] : '';
+  const bellData = locals.bell || { inquiries: 0, conflicts: 0 };
+  const bellRows = [];
+  if (bellData.inquiries > 0) bellRows.push({ href: '/admin/crm', label: bellData.inquiries === 1 ? 'Open inquiry' : 'Open inquiries', count: bellData.inquiries });
+  if (bellData.conflicts > 0) bellRows.push({ href: '/admin/conflicts', label: bellData.conflicts === 1 ? 'Sync conflict' : 'Sync conflicts', count: bellData.conflicts });
+  const bellTotal = bellData.inquiries + bellData.conflicts;
 %>
 <!doctype html>
 <html lang="en">
@@ -116,17 +126,16 @@
   <a class="skip-link" href="#admin-main">Skip to main content</a>
   <div class="admin-shell">
     <aside class="admin-sidebar" aria-label="Staff portal navigation">
-      <a class="admin-brand" href="/admin">SR<span>&amp;</span>C <small>Staff portal</small></a>
-      <button type="button" class="cmd-trigger" id="cmd-open" aria-haspopup="dialog" aria-controls="cmd-palette" hidden>
-        <span>Search / Jump…</span><kbd id="cmd-kbd">Ctrl K</kbd>
-      </button>
+      <a class="admin-brand" href="/admin" aria-label="Solomon Rise and Care Association, staff portal home">
+        <img src="/img/brand/srca-logo-horizontal-solomon-flag-reverse.svg" width="176" height="54" alt="">
+      </a>
       <div class="desktop-nav-wrap">
-        <%- include('./_admin-nav', { navGroups, isActive }) %>
+        <%- include('./_admin-nav', { navGroups, isActive, navUid: 'd' }) %>
       </div>
       <details class="mobile-nav">
         <summary class="mobile-nav-summary">Menu<% if (locals.title) { %> · <span class="mobile-nav-current"><%= locals.title %></span><% } %></summary>
         <div class="mobile-nav-panel">
-          <%- include('./_admin-nav', { navGroups, isActive }) %>
+          <%- include('./_admin-nav', { navGroups, isActive, navUid: 'm' }) %>
         </div>
       </details>
     </aside>
@@ -140,29 +149,60 @@
         <p class="cmd-hint muted"><kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>Enter</kbd> open · <kbd>Esc</kbd> close</p>
       </form>
     </dialog>
+    <%# Help dialog: opened from the profile menu by admin.js. Static text only. %>
+    <dialog id="admin-help" class="cmd-palette help-dialog" aria-labelledby="admin-help-title">
+      <form method="dialog" class="help-form">
+        <h2 id="admin-help-title">Help &amp; shortcuts</h2>
+        <dl class="help-list">
+          <dt><kbd>Ctrl</kbd> / <kbd>&#8984;</kbd> + <kbd>K</kbd></dt>
+          <dd>Search for a page and jump to it.</dd>
+          <dt>Tab, then Enter</dt>
+          <dd>The first Tab stop on every page is "Skip to main content".</dd>
+          <dt>Bell</dt>
+          <dd>Counts open inquiries and sync conflicts you are allowed to see. Select a row to open it.</dd>
+          <dt>Menu is missing a page?</dt>
+          <dd>The sidebar only lists pages your role may open. Ask a Master Admin to change your role.</dd>
+        </dl>
+        <button type="submit" class="btn btn-secondary btn-small">Close</button>
+      </form>
+    </dialog>
     <div class="admin-workspace">
       <header class="admin-toolbar" aria-label="Portal utility bar">
-        <div class="toolbar-left">
-          <nav class="toolbar-breadcrumb" aria-label="Portal location">
-            <a href="/admin">Staff portal</a>
-            <% if (locals.title && locals.title !== 'Dashboard') { %>
-              <span class="toolbar-sep" aria-hidden="true">/</span>
-              <span class="toolbar-current"><%= locals.title %></span>
-            <% } else if (locals.title) { %>
-              <span class="toolbar-sep" aria-hidden="true">/</span>
-              <span class="toolbar-current">Dashboard</span>
-            <% } %>
-          </nav>
-        </div>
+        <p class="toolbar-welcome">Welcome<%= firstName ? ', ' + firstName : '' %></p>
         <div class="toolbar-right">
-          <a class="toolbar-link" href="/">Public site</a>
+          <button type="button" class="cmd-trigger" id="cmd-open" aria-haspopup="dialog" aria-controls="cmd-palette" hidden>
+            <svg class="tb-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M12.2 12.2L16 16"/></svg>
+            <span class="cmd-trigger-text">Search or jump to…</span><kbd id="cmd-kbd">Ctrl K</kbd>
+          </button>
+          <details class="toolbar-bell">
+            <summary class="toolbar-icon-btn" aria-label="Notifications: <%= bellTotal %> need attention">
+              <svg class="tb-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 13.5h11l-1.4-1.9V8a4.1 4.1 0 0 0-8.2 0v3.6z"/><path d="M7.5 15.5h3"/></svg>
+              <% if (bellTotal > 0) { %><span class="toolbar-badge" aria-hidden="true"><%= bellTotal > 99 ? '99+' : bellTotal %></span><% } %>
+            </summary>
+            <div class="toolbar-pop toolbar-bell-menu">
+              <p class="toolbar-pop-title">Needs attention</p>
+              <% if (bellRows.length === 0) { %>
+                <p class="toolbar-pop-empty">Nothing waiting. You are all caught up.</p>
+              <% } else { bellRows.forEach(function (r) { %>
+                <a class="toolbar-menu-item" href="<%= r.href %>"><span class="toolbar-menu-text"><%= r.label %></span><span class="toolbar-menu-count"><%= r.count %></span></a>
+              <% }); } %>
+            </div>
+          </details>
+          <% if (can('roles:manage')) { %>
+          <a class="toolbar-icon-btn" href="/admin/settings/triage" aria-label="Settings">
+            <svg class="tb-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="2.4"/><path d="M9 1.8l1.2 1.9 2.2-.5.6 2.2 2.1.9-.9 2.1 1.4 1.7-1.7 1.5.1 2.2-2.2.3-1.1 2-2-1-2 1-1.1-2-2.2-.3.1-2.2L1.4 9.5 2.8 7.8l-.9-2.1L4 4.8l.6-2.2 2.2.5z"/></svg>
+          </a>
+          <% } %>
           <details class="toolbar-account">
             <summary class="toolbar-account-summary">
-              <span class="toolbar-avatar" aria-hidden="true"><%= locals.user && user.name ? user.name.trim().charAt(0).toUpperCase() : 'S' %></span>
-              <span class="toolbar-username"><%= locals.user && user.name ? user.name : 'Account' %></span>
-              <span class="toolbar-caret" aria-hidden="true">&#9662;</span>
+              <span class="toolbar-avatar" aria-hidden="true"><%= initials %></span>
+              <span class="toolbar-who">
+                <span class="toolbar-username"><%= locals.user && user.name ? user.name : 'Account' %></span>
+                <% if (primaryRole) { %><span class="toolbar-role"><%= primaryRole %></span><% } %>
+              </span>
+              <svg class="toolbar-caret" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
             </summary>
-            <div class="toolbar-account-menu">
+            <div class="toolbar-pop toolbar-account-menu">
               <% if (locals.user) { %>
                 <div class="toolbar-account-meta">
                   <p class="toolbar-account-name"><%= user.name %></p>
@@ -170,12 +210,16 @@
                 </div>
               <% } %>
               <% if (can('field:submit_own')) { %>
-                <a class="toolbar-menu-item" href="/field/">Open field app</a>
+                <a class="toolbar-menu-item" href="/field/"><svg class="tb-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="8" height="14" rx="1.6"/><path d="M8 13.5h2"/></svg>Open field app</a>
               <% } %>
-              <a class="toolbar-menu-item" href="/account/password">Change password</a>
+              <a class="toolbar-menu-item" href="/account/password"><svg class="tb-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8" width="11" height="7.5" rx="1.5"/><path d="M6 8V6a3 3 0 0 1 6 0v2"/></svg>Change password</a>
+              <a class="toolbar-menu-item" href="/"><svg class="tb-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12l6-6M7 5.5h5.5V11"/></svg>View public site</a>
+              <hr class="toolbar-rule">
+              <button type="button" class="toolbar-menu-item toolbar-menu-btn" id="admin-help-open" aria-haspopup="dialog" aria-controls="admin-help" hidden><svg class="tb-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M7.2 7.2a1.9 1.9 0 1 1 2.6 1.8c-.5.3-.8.7-.8 1.3M9 12.6v.1"/></svg>Help &amp; shortcuts</button>
+              <hr class="toolbar-rule">
               <form method="post" action="/logout" class="toolbar-logout-form">
                 <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
-                <button type="submit" class="toolbar-menu-item toolbar-menu-btn">Sign out</button>
+                <button type="submit" class="toolbar-menu-item toolbar-menu-btn"><svg class="tb-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H4.5A1.5 1.5 0 0 0 3 4.5v9A1.5 1.5 0 0 0 4.5 15H7M11 6l3 3-3 3M14 9H7"/></svg>Sign out</button>
               </form>
             </div>
           </details>

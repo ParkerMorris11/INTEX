@@ -70,7 +70,7 @@ test('CRM-authorized dashboard renders toolbar, inquiry-status donut, map previe
 
   // Toolbar & account disclosure (no duplicate sidebar footer userbox)
   assert.match(res.text, /class="admin-toolbar"/);
-  assert.match(res.text, /Public site/);
+  assert.match(res.text, /View public site/);
   assert.match(res.text, /Change password/);
   assert.match(res.text, /Sign out/);
 

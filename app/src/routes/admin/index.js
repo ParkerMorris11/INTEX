@@ -234,6 +234,28 @@ router.use((req, res, next) => {
   next();
 });
 
+// Header bell: open inquiries plus entries with an unresolved sync conflict,
+// each counted only if the person may open that page. Same rules as the
+// dashboard cards, so the two numbers always agree. A failed count shows as
+// nothing rather than breaking the page.
+router.use(async (req, res, next) => {
+  const bell = { inquiries: 0, conflicts: 0 };
+  try {
+    if (hasPermission(req.user, 'crm:view_general') || hasPermission(req.user, 'crm:view_financials')) {
+      bell.inquiries = (await safeCount("SELECT COUNT(*) FROM inquiries WHERE status <> 'Closed'")) || 0;
+    }
+    if (hasPermission(req.user, 'field:review_all')) {
+      bell.conflicts = (await safeCount(
+        'SELECT COUNT(DISTINCT entry_id) FROM field_entry_conflicts WHERE resolved_at IS NULL'
+      )) || 0;
+    }
+  } catch (err) {
+    console.error('[admin] bell count failed:', err.message);
+  }
+  res.locals.bell = bell;
+  next();
+});
+
 // ---------------------------------------------------------------------------
 // GET /admin — dashboard
 // ---------------------------------------------------------------------------

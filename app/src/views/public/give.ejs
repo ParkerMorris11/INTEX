@@ -15,7 +15,7 @@
     <% if (error) { %><p class="form-status err" role="alert"><%= error %></p><% } %>
 
     <div class="give">
-      <form class="give__form" method="post" action="/give/checkout" data-give-form>
+      <form class="give__form" id="gift" method="post" action="/give/checkout" data-give-form>
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <h2 id="give-heading" class="give__title">Your gift</h2>
 
@@ -36,15 +36,13 @@
           <div class="give__amounts">
             <% presets.forEach(function (amount) { %>
               <label class="give__amount">
-                <input type="radio" name="amount" value="<%= amount %>" data-example="<%= examples[amount] || '' %>"<%= String(values.amount) === String(amount) ? ' checked' : '' %>>
+                <input type="radio" name="amount" value="<%= amount %>"<%= String(values.amount) === String(amount) ? ' checked' : '' %>>
                 <span class="give__amount-num">$<%= amount %></span>
-                <span class="give__amount-note"><%= examples[amount] || '' %></span>
               </label>
             <% }) %>
             <label class="give__amount give__amount--other">
               <input type="radio" name="amount" value="other"<%= values.amount === 'other' ? ' checked' : '' %>>
               <span class="give__amount-num">Other</span>
-              <span class="give__amount-note">you choose</span>
             </label>
           </div>
           <div class="field give__custom">
@@ -70,7 +68,7 @@
         <div class="give__summary" aria-live="polite">
           <p class="give__summary-label">You are giving</p>
           <p class="give__summary-amount"><span data-give-amount>$<%= values.amount === 'other' ? (values.custom || '0') : values.amount %></span> <span class="give__summary-freq" data-give-frequency><%= values.frequency === 'monthly' ? 'every month' : 'one time' %></span></p>
-          <p class="give__summary-note" data-give-example><%= examples[values.amount] ? 'A gift like this ' + examples[values.amount] + '.' : '' %></p>
+          <p class="give__summary-note">For: <span data-give-fund><%= funds[values.fund] %></span></p>
         </div>
         <ul class="give__trust">
           <li><strong>Your card stays with Stripe.</strong> You type it on their page. This site never sees or stores it.</li>
@@ -78,6 +76,76 @@
           <li><strong>Rather talk first?</strong> <a href="/get-involved/donor">Send us a message</a> and a person will reply.</li>
         </ul>
       </aside>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="where-heading">
+  <div class="container">
+    <header class="band__head">
+      <h2 id="where-heading" class="band__title">Where your gift goes</h2>
+      <p class="band__lead">Pick the work you want to back, or leave it open and we will use it where it is needed most.</p>
+    </header>
+    <div class="doors">
+      <% pillars.forEach(function (p) { %>
+        <article class="door">
+          <h3 class="door__title"><%= p.name %></h3>
+          <p><%= p.blurb %></p>
+          <p class="give__card-links">
+            <a href="/our-work/<%= p.slug %>">Read about this work<span class="sr-only">: <%= p.name %></span></a>
+            <a class="btn btn-primary" href="/give?fund=<%= p.slug %>#gift">Give to <%= p.name %></a>
+          </p>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<% if (impact && impact.tiles) { %>
+<section class="band band--navy on-dark numbers" aria-labelledby="so-far-heading">
+  <div class="container">
+    <header class="band__head">
+      <h2 id="so-far-heading" class="band__title">Our work so far</h2>
+    </header>
+    <ul class="figures">
+      <% impact.tiles.forEach(function (t) { %>
+        <li class="figure">
+          <span class="figure__num num"><%= Number(t.value).toLocaleString('en-US') %></span>
+          <span class="figure__label"><%= t.label %></span>
+          <% if (t.detail) { %><span class="figure__detail"><%= t.detail %></span><% } %>
+        </li>
+      <% }) %>
+    </ul>
+    <p class="figures__asof">
+      <% if (impact.asOfLabel) { %>Only field reports a reviewer has approved are counted. As of <time datetime="<%= impact.asOf %>"><%= impact.asOfLabel %></time>. <% } %>
+      <a href="/accountability">See how we count</a>.
+    </p>
+  </div>
+</section>
+<% } %>
+
+<section class="band band--sand" aria-labelledby="questions-heading">
+  <div class="container">
+    <header class="band__head">
+      <h2 id="questions-heading" class="band__title">Questions</h2>
+    </header>
+    <div class="give__faq">
+      <details>
+        <summary>Is this a real gift?</summary>
+        <p>No. This page is a demo in test mode. No real money moves and no card is charged.</p>
+      </details>
+      <details>
+        <summary>Where do my card details go?</summary>
+        <p>To Stripe's payment page. This site never sees or stores your card details.</p>
+      </details>
+      <details>
+        <summary>Can I give every month?</summary>
+        <p>The demo shows a monthly gift. In test mode nothing is charged.</p>
+      </details>
+      <details>
+        <summary>How can I give for real today?</summary>
+        <p>SR&amp;C does not take gifts online yet. <a href="/get-involved/donor">Tell us how you'd like to help</a> and a person will reply.</p>
+      </details>
     </div>
   </div>
 </section>

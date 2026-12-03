@@ -26,12 +26,11 @@ for (const [key, pillar] of Object.entries(stats.PILLARS || {})) {
   FUNDS[key] = (pillar && pillar.name) || key;
 }
 
-// A short, honest line per preset. These are examples of the kind of work, not prices.
-const EXAMPLES = {
-  25: 'helps with school books and supplies',
-  50: 'helps a family with school fees',
-  100: 'helps repair a home or a water point',
-  250: 'helps a WASH station serve more families',
+// One plain sentence per pillar for the "Where your gift goes" cards. No numbers, no prices.
+const PILLAR_BLURBS = {
+  education: 'Helping children get to school and stay there, with the books, supplies and fees that make it possible.',
+  'water-shelter': 'Building and repairing safe water points and homes, so families have clean water and a safe place to live.',
+  jobs: 'Creating steady work for local people, so families can earn a living close to home.',
 };
 
 router.use((req, res, next) => (stripe.isEnabled() ? next() : next('router')));
@@ -48,7 +47,6 @@ function pageLocals(extra) {
     active: 'involved',
     noindex: true,
     presets: stripe.PRESETS,
-    examples: EXAMPLES,
     frequencies: stripe.FREQUENCIES,
     funds: FUNDS,
     min: stripe.MIN_DOLLARS,
@@ -56,18 +54,32 @@ function pageLocals(extra) {
     values: { amount: '50', custom: '', frequency: 'once', fund: 'general' },
     error: '',
     cancelled: false,
+    impact: null,
+    pillars: Object.values(stats.PILLARS || {}).map((p) => ({ slug: p.slug, name: p.name, blurb: PILLAR_BLURBS[p.slug] || '' })),
     ...extra,
   };
 }
 
-router.get('/', (req, res) => {
+// The public impact numbers, as the home page shows them. Never let a stats problem break the page.
+async function impactStrip() {
+  try {
+    const s = await stats.getHomeStats();
+    return s && Array.isArray(s.tiles) && s.tiles.length ? s : null;
+  } catch (err) {
+    console.error('[give] could not load impact numbers:', err.message);
+    return null;
+  }
+}
+
+router.get('/', wrap(async (req, res) => {
   const fund = Object.prototype.hasOwnProperty.call(FUNDS, req.query.fund) ? req.query.fund : 'general';
   res.set('X-Robots-Tag', 'noindex');
   res.render('public/give', pageLocals({
     cancelled: req.query.cancelled === '1',
     values: { amount: '50', custom: '', frequency: 'once', fund },
+    impact: await impactStrip(),
   }));
-});
+}));
 
 router.post('/checkout', wrap(async (req, res) => {
   const body = req.body || {};

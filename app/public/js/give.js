@@ -6,7 +6,8 @@
   if (!form) return;
   var amountEl = document.querySelector('[data-give-amount]');
   var freqEl = document.querySelector('[data-give-frequency]');
-  var exampleEl = document.querySelector('[data-give-example]');
+  var fundEl = document.querySelector('[data-give-fund]');
+  var fund = form.querySelector('#fund');
   var custom = form.querySelector('#custom_amount');
   var customBox = form.querySelector('.give__custom');
 
@@ -24,8 +25,7 @@
     if (amountEl) amountEl.textContent = '$' + (dollars ? Number(dollars).toLocaleString('en-US') : '0');
     var freq = picked('frequency');
     if (freqEl) freqEl.textContent = freq && freq.value === 'monthly' ? 'every month' : 'one time';
-    var example = amount && !other ? amount.getAttribute('data-example') : '';
-    if (exampleEl) exampleEl.textContent = example ? 'A gift like this ' + example + '.' : '';
+    if (fundEl && fund && fund.selectedIndex >= 0) fundEl.textContent = fund.options[fund.selectedIndex].text;
   }
 
   form.addEventListener('change', function (e) {

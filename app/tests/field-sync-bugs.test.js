@@ -162,7 +162,7 @@ test('BUG-02 & BUG-08: duplicate POST triggers PUT/conflict/lock and fetchWithTi
     globalThis.fetch = async (url, opts = {}) => {
       calls.push({ method: opts.method || 'GET', url });
       if (url === '/api/field/me') return new Response(JSON.stringify({ id: 7, name: 'Worker', can_review: false }), { status: 200 });
-      if (url === '/api/field/entries?mine=1') return new Response(JSON.stringify({ entries: [serverRow] }), { status: 200 });
+      if (url.startsWith('/api/field/entries?')) return new Response(JSON.stringify({ entries: [serverRow], has_more: false }), { status: 200 });
       if (url === '/api/field/entries' && opts.method === 'POST') {
         return new Response(JSON.stringify({ entry: serverRow, duplicate: true }), { status: 200 });
       }

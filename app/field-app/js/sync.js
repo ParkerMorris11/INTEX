@@ -393,56 +393,74 @@ async function sendPhotos(e, me) {
 
 /** Pulls review status (and admin edits) for my entries that aren't being edited here. */
 async function pullStatuses(me) {
-  const { res, json } = await fetchJsonWithTimeout('/api/field/entries?mine=1');
-  if (res.status === 401) throw new AuthError();
-  if (!res.ok || !json || !Array.isArray(json.entries)) return;
-  const serverRows = json.entries;
-  const byCsid = new Map(serverRows.map((s) => [s.client_submission_id, s]));
-  for (const e of await store.entries.all()) {
-    const s = byCsid.get(e.client_submission_id);
-    if (!s || e.owner_user_id !== me.id) continue;
-    if (e.dirty || e.sync_state === 'conflict') continue; // local edits win until sent
-    const unlocked = e.sync_state === 'locked' && s.review_status !== 'approved';
-    if (e.sync_state === 'locked' && !unlocked) continue;
-    const changed = s.version_number !== e.version_number || s.review_status !== e.review_status || (s.reviewer_note || null) !== e.reviewer_note;
-    if (!changed && !unlocked) continue;
-    await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
-      if (cur.dirty || cur.sync_state === 'conflict') return null;
-      const curUnlocked = cur.sync_state === 'locked' && s.review_status !== 'approved';
-      if (cur.sync_state === 'locked' && !curUnlocked) return null;
-      if (s.version_number > (cur.version_number || 0)) cur.data = serverToData(s); // an admin edited it
-      applyServer(cur, s);
-      if (curUnlocked) {
-        cur.sync_state = 'synced';
-        cur.last_error = null;
-      }
-      return cur;
-    });
+  const cursorKey = `status_cursor_${me.id}`;
+  let cursor = await store.meta.get(cursorKey);
+  if (!cursor || !cursor.updated_since) {
+    cursor = { updated_since: '1970-01-01T00:00:00.000Z', after_id: 0 };
   }
 
-  // Entries this person saved on ANOTHER device (laptop, second phone) are on
-  // the server but not in this browser's IndexedDB. Copy them down so "My
-  // entries" is the same everywhere. Photos stay on the server: downloading
-  // them would cost prepaid data, and the entry itself is what workers check.
-  const local = new Set((await store.entries.all()).map((e) => e.client_submission_id));
-  for (const s of serverRows) {
-    if (!s.client_submission_id || local.has(s.client_submission_id)) continue;
-    const e = {
-      local_id: s.client_submission_id, // same rule as a new entry: local_id = csid
-      client_submission_id: s.client_submission_id,
-      owner_user_id: me.id,
-      owner_name: me.name,
-      data: serverToData(s),
-      dirty: false,
-      sync_state: 'synced',
-      local_revision: 0,
-      attempts: 0,
-      last_error: null,
-      created_at: s.recorded_at || s.updated_at || new Date().toISOString(),
-      from_other_device: true,
-    };
-    applyServer(e, s);
-    await store.entries.addIfAbsent(e);
+  for (let pageNum = 0; pageNum < 50; pageNum += 1) {
+    const qs = `mine=1&limit=300&updated_since=${encodeURIComponent(cursor.updated_since)}&after_id=${encodeURIComponent(cursor.after_id ?? 0)}`;
+    const { res, json } = await fetchJsonWithTimeout(`/api/field/entries?${qs}`);
+    if (res.status === 401) throw new AuthError();
+    if (!res.ok || !json || !Array.isArray(json.entries)) return;
+    const serverRows = json.entries;
+    if (!serverRows.length) break;
+
+    const byCsid = new Map(serverRows.map((s) => [s.client_submission_id, s]));
+    const allLocal = await store.entries.all();
+    for (const e of allLocal) {
+      const s = byCsid.get(e.client_submission_id);
+      if (!s || e.owner_user_id !== me.id) continue;
+      if (e.dirty || e.sync_state === 'conflict') continue; // local edits win until sent
+      const unlocked = e.sync_state === 'locked' && s.review_status !== 'approved';
+      if (e.sync_state === 'locked' && !unlocked) continue;
+      const changed = s.version_number !== e.version_number || s.review_status !== e.review_status || (s.reviewer_note || null) !== e.reviewer_note;
+      if (!changed && !unlocked) continue;
+      await store.entries.updateIfRevision(e.local_id, e.local_revision || 0, (cur) => {
+        if (cur.dirty || cur.sync_state === 'conflict') return null;
+        const curUnlocked = cur.sync_state === 'locked' && s.review_status !== 'approved';
+        if (cur.sync_state === 'locked' && !curUnlocked) return null;
+        if (s.version_number > (cur.version_number || 0)) cur.data = serverToData(s); // an admin edited it
+        applyServer(cur, s);
+        if (curUnlocked) {
+          cur.sync_state = 'synced';
+          cur.last_error = null;
+        }
+        return cur;
+      });
+    }
+
+    // Entries this person saved on ANOTHER device (laptop, second phone) are on
+    // the server but not in this browser's IndexedDB. Copy them down so "My
+    // entries" is the same everywhere. Photos stay on the server: downloading
+    // them would cost prepaid data, and the entry itself is what workers check.
+    const local = new Set(allLocal.map((e) => e.client_submission_id));
+    for (const s of serverRows) {
+      if (!s.client_submission_id || local.has(s.client_submission_id)) continue;
+      const e = {
+        local_id: s.client_submission_id, // same rule as a new entry: local_id = csid
+        client_submission_id: s.client_submission_id,
+        owner_user_id: me.id,
+        owner_name: me.name,
+        data: serverToData(s),
+        dirty: false,
+        sync_state: 'synced',
+        local_revision: 0,
+        attempts: 0,
+        last_error: null,
+        created_at: s.recorded_at || s.updated_at || new Date().toISOString(),
+        from_other_device: true,
+      };
+      applyServer(e, s);
+      await store.entries.addIfAbsent(e);
+    }
+
+    if (json.next_cursor) {
+      cursor = json.next_cursor;
+      await store.meta.set(cursorKey, cursor);
+    }
+    if (!json.has_more) break;
   }
 }
 

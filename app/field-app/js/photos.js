@@ -8,11 +8,16 @@
  * GPS location of where the photo was taken — so a child's home location can
  * never leak through a published photo.
  *
+ * We also center-crop to 4:3 (landscape or portrait photos alike keep their
+ * middle), so the public site never has to stretch or letterbox a photo.
+ *
  * Target size is 100–300 KB. If the first pass is still too big we step the
  * quality down; if it is tiny we keep it (fewer bytes is always fine).
  */
 
 const MAX_EDGE = 1280;
+// Every field photo is center-cropped to 4:3 so cards on the public site line up.
+const ASPECT = 4 / 3;
 const FALLBACK_EDGES = [960, 720];
 const TARGET_MAX_BYTES = 300 * 1024;
 const HARD_MAX_BYTES = Math.floor(1.4 * 1024 * 1024);
@@ -43,16 +48,26 @@ function toBlob(canvas, type, quality) {
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-function drawScaled(source, maxEdge) {
-  const w = source.width;
-  const h = source.height;
-  const scale = Math.min(1, maxEdge / Math.max(w, h));
+/**
+ * The centered 4:3 (landscape) rectangle inside a w x h picture. A portrait photo
+ * keeps its middle band; an already-4:3 photo is returned whole.
+ */
+export function centerCropRect(w, h) {
+  let sw = w;
+  let sh = Math.round(w / ASPECT);
+  if (sh > h) { sh = h; sw = Math.round(h * ASPECT); }
+  return { sx: Math.floor((w - sw) / 2), sy: Math.floor((h - sh) / 2), sw, sh };
+}
+
+function drawScaled(source, maxEdge, crop) {
+  const { sx, sy, sw, sh } = crop || { sx: 0, sy: 0, sw: source.width, sh: source.height };
+  const scale = Math.min(1, maxEdge / Math.max(sw, sh));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(w * scale);
-  canvas.height = Math.round(h * scale);
+  canvas.width = Math.round(sw * scale);
+  canvas.height = Math.round(sh * scale);
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(source, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
 
@@ -71,7 +86,7 @@ export async function compressPhoto(file) {
   let canvas = null;
   let thumbCanvas = null;
   try {
-    canvas = drawScaled(source, MAX_EDGE);
+    canvas = drawScaled(source, MAX_EDGE, centerCropRect(source.width, source.height));
 
     // JPEG on purpose: every browser and admin screen can show it. WebP would be
     // a little smaller but some older Android WebViews can't encode it.

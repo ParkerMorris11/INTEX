@@ -16,7 +16,7 @@
 <section class="section">
   <div class="container">
     <% if (business.mediaId) { %>
-      <p><img src="/api/public/media/<%= business.mediaId %>" alt="<%= business.mediaAlt %>" style="max-width:520px;height:auto;border-radius:8px;"></p>
+      <div class="media-4x3"><img src="/api/public/media/<%= business.mediaId %>" alt="<%= business.mediaAlt %>" loading="lazy" decoding="async"></div>
     <% } %>
     <p class="lead"><%= business.summary %></p>
     <% if (business.sustainabilityNotes) { %>

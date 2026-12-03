@@ -29,7 +29,7 @@
     <% if (cmsData.story) { %>
       <h3><%= cmsData.story.title %></h3>
       <p><%= cmsData.story.body_text %></p>
-      <% if (cmsData.story.media_id) { %><p><img src="/api/public/media/<%= cmsData.story.media_id %>" alt="<%= cmsData.story.media_alt || '' %>" style="max-width:420px;height:auto;border-radius:8px;"></p><% } %>
+      <% if (cmsData.story.media_id) { %><div class="media-4x3"><img src="/api/public/media/<%= cmsData.story.media_id %>" alt="<%= cmsData.story.media_alt || '' %>" loading="lazy" decoding="async"></div><% } %>
       <% if (cmsData.story.cta_url) { %><p><a href="<%= cmsData.story.cta_url %>"><%= cmsData.story.cta_label %></a></p><% } %>
     <% } else { %>
       <p>Solomon Rise &amp; Care (SR&amp;C), formerly Solomon Bridge, is a charitable association in the Solomon Islands. Our local team in Honiara works with families on education, clean water and shelter, and local jobs.</p>
@@ -38,7 +38,7 @@
     <% if (cmsData.approach) { %>
       <h3><%= cmsData.approach.title %></h3>
       <p><%= cmsData.approach.body_text %></p>
-      <% if (cmsData.approach.media_id) { %><p><img src="/api/public/media/<%= cmsData.approach.media_id %>" alt="<%= cmsData.approach.media_alt || '' %>" style="max-width:420px;height:auto;border-radius:8px;"></p><% } %>
+      <% if (cmsData.approach.media_id) { %><div class="media-4x3"><img src="/api/public/media/<%= cmsData.approach.media_id %>" alt="<%= cmsData.approach.media_alt || '' %>" loading="lazy" decoding="async"></div><% } %>
       <% if (cmsData.approach.cta_url) { %><p><a href="<%= cmsData.approach.cta_url %>"><%= cmsData.approach.cta_label %></a></p><% } %>
     <% } %>
     </div>
@@ -56,7 +56,7 @@
           <article class="card" data-reveal data-reveal-step="<%= i % 4 %>">
             <h3><%= m.name %></h3>
             <p class="muted"><%= m.entity_type === 'board' ? 'Board' : 'Leadership' %><%= m.role_or_category ? ' · ' + m.role_or_category : '' %></p>
-            <% if (m.media_id) { %><p><img class="card__img" src="/api/public/media/<%= m.media_id %>" alt="<%= m.media_alt || '' %>"></p><% } %>
+            <% if (m.media_id) { %><div class="media-4x3"><img src="/api/public/media/<%= m.media_id %>" alt="<%= m.media_alt || '' %>" loading="lazy" decoding="async"></div><% } %>
             <% if (m.bio_or_description) { %><p><%= m.bio_or_description %></p><% } %>
             <% if (m.website_url && /^https?:\/\//i.test(m.website_url)) { %><p><a href="<%= m.website_url %>">Website</a></p><% } %>
           </article>
@@ -88,7 +88,7 @@
           <article class="card" data-reveal data-reveal-step="<%= i % 4 %>">
             <h3><%= m.name %></h3>
             <% if (m.role_or_category) { %><p class="muted"><%= m.role_or_category %></p><% } %>
-            <% if (m.media_id) { %><p><img class="card__img" src="/api/public/media/<%= m.media_id %>" alt="<%= m.media_alt || '' %>"></p><% } %>
+            <% if (m.media_id) { %><div class="media-4x3"><img src="/api/public/media/<%= m.media_id %>" alt="<%= m.media_alt || '' %>" loading="lazy" decoding="async"></div><% } %>
             <% if (m.bio_or_description) { %><p><%= m.bio_or_description %></p><% } %>
             <% if (m.website_url && /^https?:\/\//i.test(m.website_url)) { %><p><a href="<%= m.website_url %>">Website</a></p><% } %>
           </article>

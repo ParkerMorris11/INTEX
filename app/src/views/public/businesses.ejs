@@ -30,7 +30,7 @@
               <span class="pill"><%= b.employees != null ? b.employees + ' employees (latest approved)' : 'Staff count not yet reported' %></span>
             </p>
             <% if (b.mediaId) { %>
-              <p><img src="/api/public/media/<%= b.mediaId %>" alt="<%= b.mediaAlt || '' %>" style="max-width:100%;height:auto;border-radius:6px;"></p>
+              <div class="media-4x3"><img src="/api/public/media/<%= b.mediaId %>" alt="<%= b.mediaAlt || '' %>" loading="lazy" decoding="async"></div>
             <% } %>
             <p><%= b.summary || 'Description pending from SR&C.' %></p>
             <% if (b.sustainabilityNotes) { %>

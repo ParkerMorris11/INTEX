@@ -118,7 +118,7 @@
         <article class="card">
           <h3><%= st.title %></h3>
           <% if (st.media_id) { %>
-            <p><img src="/api/public/media/<%= st.media_id %>" alt="<%= st.media_alt || '' %>" style="max-width:100%;height:auto;border-radius:6px;"></p>
+            <div class="media-4x3"><img src="/api/public/media/<%= st.media_id %>" alt="<%= st.media_alt || '' %>" loading="lazy" decoding="async"></div>
           <% } %>
           <p class="message-body"><%= st.body %></p>
         </article>

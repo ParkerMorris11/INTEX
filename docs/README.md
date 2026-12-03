@@ -22,7 +22,7 @@ Sorted Tue Dec 1. Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); tha
 |---|---|
 | [`plans/`](plans/) | Current plans and the build order |
 | [`rubric/`](rubric/), [`guidelines/`](guidelines/) | Requirements, self-grading rubric, definition of done, testing |
-| [`is402/`](is402/), [`is404/`](is404/) | Database and infrastructure hand-ins and evidence |
+| [`is402/`](is402/), [`is404/`](is404/) | Database and infrastructure hand-ins and evidence. **IS 402 hand-in workbook:** [`is402/IS402_Team4-07_Normalization_Hybrid.xlsx`](is402/IS402_Team4-07_Normalization_Hybrid.xlsx) (refreshed through migration 022; paired with the 3NF baseline `IS402_Team4-07_Normalization.xlsx`) |
 | [`ai/`](ai/), [`field/`](field/), [`design/`](design/) | IS 403 evidence: AI accuracy report, Slow 3G results, accessibility audit |
 | [`figjam/`](figjam/) | IS 401 FigJam text (`01`–`05`, `drafts/`) and the board guide |
 | [`admin/`](admin/) | Staff how-tos and the email runbook |
@@ -47,14 +47,25 @@ Sorted Tue Dec 1. Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); tha
 | [`SITE_CONTENT_INVENTORY.md`](SITE_CONTENT_INVENTORY.md), [`WEBSITE_LAYOUT.md`](WEBSITE_LAYOUT.md), [`WEBSITE_MASTER_PROMPT.md`](WEBSITE_MASTER_PROMPT.md) | Public site content and layout reference |
 | [`THREAD_QA_LOG.md`](THREAD_QA_LOG.md) | Decision log through early Dec 1 |
 | [`BIG_PICTURE_DIRECTION.md`](BIG_PICTURE_DIRECTION.md), [`WHOLE_PROJECT_ON_A_PAGE.md`](WHOLE_PROJECT_ON_A_PAGE.md), [`GAME_PLAN.md`](GAME_PLAN.md) | Nov 30 strategy and overview. Good for reasoning and the demo story; status is old |
-| [`COMMAND_CENTER.md`](COMMAND_CENTER.md), [`BUILD_COMMAND_CENTER.md`](BUILD_COMMAND_CENTER.md), [`MASTER_ACTION_PLAN.md`](MASTER_ACTION_PLAN.md) | Older trackers, each marked at the top. Decision logs still useful |
-| [`AWS_STATUS_AND_NEXT_STEPS.md`](AWS_STATUS_AND_NEXT_STEPS.md), [`REPO_STRUCTURE.md`](REPO_STRUCTURE.md) | Old snapshots, each marked at the top |
+| [`AWS_STATUS_AND_NEXT_STEPS.md`](AWS_STATUS_AND_NEXT_STEPS.md), [`REPO_STRUCTURE.md`](REPO_STRUCTURE.md) | Old snapshots / pointers (see `is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` and `../AGENTS.md` §2) |
 
-## Out of date: check the code first
+## System & Stack Diagrams
 
-- [`specs/ADMIN_AI_GUARDRAILS_SPEC.md`](specs/ADMIN_AI_GUARDRAILS_SPEC.md) names the wrong AI provider and says message text is sent. Marked at the top; to be replaced by `ai/AI_PRODUCT_SPEC.md` (slice `07.4`).
-- [`is404/IS404_HANDOFF_DRAFT.md`](is404/IS404_HANDOFF_DRAFT.md) still has contradictions that slice `02.2` is meant to fix. Use [`is404/IS404_PDF.md`](is404/IS404_PDF.md).
+### High-Level Platform & Stack Overview
+![SR&C System Architecture Overview](is404/diagrams/architecture-overview.png)
 
-## Not written yet
+### AWS Infrastructure & Network Stack (`ap-southeast-2`)
+![SR&C AWS Architecture Diagram](is404/diagrams/architecture.png)
 
-`docs/ops/` (build vs buy, costs, threat model, admin guide, runbook, SES setup, restore test), `docs/SECURITY.md`, `docs/ai/AI_PRODUCT_SPEC.md`, `docs/field/ANDROID_AIRPLANE_TEST.md`. See slices `09.2`, `09.3`, `07.4`, `08.2`.
+### End-to-End Data Flow (Field PWA → API → Admin Review → Public Site)
+![SR&C Data Flow Diagram](is404/diagrams/data-flow.png)
+
+### Database Schema ERD (PostgreSQL 16)
+![SR&C Database ERD](is402/SRCA_ERD.png)
+
+## Key Security, AI & Field Docs
+
+- [`SECURITY.md`](SECURITY.md) — IS 403 security control map and threat model
+- [`ai/AI_PRODUCT_SPEC.md`](ai/AI_PRODUCT_SPEC.md) & [`ai/AI_ACCURACY_REPORT.md`](ai/AI_ACCURACY_REPORT.md) — Bedrock guardrails, zero-PII scrubber, and 30-inquiry eval report (replaces older `specs/ADMIN_AI_GUARDRAILS_SPEC.md`)
+- [`field/ANDROID_AIRPLANE_TEST.md`](field/ANDROID_AIRPLANE_TEST.md) — Offline PWA & Slow-3G verification
+- [`is404/IS404_PDF.md`](is404/IS404_PDF.md) & [`is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`](is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md) — Authoritative AWS infrastructure hand-in and deploy history (older trackers & `IS404_HANDOFF_DRAFT.md` are in `archive/`)

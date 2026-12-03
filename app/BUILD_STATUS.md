@@ -3,7 +3,7 @@
 ## Production boot requirements (updated 2026-12-01)
 - **`APP_SECRET_ARN` is required to boot in production** (unless `DATABASE_URL` is set, which is not how AWS is set up). Its JSON keys: `SESSION_SECRET`, `TOTP_ENCRYPTION_KEY`, `DB_APP_PASSWORD`, `SEED_PASSWORD`.
 - `DB_HOST` is required whenever `APP_SECRET_ARN` or `DB_SECRET_ARN` is set. The app signs in as `srca_app`; `DB_SECRET_ARN` is used only by `npm run db:bootstrap`, which runs outside the web instance; the EB predeploy hook runs `npm run db:preflight` as `srca_app`.
-- Full list: `README.md`, "Deploy to AWS". **Our app is not deployed to AWS yet.**
+- Full deploy instructions: `app/README.md`, "Deploy to AWS". **Live on AWS at `https://srca.life`** — see [`docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md`](../docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md) for current deploy records.
 - The sections below are the record of fix round 1 on 2026-11-30. Several items they list as open (TOTP encryption and replay, RDS TLS verification, axe pass) were fixed afterwards.
 
 **TL;DR**

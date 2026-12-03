@@ -1907,6 +1907,119 @@ END $$;
 
 
 
+-- =============================================================================
+-- SAMPLE DATA FOR GRADERS (demo data, made up). Added Dec 2, 2026.
+-- Every name, title and file below is invented and says "(demo data)" or
+-- "sample". No real people, no real organisations, no claims about SR&C.
+-- Nothing here is public (is_public = FALSE everywhere). The s3_key values
+-- point at no real file. Only INSERTs (plus one UPDATE that shows the consent
+-- withdrawal trigger working); the 001-011 schema above is unchanged.
+-- Purpose: so the tables a grader opens are not empty: board/partners and
+-- accountability documents (402-18), photos with a receipt (402-13/14), a
+-- minor's consent with a guardian and a withdrawn consent (402-16), and audit
+-- log rows (402-21). user_roles stays empty on purpose (see the header: roles
+-- only come with a password).
+-- Safe to re-run: every insert skips rows that already exist.
+-- =============================================================================
+
+-- Sample files (metadata only; storage_kind 's3' with a made-up key).
+INSERT INTO media_assets
+  (storage_kind, s3_key, alt_text, file_size_bytes, mime_type, width_px, height_px,
+   requires_consent, uploaded_by, is_public)
+SELECT 's3', v.s3_key, v.alt_text, v.size_bytes, v.mime, v.w, v.h, v.needs_consent, u.id, FALSE
+FROM (VALUES
+  ('sample-demo/wash-site-photo.jpg',        'Sample photo (demo data): a finished water tank',              245000, 'image/jpeg', 1600, 1200, FALSE, 'field@srca.life'),
+  ('sample-demo/school-fee-receipt.jpg',     'Sample photo (demo data): a school fee receipt',               180000, 'image/jpeg', 1200, 1600, FALSE, 'field@srca.life'),
+  ('sample-demo/student-portrait.jpg',       'Sample photo (demo data): a student holding a school bag',     210000, 'image/jpeg', 1200, 1600, TRUE,  'field@srca.life'),
+  ('sample-demo/wash-volunteer-portrait.jpg','Sample photo (demo data): a volunteer next to a water tank',   230000, 'image/jpeg', 1600, 1200, TRUE,  'field@srca.life'),
+  ('sample-demo/annual-report-sample.pdf',   'Sample annual report (demo data)',                             520000, 'application/pdf', NULL, NULL, FALSE, 'admin@srca.life'),
+  ('sample-demo/governance-policy-sample.pdf','Sample governance policy (demo data)',                         140000, 'application/pdf', NULL, NULL, FALSE, 'admin@srca.life')
+) AS v(s3_key, alt_text, size_bytes, mime, w, h, needs_consent, uploader)
+JOIN users u ON u.email = v.uploader
+ON CONFLICT (s3_key) DO NOTHING;
+
+-- Photos attached to the DEMO field entries above (fixed photo UUIDs = idempotent).
+INSERT INTO field_entry_photos (photo_uuid, entry_id, media_id, photo_kind, caption)
+SELECT v.photo_uuid::uuid, fe.id, m.id, v.kind, v.caption
+FROM (VALUES
+  ('00000000-0000-4000-8000-000000000901', '00000000-0000-4000-8000-000000000501', 'sample-demo/wash-site-photo.jpg',         'site',    'Sample (demo data): finished station'),
+  ('00000000-0000-4000-8000-000000000902', '00000000-0000-4000-8000-000000000502', 'sample-demo/school-fee-receipt.jpg',      'receipt', 'Sample (demo data): term fee receipt'),
+  ('00000000-0000-4000-8000-000000000903', '00000000-0000-4000-8000-000000000502', 'sample-demo/student-portrait.jpg',        'person',  'Sample (demo data): student photo, guardian consent on file'),
+  ('00000000-0000-4000-8000-000000000904', '00000000-0000-4000-8000-000000000501', 'sample-demo/wash-volunteer-portrait.jpg', 'person',  'Sample (demo data): volunteer photo, consent later withdrawn')
+) AS v(photo_uuid, entry_uuid, s3_key, kind, caption)
+JOIN field_entries fe ON fe.client_submission_id = v.entry_uuid::uuid
+JOIN media_assets m ON m.s3_key = v.s3_key
+ON CONFLICT (photo_uuid) DO NOTHING;
+
+-- Per-person consent on each person photo: a minor with a guardian, and an
+-- adult whose consent is then withdrawn.
+INSERT INTO consent_records
+  (media_id, person_name, is_minor, guardian_name, guardian_relationship, permitted_uses, recorded_by, recorded_at)
+SELECT m.id, v.person_name, v.is_minor, v.guardian_name, v.guardian_rel, v.uses, u.id, NOW() - INTERVAL '3 days'
+FROM (VALUES
+  ('sample-demo/student-portrait.jpg',        'Sample Student (demo data)',   TRUE,  'Sample Parent (demo data)', 'parent', 'donor_reports_only'),
+  ('sample-demo/wash-volunteer-portrait.jpg', 'Sample Volunteer (demo data)', FALSE, NULL,                        NULL,     'website_and_donor_reports')
+) AS v(s3_key, person_name, is_minor, guardian_name, guardian_rel, uses)
+JOIN media_assets m ON m.s3_key = v.s3_key
+JOIN users u ON u.email = 'field@srca.life'
+WHERE NOT EXISTS (SELECT 1 FROM consent_records c WHERE c.media_id = m.id AND c.person_name = v.person_name);
+
+-- Withdraw the volunteer's consent the way the app does (an UPDATE, so the
+-- trg_consent_withdrawn trigger runs and keeps the photo private).
+UPDATE consent_records c
+   SET withdrawn_at = NOW() - INTERVAL '1 day',
+       withdrawn_by = (SELECT id FROM users WHERE email = 'admin@srca.life'),
+       withdrawal_reason = 'Sample withdrawal (demo data): the person asked for the photo to be removed.'
+  FROM media_assets m
+ WHERE m.id = c.media_id
+   AND m.s3_key = 'sample-demo/wash-volunteer-portrait.jpg'
+   AND c.person_name = 'Sample Volunteer (demo data)'
+   AND c.withdrawn_at IS NULL;
+
+-- Board, leadership and partner entries (private until staff publish them).
+INSERT INTO team_and_partners (entity_type, name, role_or_category, bio_or_description, display_order, is_public)
+SELECT v.entity_type, v.name, v.role, v.bio, v.ord, FALSE
+FROM (VALUES
+  ('leadership', 'Sample Program Lead (demo data)',          'Program lead (sample)',   'Sample text (demo data): oversees field visits and reviews entries.', 1),
+  ('board',      'Sample Board Member (demo data)',          'Board member (sample)',   'Sample text (demo data): serves on the board finance committee.',     1),
+  ('partner',    'Sample Partner Organisation (demo data)',  'Funding partner (sample)', 'Sample text (demo data): a made-up partner used to show the table.',  1)
+) AS v(entity_type, name, role, bio, ord)
+WHERE NOT EXISTS (SELECT 1 FROM team_and_partners t WHERE t.name = v.name);
+
+-- Accountability documents (private; each points at a sample PDF above).
+INSERT INTO accountability_documents (doc_category, title, reporting_period, summary, media_id, is_public, display_order, uploaded_by)
+SELECT v.cat, v.title, v.period, v.summary, m.id, FALSE, v.ord, u.id
+FROM (VALUES
+  ('annual_report', 'Sample Annual Report (demo data)',      'Sample period (demo data)', 'Placeholder used to show the table; not a real report.', 'sample-demo/annual-report-sample.pdf',      1),
+  ('governance',    'Sample Governance Policy (demo data)',  'Sample period (demo data)', 'Placeholder used to show the table; not a real policy.', 'sample-demo/governance-policy-sample.pdf', 2)
+) AS v(cat, title, period, summary, s3_key, ord)
+JOIN media_assets m ON m.s3_key = v.s3_key
+JOIN users u ON u.email = 'admin@srca.life'
+WHERE NOT EXISTS (SELECT 1 FROM accountability_documents d WHERE d.title = v.title);
+
+-- Audit log rows, using the same action names the app writes. audit_logs is
+-- append-only (trigger), so these are plain INSERTs guarded against re-runs.
+INSERT INTO audit_logs (actor_user_id, action_type, target_table, target_id, metadata_json, created_at)
+SELECT u.id, v.action, v.tbl,
+       CASE v.action
+         WHEN 'FIELD_ENTRY_RETURNED' THEN (SELECT fe.id::text FROM field_entries fe
+                                            WHERE fe.client_submission_id = '00000000-0000-4000-8000-000000000502')
+         WHEN 'CONSENT_WITHDRAWN' THEN (SELECT c.id::text FROM consent_records c
+                                         WHERE c.person_name = 'Sample Volunteer (demo data)' LIMIT 1)
+         ELSE 'export'
+       END,
+       v.meta::jsonb, NOW() - v.ago
+FROM (VALUES
+  ('reviewer@srca.life', 'FIELD_ENTRY_RETURNED', 'field_entries',
+   '{"sample": "demo data", "feedback": "Receipt total does not match 6 students"}', INTERVAL '4 days'),
+  ('admin@srca.life',    'CRM_EXPORT_CSV',       'inquiries',
+   '{"sample": "demo data", "rows": 4}',                                             INTERVAL '2 days'),
+  ('admin@srca.life',    'CONSENT_WITHDRAWN',    'consent_records',
+   '{"sample": "demo data", "reason": "person asked for the photo to be removed"}',  INTERVAL '1 day')
+) AS v(email, action, tbl, meta, ago)
+JOIN users u ON u.email = v.email
+WHERE NOT EXISTS (SELECT 1 FROM audit_logs a WHERE a.action_type = v.action AND a.metadata_json ->> 'sample' = 'demo data');
+
 -- -----------------------------------------------------------------------------
 -- MIGRATION LEDGER: tell the app's migration runner (app/src/db/migrate.js) that
 -- 001-011 are already applied, so `npm run migrate` on a DB built from this

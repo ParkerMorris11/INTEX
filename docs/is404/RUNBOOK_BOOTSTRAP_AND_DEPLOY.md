@@ -293,3 +293,24 @@ How it ran: [`bootstrap-migrations.sh`](bootstrap-migrations.sh) with `RUN_ID=de
 - **Not done:** the "apply on a restored copy first" step was skipped in favour of the snapshot and the counts. `DeploymentPolicy` stays `Immutable`. No signed-in admin check was run from the deploy (the seed admin goes to `/mfa/verify`).
 
 Rollback target if ever needed (Parker's OK): `srca-7baee16-hotfix-99824cb-20261202105229`. Its code predates migrations 017–022; 017 replaces a column on `cms_sections`, so test the site editor on it before relying on it. The data way back is snapshot `srca-db-pre-017-202612021202`.
+
+## 13. Code-only deploy of `8e36c75` (Wed Dec 2, 5:24 PM MT)
+
+Parker approved ("can we do a deploy right now? go"). No migrations, and nothing under `app/.ebextensions`, `app/.platform`, `Procfile` or `package*.json` changed since `b344ab7`, so the migration runner (sections 1 to 10) was not needed. This was a plain version swap on the Immutable policy.
+
+| Step | Result |
+|---|---|
+| Full check on `8e36c75` (local PostgreSQL 16) | `check: PASS` |
+| Before | `srca-prod` Ready / Green / Ok on `srca-b344ab7-20261202120739`, policy Immutable |
+| Bundle | `git archive 8e36c75:app` without `tests/`; 22 migration files; both platform hooks executable; uploaded to the Beanstalk bucket with a no-overwrite put and its SHA-256 as metadata |
+| Version | `srca-8e36c75-20261202172325`, PROCESSED |
+| Deploy | Started 5:24 PM, new instance in service 5:30 PM, finished 5:33 PM MT. Immutable: new instance passed health checks before the old one was removed. No ERROR events |
+| After | Ready / Green / Ok on `srca-8e36c75-20261202172325` |
+| Smoke | 16 of 16: `/health`, `/`, `/login`, `/field/`, `/map`, `/businesses`, `/about`, `/contact` 200; `/admin`, `/admin/crm`, `/admin/follow-ups` redirect to `/login`; http to https 301; `npm run smoke` 7 passed, 1 skipped (sign-in, no test account given); predeploy preflight logged "schema up to date (22 migrations)"; 0 server ERROR lines; email dispatch still on |
+| Map page | All 10 static files it references return 200; `/api/public/map` returns pins |
+
+**What went live:** the admin UI overhaul and sidebar (#145, #146, #157, #159), static-file cache busting (#144), the redesigned impact map (#151, #154, #156, #160) and the public footer fix (#162).
+
+**Not checked:** nothing signed-in (admin screens, field app after login), and how the pages look.
+
+**Way back:** version `srca-b344ab7-20261202120739` (same schema, so a plain version swap).

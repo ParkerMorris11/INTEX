@@ -311,7 +311,7 @@ async function sendPhotos(e, me) {
       if (err instanceof AuthError) { p.status = 'waiting'; await store.photos.putIfExists(p); throw err; }
       p.attempts = (p.attempts || 0) + 1;
       p.status = err.permanent ? 'error' : 'waiting';
-      p.last_error = err.name === 'AbortError' ? 'Connection too slow — will retry.' : err.message;
+      p.last_error = err.name === 'AbortError' ? 'Connection too slow. We will try again.' : 'Could not send. We will try again.';
       const delay = err.retryAfterMs || backoffMs(p.attempts);
       p.next_try_at = err.permanent ? null : Date.now() + delay;
     }

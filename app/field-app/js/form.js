@@ -335,15 +335,13 @@ export function renderForm(root, opts) {
         state.longitude = pos.coords.longitude;
         state.accuracy = pos.coords.accuracy;
         showGps();
+        saveDraft();
       },
       () => { gpsStatus.textContent = 'Could not get GPS. Type a place name below — that is fine.'; },
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 120000 }
     );
   }
   gpsBtn.addEventListener('click', captureGps);
-  showGps();
-  // Fill GPS by itself on a new entry so staff don't have to remember.
-  if (!entry && !readOnly) captureGps();
 
   // --- 6. Note --------------------------------------------------------------
   const notesIn = h('textarea', { name: 'notes', rows: '3', maxlength: '2000' }, d.notes || '');
@@ -505,6 +503,7 @@ export function renderForm(root, opts) {
     saveBtn.textContent = 'Saving…';
     try {
       await opts.onSave(data, state.newPhotos, [...state.removed]);
+      clearDraft();
     } catch (err) {
       saveBtn.disabled = false;
       saveBtn.textContent = 'Save entry';
@@ -531,8 +530,65 @@ export function renderForm(root, opts) {
     hearRow = h('div', { class: 'form-head' }, h('span', {}),
       h('button', { type: 'button', class: 'hear', html: `${SPEAKER}<span>Hear it</span>`, onclick: say }));
   }
-  root.append(...[hearRow, progress, errorBox, form].filter(Boolean));
-  if (wizard) goTo(0);
+  // --- Draft safety (new entries only) ---------------------------------------
+  // What the worker has typed is copied to this phone as they go, so a dead battery,
+  // the Back button or a closed tab does not wipe a half-finished entry. Photos are not
+  // kept in the draft (they are large); the notice says so. The draft is cleared when
+  // the entry is saved or the worker taps Cancel.
+  const draftKey = wizard && opts.draftKey ? opts.draftKey : null;
+  const draftStore = (() => { try { return window.localStorage; } catch { return null; } })();
+  const clearDraft = () => { if (draftKey && draftStore) { try { draftStore.removeItem(draftKey); } catch { /* storage full or blocked */ } } };
+  const saveDraft = () => {
+    if (!draftKey || !draftStore || !state.type) return;
+    collectDetails();
+    try {
+      draftStore.setItem(draftKey, JSON.stringify({
+        type: state.type, details: state.details, project: projectSel.value, projectPicked,
+        date: dateIn.value, people: peopleIn.value, place: placeIn.value, notes: notesIn.value,
+        lat: state.latitude, lon: state.longitude, acc: state.accuracy, step: current, at: Date.now(),
+      }));
+    } catch { /* storage full or blocked: the form still works, there is just no draft */ }
+  };
+  const plainCancel = opts.onCancel;
+  let draftNote = null;
+  if (draftKey && draftStore) {
+    let draft = null;
+    try { draft = JSON.parse(draftStore.getItem(draftKey) || 'null'); } catch { draft = null; }
+    if (draft && TYPES[draft.type] && Date.now() - (draft.at || 0) < 7 * 24 * 3600 * 1000) {
+      state.type = draft.type;
+      state.details = { ...(draft.details || {}) };
+      state.latitude = draft.lat ?? null; state.longitude = draft.lon ?? null; state.accuracy = draft.acc ?? null;
+      for (const r of form.querySelectorAll('input[name=entry_type]')) r.checked = r.value === draft.type;
+      projectPicked = Boolean(draft.projectPicked);
+      renderTypeFields();
+      if (draft.project && [...projectSel.options].some((o) => o.value === String(draft.project))) projectSel.value = String(draft.project);
+      showProject();
+      if (draft.date) dateIn.value = draft.date;
+      peopleIn.value = draft.people ?? '';
+      placeIn.value = draft.place || '';
+      notesIn.value = draft.notes || '';
+      draftNote = h('div', { class: 'fix-note', role: 'note' },
+        h('strong', {}, 'We kept what you typed.'),
+        h('p', {}, 'Photos were not kept. Add them again.'),
+        h('button', { type: 'button', class: 'btn link', onclick: () => {
+          clearDraft();
+          renderForm(root, { ...opts, onCancel: plainCancel });
+          root.querySelector('input, button')?.focus();
+        } }, 'Start over'));
+    } else if (draft) {
+      clearDraft();
+    }
+    form.addEventListener('input', saveDraft);
+    form.addEventListener('change', saveDraft);
+  }
+  showGps();
+  // Fill GPS by itself on a new entry unless a restored draft already has a fix.
+  if (!entry && !readOnly && state.latitude === null) captureGps();
+  opts = { ...opts, onCancel: () => { clearDraft(); plainCancel(); } };
+  cancelBtn.onclick = () => opts.onCancel();
+
+  root.append(...[hearRow, progress, errorBox, draftNote, form].filter(Boolean));
+  if (wizard) { goTo(0); if (draftNote) goTo(1); }
 }
 
 /**

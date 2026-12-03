@@ -8,10 +8,10 @@ const path = require('node:path');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'field-app', f), 'utf8');
 
-test('returned entries are listed once, and the header shows when work was last sent', () => {
+test('returned entries are listed once, and the header shows when the app last checked in', () => {
   const app = read('js/app.js');
   assert.match(app, /entries\.filter\(\(e\) => !needsFix\(e\)\)\.map/);
-  assert.match(app, /Last sent \$\{whenText\(s\.lastSyncAt\)\}/);
+  assert.match(app, /Last checked \$\{whenText\(s\.lastSyncAt\)\}/);
 });
 
 test('fix screen folds the type tiles away', () => {

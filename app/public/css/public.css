@@ -2365,3 +2365,103 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
   .about-strip { grid-template-columns: repeat(2, 1fr); }
   .about-legal { grid-template-columns: 1fr 1fr; }
 }
+
+/* ---------- Public arc polish ---------- */
+/* Hero headline: a soft rise and sharpen on first paint. Full mode with motion allowed only;
+   lite, reduced motion and JS-off keep the plain, finished headline. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-mode="full"] #hero-title { animation: title-rise 700ms var(--motion-ease, ease-out) both; }
+}
+@keyframes title-rise {
+  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+/* Header: a crisp underline glides in on hover and marks the current page (desktop bar only). */
+@media (min-width: 1100px) {
+  .primary-nav__list .nav-link { position: relative; }
+  .primary-nav__list .nav-link::after {
+    content: "";
+    position: absolute;
+    left: var(--space-12);
+    right: var(--space-12);
+    bottom: 6px;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--motion-base, 200ms) var(--motion-ease, ease-out);
+  }
+  .primary-nav__list .nav-link:hover::after,
+  .primary-nav__list .nav-link:focus-visible::after,
+  .primary-nav__list .nav-link[aria-current="page"]::after,
+  .primary-nav__list .nav-link.is-current::after { transform: scaleX(1); }
+}
+
+/* Footer: a large, faint wordmark under the links. Decorative. */
+.site-footer { overflow: hidden; }
+.footer-mark {
+  margin: 0;
+  padding: 0 var(--space-16);
+  font-family: var(--font-display, var(--font-body));
+  font-size: clamp(5rem, 2rem + 24vw, 20rem);
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.06);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Home numbers: a quiet lift on hover. */
+.figures .figure { transition: transform var(--motion-base, 200ms) var(--motion-ease, ease-out); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html[data-mode="full"] .figures .figure:hover { transform: translateY(-4px); }
+}
+.figures .figure:hover .figure__num::after { width: 72px; }
+.figure__num::after { transition: width var(--motion-base, 200ms) var(--motion-ease, ease-out); }
+
+/* Photo carousel: a scroll-snap row that works with no script. motion.js adds buttons and dots. */
+.arc-carousel { position: relative; }
+.arc-carousel__track {
+  display: flex;
+  gap: var(--space-16);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: var(--space-8);
+}
+.arc-carousel__track > li { flex: 0 0 min(88%, 30rem); scroll-snap-align: start; max-width: none; }
+.arc-carousel__track:focus-visible { outline: 3px solid var(--lagoon); outline-offset: 2px; }
+.arc-carousel__controls { display: flex; align-items: center; gap: var(--space-12); margin-top: var(--space-12); }
+.arc-carousel__btn {
+  min-width: 44px; min-height: 44px;
+  border: var(--border-hairline, 1px) solid currentColor; border-radius: 999px;
+  background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.arc-carousel__dots { display: flex; gap: var(--space-4); }
+.arc-carousel__dot {
+  width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; position: relative;
+}
+.arc-carousel__dot::before {
+  content: ""; position: absolute; inset: 50% auto auto 50%; width: 10px; height: 10px; border-radius: 50%;
+  transform: translate(-50%, -50%); background: currentColor; opacity: 0.3;
+}
+.arc-carousel__dot[aria-current="true"]::before { opacity: 1; }
+
+/* Partner marquee: wraps as plain pills by default. With motion on, one row drifts side to side. */
+.logo-marquee__toggle { display: none; margin-top: var(--space-12); }
+html.motion .logo-marquee__toggle { display: inline-flex; }
+@supports (container-type: inline-size) {
+  html.motion .logo-marquee { container-type: inline-size; overflow: hidden; }
+  html.motion .logo-marquee__track {
+    flex-wrap: nowrap;
+    width: max-content;
+    animation: marquee-drift 24s ease-in-out infinite alternate;
+  }
+  html.motion .logo-marquee.is-paused .logo-marquee__track { animation-play-state: paused; }
+  html.motion .logo-marquee:hover .logo-marquee__track { animation-play-state: paused; }
+}
+@keyframes marquee-drift { to { transform: translateX(min(0px, calc(100cqw - 100%))); } }

@@ -113,6 +113,28 @@ function todayLocal() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+// Most entry types belong to one obvious project, so we pick it for the worker
+// (they can still tap "Change"). Order: the project they used last time for
+// this type, then the only project whose name matches the type.
+const TYPE_PROJECT_HINT = { wash_station: /wash/i, school_fees: /school/i, food_support: /food/i };
+const LAST_PROJECT_KEY = 'srca-field.lastProject.';
+
+function readLastProject(type) {
+  try { return globalThis.localStorage?.getItem(LAST_PROJECT_KEY + type) || null; } catch { return null; }
+}
+function rememberProject(type, id) {
+  try { globalThis.localStorage?.setItem(LAST_PROJECT_KEY + type, String(id)); } catch { /* private mode: fine */ }
+}
+export function defaultProjectId(type, projects = []) {
+  if (!type || !projects.length) return null;
+  const last = readLastProject(type);
+  if (last && projects.some((p) => String(p.id) === last)) return Number(last);
+  if (projects.length === 1) return projects[0].id;
+  const hint = TYPE_PROJECT_HINT[type];
+  const matches = hint ? projects.filter((p) => hint.test(p.name)) : [];
+  return matches.length === 1 ? matches[0].id : null;
+}
+
 let fieldSeq = 0;
 function field(label, input, help) {
   const id = input.id || `f${++fieldSeq}`;
@@ -141,34 +163,73 @@ export function renderForm(root, opts) {
   const errorBox = h('div', { class: 'errors', role: 'alert', tabindex: '-1', hidden: true });
   const form = h('form', { class: 'entry-form', novalidate: true });
 
+  // A NEW entry is asked one step at a time (big buttons, one question per
+  // screen) for staff who don't read much. Editing or viewing an entry shows
+  // everything on one page, so a returned entry can be fixed in one place.
+  const wizard = !entry && !readOnly;
+  const STEP_TITLES = ['What did you do?', 'Numbers', 'Photos', 'Check and save'];
+  const steps = STEP_TITLES.map(() => h('div', { class: 'step' }));
+  form.append(...steps);
+  let current = 0;
+
+  // "Add more (optional)": date, place name and note, folded away so the main path stays short.
+  const more = h('details', { class: 'more', open: !wizard },
+    h('summary', {}, 'Add more (optional): date, place, note'));
+
   // --- 1. Entry type as big tiles --------------------------------------------
   const typeGroup = h('div', { class: 'type-grid', role: 'radiogroup', 'aria-label': 'Entry type' });
   for (const [key, t] of Object.entries(TYPES)) {
     const radio = h('input', { type: 'radio', name: 'entry_type', value: key, checked: state.type === key });
-    radio.addEventListener('change', () => { state.type = key; renderTypeFields(); });
+    radio.addEventListener('change', () => {
+      state.type = key;
+      renderTypeFields();
+      if (wizard && current === 0) goTo(1); // tapping a tile is the "Next"
+    });
     typeGroup.append(h('label', { class: 'type-tile' }, radio, h('strong', {}, t.label), h('span', {}, t.hint)));
   }
-  form.append(h('fieldset', {}, h('legend', {}, 'What are you recording?'), typeGroup));
+  steps[0].append(h('fieldset', {}, h('legend', {}, 'What are you recording?'), typeGroup));
 
   // --- 2. Project (the pillar comes from the project, never typed twice) -----
+  // Short names only: long "Name — area (pillar)" labels get cut off on small phones.
   const projectSel = h('select', { name: 'project_id', required: true },
     h('option', { value: '' }, ref && ref.projects && ref.projects.length ? 'Choose…' : 'No projects saved — connect once to load them'));
-  const pillarName = (id) => (ref?.pillars || []).find((p) => p.id === id)?.name || '';
   for (const p of ref?.projects || []) {
-    projectSel.append(h('option', { value: p.id, selected: Number(d.project_id) === p.id },
-      `${p.name}${p.area ? ` — ${p.area}` : ''}${pillarName(p.pillar_id) ? ` (${pillarName(p.pillar_id)})` : ''}`));
+    projectSel.append(h('option', { value: p.id, selected: Number(d.project_id) === p.id }, p.name));
   }
-  form.append(field('Project or business', projectSel));
+  const projectField = field('Project or business', projectSel);
+  const projectLine = h('p', { class: 'project-line', hidden: true });
+  let projectPicked = false; // true once the worker chose a project themselves
+  projectSel.addEventListener('change', () => { projectPicked = true; });
+  const changeProject = h('button', { type: 'button', class: 'btn link', onclick: () => {
+    projectPicked = true;
+    showProject();
+  } }, 'Change');
+
+  /** Picks the obvious project for the chosen type (new entries only). */
+  function autoProject() {
+    if (wizard && !projectPicked) {
+      const id = defaultProjectId(state.type, ref?.projects || []);
+      projectSel.value = id ? String(id) : '';
+    }
+    showProject();
+  }
+  function showProject() {
+    const p = (ref?.projects || []).find((x) => String(x.id) === projectSel.value);
+    const showLine = wizard && !projectPicked && Boolean(p);
+    projectLine.hidden = !showLine;
+    projectField.hidden = showLine;
+    if (showLine) projectLine.replaceChildren('Project: ', h('strong', {}, p.name), ' ✓ ', changeProject);
+  }
 
   // --- 3. Date (defaults to today; editable for entries typed up later) ----
   const dateIn = h('input', { type: 'date', name: 'entry_date', value: d.entry_date || todayLocal(), max: todayLocal(), required: true });
-  form.append(field('Date', dateIn));
+  more.append(field('Date', dateIn));
 
   // --- 4. Type-specific questions --------------------------------------------
   const typeBox = h('div', { class: 'type-fields' });
   const peopleIn = h('input', { type: 'number', inputmode: 'numeric', min: '0', step: '1', name: 'people_served', value: d.people_served ?? '' });
   const peopleField = field('People served', peopleIn);
-  form.append(typeBox, peopleField);
+  steps[1].append(projectLine, projectField, typeBox, peopleField);
 
   function renderTypeFields() {
     // Remember what was typed before switching types so nothing is lost by a mis-tap.
@@ -176,6 +237,7 @@ export function renderForm(root, opts) {
     typeBox.replaceChildren();
     const t = TYPES[state.type];
     peopleField.hidden = !t;
+    autoProject();
     if (!t) return;
     peopleField.querySelector('label').textContent = t.people;
     notesIn.placeholder = t.notePlaceholder || '';
@@ -215,11 +277,12 @@ export function renderForm(root, opts) {
   const gpsBtn = h('button', { type: 'button', class: 'btn secondary' }, 'Get GPS location');
   const placeIn = h('input', { type: 'text', name: 'location_note', value: d.location_note || '', maxlength: '300',
     placeholder: 'e.g. Auki village, near church' });
-  form.append(h('fieldset', {}, h('legend', {}, 'Location'), gpsStatus, gpsBtn, field('Place name (if the map can\'t find you)', placeIn)));
+  steps[3].append(h('fieldset', {}, h('legend', {}, 'Location'), gpsStatus, gpsBtn), more);
+  more.append(field('Place name (if the map can\'t find you)', placeIn));
 
   function showGps() {
     gpsStatus.textContent = state.latitude !== null
-      ? `Location saved (${state.latitude.toFixed(5)}, ${state.longitude.toFixed(5)}${state.accuracy ? `, ±${Math.round(state.accuracy)} m` : ''})`
+      ? 'Location saved ✓'
       : 'No GPS yet. Type a place name below if GPS does not work.';
   }
   function captureGps() {
@@ -243,12 +306,12 @@ export function renderForm(root, opts) {
 
   // --- 6. Note --------------------------------------------------------------
   const notesIn = h('textarea', { name: 'notes', rows: '3', maxlength: '2000' }, d.notes || '');
-  form.append(field('Short note (optional)', notesIn));
+  more.append(field('Short note (optional)', notesIn));
 
   // --- 7. Photos with consent first -----------------------------------------
   const photoList = h('ul', { class: 'photo-list' });
   const photoSection = h('fieldset', {}, h('legend', {}, 'Photos (optional)'), photoList);
-  form.append(photoSection);
+  steps[2].append(photoSection);
 
   function drawPhotos() {
     photoList.replaceChildren();
@@ -306,33 +369,78 @@ export function renderForm(root, opts) {
   // --- 8. Save --------------------------------------------------------------
   const saveBtn = h('button', { type: 'submit', class: 'btn primary big' }, entry ? 'Save changes' : 'Save entry');
   const cancelBtn = h('button', { type: 'button', class: 'btn secondary big', onclick: opts.onCancel }, readOnly ? 'Back' : 'Cancel');
-  form.append(h('div', { class: 'actions' }, readOnly ? null : saveBtn, cancelBtn));
+  const nextBtn = h('button', { type: 'button', class: 'btn primary big', onclick: () => goTo(current + 1) }, 'Next →');
+  const backBtn = h('button', { type: 'button', class: 'btn secondary big', onclick: () => goTo(current - 1) }, '← Back');
+  form.append(h('div', { class: 'actions' }, readOnly ? null : saveBtn, wizard ? nextBtn : null, wizard ? backBtn : null, cancelBtn));
+
+  // Progress bar for the step-by-step new entry ("Step 2 of 4").
+  const barFill = h('div', { class: 'progress-fill' });
+  const stepText = h('p', { class: 'progress-text', 'aria-live': 'polite' });
+  const progress = h('div', { class: 'progress', hidden: !wizard }, h('div', { class: 'progress-bar' }, barFill), stepText);
+
+  /** Everything still missing, each tagged with the step where it is asked. */
+  function problems() {
+    collectDetails();
+    const out = [];
+    const t = TYPES[state.type];
+    if (!t) out.push({ step: 0, msg: 'Choose what you are recording.' });
+    if (!(ref?.projects || []).some((p) => String(p.id) === projectSel.value)) out.push({ step: 1, msg: 'Choose a project or business.' });
+    const people = peopleIn.value === '' ? null : Number(peopleIn.value);
+    if (t && !t.peopleOptional && people === null) out.push({ step: 1, msg: `Fill in "${t.people}".` });
+    if (people !== null && !(Number.isInteger(people) && people >= 0)) out.push({ step: 1, msg: 'People must be a whole number.' });
+    if (t) {
+      for (const f of t.fields) {
+        if (f.required && (state.details[f.key] === undefined || state.details[f.key] === '')) out.push({ step: 1, msg: `Fill in "${f.label}".` });
+      }
+    }
+    if (!dateIn.value) out.push({ step: 3, msg: 'Choose a date.' });
+    return out;
+  }
+
+  function showErrors(list) {
+    if (!list.length) { errorBox.hidden = true; return; }
+    errorBox.replaceChildren(h('strong', {}, 'Please fix:'), h('ul', {}, list.map((e) => h('li', {}, e.msg))));
+    errorBox.hidden = false;
+    if (typeof errorBox.focus === 'function') errorBox.focus();
+    errorBox.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  /** Moves the new-entry wizard to step i. Going forward checks the step being left. */
+  function goTo(i) {
+    if (!wizard) return;
+    if (i < 0) { opts.onCancel(); return; }
+    if (i > current) {
+      const missing = problems().filter((p) => p.step <= current);
+      if (missing.length) { showErrors(missing); return; }
+    }
+    errorBox.hidden = true;
+    current = Math.min(i, steps.length - 1);
+    steps.forEach((s, n) => { s.hidden = n !== current; });
+    const last = current === steps.length - 1;
+    saveBtn.hidden = !last;
+    nextBtn.hidden = last;
+    backBtn.hidden = current === 0;
+    cancelBtn.hidden = current !== 0;
+    if (barFill.style) barFill.style.width = `${((current + 1) / steps.length) * 100}%`;
+    stepText.textContent = `Step ${current + 1} of ${steps.length}: ${STEP_TITLES[current]}`;
+    if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0);
+  }
 
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    collectDetails();
-    const errors = [];
-    const t = TYPES[state.type];
-    if (!t) errors.push('Choose what you are recording.');
-    const project = (ref?.projects || []).find((p) => String(p.id) === projectSel.value);
-    if (!project) errors.push('Choose a project or business.');
-    if (!dateIn.value) errors.push('Choose a date.');
-    const people = peopleIn.value === '' ? null : Number(peopleIn.value);
-    if (t && !t.peopleOptional && people === null) errors.push(`Fill in "${t.people}".`);
-    if (people !== null && !(Number.isInteger(people) && people >= 0)) errors.push('People must be a whole number.');
-    if (t) {
-      for (const f of t.fields) {
-        if (f.required && (state.details[f.key] === undefined || state.details[f.key] === '')) errors.push(`Fill in "${f.label}".`);
-      }
-    }
-    if (errors.length) {
-      errorBox.replaceChildren(h('strong', {}, 'Please fix:'), h('ul', {}, errors.map((e) => h('li', {}, e))));
-      errorBox.hidden = false;
-      errorBox.focus();
-      errorBox.scrollIntoView({ behavior: 'smooth' });
+    // The Enter key on a phone keyboard submits the form; mid-wizard that means "Next".
+    if (wizard && current < steps.length - 1) { goTo(current + 1); return; }
+    const errs = problems();
+    if (errs.length) {
+      if (wizard) { current = errs[0].step; goTo(current); }
+      showErrors(errs);
       return;
     }
     errorBox.hidden = true;
+    const t = TYPES[state.type];
+    const project = (ref?.projects || []).find((p) => String(p.id) === projectSel.value);
+    const people = peopleIn.value === '' ? null : Number(peopleIn.value);
+    if (wizard) rememberProject(state.type, project.id);
 
     // Keep only the detail keys for this type (switching types leaves old ones behind).
     const details = {};
@@ -367,7 +475,8 @@ export function renderForm(root, opts) {
   renderTypeFields();
   if (readOnly) form.querySelectorAll('input,select,textarea').forEach((el) => { el.disabled = true; });
   if (readOnly) gpsBtn.hidden = true;
-  root.append(errorBox, form);
+  root.append(progress, errorBox, form);
+  if (wizard) goTo(0);
 }
 
 /**

@@ -120,6 +120,9 @@ async function renderHeader(s = sync.getState()) {
 // ---------------------------------------------------------------------------
 async function showList() {
   const [allEntries, photos] = await Promise.all([store.entries.all(), store.photos.all()]);
+  // A live refresh can finish after the worker already opened another screen
+  // (e.g. tapped "+ New entry" just as the signal dropped). Don't draw over it.
+  if (['new', 'entry', 'conflict', 'saved'].includes((location.hash || '#/').split('/')[1])) return;
   const entries = me ? allEntries.filter((e) => e.owner_user_id === me.id) : [];
   const otherCount = me ? allEntries.length - entries.length : 0;
   // Newest first, but anything that needs fixing goes to the very top.
@@ -220,10 +223,25 @@ async function showForm(localId) {
 
       store.requestPersistence();
       sync.requestBackgroundSync();
-      location.hash = '#/';
+      // A clear "it worked" screen, so nobody wonders if the entry was kept.
+      location.hash = entry ? '#/saved/edit' : '#/saved/new';
       sync.syncNow();
     },
   });
+}
+
+/** Shown right after Save: one big tick, plain words, two big buttons. */
+function showSaved(kind) {
+  const online = navigator.onLine;
+  main.replaceChildren(h('section', { class: 'saved', 'aria-labelledby': 'saved-title' },
+    h('p', { class: 'saved-tick', 'aria-hidden': 'true' }, '✓'),
+    h('h2', { id: 'saved-title', tabindex: '-1' }, kind === 'edit' ? 'Changes saved' : 'Saved on your phone'),
+    h('p', {}, online
+      ? 'It is sending now. You can keep working.'
+      : 'No internet now. It will send by itself when you have internet.'),
+    h('a', { class: 'btn primary big', href: '#/new' }, '+ Add another'),
+    h('a', { class: 'btn secondary big', href: '#/' }, 'Done')));
+  main.querySelector('#saved-title')?.focus();
 }
 
 async function showConflict(localId) {
@@ -246,6 +264,7 @@ async function route() {
   if (screen === 'new') await showForm(null);
   else if (screen === 'entry' && id) await showForm(id);
   else if (screen === 'conflict' && id) await showConflict(id);
+  else if (screen === 'saved') showSaved(id);
   else await showList();
   window.scrollTo(0, 0);
   renderHeader();

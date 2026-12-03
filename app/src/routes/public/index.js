@@ -148,10 +148,11 @@ const DEFAULT_SUPPORT_FOR_TYPE = {
 // Shared bits every inquiry form needs. `query` is req.query: the inquiry
 // route redirects back with ?thanks=1 or ?error=missing.
 async function formLocals(query, extra) {
+  const [pillars, supportTypes] = await Promise.all([formPillars(), formSupportTypes()]);
   return Object.assign({
     givingRanges: GIVING_RANGES,
-    pillars: await formPillars(),
-    supportTypes: await formSupportTypes(),
+    pillars,
+    supportTypes,
     defaultSupport: DEFAULT_SUPPORT_FOR_TYPE[(extra && extra.inquiryType) || 'other'] || null,
     inquiryType: 'other',
     showGiving: true,
@@ -163,13 +164,10 @@ async function formLocals(query, extra) {
 }
 
 // A CMS button link must be one of our own pages ("/get-involved") or a full
-// https:// address. Anything else (javascript:, data:, "//evil.com") is
-// dropped, because EJS escaping alone doesn't stop a javascript: link.
+// https:// address. Share the exact same validator as cmsSections.js.
+const { safeCtaUrl: validateCtaUrl } = require('../../services/cmsSections');
 function safeCtaUrl(url) {
-  const u = String(url || '').trim();
-  if (u.startsWith('/') && !u.startsWith('//') && !u.startsWith('/\\')) return u;
-  if (/^https:\/\/[^\s]+$/i.test(u)) return u;
-  return null;
+  return validateCtaUrl(url) || null;
 }
 
 // Pull the published CMS text blocks for a page, keyed by section_key. The
@@ -218,13 +216,16 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 
 // Live numbers for the visual impact block (cards + chart). Every figure is
 // read from the database; if the stats call fails the block simply hides.
-async function impactData() {
+async function impactData({ homeStats = null, pillarSlug = null, pillarStats = null } = {}) {
+  const slugs = Object.keys(stats.PILLARS);
   const [home, ...perPillar] = await Promise.all([
-    safely(() => stats.getHomeStats(), null),
-    ...Object.keys(stats.PILLARS).map((slug) => safely(() => stats.getPillarStats(slug), null)),
+    homeStats ? Promise.resolve(homeStats) : safely(() => stats.getHomeStats(), null),
+    ...slugs.map((slug) => (pillarSlug === slug && pillarStats
+      ? Promise.resolve(pillarStats)
+      : safely(() => stats.getPillarStats(slug), null))),
   ]);
   if (!home) return null;
-  const programReach = Object.keys(stats.PILLARS).map((slug, i) => ({
+  const programReach = slugs.map((slug, i) => ({
     name: stats.PILLARS[slug].name,
     people: perPillar[i] ? perPillar[i].people : null,
   }));
@@ -331,12 +332,12 @@ router.get('/our-work/:pillar', wrap(async (req, res, next) => {
   if (!copy) return next(); // unknown pillar -> the app's normal 404 page
 
   const dbSlugs = (stats.PILLARS[slug] && stats.PILLARS[slug].dbSlugs) || [slug];
-  const [pillarStats, projects, stories, impact] = await Promise.all([
+  const [pillarStats, projects, stories] = await Promise.all([
     safely(() => stats.getPillarStats(slug), null),
     safely(() => publicProjects({ pillarSlug: slug }), []),
     safely(() => getPublishedStories(dbSlugs), []),
-    impactData(),
   ]);
+  const impact = await impactData({ pillarSlug: slug, pillarStats });
 
   res.render('public/pillar', {
     heroHeader: true, // page hero: the header may float over it in full mode
@@ -423,10 +424,8 @@ router.get('/accountability', wrap(async (req, res) => {
       url: d.media_id ? `/api/public/media/${d.media_id}` : safeCtaUrl(d.external_url),
     }));
   }, []);
-  const [homeStats, impact] = await Promise.all([
-    safely(() => stats.getHomeStats(), null),
-    impactData(),
-  ]);
+  const homeStats = await safely(() => stats.getHomeStats(), null);
+  const impact = await impactData({ homeStats });
   res.render('public/accountability', {
     title: 'Accountability',
     description: 'How SR&C counts its work and shares its reports.',

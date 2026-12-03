@@ -30,7 +30,7 @@ function givenAt(value){
 async function target(client,kind,value,lock=false){
  const targetId=id(value);if(!targetId||!['media','stories'].includes(kind))throw new Problem(404,'Story or media not found.');
  let r;
- if(kind==='media')r=await client.query(`SELECT m.id,m.alt_text AS label,fep.entry_id AS source_entry_id,fep.photo_kind
+ if(kind==='media')r=await client.query(`SELECT m.id,m.alt_text AS label,m.is_public,m.requires_consent,m.mime_type,fep.entry_id AS source_entry_id,fep.photo_kind
    FROM media_assets m LEFT JOIN field_entry_photos fep ON fep.media_id=m.id WHERE m.id=$1`+(lock?' FOR UPDATE OF m':''),[targetId]);
  else r=await client.query("SELECT id,'Story entry #'||id AS label,id AS source_entry_id,version_number,review_status,is_public FROM field_entries WHERE id=$1 AND entry_type='story'"+(lock?' FOR UPDATE':''),[targetId]);
  if(!r.rowCount)throw new Problem(404,'Story or media not found.');

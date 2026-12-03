@@ -345,10 +345,70 @@ router.get('/entries', async (req, res, next) => {
   try {
     // Field workers: always their own. Reviewers: everyone's, unless the phone asks ?mine=1.
     const mineOnly = req.query.mine === '1' || !hasPermission(req.user, 'field:review_all');
+    const rawLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(300, rawLimit) : 300;
+
+    if (req.query.updated_since !== undefined) {
+      const rawSince = String(req.query.updated_since).trim();
+      const sinceMs = Date.parse(rawSince);
+      if (Number.isNaN(sinceMs)) {
+        return res.status(400).json({ error: 'validation', messages: ['Invalid updated_since timestamp.'] });
+      }
+      const rawAfter = Number.parseInt(req.query.after_id, 10);
+      const afterId = Number.isInteger(rawAfter) && rawAfter >= 0 ? rawAfter : 0;
+      const { rows } = mineOnly
+        ? await db.query(
+          `SELECT *, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS _cursor_ts
+             FROM field_entries
+            WHERE recorded_by = $1 AND (updated_at, id) > ($2::timestamptz, $3::int)
+            ORDER BY updated_at ASC, id ASC LIMIT $4`,
+          [req.user.id, rawSince, afterId, limit + 1]
+        )
+        : await db.query(
+          `SELECT *, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS _cursor_ts
+             FROM field_entries
+            WHERE (updated_at, id) > ($1::timestamptz, $2::int)
+            ORDER BY updated_at ASC, id ASC LIMIT $3`,
+          [rawSince, afterId, limit + 1]
+        );
+      const hasMore = rows.length > limit;
+      const page = hasMore ? rows.slice(0, limit) : rows;
+      const last = page[page.length - 1];
+      return res.json({
+        entries: page.map(toApiEntry),
+        has_more: hasMore,
+        next_cursor: last ? {
+          updated_since: last._cursor_ts,
+          after_id: last.id,
+        } : null,
+      });
+    }
+
+    const beforeId = req.query.before_id !== undefined ? parseId(req.query.before_id) : null;
+    if (req.query.before_id !== undefined && !beforeId) {
+      return res.status(400).json({ error: 'validation', messages: ['Invalid before_id cursor.'] });
+    }
     const { rows } = mineOnly
-      ? await db.query('SELECT * FROM field_entries WHERE recorded_by = $1 ORDER BY id DESC LIMIT 300', [req.user.id])
-      : await db.query('SELECT * FROM field_entries ORDER BY id DESC LIMIT 300');
-    res.json({ entries: rows.map(toApiEntry) });
+      ? await db.query(
+        `SELECT * FROM field_entries
+          WHERE recorded_by = $1 ${beforeId ? 'AND id < $3' : ''}
+          ORDER BY id DESC LIMIT $2`,
+        beforeId ? [req.user.id, limit + 1, beforeId] : [req.user.id, limit + 1]
+      )
+      : await db.query(
+        `SELECT * FROM field_entries
+          ${beforeId ? 'WHERE id < $2' : ''}
+          ORDER BY id DESC LIMIT $1`,
+        beforeId ? [limit + 1, beforeId] : [limit + 1]
+      );
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    const last = page[page.length - 1];
+    res.json({
+      entries: page.map(toApiEntry),
+      has_more: hasMore,
+      next_before_id: last ? last.id : null,
+    });
   } catch (err) {
     next(err);
   }
@@ -558,13 +618,30 @@ router.put('/entries/:id', requirePermission('field:submit_own'), async (req, re
                                         WHERE c.entry_id = ${idParam} AND c.resolved_at IS NULL)
                           THEN 'conflict' ELSE 'synced' END`
     );
-    // A field worker fixing a "returned" entry sends it back to the review queue.
-    if (row.review_status === 'returned' && !isReviewer) sets.push("review_status = 'pending'");
+    // Any worker (including a reviewer fixing their own entry via the field app)
+    // moves a "returned" entry back to the pending review queue.
+    sets.push("review_status = CASE WHEN review_status = 'returned' THEN 'pending' ELSE review_status END");
 
-    // One transaction: closing the conflict, the edit and its audit row all
-    // land together or not at all.
+    // One transaction: lock the entry first so approval, conflict insertion/
+    // resolution, and the edit itself serialize in a consistent order.
     client = await db.pool.connect();
     await client.query('BEGIN');
+    const { rows: [locked] } = await client.query('SELECT * FROM field_entries WHERE id = $1 FOR UPDATE', [id]);
+    if (!locked) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'not_found' });
+    }
+    if (locked.review_status === 'approved' && !isReviewer) {
+      if (resolution === 'kept_server') await resolveOpenConflicts(client, id, req.user.id, 'kept_server');
+      await client.query('COMMIT');
+      return res.status(423).json({ error: 'locked', message: 'Approved entries can no longer be edited.', server: toApiEntry(locked) });
+    }
+    if (locked.version_number !== expected) {
+      await client.query('ROLLBACK');
+      client.release();
+      client = null;
+      return await sendConflict(locked);
+    }
     const resolved = resolution ? await resolveOpenConflicts(client, id, req.user.id, resolution) : 0;
 
     // Version check + write in ONE statement: if a second editor slips in
@@ -581,7 +658,7 @@ router.put('/entries/:id', requirePermission('field:submit_own'), async (req, re
       client = null;
       return await sendConflict(await loadEntry(id));
     }
-    if (v.entry_type==='story'||row.entry_type==='story') {
+    if (v.entry_type==='story'||locked.entry_type==='story') {
       await client.query('UPDATE field_entries SET is_public=FALSE WHERE id=$1',[id]);
       updated.rows[0].is_public=false;
     }
@@ -902,4 +979,5 @@ router.use((err, req, res, next) => {
 });
 
 module.exports = router;
+module.exports.toApiEntry = toApiEntry;
 module.exports.ENTRY_TYPES = ENTRY_TYPES;

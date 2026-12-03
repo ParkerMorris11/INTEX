@@ -117,6 +117,30 @@ export const entries = {
 
 export const photos = {
   all: () => withStore('photos', 'readonly', (s) => done(s.getAll())),
+  allMeta: () =>
+    withStore('photos', 'readonly', (s) => {
+      if (typeof s.openCursor !== 'function') {
+        return done(s.getAll()).then((rows) => rows.map((p) => ({
+          photo_uuid: p.photo_uuid, entry_local_id: p.entry_local_id, status: p.status,
+          size: p.size || 0, next_try_at: p.next_try_at || null, last_error: p.last_error || null, attempts: p.attempts || 0,
+        })));
+      }
+      return new Promise((resolve, reject) => {
+        const out = [];
+        const req = s.openCursor();
+        req.onsuccess = (ev) => {
+          const cur = ev.target.result;
+          if (!cur) return resolve(out);
+          const p = cur.value;
+          out.push({
+            photo_uuid: p.photo_uuid, entry_local_id: p.entry_local_id, status: p.status,
+            size: p.size || 0, next_try_at: p.next_try_at || null, last_error: p.last_error || null, attempts: p.attempts || 0,
+          });
+          cur.continue();
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }),
   forEntry: (localId) =>
     withStore('photos', 'readonly', (s) => done(s.index('by_entry').getAll(localId))),
   put: (photo) => withStore('photos', 'readwrite', (s) => done(s.put(photo))),
@@ -135,7 +159,7 @@ export const photos = {
  * single IndexedDB transaction. If any write fails (e.g. QuotaExceededError),
  * the entire transaction aborts so no partial entry/photo set is saved.
  */
-export function saveEntryWithPhotos(entry, newPhotos = [], removedPhotoUuids = []) {
+export function saveEntryWithPhotos(entry, newPhotos = [], removedPhotoUuids = [], expectedRevision = undefined) {
   entry.updated_at = new Date().toISOString();
   return withStores(['entries', 'photos'], 'readwrite', async ({ entries: es, photos: ps }) => {
     // The form holds a snapshot from when it opened. Sync may have created the
@@ -144,11 +168,38 @@ export function saveEntryWithPhotos(entry, newPhotos = [], removedPhotoUuids = [
     // (A server_id the form already had keeps its own older version, so an
     // admin edit made meanwhile still shows up as a conflict, not an overwrite.)
     const cur = await done(es.get(entry.local_id));
+    if (expectedRevision !== undefined) {
+      if ((expectedRevision === null && cur) || (expectedRevision !== null && cur && (cur.local_revision || 0) !== expectedRevision)) {
+        const err = new Error('This entry was saved in another tab while you were editing. Reload to see the newer copy.');
+        err.code = 'LOCAL_REVISION_CONFLICT';
+        err.current = cur;
+        throw err;
+      }
+      if (cur && cur.review_status === 'approved' && entry.review_status !== 'approved') {
+        const err = new Error('A leader approved this entry while you were editing. Reload to see the approved copy.');
+        err.code = 'LOCAL_REVISION_CONFLICT';
+        err.current = cur;
+        throw err;
+      }
+    }
     if (cur && cur.server_id && !entry.server_id) {
       entry.server_id = cur.server_id;
       entry.version_number = cur.version_number;
       entry.review_status = cur.review_status;
       entry.reviewer_note = cur.reviewer_note || null;
+    }
+    for (const id of removedPhotoUuids) {
+      const curPhoto = await done(ps.get(id));
+      if (curPhoto && curPhoto.status === 'uploaded') {
+        const err = new Error('A photo you tried to remove was already sent to the server. Reload to see its current status.');
+        err.code = 'PHOTO_ALREADY_SENT';
+        throw err;
+      }
+      if (curPhoto && curPhoto.status === 'uploading') {
+        const err = new Error('A photo is uploading right now. Wait a moment, then save again.');
+        err.code = 'PHOTO_UPLOADING';
+        throw err;
+      }
     }
     // Bump from the newest revision, read inside this transaction, so two saves
     // from stale snapshots can never claim the same revision.

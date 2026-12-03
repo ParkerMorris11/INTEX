@@ -128,16 +128,19 @@
               <% if (e.conflict_id) { %>
                 <form method="post" action="/admin/review/<%= e.id %>/conflicts/keep-server">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="expected_version" value="<%= e.version_number %>">
                   <button type="submit" class="btn btn-secondary">Keep server version</button>
                 </form>
               <% } else if (e.review_status !== 'approved') { %>
                 <form method="post" action="/admin/review/<%= e.id %>/approve">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="expected_version" value="<%= e.version_number %>">
                   <button type="submit" class="btn btn-primary">Approve</button>
                 </form>
               <% } %>
               <form method="post" action="/admin/review/<%= e.id %>/return" class="return-form">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="expected_version" value="<%= e.version_number %>">
                 <label for="fb-<%= e.id %>">Note for the field worker</label>
                 <input id="fb-<%= e.id %>" name="feedback" maxlength="1000" required>
                 <button type="submit" class="btn btn-secondary">Return</button>
@@ -149,13 +152,13 @@
               <td colspan="7">
                 <details open>
                   <summary>Two versions of entry #<%= e.id %><% if (e.open_conflicts > 1) { %> (<%= e.open_conflicts %> open conflicts, newest shown)<% } %></summary>
-                  <p class="muted">The phone (<%= e.conflict_by_name || 'a field worker' %>, <%= fmtDate(e.conflict_at) %>) tried to save an edit made on an older copy. The server kept its version. Differences are highlighted.</p>
+                  <p class="muted">The phone (<%= e.conflict_by_name || 'a field worker' %>, <%= fmtDate(e.conflict_at) %>) tried to save an edit made on an older copy. The server kept its version. Differences are highlighted.<% if (e.conflict_server_version && e.conflict_server_version !== e.version_number) { %> (Conflict started at server v<%= e.conflict_server_version %>; live server is now v<%= e.version_number %>.)<% } %></p>
                   <div class="table-wrap">
                     <table class="data-table compare-table">
                       <caption class="visually-hidden">Phone version and server version of entry #<%= e.id %></caption>
-                      <thead><tr><th scope="col">Field</th><th scope="col">Phone version</th><th scope="col">Server version (live)</th></tr></thead>
+                      <thead><tr><th scope="col">Field</th><th scope="col">Phone version</th><th scope="col">Server version (live, v<%= e.version_number %>)</th></tr></thead>
                       <tbody>
-                        <% conflictRows(e.phone_payload, e.server_payload).forEach(function (r) { %>
+                        <% conflictRows(e.phone_payload, e.live_payload || e.server_payload).forEach(function (r) { %>
                           <tr<% if (r.differs) { %> class="differs"<% } %>>
                             <th scope="row"><%= r.label %><% if (r.differs) { %> <span class="visually-hidden">(different)</span><% } %></th>
                             <td><%= r.phone %></td>
@@ -177,11 +180,16 @@
 
 <section aria-labelledby="photos-h" id="photos">
   <h2 id="photos-h" class="section-title">Photos on approved entries</h2>
+  <div class="btn-row" role="navigation" aria-label="Filter photos">
+    <a class="btn <%= photoFilter === 'all' ? 'btn-primary' : 'btn-secondary' %>" href="/admin/review?photo_filter=all#photos">All</a>
+    <a class="btn <%= photoFilter === 'private' ? 'btn-primary' : 'btn-secondary' %>" href="/admin/review?photo_filter=private#photos">Private / needs publication</a>
+    <a class="btn <%= photoFilter === 'public' ? 'btn-primary' : 'btn-secondary' %>" href="/admin/review?photo_filter=public#photos">Public</a>
+  </div>
   <% if (!canPublishPhotos) { %>
     <p class="note-box">You can see these photos, but publishing needs consent or publish access (for example the Field Publisher role).</p>
   <% } %>
   <% if (!photos.length) { %>
-    <p class="empty">No photos on approved entries yet.</p>
+    <p class="empty">No photos match this filter.</p>
   <% } else { %>
     <div class="table-wrap" role="region" aria-label="Photos on approved entries" tabindex="0">
       <table class="data-table">
@@ -243,6 +251,17 @@
         </tbody>
       </table>
     </div>
+    <% if (photoPage > 1 || photoHasMore) { %>
+      <div class="btn-row" role="navigation" aria-label="Photo pages">
+        <% if (photoPage > 1) { %>
+          <a class="btn btn-secondary" href="/admin/review?photo_filter=<%= encodeURIComponent(photoFilter) %>&photo_page=<%= photoPage - 1 %>#photos">← Previous photos</a>
+        <% } %>
+        <span class="muted">Page <%= photoPage %></span>
+        <% if (photoHasMore) { %>
+          <a class="btn btn-secondary" href="/admin/review?photo_filter=<%= encodeURIComponent(photoFilter) %>&photo_page=<%= photoPage + 1 %>#photos">Next photos →</a>
+        <% } %>
+      </div>
+    <% } %>
   <% } %>
 </section>
 <%- include('../layouts/admin-bottom') %>

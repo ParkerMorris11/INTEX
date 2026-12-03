@@ -105,8 +105,10 @@ function whenText(iso) {
 async function renderHeader(s = sync.getState()) {
   const { count, photoCount, failedPhotoCount, bytes } = await sync.pendingSummary(me ? me.id : null);
   const parts = [];
+  const unsentNotes = me ? (await store.notes.all()).filter((n) => n.owner_user_id === me.id && n.dirty).length : 0;
   if (count) parts.push(`${count} ${count === 1 ? 'entry' : 'entries'}`);
   if (photoCount) parts.push(`${photoCount} photo${photoCount === 1 ? '' : 's'}`);
+  if (unsentNotes) parts.push(`${unsentNotes} note${unsentNotes === 1 ? '' : 's'}`);
   if (parts.length) {
     pendingEl.textContent = `${parts.join(' + ')} not sent yet · ${formatBytes(bytes)}` +
       (failedPhotoCount ? ` (${failedPhotoCount} photo${failedPhotoCount === 1 ? '' : 's'} need attention)` : '');
@@ -350,8 +352,10 @@ async function route() {
 // ---------------------------------------------------------------------------
 signOutBtn.addEventListener('click', async () => {
   const { count, photoCount } = await sync.pendingSummary(me ? me.id : null);
-  if (count || photoCount) {
-    const ok = confirm(`${count} ${count === 1 ? 'entry' : 'entries'} and ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'} not sent yet. ` +
+  const unsentNotes = me ? (await store.notes.all()).filter((n) => n.owner_user_id === me.id && n.dirty).length : 0;
+  if (count || photoCount || unsentNotes) {
+    const ok = confirm(`${count} ${count === 1 ? 'entry' : 'entries'} and ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}` +
+      `${unsentNotes ? ` and ${unsentNotes} ${unsentNotes === 1 ? 'note' : 'notes'}` : ''} not sent yet. ` +
       'They stay safe on this phone and send after you sign in again. Sign out anyway?');
     if (!ok) return;
   } else if (!confirm('You need internet to sign in again. Sign out?')) {

@@ -54,7 +54,7 @@ test('notes are private to their author', async () => {
   assert.ok(!theirs.json().notes.some((n) => n.client_note_id === id));
   const steal = await other.client.putJson(`/api/field/notes/${id}`, { body: 'Mine now.' });
   assert.equal(steal.status, 403);
-  await other.client.request('DELETE', `/api/field/notes/${id}`, { headers: { 'x-csrf-token': other.client.csrfToken || '' } });
+  await other.client.request('DELETE', `/api/field/notes/${id}`, { json: {} });
   const { rows } = await h.db.query('SELECT body, deleted_at FROM field_notes WHERE client_note_id = $1', [id]);
   assert.equal(rows[0].body, 'Private.');
   assert.equal(rows[0].deleted_at, null);
@@ -95,6 +95,47 @@ test("a note can link to the worker's own entry but not someone else's", async (
   assert.equal(ok.json().note.entry_id, mine.json().entry.id);
   const bad = await other.client.putJson(`/api/field/notes/${newId()}`, { body: 'Not mine.', entry_id: mine.json().entry.id });
   assert.equal(bad.status, 400);
+});
+
+test('an older queued write cannot undo a newer edit', async () => {
+  const id = newId();
+  const t1 = '2026-12-03T10:00:00.000Z';
+  const t2 = '2026-12-03T10:05:00.000Z';
+  assert.equal((await worker.client.putJson(`/api/field/notes/${id}`, { body: 'Name removed.', client_updated_at: t2 })).status, 201);
+  const old = await worker.client.putJson(`/api/field/notes/${id}`, { body: 'Mary Kasi was here.', client_updated_at: t1 });
+  assert.equal(old.status, 200);
+  assert.equal(old.json().stale, true);
+  const { rows } = await h.db.query('SELECT body FROM field_notes WHERE client_note_id = $1', [id]);
+  assert.equal(rows[0].body, 'Name removed.');
+});
+
+test('deleting a note the server never saw still blocks a late create', async () => {
+  const id = newId();
+  const del = await worker.client.request('DELETE', `/api/field/notes/${id}`, { json: {}, headers: {} });
+  assert.equal(del.status, 200, del.text);
+  const late = await worker.client.putJson(`/api/field/notes/${id}`, { body: 'Late create.' });
+  assert.equal(late.json().deleted, true);
+  const { rows } = await h.db.query('SELECT body, deleted_at FROM field_notes WHERE client_note_id = $1', [id]);
+  assert.equal(rows[0].body, '');
+  assert.ok(rows[0].deleted_at);
+});
+
+test("DELETE under another account is refused and the note stays", async () => {
+  const id = newId();
+  await worker.client.putJson(`/api/field/notes/${id}`, { body: 'Keep me.' });
+  const wrong = await other.client.request('DELETE', `/api/field/notes/${id}`, { json: { expected_user_id: worker.user.id } });
+  assert.equal(wrong.status, 409);
+  const stolen = await other.client.request('DELETE', `/api/field/notes/${id}`, { json: {} });
+  assert.equal(stolen.status, 403);
+  const { rows } = await h.db.query('SELECT body FROM field_notes WHERE client_note_id = $1', [id]);
+  assert.equal(rows[0].body, 'Keep me.');
+});
+
+test('the list says whose it is, and a worker without field:submit_own cannot read it', async () => {
+  const mine = await worker.client.get('/api/field/notes');
+  assert.equal(mine.json().user_id, worker.user.id);
+  const viewer = await h.signedIn('fw-notes-viewer', ['Viewer'], { entry: 'field' });
+  assert.equal((await viewer.client.get('/api/field/notes')).status, 403);
 });
 
 test('signed-out callers get 401', async () => {

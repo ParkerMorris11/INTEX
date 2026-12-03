@@ -1,0 +1,77 @@
+<%#
+  Visual impact block, shared by /accountability and the pillar pages.
+  Needs `impact` = { tiles, programReach, asOf, asOfLabel } (all from the live database, never typed here).
+  Zero JavaScript: cards, chart and map banner all work with JS off (Lite mode).
+%>
+<% if (locals.impact && impact.tiles) { %>
+<%
+  const nf = (n) => Number(n || 0).toLocaleString('en-US');
+  // The water-tank photo is cleared for the accountability page and the Water & Shelter page only.
+  const photoFor = {
+    wash: locals.showTanks === false ? null : { src: '/img/field/water-tanks-donated-800.jpg', w: 800, h: 533, alt: 'A row of blue plastic water tanks outdoors. White lettering on the nearest tank says who donated them.' },
+    school: { src: '/img/hero-poster-sm.jpg', w: 960, h: 506, alt: '' }
+  };
+  const icons = {
+    wash: '<path d="M32 8S16 28 16 40a16 16 0 0 0 32 0C48 28 32 8 32 8Z"/>',
+    school: '<path d="M8 24 32 12l24 12-24 12L8 24Zm12 6v12c0 4 6 8 12 8s12-4 12-8V30"/>',
+    staff: '<path d="M32 30a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-18 22c0-10 8-16 18-16s18 6 18 16"/>',
+    widows: '<path d="M32 50S12 38 12 24a10 10 0 0 1 20-3 10 10 0 0 1 20 3c0 14-20 26-20 26Z"/>'
+  };
+%>
+<section class="band impact-band" aria-labelledby="impact-heading">
+  <div class="container">
+    <header class="band__head" data-reveal>
+      <h2 id="impact-heading" class="band__title">Our impact, counted</h2>
+      <p class="band__lead">These numbers come straight from field reports that staff have checked.<% if (impact.asOfLabel) { %> As of <time datetime="<%= impact.asOf %>"><%= impact.asOfLabel %></time>.<% } %></p>
+    </header>
+
+    <ul class="result-cards">
+      <% impact.tiles.forEach(function (t, i) { const ph = photoFor[t.key] || null; %>
+        <li class="result-card" data-reveal data-reveal-step="<%= i % 4 %>">
+          <div class="media-4x3 result-card__media">
+            <% if (ph) { %>
+              <img src="<%= ph.src %>" width="<%= ph.w %>" height="<%= ph.h %>" alt="<%= ph.alt %>" loading="lazy" decoding="async">
+            <% } else { %>
+              <svg class="result-card__icon" viewBox="0 0 64 64" role="img" aria-hidden="true" focusable="false"><%- icons[t.key] || '' %></svg>
+            <% } %>
+          </div>
+          <p class="result-card__num num"><%= nf(t.value) %></p>
+          <p class="result-card__label"><%= t.label %></p>
+          <% if (t.detail) { %><p class="result-card__detail"><%= t.detail %></p><% } %>
+        </li>
+      <% }) %>
+    </ul>
+
+    <% const reach = impact.programReach || []; const maxReach = Math.max(1, ...reach.map((r) => r.people)); const hasReach = reach.some((r) => r.people > 0); %>
+    <figure class="reach-chart" data-reveal>
+      <h3 class="reach-chart__title" id="reach-title">People reached by program</h3>
+      <% if (hasReach) { %>
+        <%
+          const rowH = 56, W = 640, labelW = 0, barMax = 460, H = reach.length * rowH + 8;
+          const summary = reach.map((r) => r.name + ': ' + nf(r.people)).join('; ');
+        %>
+        <svg class="reach-chart__svg" viewBox="0 0 <%= W %> <%= H %>" role="img" aria-labelledby="reach-svg-title reach-svg-desc" focusable="false">
+          <title id="reach-svg-title">People reached by program</title>
+          <desc id="reach-svg-desc"><%= summary %>. Counts come from staff-checked field reports.</desc>
+          <% reach.forEach(function (r, i) { const y = 4 + i * rowH; const bw = r.people > 0 ? Math.max(4, Math.round(r.people / maxReach * barMax)) : 0; %>
+            <text class="reach-chart__name" x="0" y="<%= y + 16 %>"><%= r.name %></text>
+            <rect class="reach-chart__track" x="0" y="<%= y + 24 %>" width="<%= barMax %>" height="20" rx="4"/>
+            <% if (bw) { %><rect class="reach-chart__bar" x="0" y="<%= y + 24 %>" width="<%= bw %>" height="20" rx="4"/><% } %>
+            <text class="reach-chart__value" x="<%= barMax + 12 %>" y="<%= y + 40 %>"><%= nf(r.people) %></text>
+          <% }) %>
+        </svg>
+        <figcaption class="hint">Totals from field reports that staff approved, grouped by program.</figcaption>
+      <% } else { %>
+        <p>No checked field reports to chart yet.</p>
+      <% } %>
+    </figure>
+
+    <a class="map-banner" href="/map" data-reveal>
+      <span class="map-banner__text">
+        <strong class="map-banner__title">Explore the Impact Map <span aria-hidden="true">&rarr;</span></strong>
+        <span class="map-banner__sub">See where checked field work happened across the Solomon Islands.</span>
+      </span>
+    </a>
+  </div>
+</section>
+<% } %>

@@ -67,19 +67,19 @@ const PILLAR_COPY = {
 const INVOLVE_PATHS = {
   donor: {
     inquiryType: 'donor',
-    title: 'Give as a donor',
+    title: 'Give or partner',
     intro: "We don't take gifts online yet. Tell us how you'd like to help and a person on our team will reply.",
     showGiving: true,
   },
   university: {
     inquiryType: 'university',
-    title: 'Partner as a university',
+    title: 'Partner with us: universities',
     intro: 'Students and teachers can help solve real problems in the Solomon Islands. Tell us about your program and what you would like to work on.',
     showGiving: false,
   },
   business: {
     inquiryType: 'business',
-    title: 'Partner as a business',
+    title: 'Partner with us: businesses',
     intro: 'Businesses can sponsor projects, share skills, or help local businesses grow. Tell us how you would like to help.',
     showGiving: false,
   },
@@ -216,6 +216,21 @@ async function cmsSections(pageSlug) {
 // route is wrapped: any surprise error goes to the app's normal error page.
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
+// Live numbers for the visual impact block (cards + chart). Every figure is
+// read from the database; if the stats call fails the block simply hides.
+async function impactData() {
+  const [home, ...perPillar] = await Promise.all([
+    safely(() => stats.getHomeStats(), null),
+    ...Object.keys(stats.PILLARS).map((slug) => safely(() => stats.getPillarStats(slug), null)),
+  ]);
+  if (!home) return null;
+  const programReach = Object.keys(stats.PILLARS).map((slug, i) => ({
+    name: stats.PILLARS[slug].name,
+    people: perPillar[i] ? perPillar[i].people : 0,
+  }));
+  return { tiles: home.tiles, programReach, asOf: home.asOf, asOfLabel: home.asOfLabel };
+}
+
 // Wraps a stats call so a DB hiccup shows "unavailable" instead of a 500.
 async function safely(fn, fallback) {
   try {
@@ -311,10 +326,11 @@ router.get('/our-work/:pillar', wrap(async (req, res, next) => {
   if (!copy) return next(); // unknown pillar -> the app's normal 404 page
 
   const dbSlugs = (stats.PILLARS[slug] && stats.PILLARS[slug].dbSlugs) || [slug];
-  const [pillarStats, projects, stories] = await Promise.all([
+  const [pillarStats, projects, stories, impact] = await Promise.all([
     safely(() => stats.getPillarStats(slug), null),
     safely(() => publicProjects({ pillarSlug: slug }), []),
     safely(() => getPublishedStories(dbSlugs), []),
+    impactData(),
   ]);
 
   res.render('public/pillar', {
@@ -326,6 +342,7 @@ router.get('/our-work/:pillar', wrap(async (req, res, next) => {
     copy,
     allPillars: PILLAR_COPY,
     stats: pillarStats,
+    impact,
     projectCount: projects.length,
     projects,
     stories,
@@ -401,7 +418,10 @@ router.get('/accountability', wrap(async (req, res) => {
       url: d.media_id ? `/api/public/media/${d.media_id}` : safeCtaUrl(d.external_url),
     }));
   }, []);
-  const homeStats = await safely(() => stats.getHomeStats(), null);
+  const [homeStats, impact] = await Promise.all([
+    safely(() => stats.getHomeStats(), null),
+    impactData(),
+  ]);
   res.render('public/accountability', {
     title: 'Accountability',
     description: 'How SR&C counts its work and shares its reports.',
@@ -410,6 +430,7 @@ router.get('/accountability', wrap(async (req, res) => {
     annualReports: docs.filter((d) => d.category === 'annual_report'),
     governanceDocs: docs.filter((d) => d.category !== 'annual_report'),
     stats: homeStats,
+    impact,
   });
 }));
 

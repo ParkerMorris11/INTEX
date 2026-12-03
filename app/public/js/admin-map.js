@@ -1,12 +1,14 @@
 /*
- * admin-map.js — dashboard preview of the public Solomon Islands impact map.
- * Draws the self-hosted island outlines as plain SVG (no map library, no tile
- * server, nothing loaded from another site) and plots only the public-safe,
- * already-rounded coordinates from /api/public/map.
+ * admin-map.js: dashboard preview of the public Solomon Islands impact map.
+ * The default "Drawn" view is our own SVG (self-hosted island outlines, no map
+ * library) with only the public-safe, already-rounded coordinates from
+ * /api/public/map. Staff can also switch to Streets (OpenStreetMap tiles) or
+ * Satellite (EOX Sentinel-2 cloudless); if tiles fail, it falls back to Drawn.
+ * The external map API itself is the public /map page (rubric 403-06).
  *
- * The "satellite" look is our own shading (shallow-water halo, beach, green
- * land), not real imagery. Drag to move; + / - buttons, Ctrl+scroll, pinch or
- * the keyboard (arrows, + / -, 0) to zoom.
+ * Real places (churches, schools, clinics, LDS meetinghouses) come from the
+ * static /data/places.json, each with its source. Drag to move; + / - buttons,
+ * Ctrl+scroll, pinch or the keyboard (arrows, + / -, 0) to zoom.
  */
 (function () {
   'use strict';

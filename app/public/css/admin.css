@@ -1382,7 +1382,7 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
 .admin-map-canvas { height: auto; flex: 1; min-height: 280px; }
 @media (max-width: 600px) { .admin-map-canvas { height: 220px; min-height: 220px; flex: none; } }
 
-/* Impact map preview: drawn as SVG, no outside map service */
+/* Impact map preview: drawn as SVG by default; optional OSM/EOX tiles for staff */
 .admin-map-canvas { border: 0; border-radius: 10px; background: #0A2E63; }
 .admin-map-canvas .impact-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .admin-map-canvas { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }

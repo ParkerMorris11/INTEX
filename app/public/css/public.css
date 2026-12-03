@@ -2292,3 +2292,56 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
 
 @media (min-width: 40rem) { .result-cards { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 64rem) { .result-cards { grid-template-columns: repeat(4, 1fr); } }
+
+/* ---------- Home slice 2: split mission, pillar cards, proof row, final band ---------- */
+.mission__split { display: grid; gap: var(--space-32); align-items: center; }
+.mission__kicker { margin: 0 0 var(--space-16); }
+.mission__statement {
+  margin: 0 0 var(--space-16);
+  max-width: 26ch;
+  font-family: var(--font-quote);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.6rem, 1.05rem + 2.4vw, 2.75rem);
+  line-height: 1.18;
+  letter-spacing: var(--tracking-quote);
+  color: var(--navy);
+  text-wrap: balance;
+}
+.mission__story { margin: 0 0 var(--space-16); max-width: 40rem; font-size: var(--text-body); line-height: var(--leading-body); }
+.mission__figure { margin: 0; }
+.mission__figure .media-4x3 { max-width: none; margin-bottom: 0; }
+.mission__figure .field__caption { margin-top: var(--space-12); }
+
+.pillar-grid { display: grid; gap: var(--space-40); }
+.pillar-card { display: flex; flex-direction: column; }
+.pillar-card--edu { --pillar: var(--pillar-education); --pillar-text: var(--pillar-education-text); }
+.pillar-card--water { --pillar: var(--pillar-water); --pillar-text: var(--pillar-water-text); }
+.pillar-card--jobs { --pillar: var(--pillar-jobs); --pillar-text: var(--pillar-jobs-text); }
+.pillar-card__visual {
+  display: grid;
+  place-items: center;
+  max-width: none;
+  background: var(--sand);
+  border-bottom: var(--border-rise) solid var(--pillar);
+  color: var(--pillar-text);
+}
+.pillar-card__icon { width: 4.5rem; height: 4.5rem; }
+.pillar-card__title { margin: 0 0 var(--space-8); font-size: var(--text-h3); line-height: var(--leading-h3); letter-spacing: var(--tracking-h3); }
+.pillar-card__tagline { margin: 0 0 var(--space-12); font-weight: var(--weight-semibold); color: var(--pillar-text); }
+.pillar-card__intro { margin: 0 0 var(--space-16); text-wrap: pretty; line-height: var(--leading-body); }
+.pillar-card__metric { margin: 0 0 var(--space-16); font-size: var(--text-small); color: var(--slate); }
+.pillar-card__metric .num { font-size: var(--text-lead); font-weight: var(--weight-semibold); color: var(--ink); }
+.pillar-card__link { margin-top: auto; }
+
+.proof__row { display: grid; gap: var(--space-16); margin: 0; padding: 0; list-style: none; }
+.final-cta__inner { max-width: 48rem; }
+.on-dark a:not(.btn) { color: var(--white); text-decoration: underline; text-underline-offset: 0.2em; }
+.on-dark a:not(.btn):hover, .on-dark a:not(.btn):focus-visible { color: var(--gold); }
+.on-dark a:not(.btn):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
+
+@media (min-width: 900px) {
+  .mission__split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-64); }
+  .pillar-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-32); }
+  .proof__row { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-24); }
+}

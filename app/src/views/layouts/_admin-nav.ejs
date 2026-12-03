@@ -28,9 +28,14 @@
   };
 %>
 <nav aria-label="Admin sections">
-  <% navGroups.forEach(function (group) { %>
-    <div class="nav-group">
-      <p class="nav-group-label"><%= group.title %></p>
+  <% navGroups.forEach(function (group) {
+       const groupActive = group.items.some(isActive);
+  %>
+    <details class="nav-group nav-group-details"<% if (groupActive) { %> open<% } %>>
+      <summary class="nav-group-summary">
+        <span class="nav-group-label"><%= group.title %></span>
+        <span class="nav-group-caret" aria-hidden="true">&#9662;</span>
+      </summary>
       <ul>
         <% group.items.forEach(function (item) { %>
           <li>
@@ -41,6 +46,6 @@
           </li>
         <% }) %>
       </ul>
-    </div>
+    </details>
   <% }) %>
 </nav>

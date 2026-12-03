@@ -11,25 +11,34 @@ const assert = require('node:assert/strict');
 let master, viewer, contentAdmin, reviewer, contactId;
 const createdInquiryIds = [];
 
+/** A signed-in user whose only role is a new custom role with exactly these permissions. */
+async function customRoleUser(label, permissionKeys) {
+  const roleName = `Test-${label}-${h.RUN}`;
+  const { rows: [role] } = await h.db.query(
+    `INSERT INTO roles (role_name, description, is_system_role)
+     VALUES ($1, 'TEST custom dashboard role', FALSE) RETURNING id`,
+    [roleName]
+  );
+  await h.db.query(
+    `INSERT INTO role_permissions (role_id, permission_id)
+     SELECT $1, id FROM permissions WHERE permission_key = ANY($2::text[])`,
+    [role.id, permissionKeys]
+  );
+  h.onCleanup(async () => {
+    await h.db.query('DELETE FROM user_roles WHERE role_id = $1', [role.id]).catch(() => {});
+    await h.db.query('DELETE FROM roles WHERE id = $1', [role.id]).catch(() => {});
+  });
+  return h.signedIn(label, [roleName]);
+}
+
 before(async () => {
   await h.start();
   master = await h.signedIn('dash-master', ['Master / Super Admin']);
   viewer = await h.signedIn('dash-viewer', ['Viewer']);
-  contentAdmin = await h.signedIn('dash-cms', ['Website & Content Admin']);
-
-  // Create a custom role with only field:review_all (no CRM) to verify the field-reviewer branch.
-  const roleRes = await h.db.query(
-    `INSERT INTO roles (role_name, brief_alias, is_system_role)
-     VALUES ($1, $2, FALSE) RETURNING id`,
-    [`Field Reviewer ${h.RUN}`, `fr_${h.RUN}`]
-  );
-  const roleId = roleRes.rows[0].id;
-  await h.db.query(
-    `INSERT INTO role_permissions (role_id, permission_key)
-     VALUES ($1, 'field:review_all')`,
-    [roleId]
-  );
-  reviewer = await h.signedIn('dash-reviewer', [`Field Reviewer ${h.RUN}`]);
+  // Custom roles, so each branch is tested with exactly the permissions it names. The seeded
+  // 'Website & Content Admin' role also has crm:view_general, so it cannot stand in for "CMS only".
+  contentAdmin = await customRoleUser('dash-cms', ['cms:edit', 'cms:publish']);
+  reviewer = await customRoleUser('dash-reviewer', ['field:review_all']);
 
   const email = h.trackContactEmail(`dash-${h.RUN}@example.org`);
   const cRes = await h.db.query(
@@ -43,8 +52,9 @@ before(async () => {
   const statuses = ['New', 'Contacted', 'In Conversation', 'Partner-Donor', 'Closed', 'New'];
   for (let idx = 0; idx < statuses.length; idx++) {
     const { rows: [inq] } = await h.db.query(
-      `INSERT INTO inquiries (contact_id, inquiry_type, message, consent_to_contact, status, giving_range, created_at)
-       VALUES ($1, 'donor', $2, TRUE, $3, '$25,000+', NOW() - ($4 || ' hours')::interval)
+      `INSERT INTO inquiries (contact_id, inquiry_type, message, consent_to_contact, status, giving_range, created_at, closed_at)
+       VALUES ($1, 'donor', $2, TRUE, $3::text, '$25,000+', NOW() - ($4 || ' hours')::interval,
+               CASE WHEN $3::text = 'Closed' THEN NOW() END)
        RETURNING id`,
       [contactId, `Dash inquiry ${idx}`, statuses[idx], String(idx + 1)]
     );
@@ -96,7 +106,7 @@ test('Field-reviewer without CRM sees Work overview and Entries awaiting review,
   assert.match(res.text, /Entries awaiting review/);
   assert.doesNotMatch(res.text, /All inquiry statuses/);
   assert.doesNotMatch(res.text, /Recent inquiries/);
-  assert.doesNotMatch(res.text, /My follow-ups/);
+  assert.doesNotMatch(res.text, /id="followups-h"/); // the widget; the help banner names it for everyone
   assert.doesNotMatch(res.text, new RegExp(`/admin/crm/${createdInquiryIds[0]}\\b`));
 });
 
@@ -109,7 +119,7 @@ test('CMS-only role sees Work overview and Quick links, not CRM or review queues
   assert.doesNotMatch(res.text, /All inquiry statuses/);
   assert.doesNotMatch(res.text, /Recent inquiries/);
   assert.doesNotMatch(res.text, /Entries awaiting review/);
-  assert.doesNotMatch(res.text, /My follow-ups/);
+  assert.doesNotMatch(res.text, /id="followups-h"/); // the widget; the help banner names it for everyone
 });
 
 test('Leaflet and admin-map.js only load on /admin dashboard, not on other admin pages', async () => {

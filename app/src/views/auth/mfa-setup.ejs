@@ -20,10 +20,13 @@
 
   <form method="post" action="/mfa/setup" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <label for="code">6-digit code from the app</label>
-    <input id="code" name="code" type="text" class="code" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="one-time-code" required autofocus>
+    <label id="code-label" for="code">6-digit code from the app</label>
+    <div data-otp-input data-otp-length="6" data-otp-label="code-label">
+      <input id="code" name="code" type="text" class="code" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="one-time-code" required autofocus>
+    </div>
     <label class="check"><input type="checkbox" name="trust" checked> Trust this device for 30 days</label>
     <button type="submit">Finish setup</button>
   </form>
 </div>
+<script src="/js/auth-ui.js<%= locals.assetVersion ? '?v=' + locals.assetVersion : '' %>" defer></script>
 <%- include('../layouts/fieldLogin-bottom') %>

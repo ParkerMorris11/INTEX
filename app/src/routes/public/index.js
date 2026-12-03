@@ -17,6 +17,7 @@
 const express = require('express');
 const db = require('../../config/db');
 const stats = require('../../services/stats');
+const stripe = require('../../services/stripe');
 const { getPublishedStories } = require('../../services/storiesAndCorrections');
 
 const router = express.Router();
@@ -422,6 +423,7 @@ router.get('/get-involved', (req, res) => {
     description: 'Give, partner as a university, or partner as a business.',
     active: 'involved',
     paths: INVOLVE_PATHS,
+    giveDemo: stripe.isEnabled(), // links to /give only while the test-mode demo is switched on
   });
 });
 

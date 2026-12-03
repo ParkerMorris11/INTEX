@@ -110,6 +110,8 @@ async function loadSecrets({ env = process.env, clientFactory = defaultClientFac
   for (const [key, names] of [
     ['SESSION_SECRET', ['SESSION_SECRET', 'session_secret']],
     ['TOTP_ENCRYPTION_KEY', ['TOTP_ENCRYPTION_KEY', 'totp_encryption_key']],
+    // Optional: the Stripe TEST key for the giving demo (services/stripe.js).
+    ['STRIPE_SECRET_KEY', ['STRIPE_SECRET_KEY', 'stripe_secret_key']],
   ]) {
     const value = pick(secret, names);
     if (value !== undefined && !env[key]) set(key, value);

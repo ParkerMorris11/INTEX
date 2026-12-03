@@ -977,6 +977,7 @@ router.use(require('./crmContacts')({ canViewCrm, requireCrmEdit }));
 router.use(require('./crmEmail')({ canViewCrm, requireCrmEdit }));
 router.use(require('./draftReplies')({ canViewCrm, requireCrmEdit }));
 router.use(require('./donorUpdates'));
+router.use(require('./gifts'));
 router.use(require('./triageSpam')({ canViewCrm, requireCrmEdit }));
 router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
 // Team, reference data, email templates, university board, governance and

@@ -1,0 +1,31 @@
+<%- include('../layouts/public-top') %>
+<%# Where Stripe sends the visitor after the demo checkout. `gift` is read back from Stripe, or null. %>
+<%- include('_page-hero', { heroKicker: 'Get involved', heroKickerHref: '/get-involved', heroTitle: (gift && gift.paid) ? 'Thank you' : 'Almost there', heroLead: (gift && gift.paid) ? 'Your test gift went through.' : 'We could not confirm a gift.' }) %>
+
+<div class="page-cover">
+<section class="band band--sand" aria-label="Gift result">
+  <div class="container">
+    <p class="notice give-demo" role="note"><strong>Demo only.</strong> This was a test payment. No real money moved and no card was charged.</p>
+    <% if (gift && gift.paid) { %>
+      <div class="give__summary give__summary--done">
+        <p class="give__summary-label">Test gift received</p>
+        <p class="give__summary-amount">$<%= Number(gift.dollars || 0).toLocaleString('en-US') %> <span class="give__summary-freq"><%= gift.monthly ? 'every month' : 'one time' %></span></p>
+        <% if (gift.pillar) { %><p class="give__summary-note">For: <%= gift.pillar %></p><% } %>
+      </div>
+      <h2 class="give__next-title">What happens next</h2>
+      <p>This is demo text. It shows what would happen with real giving switched on.</p>
+      <ol class="give__next">
+        <li>The payment page would email the donor a receipt.</li>
+        <li>The gift would be counted in the open on our <a href="/accountability">accountability page</a>.</li>
+        <li>A person from SR&amp;C would say thank you.</li>
+      </ol>
+      <p class="band__cta"><a class="btn btn-primary" href="/accountability">See how we count</a> <a class="arrow-link" href="/map">See where we work</a> <a class="arrow-link" href="/give">Back to the giving page</a></p>
+    <% } else { %>
+      <p>The payment page did not report a finished gift. Nothing was charged.</p>
+      <p class="band__cta"><a class="btn btn-primary" href="/give">Try again</a> <a class="arrow-link" href="/map">See where we work</a></p>
+    <% } %>
+  </div>
+</section>
+</div>
+
+<%- include('../layouts/public-bottom') %>

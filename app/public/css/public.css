@@ -1227,9 +1227,7 @@ main .notice { display: block; }
   background: #CBE7F8;
   font-family: var(--font-body);
 }
-.impact-map-page .leaflet-image-layer {
-  mix-blend-mode: multiply;
-}
+
 .map-meta-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1370,6 +1368,83 @@ main .notice { display: block; }
   padding: 5px 10px 5px 8px;
 }
 
+/* Individual pins: one round-headed pin per place, coloured by pillar. The words show on hover,
+   keyboard focus or select, so labels never pile up on each other or on the place names. */
+.map-marker-pill,
+.map-marker-hit.is-compact .map-marker-pill,
+.map-marker-hit.is-compact:hover .map-marker-pill,
+.map-marker-hit.is-compact.is-selected .map-marker-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  gap: 0;
+  border-radius: 50%;
+  border: 2px solid var(--white);
+  transform: translateY(-21px);
+  box-shadow: 0 2px 6px rgba(7, 42, 92, 0.4);
+}
+.map-marker-pill::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 0;
+  height: 0;
+  margin: -3px 0 0 -6px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 10px solid var(--pin, var(--navy-deep));
+  filter: drop-shadow(0 2px 1px rgba(7, 42, 92, 0.3));
+}
+.map-marker-pill--education { --pin: var(--blue); }
+.map-marker-pill--water-shelter { --pin: var(--lagoon-700); }
+.map-marker-pill--jobs { --pin: var(--green-700); }
+.map-marker-pill--group { --pin: var(--navy-deep); }
+.map-marker-pin { color: var(--white); }
+.map-marker-pill .map-marker-cue {
+  width: 11px;
+  height: 11px;
+  background: var(--white);
+  border: 0;
+}
+.map-marker-count { font-size: 12px; font-weight: 800; line-height: 1; }
+.map-marker-hit:hover .map-marker-pill { transform: translateY(-23px); }
+.map-marker-label,
+.map-marker-hit.is-compact .map-marker-label {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--navy-deep);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 700;
+  max-width: 190px;
+  box-shadow: 0 3px 10px rgba(7, 42, 92, 0.3);
+  z-index: 2;
+}
+/* Bridge the 12px gap between pin and label so moving the pointer onto the label keeps hover active. */
+.map-marker-label::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 14px;
+}
+.map-marker-hit:hover .map-marker-label,
+.impact-map-page .map-div-icon:focus-visible .map-marker-label,
+.map-marker-hit.is-selected .map-marker-label,
+.map-marker-hit.is-compact:hover .map-marker-label,
+.map-marker-hit.is-compact.is-selected .map-marker-label { display: block; }
+
 .impact-map-page .map-province-icon {
   background: transparent;
   border: 0;
@@ -1384,7 +1459,7 @@ main .notice { display: block; }
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--navy-900);
-  opacity: 0.72;
+  opacity: 1;
   white-space: nowrap;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.95), 0 0 6px rgba(255, 255, 255, 0.95);
   pointer-events: none;

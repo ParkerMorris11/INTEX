@@ -2231,7 +2231,7 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
 .faq__item { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-12) var(--space-16); transition: border-color 0.2s ease; }
 .faq__item[open] { border-color: var(--sun); }
 .faq__item summary { cursor: pointer; font-weight: 600; min-height: 32px; }
-.faq__item summary:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.faq__item summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .faq__item p { margin: var(--space-8) 0 0; }
 
 /* Contact: place cards and pathway channels */
@@ -2242,7 +2242,7 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
 .contact-place__time { font-weight: 600; }
 .contact-path { display: grid; gap: var(--space-4); color: inherit; text-decoration: none; transition: border-color 0.2s ease, transform 0.2s ease; }
 .contact-path:hover { border-color: var(--sun); transform: translateY(-2px); }
-.contact-path:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.contact-path:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .faq__item, .contact-path { transition: none; }
   .contact-path:hover { transform: none; }

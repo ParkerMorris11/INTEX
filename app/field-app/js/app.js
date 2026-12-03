@@ -111,8 +111,8 @@ async function renderHeader(s = sync.getState()) {
   } else {
     pendingEl.textContent = 'All your work is sent ✓';
   }
-  // When the app last got work to the office. Useful when signal is rare and data is prepaid.
-  if (s.lastSyncAt) pendingEl.textContent += ` · Last sent ${whenText(s.lastSyncAt)}`;
+  // When the app last checked in with the office. Useful when signal is rare and data is prepaid.
+  if (s.lastSyncAt) pendingEl.textContent += ` · Last checked ${whenText(s.lastSyncAt)}`;
 
   banner.className = 'banner';
   banner.replaceChildren();

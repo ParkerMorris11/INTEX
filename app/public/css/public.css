@@ -628,6 +628,8 @@ html[data-mode="full"] .mobile-panel.is-open .mobile-nav__list > li:nth-child(7)
   background: var(--white);
 }
 .band--sand { background: var(--sand); }
+/* the first block under a page header needs less air than one between two sections */
+.hero--page ~ .page-cover > .band:first-child { padding-top: var(--space-64); }
 .band--mist { background: var(--mist); }
 .band--navy { background: var(--navy-deep); color: var(--text-on-dark); }
 .band__head {
@@ -1100,6 +1102,8 @@ html.motion [data-reveal-step="3"] { transition-delay: 240ms; }
   border-radius: var(--radius);
   margin-bottom: var(--space-24);
 }
+/* tokens.css makes .notice an icon-and-text grid for the admin; here it is one block of words */
+main .notice { display: block; }
 
 /* ---------- Map ---------- */
 .impact-map-page .map-container {
@@ -1914,7 +1918,7 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
   .figures__asof { margin-top: var(--space-64); }
 
   .pillar-band__inner {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 5fr) minmax(0, 5fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 5fr) minmax(0, 6fr);
     column-gap: var(--space-48);
     align-items: start;
     padding-block: var(--space-64);
@@ -1927,7 +1931,7 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
     column-gap: var(--space-48);
     align-items: start;
   }
-  .field__item:nth-child(even) { margin-top: var(--space-96); }
+  .field__item:nth-child(even) { margin-top: var(--space-48); }
 
   .map-teaser__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
   .map-teaser__rings {
@@ -1935,10 +1939,10 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
     place-items: center;
     justify-self: end;
     width: 100%;
-    max-width: 22rem;
+    max-width: 16rem;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: repeating-radial-gradient(circle, transparent 0 43px, rgb(11 58 126 / 0.22) 43px 44px);
+    background: repeating-radial-gradient(circle, transparent 0 31px, rgb(11 58 126 / 0.22) 31px 32px);
   }
   .map-teaser__rings span {
     width: 14px;

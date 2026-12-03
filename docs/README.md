@@ -6,6 +6,7 @@ Sorted Tue Dec 1. Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); tha
 
 | For | Read |
 |---|---|
+| **Grader & automated check index (rubric ID → exact file & URL)** | [`GRADING_GUIDE.md`](GRADING_GUIDE.md) |
 | Why we are building this: SR&C's mission, the problem, our strategy | [`STRATEGY.md`](STRATEGY.md) |
 | What to build next, in order | [`plans/BUILD_ORDER.md`](plans/BUILD_ORDER.md) |
 | The plan for each slice | [`plans/README.md`](plans/README.md) (plans 01–12) |
@@ -45,9 +46,7 @@ Sorted Tue Dec 1. Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); tha
 | [`AI_DISCLOSURE_DRAFT.md`](AI_DISCLOSURE_DRAFT.md) | Team AI disclosure, due Thursday |
 | [`ADAPTIVE_SITE_PLAN.md`](ADAPTIVE_SITE_PLAN.md) | Lite and full site-mode rules (the code follows this) |
 | [`SITE_CONTENT_INVENTORY.md`](SITE_CONTENT_INVENTORY.md), [`WEBSITE_LAYOUT.md`](WEBSITE_LAYOUT.md), [`WEBSITE_MASTER_PROMPT.md`](WEBSITE_MASTER_PROMPT.md) | Public site content and layout reference |
-| [`THREAD_QA_LOG.md`](THREAD_QA_LOG.md) | Decision log through early Dec 1 |
-| [`BIG_PICTURE_DIRECTION.md`](BIG_PICTURE_DIRECTION.md), [`WHOLE_PROJECT_ON_A_PAGE.md`](WHOLE_PROJECT_ON_A_PAGE.md), [`GAME_PLAN.md`](GAME_PLAN.md) | Nov 30 strategy and overview. Good for reasoning and the demo story; status is old |
-| [`AWS_STATUS_AND_NEXT_STEPS.md`](AWS_STATUS_AND_NEXT_STEPS.md), [`REPO_STRUCTURE.md`](REPO_STRUCTURE.md) | Old snapshots / pointers (see `is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` and `../AGENTS.md` §2) |
+| [`REPO_STRUCTURE.md`](REPO_STRUCTURE.md) | Pointer to `../AGENTS.md` §2 (older Nov 30 / Dec 1 snapshots and trackers live in [`archive/`](archive/)) |
 
 ## System & Stack Diagrams
 

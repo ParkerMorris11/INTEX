@@ -77,7 +77,7 @@ Ranked by how directly the client asked for it.
 - The switch to four program areas was cancelled; three pillars stay.
 - Most of the build is on `main`, so "the app is not built" is no longer the risk. The risks now are proof (phone run, restore test), the unwritten handoff docs, and the presentation.
 - New: plan 12 (donations) and slice `08.5`.
-- Older strategy docs ([`BIG_PICTURE_DIRECTION.md`](BIG_PICTURE_DIRECTION.md), [`archive/MASTER_ACTION_PLAN.md`](archive/MASTER_ACTION_PLAN.md), [`WHOLE_PROJECT_ON_A_PAGE.md`](WHOLE_PROJECT_ON_A_PAGE.md)) still hold for reasoning and the demo story, not for status.
+- Older strategy docs ([`archive/BIG_PICTURE_DIRECTION.md`](archive/BIG_PICTURE_DIRECTION.md), [`archive/MASTER_ACTION_PLAN.md`](archive/MASTER_ACTION_PLAN.md), [`archive/WHOLE_PROJECT_ON_A_PAGE.md`](archive/WHOLE_PROJECT_ON_A_PAGE.md)) still hold for reasoning and the demo story, not for status.
 
 ## 6. Open points to confirm with SR&C
 

@@ -1346,3 +1346,12 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
 
 /* Dashboard polish: priority tag sits on its own line above the chip label */
 .attention-label .stat-priority-tag { display: flex; margin-bottom: 2px; }
+
+/* Dashboard polish 2: one help affordance by the title, quieter header actions, map fills its row */
+.dashboard-head h1 { margin-bottom: 0; }
+.dashboard-head .btn-secondary { border-color: var(--admin-border); color: var(--navy); background: var(--admin-surface); }
+.dashboard-head .btn-secondary:hover { border-color: var(--blue); }
+.dashboard-map { display: flex; flex-direction: column; }
+.dashboard-map .widget-body--map { flex: 1; display: flex; flex-direction: column; }
+.admin-map-canvas { height: auto; flex: 1; min-height: 280px; }
+@media (max-width: 600px) { .admin-map-canvas { height: 220px; min-height: 220px; flex: none; } }

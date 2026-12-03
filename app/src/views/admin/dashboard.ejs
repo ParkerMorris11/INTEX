@@ -44,7 +44,19 @@
 <header class="page-head dashboard-head">
   <div class="page-head-row">
     <div>
-      <h1>Welcome back<%= user && user.name ? ', ' + user.name.split(' ')[0] : '' %></h1>
+      <div class="page-title-row">
+        <h1>Welcome back<%= user && user.name ? ', ' + user.name.split(' ')[0] : '' %></h1>
+        <%- include('_help', {
+          label: 'How to use this page',
+          text: 'Each widget shows live work waiting for your role. Click any item under Needs attention to open that queue.',
+          steps: [
+            'Start with Overdue inquiries or Sync conflicts if any are highlighted.',
+            'Check My follow-ups for internal tasks assigned to you.',
+            'Review Verified impact for the latest approved field totals.'
+          ],
+          limit: 'Counts reflect what is saved in the database right now. If an item says Unavailable, refresh the page to try again.'
+        }) %>
+      </div>
     </div>
     <div class="btn-row">
       <% if (locals.canEditCrm) { %>
@@ -59,18 +71,6 @@
     </div>
   </div>
 </header>
-
-<%- include('_help', {
-  banner: true,
-  label: 'How to use this page',
-  text: 'Each widget shows live work waiting for your role. Click any item under Needs attention to open that queue.',
-  steps: [
-    'Start with Overdue inquiries or Sync conflicts if any are highlighted.',
-    'Check My follow-ups for internal tasks assigned to you.',
-    'Review Verified impact for the latest approved field totals.'
-  ],
-  limit: 'Counts reflect what is saved in the database right now. If an item says Unavailable, refresh the page to try again.'
-}) %>
 
 <% if (hasAttention) { %>
 <section class="attention-section" aria-labelledby="todo-heading">

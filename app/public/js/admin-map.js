@@ -65,7 +65,8 @@
     class: 'impact-svg',
     role: 'img',
     'aria-label': 'Map of the Solomon Islands with one dot for each public SR&C record. The Impact map page lists the same records in a table.',
-    preserveAspectRatio: 'xMidYMid slice',
+    // Phones are narrow: fit the whole country instead of cropping the west side.
+    preserveAspectRatio: (window.matchMedia && window.matchMedia('(max-width: 600px)').matches) ? 'xMidYMid meet' : 'xMidYMid slice',
   }, mapEl);
 
   var defs = el('defs', {}, svg);

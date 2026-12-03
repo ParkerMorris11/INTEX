@@ -2050,3 +2050,48 @@ label.check {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Giving demo (/give) ----------
+   A form on the left, a summary and three plain promises on the right. One column on phones. */
+.give-demo { max-width: none; }
+.give { display: grid; gap: var(--space-40); align-items: start; }
+@media (min-width: 900px) { .give { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.give__form {
+  display: grid;
+  gap: var(--space-24);
+  padding: var(--space-32);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.give__title { margin: 0; font-size: var(--text-h3); line-height: var(--leading-h3); }
+.give__group { border: 0; padding: 0; margin: 0; min-width: 0; }
+.give__group > legend, .give__group > label { display: block; font-weight: 600; margin-bottom: var(--space-8); padding: 0; }
+.give__segments { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
+.give__amounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
+@media (min-width: 560px) { .give__amounts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.give__segment, .give__amount { position: relative; display: block; cursor: pointer; }
+.give__segment input, .give__amount input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.give__segment span,
+.give__amount { border: 2px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.give__segment span { display: block; min-height: 48px; padding: var(--space-12); text-align: center; font-weight: 600; }
+.give__amount { min-height: 84px; padding: var(--space-12); }
+.give__amount-num { display: block; font-family: var(--font-display, inherit); font-size: 1.5rem; font-weight: 700; color: var(--navy); line-height: 1.2; }
+.give__amount-note { display: block; font-size: 0.85rem; color: var(--slate); line-height: 1.3; }
+.give__segment input:checked + span,
+.give__amount:has(input:checked) { border-color: var(--navy); background: #EAF1FA; }
+.give__segment input:focus-visible + span,
+.give__amount:has(input:focus-visible) { outline: 3px solid var(--sun); outline-offset: 2px; }
+.give__custom { margin-top: var(--space-12); }
+.give__custom input { max-width: 12rem; }
+.give__submit { justify-self: start; min-height: 48px; }
+.give__after { margin: 0; color: var(--slate); font-size: 0.9rem; }
+.give__side { display: grid; gap: var(--space-24); }
+.give__summary { padding: var(--space-24); background: var(--navy); color: var(--white); border-radius: var(--radius); }
+.give__summary--done { max-width: 28rem; margin-bottom: var(--space-24); }
+.give__summary-label { margin: 0 0 var(--space-4); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.give__summary-amount { margin: 0; font-family: var(--font-display, inherit); font-size: 2.5rem; font-weight: 700; line-height: 1.1; }
+.give__summary-freq { font-family: var(--font-body, inherit); font-size: 1rem; font-weight: 400; }
+.give__summary-note { margin: var(--space-8) 0 0; }
+.give__trust { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-16); }
+.give__trust li { padding-left: var(--space-16); border-left: 3px solid var(--sun); }

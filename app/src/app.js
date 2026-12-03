@@ -26,6 +26,7 @@ const env = require('./config/env');
 const db = require('./config/db');
 const { loadUser, requirePasswordChange } = require('./middleware/auth');
 const csrf = require('./middleware/csrf');
+const stripe = require('./services/stripe');
 const fieldOnlyGuard = require('./middleware/fieldOnlyGuard');
 const readOnlyGuard = require('./middleware/readOnly');
 const siteMode = require('./middleware/siteMode');
@@ -98,7 +99,10 @@ app.use(
         manifestSrc: ["'self'"],
         objectSrc: ["'none'"],
         frameAncestors: ["'none'"], // nobody can frame our pages (clickjacking)
-        formAction: ["'self'"],
+        // The giving demo posts to our own /give/checkout, which redirects the browser to
+        // Stripe's hosted page. Browsers apply form-action to that redirect too, so Stripe's
+        // checkout host is allowed, but only while the demo is switched on.
+        formAction: ["'self'", () => (stripe.isEnabled() ? 'https://checkout.stripe.com' : "'self'")],
         baseUri: ["'self'"],
         // Only force https:// sub-requests where we actually have HTTPS.
         upgradeInsecureRequests: env.isProduction ? [] : null,
@@ -349,6 +353,17 @@ if (inquiriesApi) {
 const adminRouter = tryRequire('routes/admin', '/admin');
 if (adminRouter) app.use('/admin', fieldOnlyGuard, csrf.verify, adminRouter);
 else app.use('/admin', fieldOnlyGuard); // still guarded even before the lane lands
+
+// Giving demo (Stripe test mode). Every route answers 404 unless the demo is switched on.
+const giveRouter = tryRequire('routes/give', '/give');
+if (giveRouter) {
+  app.use(
+    '/give',
+    (req, res, next) => (req.method === 'POST' ? publicFormLimiter(req, res, next) : next()),
+    csrf.verify,
+    giveRouter
+  );
+}
 
 // Public website last, so its catch-all pages can't shadow the routes above.
 const publicSite = tryRequire('routes/public', '/');

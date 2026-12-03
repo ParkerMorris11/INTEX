@@ -1,0 +1,160 @@
+'use strict';
+
+/**
+ * The online giving demo (/give): off by default, test keys only, and the visitor is only
+ * ever sent to Stripe's own checkout host. No test here calls Stripe: fetch is replaced.
+ */
+
+const h = require('./helpers');
+const { test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+const env = require('../src/config/env');
+const stripe = require('../src/services/stripe');
+const { csrfFromHtml } = require('./helpers/client');
+
+const FAKE_TEST_KEY = 'sk_test_' + 'a'.repeat(24); // shaped like a test key; not a real one
+let calls;
+
+function fakeStripe(response, status = 200) {
+  stripe.setFetch(async (url, opts) => {
+    calls.push({ url, opts, body: new URLSearchParams(opts.body || '') });
+    return { ok: status < 400, status, json: async () => response };
+  });
+}
+
+function switchOn() {
+  env.DONATION_DEMO_ENABLED = true;
+  env.STRIPE_SECRET_KEY = FAKE_TEST_KEY;
+}
+function switchOff() {
+  env.DONATION_DEMO_ENABLED = false;
+  env.STRIPE_SECRET_KEY = '';
+}
+
+async function formPost(c, fields) {
+  const page = await c.get('/give');
+  assert.equal(page.status, 200);
+  return c.postForm('/give/checkout', { _csrf: csrfFromHtml(page.text), ...fields });
+}
+
+before(() => h.start());
+after(() => { switchOff(); stripe.setFetch(null); return h.stop(); });
+beforeEach(() => { calls = []; switchOff(); stripe.setFetch(null); });
+
+test('off by default: /give is 404, Get Involved has no demo link, CSP does not name Stripe', async () => {
+  const c = h.client();
+  assert.equal((await c.get('/give')).status, 404);
+  assert.equal((await c.get('/give/thanks')).status, 404);
+  const involved = await c.get('/get-involved');
+  assert.doesNotMatch(involved.text, /href="\/give"/);
+  assert.doesNotMatch(involved.headers.get('content-security-policy'), /stripe/);
+});
+
+test('a live key never switches the demo on', async () => {
+  env.DONATION_DEMO_ENABLED = true;
+  env.STRIPE_SECRET_KEY = 'sk_live_' + 'a'.repeat(24);
+  assert.equal(stripe.isEnabled(), false);
+  assert.equal((await h.client().get('/give')).status, 404);
+});
+
+test('on: the page says it is a demo, is not indexed, and the CSP allows only Stripe checkout as a form target', async () => {
+  switchOn();
+  const page = await h.client().get('/give');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Demo only/);
+  assert.match(page.text, /no real money moves/i);
+  assert.equal(page.headers.get('x-robots-tag'), 'noindex');
+  assert.match(page.headers.get('content-security-policy'), /form-action 'self' https:\/\/checkout\.stripe\.com/);
+  assert.doesNotMatch(page.text, /card number/i, 'this site never asks for a card');
+  assert.match((await h.client().get('/get-involved')).text, /href="\/give"/);
+});
+
+test('a preset one-time gift asks Stripe for a payment session and redirects to checkout.stripe.com', async () => {
+  switchOn();
+  fakeStripe({ id: 'cs_test_abc1234567890', url: 'https://checkout.stripe.com/c/pay/cs_test_abc1234567890' });
+  const res = await formPost(h.client(), { amount: '50', frequency: 'once', fund: 'education' });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), 'https://checkout.stripe.com/c/pay/cs_test_abc1234567890');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://api.stripe.com/v1/checkout/sessions');
+  assert.equal(calls[0].opts.headers.Authorization, `Bearer ${FAKE_TEST_KEY}`);
+  const b = calls[0].body;
+  assert.equal(b.get('mode'), 'payment');
+  assert.equal(b.get('line_items[0][price_data][unit_amount]'), '5000');
+  assert.equal(b.get('line_items[0][price_data][currency]'), 'usd');
+  assert.equal(b.get('metadata[pillar]'), 'Education');
+  assert.equal(b.get('line_items[0][price_data][recurring][interval]'), null);
+  assert.match(b.get('success_url'), /\/give\/thanks\?session_id=\{CHECKOUT_SESSION_ID\}$/);
+});
+
+test('a monthly custom amount becomes a subscription session', async () => {
+  switchOn();
+  fakeStripe({ id: 'cs_test_abc1234567890', url: 'https://checkout.stripe.com/c/pay/x' });
+  const res = await formPost(h.client(), { amount: 'other', custom_amount: '75', frequency: 'monthly', fund: 'general' });
+  assert.equal(res.status, 303);
+  const b = calls[0].body;
+  assert.equal(b.get('mode'), 'subscription');
+  assert.equal(b.get('line_items[0][price_data][unit_amount]'), '7500');
+  assert.equal(b.get('line_items[0][price_data][recurring][interval]'), 'month');
+});
+
+test('bad amounts are refused with a plain message and Stripe is never called', async () => {
+  switchOn();
+  fakeStripe({});
+  for (const fields of [
+    { amount: 'other', custom_amount: '2' },
+    { amount: 'other', custom_amount: '999999' },
+    { amount: 'other', custom_amount: '12.50' },
+    { amount: 'other', custom_amount: 'lots' },
+    { amount: '51' },
+    {},
+  ]) {
+    const res = await formPost(h.client(), fields);
+    assert.equal(res.status, 400, JSON.stringify(fields));
+    assert.match(res.text, /Choose an amount/);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('a checkout address that is not on checkout.stripe.com is never followed', async () => {
+  switchOn();
+  fakeStripe({ id: 'cs_test_abc1234567890', url: 'https://evil.example/pay' });
+  const res = await formPost(h.client(), { amount: '25' });
+  assert.equal(res.status, 502);
+  assert.equal(res.headers.get('location'), null);
+  assert.match(res.text, /Nothing was charged/);
+});
+
+test('a Stripe error shows a friendly message and never leaks the key', async () => {
+  switchOn();
+  fakeStripe({ error: { message: 'Invalid API Key provided' } }, 401);
+  const res = await formPost(h.client(), { amount: '25' });
+  assert.equal(res.status, 502);
+  assert.ok(!res.text.includes(FAKE_TEST_KEY));
+  assert.doesNotMatch(res.text, /Invalid API Key/);
+});
+
+test('the checkout form needs the CSRF token', async () => {
+  switchOn();
+  fakeStripe({ id: 'cs_test_abc1234567890', url: 'https://checkout.stripe.com/c/pay/x' });
+  const res = await h.client().postForm('/give/checkout', { amount: '25' });
+  assert.equal(res.status, 403);
+  assert.equal(calls.length, 0);
+});
+
+test('thanks page reads the result from Stripe; a made-up session id is not sent to Stripe', async () => {
+  switchOn();
+  fakeStripe({ payment_status: 'paid', amount_total: 5000, mode: 'payment', livemode: false, metadata: { pillar: 'Education' } });
+  const ok = await h.client().get('/give/thanks?session_id=cs_test_abc1234567890');
+  assert.equal(ok.status, 200);
+  assert.match(ok.text, /Test gift received/);
+  assert.match(ok.text, /\$50/);
+  assert.match(ok.text, /No real money moved/);
+  assert.equal(calls[0].url, 'https://api.stripe.com/v1/checkout/sessions/cs_test_abc1234567890');
+
+  calls = [];
+  const bad = await h.client().get('/give/thanks?session_id=../../v1/customers');
+  assert.equal(bad.status, 200);
+  assert.match(bad.text, /did not report a finished gift/);
+  assert.equal(calls.length, 0);
+});

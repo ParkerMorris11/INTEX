@@ -17,7 +17,7 @@
   // Lite visitors must never call the media host, so the page does not even name it for them.
   // Everyone else gets the address in an attribute. Only public/js/motion.js reads it, and
   // only after the mode is "full".
-  const heroMediaHost = (locals.siteMode === 'auto' || locals.siteMode === 'full') ? (locals.mediaHost || '') : '';
+  const heroMediaHost = (!hero.media_id && (locals.siteMode === 'auto' || locals.siteMode === 'full')) ? (locals.mediaHost || '') : '';
 
   const pillarIcon = {
     education: '<svg class="pillar-card__icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><path d="M24 9 4 19l20 10 20-10L24 9Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 24v9c0 3 5.4 6 12 6s12-3 12-6v-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M44 19v13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
@@ -34,7 +34,7 @@
     Lite, and with JavaScript off: a navy block with one small local picture. No video, no call
     to the media host. Full mode: motion.js swaps in the sharp poster and, on wide screens with
     <html data-video="on">, the video. The hero then sticks, and the page below slides over it. %>
-<section class="hero hero--video on-dark" aria-labelledby="hero-title" data-hero-media<% if (heroMediaHost) { %> data-media-host="<%= heroMediaHost %>"<% } %>>
+<section class="hero hero--video on-dark" aria-labelledby="hero-title" data-hero-media<% if (hero.media_id) { %> data-custom-hero="1"<% } %><% if (heroMediaHost) { %> data-media-host="<%= heroMediaHost %>"<% } %>>
   <div class="hero__media" aria-hidden="true">
     <%# First paint is the navy block alone: no picture competes with the stylesheet. A visitor who
         chose Full gets the small local picture here; one upgraded later gets it from motion.js. %>

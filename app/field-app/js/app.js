@@ -208,6 +208,7 @@ async function showForm(localId) {
     .filter(Boolean));
   renderForm(wrap, {
     ref, entry, existingPhotos, readOnly,
+    draftKey: !entry && me ? `srca-field-draft-${me.id}` : null,
     onRetryPhoto: (photoUuid) => sync.retryPhoto(photoUuid),
     onCancel: () => { location.hash = '#/'; },
     onSave: async (data, newPhotos, removed) => {
@@ -286,9 +287,11 @@ async function route() {
 signOutBtn.addEventListener('click', async () => {
   const { count, photoCount } = await sync.pendingSummary(me ? me.id : null);
   if (count || photoCount) {
-    const ok = confirm(`You have ${count} unsynced entries and ${photoCount} photos on this phone. ` +
-      'Signing out before they sync may delay your records. They will stay on this phone and send next time you sign in. Sign out anyway?');
+    const ok = confirm(`${count} ${count === 1 ? 'entry' : 'entries'} and ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'} not sent yet. ` +
+      'They stay safe on this phone and send after you sign in again. Sign out anyway?');
     if (!ok) return;
+  } else if (!confirm('You need internet to sign in again. Sign out?')) {
+    return;
   }
   // Clear cached user identity so another person on a shared phone cannot
   // record entries under the previous user while offline. Never clear entries/photos.

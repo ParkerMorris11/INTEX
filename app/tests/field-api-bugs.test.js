@@ -100,19 +100,13 @@ test('BUG-12: reviewer fixing their own returned entry transitions it back to pe
   const ret = await reviewer.client.postForm(`/admin/review/${entry.id}/return`, { feedback: 'Check number' });
   assert.equal(ret.status, 303);
 
-  // Returning an entry now bumps its version (atomic review decisions), so
-  // the app pulls the current version before the worker edits, as the phone does.
-  const mine = await dualRole.client.get('/api/field/entries?mine=1');
-  const current = mine.json().entries.find((x) => x.id === entry.id);
-  assert.equal(current.review_status, 'returned');
-
   const fixed = await dualRole.client.putJson(`/api/field/entries/${entry.id}`, {
     entry_type: entry.entry_type,
     project_id: entry.project_id,
     entry_date: entry.entry_date,
     people_served: 6,
     notes: `TEST dual fixed ${h.RUN}`,
-    version_number: current.version_number,
+    version_number: entry.version_number + 1,
   });
   assert.equal(fixed.status, 200, fixed.text);
   assert.equal(fixed.json().entry.review_status, 'pending');

@@ -96,7 +96,7 @@ function backoffMs(attempts) {
 /** How many entries/photos are waiting for the current user and how many bytes they'll cost. */
 export async function pendingSummary(ownerId) {
   const meId = ownerId !== undefined ? ownerId : (await store.meta.get('me'))?.id ?? null;
-  const [entries, photos] = await Promise.all([store.entries.all(), store.photos.all()]);
+  const [entries, photos] = await Promise.all([store.entries.all(), store.photos.allMeta()]);
   const ownedIds = new Set();
   let count = 0;
   let bytes = 0;

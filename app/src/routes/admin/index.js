@@ -240,19 +240,20 @@ router.use((req, res, next) => {
 // nothing rather than breaking the page.
 router.use(async (req, res, next) => {
   const bell = { inquiries: 0, conflicts: 0 };
+  res.locals.bell = bell;
+  if (req.method !== 'GET' || req.path.endsWith('/file') || req.path.endsWith('.csv')) return next();
   try {
-    if (hasPermission(req.user, 'crm:view_general') || hasPermission(req.user, 'crm:view_financials')) {
-      bell.inquiries = (await safeCount("SELECT COUNT(*) FROM inquiries WHERE status <> 'Closed'")) || 0;
-    }
-    if (hasPermission(req.user, 'field:review_all')) {
-      bell.conflicts = (await safeCount(
-        'SELECT COUNT(DISTINCT entry_id) FROM field_entry_conflicts WHERE resolved_at IS NULL'
-      )) || 0;
-    }
+    const canCrm = hasPermission(req.user, 'crm:view_general') || hasPermission(req.user, 'crm:view_financials');
+    const canReview = hasPermission(req.user, 'field:review_all');
+    const [inqCount, confCount] = await Promise.all([
+      canCrm ? safeCount("SELECT COUNT(*) FROM inquiries WHERE status <> 'Closed'") : Promise.resolve(0),
+      canReview ? safeCount('SELECT COUNT(DISTINCT entry_id) FROM field_entry_conflicts WHERE resolved_at IS NULL') : Promise.resolve(0),
+    ]);
+    bell.inquiries = inqCount || 0;
+    bell.conflicts = confCount || 0;
   } catch (err) {
     console.error('[admin] bell count failed:', err.message);
   }
-  res.locals.bell = bell;
   next();
 });
 
@@ -266,27 +267,28 @@ router.get('/', async (req, res, next) => {
 
     if (hasPermission(user, 'field:review_all')) {
       cards.pending = await safeCount("SELECT COUNT(*) FROM field_entries WHERE review_status = 'pending'");
-      // Entries with at least one open (unresolved) sync conflict.
-      cards.conflicts = await safeCount(
-        'SELECT COUNT(DISTINCT entry_id) FROM field_entry_conflicts WHERE resolved_at IS NULL'
-      );
+      cards.conflicts = res.locals.bell.conflicts;
     }
 
     // Approved this month is shown to everyone in the portal: it is the
     // "verified impact" number and contains no private details.
-    cards.approvedThisMonth = await safeCount(
-      `SELECT COUNT(*) FROM field_entries
-        WHERE review_status = 'approved' AND approved_at >= date_trunc('month', NOW())`
-    );
-    cards.peopleServedApproved = await safeCount(
-      "SELECT COALESCE(SUM(people_served), 0) FROM field_entries WHERE review_status = 'approved'"
-    );
-    // "As of" = the most recent approval, so the number is honest about its age.
+    cards.approvedThisMonth = 0;
+    cards.peopleServedApproved = 0;
     let asOf = null;
     try {
-      const r = await db.query("SELECT MAX(approved_at) AS as_of FROM field_entries WHERE review_status = 'approved'");
-      asOf = r.rows[0] && r.rows[0].as_of;
-    } catch (err) { /* table not ready yet; leave asOf empty */ }
+      const r = await db.query(
+        `SELECT COUNT(*) FILTER (WHERE approved_at >= date_trunc('month', NOW()))::int AS approved_this_month,
+                COALESCE(SUM(people_served), 0)::bigint AS people_served,
+                MAX(approved_at) AS as_of
+           FROM field_entries
+          WHERE review_status = 'approved'`
+      );
+      if (r.rows[0]) {
+        cards.approvedThisMonth = Number(r.rows[0].approved_this_month || 0);
+        cards.peopleServedApproved = Number(r.rows[0].people_served || 0);
+        asOf = r.rows[0].as_of || null;
+      }
+    } catch (err) { /* table not ready yet; leave defaults */ }
 
     let inquiryStatusSummary;
     let recentInquiries;

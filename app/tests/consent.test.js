@@ -86,7 +86,8 @@ test('publishing needs website consent, and withdrawing it takes the photo down 
   assert.equal(created.status, 201, created.text);
   const entryId = h.trackEntry(created.json().entry.id);
 
-  const person = { consent_given: true, person_name: 'TEST Person', is_minor: false };
+  const person = { consent_given: true, person_name: 'TEST Person', is_minor: false,
+    consent_given_at: new Date().toISOString(), all_people_covered:true, people_count:1 };
   const photoA = await uploadPhoto(entryId, { ...person, permitted_uses: 'website_and_donor_reports' });
   const photoB = await uploadPhoto(entryId, { ...person, permitted_uses: 'internal_only' });
   assert.equal(photoA.permitted_uses, 'website_and_donor_reports');

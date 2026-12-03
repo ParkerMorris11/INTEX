@@ -5,7 +5,7 @@
 ## TL;DR
 - Hand in **4 things**: the normalization workbook, the ERD (PNG **and** SVG), the SQL script `srca_init.sql`, and (optional but useful) `roles_grants.sql`.
 - The SQL script was re-tested from scratch on Dec 2: it runs clean on an empty PostgreSQL 16 database ([`SQL_VERIFICATION.md`](SQL_VERIFICATION.md) §7).
-- **Still open:** Spencer decides on the workbook fixes (draft PR #104); someone confirms which portal slot takes each file; someone takes the Wednesday "vertical slice" screenshot (`402-09`).
+- **Still open:** Spencer looks over the adopted workbook corrections ([`WORKBOOK_CHANGES.md`](WORKBOOK_CHANGES.md)); someone confirms which portal slot takes each file; someone takes the Wednesday "vertical slice" screenshot (`402-09`).
 
 ---
 
@@ -13,11 +13,12 @@
 
 | # | File | Where it is in the repo | Rubric | Notes |
 |---|---|---|---|---|
-| 1 | Normalization workbook | `docs/is402/IS402_Team4-07_Normalization.xlsx` | `402-01`, `402-02`, `402-03` | 5 tabs: UNF, 1NF, 2NF, 3NF, Surrogate Keys. Spencer's file. **Do not upload until Spencer has decided on PR #104** (see §4). |
+| 1 | Normalization workbook | `docs/is402/IS402_Team4-07_Normalization.xlsx` | `402-01`, `402-02`, `402-03` | 5 tabs: UNF, 1NF, 2NF, 3NF, Surrogate Keys. Corrected Dec 2 ([`WORKBOOK_CHANGES.md`](WORKBOOK_CHANGES.md)); column names on the last tab match `srca_init.sql`. Spencer looks it over before upload. |
 | 2 | ERD image | `docs/is402/SRCA_ERD.png` (4079 × 2376 px) | `402-04`, `402-05` | Good for a quick look. Text gets too small to read when the image is shrunk, so also hand in #3. |
 | 3 | ERD, zoomable | `docs/is402/SRCA_ERD.svg` | `402-04`, `402-05` | Same diagram as a vector file: opens in any browser and stays sharp at any zoom. If the portal only takes PDF, open the SVG in a browser and "Print → Save as PDF". |
 | 4 | SQL create + populate script | `docs/is402/srca_init.sql` | `402-06`, `402-07` | One file: tables, keys, constraints, views, triggers and sample data, all in one transaction. |
 | 5 | (Optional) Roles and grants script | `docs/is402/roles_grants.sql` | `402-22` | Creates the least-privilege app role `srca_app`. Run after #4. |
+| 6 | (Optional) Hybrid workbook, supporting evidence | `docs/is402/IS402_Team4-07_Normalization_Hybrid.xlsx` | `402-10`, `402-03` | 10 tabs. Same normalization steps, with the final-schema tabs matching the live database at migration `022` (58 tables). **Not a replacement for #1.** Hand it in only if Spencer wants it beside the baseline. |
 
 Useful backup files (not required): `SRCA_ERD.dbml` (the ERD's source text), `SRCA_ERD.html` (the ERD as a web page), `SRCA_ERD-dark.png`.
 
@@ -47,9 +48,9 @@ Proof for every "met" row: [`SQL_VERIFICATION.md`](SQL_VERIFICATION.md) §7 unle
 
 | Row | What it asks (short) | What we have | Status | What is left, and who |
 |---|---|---|---|---|
-| 402-01 | All entities and fields from the case | Workbook UNF tab; 33-table schema | **Partly** | UNF lacks some attributes that appear later, and stories / AI drafts / donor updates. Spencer, via PR #104 or as-is. |
-| 402-02 | 3NF in Excel, one step per tab | Workbook, 5 tabs | **Partly** | 2NF tab says `inquiries` has no partial dependency, but it does ([`NORMALIZATION_REVIEW.md`](NORMALIZATION_REVIEW.md) §2a). Spencer decides on PR #104. |
-| 402-03 | Surrogate keys on a separate tab | Workbook `Surrogate Keys` tab (33 tables) | **Partly** | About 47 column names differ from the real schema (§2a). Spencer, PR #104. |
+| 402-01 | All entities and fields from the case | Workbook UNF tab; 33-table schema | **Partly** | UNF lacks some attributes that appear later, and stories / AI drafts / donor updates. Not changed by the Dec 2 corrections. Spencer's call. |
+| 402-02 | 3NF in Excel, one step per tab | Workbook, 5 tabs | **Met** | The 2NF and 3NF findings are fixed in the Dec 2 corrections ([`NORMALIZATION_REVIEW.md`](NORMALIZATION_REVIEW.md) §5). Spencer look-over pending. |
+| 402-03 | Surrogate keys on a separate tab | Workbook `Surrogate Keys` tab (33 tables) | **Met** | Every column name matches `srca_init.sql` (script check, Dec 2). |
 | 402-04 | ERD with all tables, fields, types | `SRCA_ERD.png/.svg/.dbml` | **Met** | Parity check: 33 tables, 347 columns, 60 refs. Upload: whoever submits. |
 | 402-05 | Relationships, cardinality, optionality | Same ERD | **Met** | Same parity check (nullability, keys, 1 one-to-one). |
 | 402-06 | Create script, runs clean | `srca_init.sql` | **Met** | Exit 0, 0 errors, schema identical to migrations `001`–`011`. |
@@ -70,12 +71,12 @@ Proof for every "met" row: [`SQL_VERIFICATION.md`](SQL_VERIFICATION.md) §7 unle
 | 402-21 | Append-only audit log | `audit_logs` + triggers; `srca_app` cannot update/delete it | **Met** | Empty in the sample data (see 402-07). |
 | 402-22 | DB roles, least privilege, backups + 1 tested restore | `roles_grants.sql`, `bootstrap.js`; roles in `docs/is404/IS404_PDF.md` §5; automated backups in `docs/is404/evidence/rds-srca-db.txt` | **Yes** | Restore tested Dec 2 with Parker's OK: copy Available in about 3 to 4 min, row counts match prod, copy deleted (`docs/is404/evidence/rds-restore-test-2026-12-02.md`) |
 
-**Count:** 16 met (2 with a caveat to explain), 6 partly met, 0 not met. Of the 6, four need a person: Spencer (402-01 to 402-03, one decision on PR #104), a screenshot (402-09), a real phone (402-14) and Parker with AWS (402-22).
+**Count:** 18 met (2 with a caveat to explain), 4 partly met, 0 not met. Of the 4, each needs a person: Spencer (402-01), a screenshot (402-09), a real phone (402-14) and Parker with AWS (402-22).
 
 ## 4. Open items
 
 **Spencer**
-- [ ] Look at draft PR #104 (proposed workbook corrections). Accept it, change it, or keep the current workbook. Then upload the workbook. Do not let anyone else edit the `.xlsx`.
+- [ ] Look over the corrected workbook and [`WORKBOOK_CHANGES.md`](WORKBOOK_CHANGES.md) (adopted Dec 2 from draft PR #104). Change or revert anything you disagree with. Then upload the workbook.
 - [ ] Be ready to explain one 2NF → 3NF split and why `field_entries.pillar_id` is kept ([`HYBRID_SCHEMA_WORKLOG.md`](HYBRID_SCHEMA_WORKLOG.md) §3).
 
 **Parker**

@@ -6,10 +6,31 @@
   same as the database function triage_rule_for(): a specific type beats
   "any type", a specific pillar beats "any pillar", then lower priority wins.
 %>
-<% function label(t) { return t ? String(t).replace(/_/g, ' / ') : 'Any'; } %>
+<%
+  function titleWords(s) {
+    return String(s || '')
+      .replace(/_/g, ' ')
+      .replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
+  }
+  function label(t) {
+    if (!t) return 'Any';
+    if (t === 'volunteer_mentor') return 'Volunteer / Mentor';
+    return titleWords(t);
+  }
+%>
 <header class="page-head">
-  <h1>Inquiry routing</h1>
-  <p class="muted">New inquiries go to the owner of the most specific matching rule. Lower priority numbers win ties.</p>
+  <ol class="breadcrumb" aria-label="Breadcrumb">
+    <li><a href="/admin">Staff portal</a></li>
+    <li aria-current="page">Inquiry routing</li>
+  </ol>
+  <div class="page-title-row">
+    <h1>Inquiry routing</h1>
+    <%- include('_help', {
+      label: 'How routing rules work',
+      text: 'Each new inquiry\'s type and pillar are matched against this table to pick its owner. Blank means "any". A specific type beats "any type", a specific pillar beats "any pillar", and lower priority numbers win ties.'
+    }) %>
+  </div>
+  <p class="page-lead">New inquiries go to the owner of the most specific matching rule. Lower priority numbers win ties.</p>
 </header>
 
 <div class="table-wrap">
@@ -27,7 +48,7 @@
           <td><%= label(r.inquiry_type) %></td>
           <td><%= r.pillar_name || 'Any' %></td>
           <td><%= r.owner_name || '–' %><% if (!r.is_active) { %> <span class="badge badge-grey">Off</span><% } %></td>
-          <td><%= r.partnership_fit ? r.partnership_fit.replace(/_/g, ' ') : '–' %></td>
+          <td><%= r.partnership_fit ? titleWords(r.partnership_fit) : '–' %></td>
           <td><%= r.priority %></td>
           <td>
             <form method="post" action="/admin/settings/triage">
@@ -72,9 +93,9 @@
       <label for="tr-fit">Partnership fit</label>
       <select id="tr-fit" name="partnership_fit">
         <option value="">Not set</option>
-        <option value="high_fit">High fit</option>
+        <option value="high_fit">High Fit</option>
         <option value="standard">Standard</option>
-        <option value="needs_clarification">Needs clarification</option>
+        <option value="needs_clarification">Needs Clarification</option>
       </select>
     </div>
     <div>

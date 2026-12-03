@@ -67,7 +67,7 @@
 
 | Slice ID | Plan File | One-Line Goal | 20% Bucket(s) | Depends On | Status |
 |---|---|---|---|---|---|
-| `08.5` | [08-field-pwa-offline-and-perf-proof.md](08-field-pwa-offline-and-perf-proof.md) | Fix the `/field` Slow 3G first-paint miss (6.244 s vs 5 s), re-measure, and add the "no video or large downloads" note to `PERF_RESULTS.md`. | IS 403 \| Presentation | `08.1` | not started |
+| `08.5` | [08-field-pwa-offline-and-perf-proof.md](08-field-pwa-offline-and-perf-proof.md) | Fix the `/field` Slow 3G first-paint miss (6.244 s vs 5 s), re-measure, and add the "no video or large downloads" note to `PERF_RESULTS.md`. | IS 403 \| Presentation | `08.1` | in review (PR #113): the redirect was the cause; sign-in and menu links now go straight to `/field/` (about 4.6 s on Slow 3G). A hand-typed `/field` still takes the 301 and misses 5 s (about 6.7 s). See `PERF_RESULTS.md` |
 | `12.1` | [12-donations-pathway-and-sample.md](12-donations-pathway-and-sample.md) | Say plainly on the donor path that no gift is taken online. | IS 403 | None | not started |
 | `12.2` | [12-donations-pathway-and-sample.md](12-donations-pathway-and-sample.md) | Write `docs/ops/DONATIONS_OPTIONS.md`: what real donations would take. | Presentation \| IS 403 | None | not started |
 | `12.3` | [12-donations-pathway-and-sample.md](12-donations-pathway-and-sample.md) | *(Optional, needs Parker's OK)* Labelled non-working sample giving page. | Presentation | `12.1` | not started |

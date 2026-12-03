@@ -32,7 +32,7 @@ This file is the source of truth. `CLAUDE.md` only points here. If a plan, promp
 
 One app, three surfaces: public site `/`, admin `/admin` (login `/login`), offline Field PWA `/field`.
 
-**Banned unless it is already in this repo:** new frameworks; TypeScript; ORMs or query builders (Prisma, Sequelize, Knex, TypeORM, Drizzle...); React, Vue, Svelte, Angular, htmx or any client framework; CSS frameworks (Tailwind, Bootstrap...); new test runners (Jest, Mocha, Vitest, Playwright...); new cloud providers or hosts (Vercel, Netlify, Supabase, Firebase...); heavy linters or formatters that would force a repo-wide cleanup.
+**Banned unless it is already in this repo:** new frameworks; TypeScript; ORMs or query builders (Prisma, Sequelize, Knex, TypeORM, Drizzle...); React, Vue, Svelte, Angular, htmx or any client framework; CSS frameworks (Tailwind, Bootstrap...); new test runners (Jest, Mocha, Vitest, Playwright...); new cloud providers or hosts (Netlify, Supabase, Firebase...); heavy linters or formatters that would force a repo-wide cleanup.
 
 **Adding any runtime dependency** needs Parker's OK in the PR first. Prefer zero new deps; a small Node script is fine. One-off dev tools that are never saved (`npm i --no-save puppeteer-core axe-core` for the a11y scripts) are OK.
 

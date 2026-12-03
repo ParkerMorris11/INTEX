@@ -1,0 +1,43 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li><a href="/admin/site">Site editor</a></li>
+      <li aria-current="page">Draft preview</li>
+    </ol>
+    <h1>Draft preview: <%= section.page_slug %> / <%= section.section_key %></h1>
+  </div>
+  <a class="btn btn-secondary" href="/admin/site">Back to site editor</a>
+</header>
+
+<div class="flash flash-info">
+  <strong>Private Staff Preview (Proposed Draft — Not Live Yet).</strong>
+  Version v<%= section.version_number %> ·
+  Visibility when published: <%= section.draft_is_visible ? 'Visible' : 'Hidden' %> ·
+  Order on page: <%= section.draft_display_order %>
+</div>
+
+<section class="panel">
+  <h2><%= preview.title %></h2>
+  <p class="message-body"><%= preview.body_text %></p>
+  <% if (preview.media_id) { %>
+    <p><img src="/api/public/media/<%= preview.media_id %>" alt="<%= preview.media_alt %>" style="max-width:420px;height:auto;"></p>
+  <% } %>
+  <% if (preview.cta_url) { %>
+    <p><a class="btn btn-primary" href="<%= preview.cta_url %>"><%= preview.cta_label %></a></p>
+  <% } %>
+</section>
+
+<div class="btn-row">
+  <a class="btn btn-secondary" href="/admin/site">Back to edit</a>
+  <a class="btn btn-ghost" href="/admin/site/<%= section.id %>/history">Go back / history</a>
+  <% if (can('cms:publish') && (section.has_unpublished_changes || !section.published_at)) { %>
+    <form method="post" action="/admin/site/<%= section.id %>/publish" class="inline-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="version_number" value="<%= section.version_number %>">
+      <button type="submit" class="btn btn-primary">Publish this draft</button>
+    </form>
+  <% } %>
+</div>
+<%- include('../layouts/admin-bottom') %>

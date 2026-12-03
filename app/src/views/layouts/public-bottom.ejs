@@ -10,7 +10,7 @@
         { href: '/our-work/water-shelter', label: 'Water & Shelter' },
         { href: '/our-work/jobs', label: 'Local Jobs' },
         { href: '/businesses', label: 'Local businesses' },
-        { href: '/map', label: 'Impact Map' }
+        { href: '/map', label: 'Impact map' }
       ]
     },
     {
@@ -67,9 +67,6 @@
         </nav>
       </div>
 
-      <%# The big typed brand name. Decorative: the logo above already says the name. %>
-      <p class="footer-wordmark" aria-hidden="true" data-reveal>SR&amp;C</p>
-
       <div class="footer-bottom">
         <div class="footer-meta">
           <p>&copy; <%= new Date().getFullYear() %> Solomon Rise &amp; Care Association (SR&amp;C) &middot; srca.life</p>
@@ -78,7 +75,6 @@
         <div class="footer-legal">
           <%- include('_mode-links') %>
           <p class="footer-staff">
-            <a href="/privacy"<% if (isFooterPage('/privacy')) { %> aria-current="page"<% } %>>Privacy</a>
             <a href="/login"<% if (isFooterPage('/login')) { %> aria-current="page"<% } %>>Staff sign in</a>
           </p>
         </div>
@@ -88,14 +84,15 @@
   <%# The light version never upgrades and never moves, so it does not download the two scripts
       that do that (enhance.js, motion.js). It keeps site-nav.js for the menus. %>
   <% const liteOnly = !['auto', 'full'].includes(locals.siteMode); %>
-  <% if (!liteOnly) { %><script src="/js/enhance.js" defer fetchpriority="low"></script><% } %>
-  <script src="/js/site-nav.js" defer></script>
+  <% const assetQ = locals.assetVersion ? '?v=' + locals.assetVersion : ''; %>
+  <% if (!liteOnly) { %><script src="/js/enhance.js<%= assetQ %>" defer fetchpriority="low"></script><% } %>
+  <script src="/js/site-nav.js<%= assetQ %>" defer></script>
   <%# Scroll reveals, count-up, hero headline, hero video, late font loading. Acts in full mode only. %>
-  <% if (!liteOnly) { %><script src="/js/motion.js" defer fetchpriority="low"></script><% } %>
+  <% if (!liteOnly) { %><script src="/js/motion.js<%= assetQ %>" defer fetchpriority="low"></script><% } %>
   <% if (locals.loadMap) { %>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
-  <script src="/js/map.js" defer></script>
+  <script src="/js/map.js<%= assetQ %>" defer></script>
   <% } %>
 </body>
 </html>

@@ -1,96 +1,153 @@
 /*
   map.js — the public Impact Map.
 
-  Uses Leaflet (loaded from cdnjs, pinned to 1.9.4) with OpenStreetMap tiles.
-  This is our external Map API for IS 403.
+  Uses Leaflet (loaded from cdnjs, pinned to 1.9.4) with a self-hosted
+  Solomon Islands vector coastline layer (Natural Earth, public domain).
 
   Flow:
-    1. Draw the map centered on the Solomon Islands, with labels for the
-       9 provinces + Honiara (capital territory).
-    2. Fetch /api/public/map. Every pin there is an APPROVED field entry,
-       already rounded by the server (~1 km for water stations and
-       businesses, ~10 km for visits to families), with no names or notes.
-    3. A popup shows the details. A photo only loads when the visitor clicks
-       "Show photo", and only if the server gave a photo_url (consent on file).
-    4. The table twin under the map always lists the same places (WCAG 1.1.1 / 1.3.1);
-       if Leaflet or the tiles fail, it is still there.
-
-  No build step and no framework: plain browser JavaScript.
+    1. Draw the Solomon Islands on a warm cream background, bounded to the
+       archipelago so visitors can zoom/pan only within the Solomon Islands.
+    2. Fetch /api/public/map. Every record is an approved public field entry or
+       an active public local business with server-rounded coordinates.
+    3. Render color-coded pill markers (grouped when coordinates match) and keep
+       the accessible table twin synchronized under the same filter and state.
+    4. Selecting a marker or table row opens a designed dark story card (Leaflet
+       popup on desktop, in-flow card below the map on mobile). Photos only load
+       when the visitor clicks "Show photo".
 */
 (function () {
   'use strict';
 
   var mapEl = document.getElementById('impact-map');
   if (!mapEl) return;
+
   var statusEl = document.getElementById('map-status');
+  var tableBody = document.getElementById('map-table-body');
+  var mobileCardEl = document.getElementById('map-mobile-card');
+  var resetBtn = document.getElementById('map-reset-view');
+  var filterInputs = Array.prototype.slice.call(document.querySelectorAll('input[name="map-pillar"]'));
   var apiUrl = mapEl.getAttribute('data-api') || '/api/public/map';
+  var geoUrl = mapEl.getAttribute('data-geo') || '/data/solomon-islands.json';
+  var hasServerFallback = mapEl.getAttribute('data-has-fallback') === 'true';
 
-  // Center of the Solomon Islands, zoomed to fit the main islands.
-  var CENTER = [-9.0, 160.0];
+  var CENTER = [-9.2, 160.2];
   var ZOOM = 6;
+  var MIN_ZOOM = 6;
+  var MAX_ZOOM = 11;
+  var RELIEF_BOUNDS = [[-12.554564, 154.6875], [-4.214943, 168.75]];
+  var SOLOMON_BOUNDS = RELIEF_BOUNDS;
+  var RELIEF_IMG = '/img/solomon-islands-relief.png';
+  var DENSE_THRESHOLD = 18;
 
-  // Provinces + Honiara, placed at each provincial capital (approximate).
   var PROVINCES = [
-    { name: 'Honiara (capital)', lat: -9.43, lng: 159.95 },
+    { name: 'Honiara', lat: -9.43, lng: 159.95 },
     { name: 'Guadalcanal', lat: -9.62, lng: 160.18 },
     { name: 'Central', lat: -9.10, lng: 160.15 },
     { name: 'Choiseul', lat: -6.71, lng: 156.40 },
     { name: 'Isabel', lat: -8.14, lng: 159.59 },
     { name: 'Makira-Ulawa', lat: -10.45, lng: 161.92 },
     { name: 'Malaita', lat: -8.77, lng: 160.70 },
-    { name: 'Rennell and Bellona', lat: -11.56, lng: 160.07 },
+    { name: 'Rennell & Bellona', lat: -11.56, lng: 160.07 },
     { name: 'Temotu', lat: -10.72, lng: 165.80 },
     { name: 'Western', lat: -8.10, lng: 156.84 }
   ];
 
-  // Pin color per pillar (brand colors). Shape + label also differ, so color
-  // is never the only way to tell them apart.
   var PILLAR_STYLE = {
-    'education': { color: '#0051BA', label: 'Education' },
-    'water-shelter': { color: '#0A8FC7', label: 'Water & Shelter' },
-    'jobs': { color: '#1B6B33', label: 'Local Jobs' }
+    'education': {
+      label: 'Education',
+      legendLabel: 'Education (Schools)',
+      cueClass: 'map-marker-cue--education',
+      legendCueClass: 'map-legend__cue--education',
+      pillClass: 'map-marker-pill--education'
+    },
+    'water-shelter': {
+      label: 'Water & Shelter',
+      legendLabel: 'Water & Shelter',
+      cueClass: 'map-marker-cue--water-shelter',
+      legendCueClass: 'map-legend__cue--water-shelter',
+      pillClass: 'map-marker-pill--water-shelter'
+    },
+    'jobs': {
+      label: 'Local Jobs',
+      legendLabel: 'Local Jobs & Businesses',
+      cueClass: 'map-marker-cue--jobs',
+      legendCueClass: 'map-legend__cue--jobs',
+      pillClass: 'map-marker-pill--jobs'
+    }
   };
 
-  function setStatus(text) {
-    if (statusEl) statusEl.textContent = text;
+  var PIN_SVG = '<svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true">' +
+    '<path d="M6 0C2.7 0 0 2.6 0 5.9c0 4.2 6 8.1 6 8.1s6-3.9 6-8.1C12 2.6 9.3 0 6 0zm0 8a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2z"/></svg>';
+
+  var state = {
+    allRecords: [],
+    filter: 'all',
+    selectedKey: null,
+    activeGroupKey: null,
+    lastTriggerEl: null,
+    photoToken: 0,
+    map: null,
+    markerLayer: null,
+    markersByGroupKey: Object.create(null),
+    popup: null,
+    mobileMq: window.matchMedia ? window.matchMedia('(max-width: 767px)') : null,
+    reducedMotionMq: window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
+  };
+
+  function isMobile() {
+    return Boolean(state.mobileMq && state.mobileMq.matches);
   }
 
-  // Escape text before putting it in popup HTML (data comes from the DB).
+  function prefersReducedMotion() {
+    return Boolean(state.reducedMotionMq && state.reducedMotionMq.matches);
+  }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
-  function pinTitle(p) {
-    return p.title || p.pillar_name || 'SR&C project';
+  function recordKey(p) {
+    return String(p.kind || 'entry') + ':' + String(p.id);
   }
 
-  // Short, plain details for a pin. Pins are either approved field entries
-  // (kind 'entry') or public local businesses (kind 'business').
-  function pinDetails(p) {
-    var bits = [];
-    if (p.kind === 'business') bits.push('Local business');
-    else if (p.pillar_name) bits.push(p.pillar_name);
-    if (p.area) bits.push(p.area);
-    if (p.entry_type === 'wash_station' && p.units_count != null) {
-      bits.push(Number(p.units_count).toLocaleString('en-US') + ' WASH station' + (p.units_count === 1 ? '' : 's'));
-    }
-    if (p.people_served != null) bits.push(Number(p.people_served).toLocaleString('en-US') + ' people served');
-    if (p.status) bits.push(p.status);
-    if (p.date) bits.push('Reported ' + p.date);
-    return bits;
+  function safePhotoUrl(url) {
+    if (typeof url !== 'string') return null;
+    return /^\/api\/public\/media\/\d+$/.test(url) ? url : null;
   }
 
-  // The map's table twin. Always filled, so screen-reader, keyboard and
-  // no-map visitors get the same places and details as the map.
-  var tableBody = document.getElementById('map-table-body');
+  function hasValidCoords(p) {
+    return typeof p.lat === 'number' && Number.isFinite(p.lat) &&
+      typeof p.lng === 'number' && Number.isFinite(p.lng) &&
+      Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
+  }
 
-  function cell(tag, text, className) {
-    var el = document.createElement(tag);
-    if (className) el.className = className;
-    el.textContent = text == null || text === '' ? '\u2014' : String(text); // em dash = no value
-    return el;
+  function normalizeRecord(raw) {
+    var pillar = raw && raw.pillar && PILLAR_STYLE[raw.pillar] ? raw.pillar : null;
+    var pillarName = (raw && raw.pillar_name) || (pillar ? PILLAR_STYLE[pillar].label : 'SR&C project');
+    return {
+      key: recordKey(raw || {}),
+      kind: raw && raw.kind === 'business' ? 'business' : 'entry',
+      id: raw ? raw.id : null,
+      lat: raw ? raw.lat : null,
+      lng: raw ? raw.lng : null,
+      validCoords: hasValidCoords(raw || {}),
+      pillar: pillar,
+      pillar_name: pillarName,
+      title: (raw && raw.title) || null,
+      area: (raw && raw.area) || null,
+      entry_type: (raw && raw.entry_type) || null,
+      units_count: raw && raw.units_count != null ? Number(raw.units_count) : null,
+      people_served: raw && raw.people_served != null ? Number(raw.people_served) : null,
+      status: (raw && raw.status) || null,
+      date: (raw && raw.date) || null,
+      photo_url: safePhotoUrl(raw && raw.photo_url)
+    };
+  }
+
+  function recordTitle(r) {
+    return r.title || r.pillar_name || 'SR&C field report';
   }
 
   function formatDate(iso) {
@@ -100,163 +157,693 @@
     return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
 
-  function messageRow(text) {
+  function setStatus(text, options) {
+    if (!statusEl) return;
+    var opts = options || {};
+    statusEl.classList.toggle('is-error', Boolean(opts.isError));
+    statusEl.textContent = text;
+    if (opts.retry) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'map-status__retry';
+      btn.textContent = 'Retry';
+      btn.addEventListener('click', fetchAndRender);
+      statusEl.appendChild(btn);
+    }
+  }
+
+  function getFilteredRecords() {
+    if (state.filter === 'all') return state.allRecords.slice();
+    return state.allRecords.filter(function (r) { return r.pillar === state.filter; });
+  }
+
+  function groupRecords(records) {
+    var byCoord = Object.create(null);
+    var groups = [];
+    records.forEach(function (r) {
+      if (!r.validCoords) return;
+      var gk = r.lat.toFixed(4) + ',' + r.lng.toFixed(4);
+      if (!byCoord[gk]) {
+        byCoord[gk] = { groupKey: gk, lat: r.lat, lng: r.lng, records: [] };
+        groups.push(byCoord[gk]);
+      }
+      byCoord[gk].records.push(r);
+    });
+    return groups;
+  }
+
+  function updateStatusSummary(filtered) {
+    var count = filtered.length;
+    var noun = count === 1 ? 'record' : 'records';
+    var parts = [count + ' ' + noun + ' shown'];
+    if (state.filter !== 'all' && PILLAR_STYLE[state.filter]) {
+      parts.push(PILLAR_STYLE[state.filter].label);
+    }
+    var unmapped = filtered.filter(function (r) { return !r.validCoords; }).length;
+    if (unmapped > 0) {
+      parts.push(unmapped + ' without map location');
+    }
+    setStatus(parts.join(' \u00b7 ') + '.');
+  }
+
+  function markerAriaLabel(group) {
+    if (group.records.length === 1) {
+      var r = group.records[0];
+      var bits = [recordTitle(r), r.kind === 'business' ? 'Local business' : r.pillar_name];
+      if (r.date) bits.push('reported ' + formatDate(r.date));
+      else if (r.status) bits.push(r.status);
+      return bits.join(', ') + ' \u2014 show details';
+    }
+    return group.records.length + ' records at this location \u2014 show list';
+  }
+
+  function buildMarkerHtml(group, isCompact, isSelected) {
+    var hitClasses = 'map-marker-hit' + (isCompact ? ' is-compact' : '') + (isSelected ? ' is-selected' : '');
+    var label;
+    var cueClass;
+    var pillClass;
+    if (group.records.length === 1) {
+      var r = group.records[0];
+      var style = PILLAR_STYLE[r.pillar] || PILLAR_STYLE['water-shelter'];
+      label = recordTitle(r);
+      cueClass = style.cueClass;
+      pillClass = style.pillClass;
+    } else {
+      label = group.records.length + ' records';
+      cueClass = 'map-marker-cue--group';
+      pillClass = 'map-marker-pill--group';
+    }
+    return '<span class="' + hitClasses + '">' +
+      '<span class="map-marker-pill ' + pillClass + '">' +
+      '<span class="map-marker-pin">' + PIN_SVG + '</span>' +
+      '<span class="map-marker-cue ' + cueClass + '" aria-hidden="true"></span>' +
+      '<span class="map-marker-label">' + esc(label) + '</span>' +
+      '</span></span>';
+  }
+
+  function renderMarkers(filtered) {
+    if (!state.map || !state.markerLayer || typeof window.L === 'undefined') return;
+    state.markerLayer.clearLayers();
+    state.markersByGroupKey = Object.create(null);
+
+    var groups = groupRecords(filtered);
+    var isCompact = groups.length > DENSE_THRESHOLD;
+
+    groups.forEach(function (group) {
+      var isSelected = group.records.some(function (r) { return r.key === state.selectedKey; }) ||
+        state.activeGroupKey === group.groupKey;
+
+      var icon = L.divIcon({
+        className: 'map-div-icon',
+        html: buildMarkerHtml(group, isCompact, isSelected),
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+
+      var marker = L.marker([group.lat, group.lng], {
+        icon: icon,
+        keyboard: true,
+        zIndexOffset: isSelected ? 500 : 0
+      });
+
+      marker.on('add', function () {
+        var el = marker.getElement();
+        if (!el) return;
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', markerAriaLabel(group));
+        el.setAttribute('aria-expanded', isSelected ? 'true' : 'false');
+        el.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            activateGroup(group, { moveFocus: true, triggerEl: el });
+          }
+        });
+      });
+
+      marker.on('click', function () {
+        activateGroup(group, { moveFocus: false, triggerEl: marker.getElement() });
+      });
+
+      marker.addTo(state.markerLayer);
+      state.markersByGroupKey[group.groupKey] = { marker: marker, group: group };
+    });
+  }
+
+  function syncSelectionUI(filtered) {
+    renderMarkers(filtered);
+    if (!tableBody) return;
+    var btns = tableBody.querySelectorAll('.map-table__details-btn');
+    Array.prototype.forEach.call(btns, function (btn) {
+      var selected = btn.getAttribute('data-record-key') === state.selectedKey;
+      btn.classList.toggle('is-selected', selected);
+      btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+  }
+
+  function buildCardShell(eyebrowText, titleText, closeOpts) {
+    var card = document.createElement('div');
+    card.className = 'map-card';
+
+    var top = document.createElement('div');
+    top.className = 'map-card__top';
+
+    var eyebrow = document.createElement('span');
+    eyebrow.className = 'map-card__eyebrow';
+    eyebrow.textContent = eyebrowText;
+    top.appendChild(eyebrow);
+
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'map-card__close';
+    closeBtn.setAttribute('aria-label', 'Close details');
+    closeBtn.textContent = '\u00d7';
+    closeBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      closeCard({ restoreFocus: true });
+    });
+    top.appendChild(closeBtn);
+    card.appendChild(top);
+
+    if (closeOpts && closeOpts.onBack) {
+      var backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'map-card__back';
+      backBtn.textContent = '\u2190 Back to these records';
+      backBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        closeOpts.onBack();
+      });
+      card.appendChild(backBtn);
+    }
+
+    var h2 = document.createElement('h2');
+    h2.className = 'map-card__title';
+    h2.tabIndex = -1;
+    h2.textContent = titleText;
+    card.appendChild(h2);
+
+    return { card: card, heading: h2 };
+  }
+
+  function buildDetailCardDom(r, group) {
+    var kindLabel = r.kind === 'business' ? 'Local business' : 'Field report';
+    var shell = buildCardShell(r.pillar_name + ' \u00b7 ' + kindLabel, recordTitle(r), {
+      onBack: group && group.records.length > 1 ? function () {
+        openGroupChooser(group, { moveFocus: true });
+      } : null
+    });
+    var card = shell.card;
+
+    var metaParts = [];
+    if (r.area) metaParts.push(r.area);
+    if (r.kind === 'entry' && r.date) metaParts.push('Reported ' + formatDate(r.date));
+    if (r.status) metaParts.push(r.status);
+    if (!r.validCoords) metaParts.push('Map location unavailable');
+    if (metaParts.length) {
+      var meta = document.createElement('p');
+      meta.className = 'map-card__meta';
+      meta.textContent = metaParts.join(' \u00b7 ');
+      card.appendChild(meta);
+    }
+
+    var context = document.createElement('p');
+    context.className = 'map-card__context';
+    context.textContent = r.kind === 'business'
+      ? 'Approved public local business.'
+      : 'Approved SR&C field report.';
+    card.appendChild(context);
+
+    var facts = [];
+    if (r.entry_type === 'wash_station' && r.units_count != null) {
+      facts.push({
+        value: Number(r.units_count).toLocaleString('en-US'),
+        label: r.units_count === 1 ? 'WASH station' : 'WASH stations'
+      });
+    }
+    if (r.people_served != null) {
+      facts.push({
+        value: Number(r.people_served).toLocaleString('en-US'),
+        label: 'People served'
+      });
+    }
+    if (facts.length) {
+      var ul = document.createElement('ul');
+      ul.className = 'map-card__facts';
+      facts.forEach(function (f) {
+        var li = document.createElement('li');
+        li.className = 'map-card__fact';
+        var strong = document.createElement('strong');
+        strong.textContent = f.value;
+        var span = document.createElement('span');
+        span.textContent = f.label;
+        li.appendChild(strong);
+        li.appendChild(span);
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+    }
+
+    if (r.photo_url) {
+      var photoArea = document.createElement('div');
+      photoArea.className = 'map-card__photo-area';
+      var photoBtn = document.createElement('button');
+      photoBtn.type = 'button';
+      photoBtn.className = 'map-card__photo-btn';
+      photoBtn.textContent = 'Show photo';
+      var token = ++state.photoToken;
+      photoBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var frame = document.createElement('div');
+        frame.className = 'map-card__photo-frame';
+        var loadingMsg = document.createElement('span');
+        loadingMsg.className = 'map-card__photo-msg';
+        loadingMsg.textContent = 'Loading photo...';
+        frame.appendChild(loadingMsg);
+        photoBtn.replaceWith(frame);
+
+        var img = document.createElement('img');
+        img.alt = 'Photo from this SR&C project, shared with permission';
+        img.onload = function () {
+          if (token !== state.photoToken) return;
+          frame.innerHTML = '';
+          frame.appendChild(img);
+          if (state.popup && state.popup.isOpen()) state.popup.update();
+        };
+        img.onerror = function () {
+          if (token !== state.photoToken) return;
+          frame.innerHTML = '';
+          var errMsg = document.createElement('span');
+          errMsg.className = 'map-card__photo-msg';
+          errMsg.textContent = 'This photo is no longer available.';
+          frame.appendChild(errMsg);
+          if (state.popup && state.popup.isOpen()) state.popup.update();
+        };
+        img.src = r.photo_url;
+      }, { once: true });
+      photoArea.appendChild(photoBtn);
+      card.appendChild(photoArea);
+    }
+
+    var footer = document.createElement('p');
+    footer.className = 'map-card__footer';
+    footer.textContent = r.kind === 'entry'
+      ? 'Location shown approximately to protect families. Figures are from this approved report.'
+      : 'Location shown approximately to protect families.';
+    card.appendChild(footer);
+
+    return shell;
+  }
+
+  function buildChooserCardDom(group) {
+    var shell = buildCardShell('Multiple records', group.records.length + ' records at this location', null);
+    var ul = document.createElement('ul');
+    ul.className = 'map-card__chooser';
+    group.records.forEach(function (r) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'map-card__chooser-btn';
+      var strong = document.createElement('strong');
+      strong.textContent = recordTitle(r);
+      var sub = document.createElement('span');
+      var bits = [r.kind === 'business' ? 'Local business' : r.pillar_name];
+      if (r.date) bits.push('Reported ' + formatDate(r.date));
+      else if (r.status) bits.push(r.status);
+      sub.textContent = bits.join(' \u00b7 ');
+      btn.appendChild(strong);
+      btn.appendChild(sub);
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        selectRecord(r, { group: group, moveFocus: true, triggerEl: state.lastTriggerEl });
+      });
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+    shell.card.appendChild(ul);
+
+    var footer = document.createElement('p');
+    footer.className = 'map-card__footer';
+    footer.textContent = 'Locations are approximate, rounded to protect families.';
+    shell.card.appendChild(footer);
+    return shell;
+  }
+
+  function mountCard(shell, latlng, moveFocus) {
+    if (!isMobile() && state.map && latlng) {
+      if (mobileCardEl) {
+        mobileCardEl.hidden = true;
+        mobileCardEl.innerHTML = '';
+      }
+      if (!state.popup) {
+        state.popup = L.popup({
+          className: 'map-popup-shell',
+          closeButton: false,
+          autoPan: true,
+          autoPanPadding: [24, 24],
+          offset: [0, -14],
+          maxWidth: 360
+        });
+      }
+      state.popup.setLatLng(latlng).setContent(shell.card).openOn(state.map);
+    } else {
+      if (state.map && state.popup && state.popup.isOpen()) {
+        state.map.closePopup(state.popup);
+      }
+      if (mobileCardEl) {
+        mobileCardEl.innerHTML = '';
+        mobileCardEl.appendChild(shell.card);
+        mobileCardEl.hidden = false;
+      }
+    }
+    if (moveFocus && shell.heading) {
+      window.setTimeout(function () { shell.heading.focus(); }, 0);
+    }
+  }
+
+  function openGroupChooser(group, opts) {
+    var options = opts || {};
+    state.selectedKey = null;
+    state.activeGroupKey = group.groupKey;
+    state.photoToken += 1;
+    if (options.triggerEl) state.lastTriggerEl = options.triggerEl;
+
+    syncSelectionUI(getFilteredRecords());
+    var shell = buildChooserCardDom(group);
+    mountCard(shell, [group.lat, group.lng], Boolean(options.moveFocus));
+  }
+
+  function selectRecord(r, opts) {
+    var options = opts || {};
+    state.selectedKey = r.key;
+    state.photoToken += 1;
+    if (options.triggerEl) state.lastTriggerEl = options.triggerEl;
+
+    var filtered = getFilteredRecords();
+    var groups = groupRecords(filtered);
+    var group = options.group || null;
+    if (!group && r.validCoords) {
+      var gk = r.lat.toFixed(4) + ',' + r.lng.toFixed(4);
+      group = groups.find(function (g) { return g.groupKey === gk; }) || null;
+    }
+    state.activeGroupKey = group && group.records.length > 1 ? group.groupKey : null;
+
+    syncSelectionUI(filtered);
+    var shell = buildDetailCardDom(r, group);
+    mountCard(shell, r.validCoords ? [r.lat, r.lng] : null, Boolean(options.moveFocus));
+  }
+
+  function activateGroup(group, opts) {
+    if (group.records.length === 1) {
+      selectRecord(group.records[0], { group: group, moveFocus: opts.moveFocus, triggerEl: opts.triggerEl });
+    } else {
+      openGroupChooser(group, { moveFocus: opts.moveFocus, triggerEl: opts.triggerEl });
+    }
+  }
+
+  function closeCard(opts) {
+    var options = opts || {};
+    var hadOpen = Boolean(state.selectedKey || state.activeGroupKey || (mobileCardEl && !mobileCardEl.hidden));
+    state.selectedKey = null;
+    state.activeGroupKey = null;
+    state.photoToken += 1;
+
+    if (state.map && state.popup && state.popup.isOpen()) {
+      state.map.closePopup(state.popup);
+    }
+    if (mobileCardEl) {
+      mobileCardEl.hidden = true;
+      mobileCardEl.innerHTML = '';
+    }
+    if (hadOpen) {
+      syncSelectionUI(getFilteredRecords());
+      if (options.restoreFocus) {
+        if (state.lastTriggerEl && document.body.contains(state.lastTriggerEl)) {
+          state.lastTriggerEl.focus();
+        } else {
+          var checkedFilter = document.querySelector('input[name="map-pillar"]:checked');
+          if (checkedFilter) checkedFilter.focus();
+        }
+      }
+    }
+  }
+
+  function cell(tag, text, className) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    el.textContent = text == null || text === '' ? '\u2014' : String(text);
+    return el;
+  }
+
+  function renderEmptyTableRow(message, includeResetFilter) {
     if (!tableBody) return;
     tableBody.innerHTML = '';
     var tr = document.createElement('tr');
     var td = document.createElement('td');
-    td.colSpan = 7;
-    td.textContent = text;
+    td.colSpan = 8;
+    td.appendChild(document.createTextNode(message + ' '));
+    if (includeResetFilter) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'map-table__details-btn';
+      btn.textContent = 'Show all work';
+      btn.addEventListener('click', function () {
+        var allRadio = document.querySelector('input[name="map-pillar"][value="all"]');
+        if (allRadio) {
+          allRadio.checked = true;
+          applyFilter('all');
+        }
+      });
+      td.appendChild(btn);
+    }
     tr.appendChild(td);
     tableBody.appendChild(tr);
   }
 
-  function renderTable(pins) {
+  function renderTable(filtered) {
     if (!tableBody) return;
-    if (!pins.length) { messageRow('No approved places to show yet.'); return; }
+    if (!state.allRecords.length) {
+      renderEmptyTableRow('No approved public records to show yet.', false);
+      return;
+    }
+    if (!filtered.length) {
+      renderEmptyTableRow('No records match this program.', true);
+      return;
+    }
+
     tableBody.innerHTML = '';
-    pins.forEach(function (p) {
+    filtered.forEach(function (r) {
       var tr = document.createElement('tr');
-      var th = cell('th', pinTitle(p));
+      tr.setAttribute('data-record-key', r.key);
+
+      var th = cell('th', recordTitle(r));
       th.scope = 'row';
       tr.appendChild(th);
-      tr.appendChild(cell('td', p.kind === 'business' ? 'Local business' : p.pillar_name));
-      tr.appendChild(cell('td', p.area));
-      var units = p.entry_type === 'wash_station' && p.units_count != null ? Number(p.units_count).toLocaleString('en-US') : null;
+
+      tr.appendChild(cell('td', r.kind === 'business' ? 'Local business' : r.pillar_name));
+      tr.appendChild(cell('td', r.area));
+
+      var units = r.entry_type === 'wash_station' && r.units_count != null
+        ? Number(r.units_count).toLocaleString('en-US')
+        : null;
       tr.appendChild(cell('td', units, 'num'));
-      tr.appendChild(cell('td', p.people_served != null ? Number(p.people_served).toLocaleString('en-US') : null, 'num'));
-      tr.appendChild(cell('td', p.status));
+      tr.appendChild(cell('td', r.people_served != null ? Number(r.people_served).toLocaleString('en-US') : null, 'num'));
+      tr.appendChild(cell('td', r.status));
+
       var when = cell('td', '');
-      if (p.date) {
+      if (r.date) {
         when.textContent = '';
         var t = document.createElement('time');
-        t.dateTime = p.date;
-        t.textContent = formatDate(p.date);
+        t.dateTime = r.date;
+        t.textContent = formatDate(r.date);
         when.appendChild(t);
       }
       tr.appendChild(when);
+
+      var actionTd = document.createElement('td');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'map-table__details-btn' + (r.key === state.selectedKey ? ' is-selected' : '');
+      btn.setAttribute('data-record-key', r.key);
+      btn.setAttribute('aria-pressed', r.key === state.selectedKey ? 'true' : 'false');
+      btn.setAttribute('aria-label', 'View details for ' + recordTitle(r));
+      btn.textContent = 'View details';
+      btn.addEventListener('click', function () {
+        selectRecord(r, { moveFocus: true, triggerEl: btn });
+      });
+      actionTd.appendChild(btn);
+      tr.appendChild(actionTd);
+
       tableBody.appendChild(tr);
     });
   }
 
-  function popupHtml(p) {
-    var html = '<div class="map-popup"><strong>' + esc(pinTitle(p)) + '</strong><br>' +
-      esc(pinDetails(p).join(' · '));
-    // Photo is NOT loaded yet. It loads only if the visitor asks for it.
-    if (p.photo_url) {
-      html += '<br><button type="button" class="photo-btn" data-photo="' + esc(p.photo_url) + '">Show photo</button>';
+  function applyFilter(nextFilter) {
+    state.filter = nextFilter || 'all';
+    var filtered = getFilteredRecords();
+    var stillVisible = state.selectedKey && filtered.some(function (r) { return r.key === state.selectedKey; });
+
+    if (!stillVisible && (state.selectedKey || state.activeGroupKey)) {
+      closeCard({ restoreFocus: false });
     }
-    return html + '</div>';
+
+    renderTable(filtered);
+    renderMarkers(filtered);
+    updateStatusSummary(filtered);
   }
 
-  // When a popup opens, wire up its "Show photo" button.
-  function onPopupOpen(e) {
-    var node = e.popup.getElement();
-    if (!node) return;
-    var btn = node.querySelector('.photo-btn');
-    if (!btn) return;
-    btn.addEventListener('click', function () {
-      var img = document.createElement('img');
-      img.src = btn.getAttribute('data-photo');
-      img.alt = 'Photo from this SR&C project, shared with permission';
-      img.loading = 'lazy';
-      img.onerror = function () {
-        // e.g. consent was withdrawn after the page loaded: the photo route says no.
-        var msg = document.createElement('span');
-        msg.textContent = 'This photo is no longer available.';
-        img.replaceWith(msg);
-      };
-      btn.replaceWith(img);
-      e.popup.update();
-    }, { once: true });
-  }
+  function initMap() {
+    if (state.map || typeof window.L === 'undefined') return;
 
-  function loadPins() {
-    return fetch(apiUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+    var map = L.map(mapEl, {
+      scrollWheelZoom: false,
+      zoomControl: true,
+      minZoom: MIN_ZOOM,
+      maxZoom: MAX_ZOOM,
+      maxBounds: SOLOMON_BOUNDS,
+      maxBoundsViscosity: 1.0
+    }).setView(CENTER, ZOOM, { animate: false });
+
+    L.imageOverlay(RELIEF_IMG, RELIEF_BOUNDS, { interactive: false }).addTo(map);
+
+    fetch(geoUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })
-      .then(function (data) { return (data && data.pins) || []; });
-  }
+      .then(function (geojson) {
+        L.geoJSON(geojson, {
+          interactive: false,
+          style: function () {
+            return {
+              color: '#2F5B2F',
+              weight: 1,
+              opacity: 0.35,
+              dashArray: '3 4',
+              fillOpacity: 0
+            };
+          }
+        }).addTo(map);
+      })
+      .catch(function () {
+        // Relief image still renders even if province outlines fail.
+      });
 
-  function drawMap(pins) {
-    var map = L.map(mapEl, { scrollWheelZoom: false }).setView(CENTER, ZOOM);
-
-    var tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 12, // no need to zoom further: pins are rounded to ~1 km or more
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(map);
-
-    // If many tiles fail (offline, blocked), tell the visitor the list still works.
-    var tileErrors = 0;
-    tiles.on('tileerror', function () {
-      tileErrors += 1;
-      if (tileErrors === 5) setStatus('Map pictures are slow to load. The table below lists every place.');
-    });
-
-    // Province labels: small grey dots with a tooltip.
     PROVINCES.forEach(function (pv) {
-      L.circleMarker([pv.lat, pv.lng], {
-        radius: 4, color: '#5A6472', weight: 1, fillColor: '#FFFFFF', fillOpacity: 1
-      }).bindTooltip(pv.name, { direction: 'top' }).addTo(map);
+      L.marker([pv.lat, pv.lng], {
+        icon: L.divIcon({
+          className: 'map-province-icon',
+          html: '<span class="map-province-label">' + esc(pv.name) + '</span>',
+          iconSize: [0, 0]
+        }),
+        interactive: false,
+        keyboard: false
+      }).addTo(map);
     });
 
-    // Project pins.
-    var bounds = [];
-    pins.forEach(function (p) {
-      if (typeof p.lat !== 'number' || typeof p.lng !== 'number') return;
-      var style = PILLAR_STYLE[p.pillar] || { color: '#0B3A7E' };
-      L.circleMarker([p.lat, p.lng], {
-        radius: 8, color: '#FFFFFF', weight: 2, fillColor: style.color, fillOpacity: 0.9
-      }).bindPopup(popupHtml(p)).addTo(map);
-      bounds.push([p.lat, p.lng]);
-    });
-    map.on('popupopen', onPopupOpen);
-
-    // A small legend so color isn't the only cue.
     var legend = L.control({ position: 'bottomleft' });
     legend.onAdd = function () {
-      var div = L.DomUtil.create('div');
-      div.style.cssText = 'background:#fff;padding:6px 10px;border-radius:6px;font-size:13px;line-height:1.6';
+      var div = L.DomUtil.create('div', 'map-legend');
+      var title = document.createElement('p');
+      title.className = 'map-legend__title';
+      title.textContent = 'Projects';
+      div.appendChild(title);
       Object.keys(PILLAR_STYLE).forEach(function (k) {
-        div.innerHTML += '<div><span style="display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;background:' +
-          PILLAR_STYLE[k].color + '"></span>' + esc(PILLAR_STYLE[k].label) + '</div>';
+        var row = document.createElement('div');
+        row.className = 'map-legend__item';
+        var cue = document.createElement('span');
+        cue.className = 'map-legend__cue ' + PILLAR_STYLE[k].legendCueClass;
+        cue.setAttribute('aria-hidden', 'true');
+        var txt = document.createElement('span');
+        txt.textContent = PILLAR_STYLE[k].legendLabel;
+        row.appendChild(cue);
+        row.appendChild(txt);
+        div.appendChild(row);
       });
       return div;
     };
     legend.addTo(map);
 
-    return map;
-  }
-
-  setStatus('Loading the map...');
-
-  // Leaflet loads with `defer` from the CDN; if it's blocked, L is undefined.
-  var leafletOk = typeof window.L !== 'undefined';
-  if (!leafletOk) {
-    mapEl.style.display = 'none';
-  }
-
-  loadPins()
-    .then(function (pins) {
-      renderTable(pins);
-      if (leafletOk) {
-        try {
-          drawMap(pins);
-          setStatus(pins.length + ' approved places shown. Pins are placed near each spot, not on it.');
-        } catch (err) {
-          mapEl.style.display = 'none';
-          setStatus('The map could not load, so the table below lists every place.');
-        }
-      } else {
-        setStatus('The map could not load, so the table below lists every place.');
+    state.markerLayer = L.layerGroup().addTo(map);
+    map.on('popupclose', function () {
+      if (!isMobile() && (state.selectedKey || state.activeGroupKey)) {
+        state.selectedKey = null;
+        state.activeGroupKey = null;
+        state.photoToken += 1;
+        syncSelectionUI(getFilteredRecords());
       }
-    })
-    .catch(function () {
-      // Still draw an empty map so visitors see where the islands are.
-      if (leafletOk) { try { drawMap([]); } catch (e) { mapEl.style.display = 'none'; } }
-      messageRow('We could not load the places right now. Please try again soon.');
-      setStatus('We could not load the places right now. Please try again soon.');
     });
+
+    state.map = map;
+    if (resetBtn) resetBtn.hidden = false;
+  }
+
+  function fetchAndRender() {
+    setStatus('Loading approved map records...');
+    return fetch(apiUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        var rawPins = (data && Array.isArray(data.pins)) ? data.pins : [];
+        state.allRecords = rawPins.map(normalizeRecord);
+        applyFilter(state.filter);
+      })
+      .catch(function () {
+        if (hasServerFallback) {
+          setStatus('Could not refresh map records right now. Showing the last loaded list below.', { isError: true, retry: true });
+        } else {
+          setStatus('Map records could not load right now.', { isError: true, retry: true });
+          renderEmptyTableRow('Approved map records could not load right now.', false);
+        }
+      });
+  }
+
+  filterInputs.forEach(function (input) {
+    input.addEventListener('change', function () {
+      if (input.checked) applyFilter(input.value);
+    });
+  });
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', function () {
+      closeCard({ restoreFocus: false });
+      if (state.map) {
+        state.map.setView(CENTER, ZOOM, { animate: !prefersReducedMotion() });
+      }
+    });
+  }
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && (state.selectedKey || state.activeGroupKey)) {
+      closeCard({ restoreFocus: true });
+    }
+  });
+
+  if (state.mobileMq && state.mobileMq.addEventListener) {
+    state.mobileMq.addEventListener('change', function () {
+      if (!state.selectedKey && !state.activeGroupKey) return;
+      var filtered = getFilteredRecords();
+      if (state.selectedKey) {
+        var rec = filtered.find(function (r) { return r.key === state.selectedKey; });
+        if (rec) selectRecord(rec, { moveFocus: false });
+      } else if (state.activeGroupKey) {
+        var grp = groupRecords(filtered).find(function (g) { return g.groupKey === state.activeGroupKey; });
+        if (grp) openGroupChooser(grp, { moveFocus: false });
+      }
+    });
+  }
+
+  if (typeof window.L === 'undefined') {
+    mapEl.style.display = 'none';
+  } else {
+    try {
+      initMap();
+    } catch (err) {
+      mapEl.style.display = 'none';
+      setStatus('The interactive map could not load, so the table below lists every place.', { isError: true });
+    }
+  }
+
+  fetchAndRender();
 })();

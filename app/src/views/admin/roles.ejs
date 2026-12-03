@@ -4,14 +4,23 @@
   custom role from the permissions they are allowed to hand out (the server
   checks this again). System roles are seeded and shown read-only here.
 %>
-<header class="page-head">
-  <h1>Roles</h1>
+<header class="page-head page-head-row">
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li aria-current="page">Roles</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Roles</h1>
+      <%- include('_help', {
+        label: 'How roles work',
+        text: 'A role is a named set of permissions, and a person can hold more than one role. Changes apply on the person\'s next page load, because permissions are checked on the server every time.'
+      }) %>
+    </div>
+    <p class="page-lead">View system and custom roles, their permission keys, and build new custom roles.</p>
+  </div>
+  <a class="btn btn-secondary" href="/admin/users">Manage users</a>
 </header>
-
-<details class="help-banner">
-  <summary>How roles work</summary>
-  <p>A role is a named set of permissions, and a person can hold more than one role. Changes apply on the person's next page load, because permissions are checked on the server every time.</p>
-</details>
 
 <div class="table-wrap">
   <table class="data-table">

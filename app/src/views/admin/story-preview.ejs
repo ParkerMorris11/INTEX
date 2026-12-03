@@ -1,0 +1,25 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li><a href="/admin/stories">Stories</a></li>
+      <li aria-current="page">Story preview</li>
+    </ol>
+    <h1>Story preview: <%= story.draft_title %></h1>
+  </div>
+  <a class="btn btn-secondary" href="/admin/stories">Back to stories</a>
+</header>
+<div class="notice">
+  <strong>Private Staff Preview (Draft — Not Live).</strong>
+  Source status: <%= story.review_status %> · Consent ready: <%= story.consent_ok ? 'Yes' : 'No' %>
+</div>
+<section class="panel">
+  <p class="muted">Pillar: <%= story.pillar_name %></p>
+  <h2><%= story.draft_title %></h2>
+  <p class="message-body"><%= story.draft_body %></p>
+  <% if (story.draft_media_id) { %>
+    <p><img src="/api/public/media/<%= story.draft_media_id %>" alt="<%= story.draft_media_alt || '' %>" style="max-width:420px;height:auto;"></p>
+  <% } %>
+</section>
+<%- include('../layouts/admin-bottom') %>

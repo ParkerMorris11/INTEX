@@ -1,0 +1,176 @@
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li><a href="/admin/site">Site editor</a></li>
+      <li aria-current="page">Businesses &amp; projects</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Businesses &amp; projects</h1>
+      <%- include('_help', {
+        label: 'About drafts & employment counts',
+        text: 'Saving a draft keeps the live business list and map unchanged until someone with publish access clicks Publish.',
+        limit: 'Employment figures are always calculated automatically from approved field entries, never from this form.'
+      }) %>
+    </div>
+    <p class="page-lead">Manage community business and project profiles, generalized map locations, and public visibility.</p>
+  </div>
+  <a class="btn btn-secondary" href="/admin/site">Back to site editor</a>
+</header>
+
+<% if (can('cms:edit')) { %>
+  <section class="panel" aria-labelledby="new-biz-heading">
+    <h2 id="new-biz-heading">Add a project or business</h2>
+    <form method="post" action="/admin/businesses" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label for="nb-kind">Kind</label>
+      <select id="nb-kind" name="record_kind">
+        <option value="business">Business</option>
+        <option value="project">Project</option>
+      </select>
+      <label for="nb-pillar">Pillar</label>
+      <select id="nb-pillar" name="pillar_id" required>
+        <% pillars.forEach(function (p) { %>
+          <option value="<%= p.id %>"><%= p.name %></option>
+        <% }) %>
+      </select>
+      <label for="nb-name">Name</label>
+      <input id="nb-name" name="name" maxlength="150" required>
+      <label for="nb-slug">URL slug (optional, lowercase letters/numbers/hyphens)</label>
+      <input id="nb-slug" name="slug" maxlength="80">
+      <label for="nb-area">Province or area</label>
+      <input id="nb-area" name="province_or_area" maxlength="120" required>
+      <label for="nb-summary">Summary</label>
+      <textarea id="nb-summary" name="summary" rows="3" required></textarea>
+      <label for="nb-start">Start date (YYYY-MM-DD, optional)</label>
+      <input id="nb-start" name="start_date" type="date">
+      <label for="nb-status">Sustainability status (optional)</label>
+      <input id="nb-status" name="sustainability_status" maxlength="80" placeholder="Pilot, Growing, Self-sustaining">
+      <label for="nb-notes">Sustainability notes (optional)</label>
+      <textarea id="nb-notes" name="sustainability_notes" rows="2"></textarea>
+      <label for="nb-lat">Generalized public latitude (optional)</label>
+      <input id="nb-lat" name="public_latitude" type="number" step="0.00001">
+      <label for="nb-lng">Generalized public longitude (optional)</label>
+      <input id="nb-lng" name="public_longitude" type="number" step="0.00001">
+      <label for="nb-media">Approved image (optional)</label>
+      <select id="nb-media" name="media_id">
+        <option value="">None</option>
+        <% (mediaOptions || []).forEach(function (m) { %>
+          <option value="<%= m.id %>">#<%= m.id %> — <%= m.label %></option>
+        <% }) %>
+      </select>
+      <label class="checkbox-row" for="nb-pub">
+        <input id="nb-pub" type="checkbox" name="draft_is_public" checked>
+        Show on public site when published
+      </label>
+      <button type="submit" class="btn btn-secondary">Create draft</button>
+    </form>
+  </section>
+<% } %>
+
+<% businesses.forEach(function (b) { %>
+  <section class="panel" aria-labelledby="biz-<%= b.id %>">
+    <h2 id="biz-<%= b.id %>">
+      <%= b.name %> (<%= b.record_kind %>)
+      <span class="badge badge-grey">v<%= b.version_number %></span>
+      <% if (b.is_public && b.published_at) { %><span class="badge badge-green">Live</span><% } else { %><span class="badge badge-grey">Not live</span><% } %>
+      <% if (!b.is_active) { %><span class="badge badge-amber">Inactive in field app</span><% } %>
+    </h2>
+    <p class="muted">
+      Slug: <code><%= b.slug %></code> ·
+      Computed latest approved employees: <strong><%= b.computed_employees != null ? b.computed_employees : '0' %></strong>
+    </p>
+    <div class="btn-row">
+      <a class="btn btn-small btn-secondary" href="/admin/businesses/<%= b.id %>/preview">Preview draft</a>
+      <a class="btn btn-small btn-ghost" href="/admin/businesses/<%= b.id %>/history">History</a>
+    </div>
+
+    <div class="two-col">
+      <form method="post" action="/admin/businesses/<%= b.id %>/draft" class="stack">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="version_number" value="<%= b.version_number %>">
+        <input type="hidden" name="record_kind" value="<%= b.record_kind %>">
+        <% const ro = can('cms:edit') ? '' : ' readonly'; %>
+        <label for="bp-<%= b.id %>">Pillar</label>
+        <select id="bp-<%= b.id %>" name="pillar_id"<%= can('cms:edit') ? '' : ' disabled' %>>
+          <% pillars.forEach(function (p) { %>
+            <option value="<%= p.id %>"<%= p.id === b.pillar_id ? ' selected' : '' %>><%= p.name %></option>
+          <% }) %>
+        </select>
+        <label for="bn-<%= b.id %>">Name</label>
+        <input id="bn-<%= b.id %>" name="name" maxlength="150" required value="<%= b.name %>"<%= ro %>>
+        <label for="ba-<%= b.id %>">Province or area</label>
+        <input id="ba-<%= b.id %>" name="province_or_area" maxlength="120" required value="<%= b.province_or_area %>"<%= ro %>>
+        <label for="bs-<%= b.id %>">Summary</label>
+        <textarea id="bs-<%= b.id %>" name="summary" rows="3" required<%= ro %>><%= b.summary %></textarea>
+        <label for="bsd-<%= b.id %>">Start date</label>
+        <input id="bsd-<%= b.id %>" name="start_date" type="date" value="<%= b.start_date ? new Date(b.start_date).toISOString().slice(0, 10) : '' %>"<%= ro %>>
+        <label for="bst-<%= b.id %>">Sustainability status</label>
+        <input id="bst-<%= b.id %>" name="sustainability_status" maxlength="80" value="<%= b.sustainability_status || '' %>"<%= ro %>>
+        <label for="bsn-<%= b.id %>">Sustainability notes</label>
+        <textarea id="bsn-<%= b.id %>" name="sustainability_notes" rows="2"<%= ro %>><%= b.sustainability_notes || '' %></textarea>
+        <label for="blat-<%= b.id %>">Generalized public latitude</label>
+        <input id="blat-<%= b.id %>" name="public_latitude" type="number" step="0.00001" value="<%= b.public_latitude != null ? b.public_latitude : '' %>"<%= ro %>>
+        <label for="blng-<%= b.id %>">Generalized public longitude</label>
+        <input id="blng-<%= b.id %>" name="public_longitude" type="number" step="0.00001" value="<%= b.public_longitude != null ? b.public_longitude : '' %>"<%= ro %>>
+        <label for="bm-<%= b.id %>">Approved image</label>
+        <select id="bm-<%= b.id %>" name="media_id"<%= can('cms:edit') ? '' : ' disabled' %>>
+          <option value="">None</option>
+          <% (mediaOptions || []).forEach(function (m) { %>
+            <option value="<%= m.id %>"<%= b.draft_media_id === m.id ? ' selected' : '' %>>#<%= m.id %> — <%= m.label %></option>
+          <% }) %>
+        </select>
+        <label for="bo-<%= b.id %>">Display order</label>
+        <input id="bo-<%= b.id %>" name="display_order" type="number" min="1" max="999" value="<%= b.display_order %>"<%= ro %>>
+        <label class="checkbox-row" for="bact-<%= b.id %>">
+          <input id="bact-<%= b.id %>" type="checkbox" name="is_active"<%= b.is_active ? ' checked' : '' %><%= can('cms:edit') ? '' : ' disabled' %>>
+          Active in field app
+        </label>
+        <label class="checkbox-row" for="bpub-<%= b.id %>">
+          <input id="bpub-<%= b.id %>" type="checkbox" name="draft_is_public"<%= b.draft_is_public ? ' checked' : '' %><%= can('cms:edit') ? '' : ' disabled' %>>
+          Show on public site when published
+        </label>
+        <% if (can('cms:edit')) { %>
+          <button type="submit" class="btn btn-secondary">Save draft</button>
+        <% } %>
+      </form>
+
+      <div class="stack">
+        <div class="live-box">
+          <p class="muted">Live now</p>
+          <% if (b.published_at) { %>
+            <p><strong><%= b.published_name %></strong> (<%= b.is_public ? 'Public' : 'Hidden' %>)</p>
+            <p class="message-body"><%= b.published_summary %></p>
+            <p class="muted">Area: <%= b.published_area %> · Status: <%= b.published_sustainability_status || '-' %></p>
+          <% } else { %>
+            <p class="muted">Not published yet.</p>
+          <% } %>
+        </div>
+
+        <% if (can('cms:publish')) { %>
+          <form method="post" action="/admin/businesses/<%= b.id %>/publish">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="version_number" value="<%= b.version_number %>">
+            <button type="submit" class="btn btn-primary">Publish draft</button>
+          </form>
+          <% if (b.published_at) { %>
+            <form method="post" action="/admin/businesses/<%= b.id %>/unpublish">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="version_number" value="<%= b.version_number %>">
+              <button type="submit" class="btn btn-secondary">Unpublish</button>
+            </form>
+          <% } %>
+        <% } %>
+
+        <% if (can('cms:publish') || (can('cms:edit') && !b.is_public)) { %>
+          <form method="post" action="/admin/businesses/<%= b.id %>/delete">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="btn btn-small btn-ghost" data-confirm="Delete this profile?">Delete</button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+  </section>
+<% }) %>
+<%- include('../layouts/admin-bottom') %>

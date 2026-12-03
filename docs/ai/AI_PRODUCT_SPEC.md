@@ -3,17 +3,21 @@
 TL;DR: these workflows are merged on `main` (PRs #69, #70, #71, migrations 020 and
 021). They are not live on production until the next deploy.
 
-The staff workflows run with local rules, templates and SQL facts. Reply and
-donor drafts never invoke a model, send mail, or publish. No external AI service
-is called automatically by these features. The AI master switch is unchanged and
-defaults off; the triage workflow flag defaults on, with both flags required for
-provider calls.
+The staff workflows run with local rules, templates and SQL facts. Donor drafts
+never invoke a model. Reply drafts use a local template by default; an optional
+**AI suggestion** button can ask a model to reword that template, but only when
+both `ai_enabled` and `reply_drafts_enabled` are switched on. Both default to
+off, and the feature is off in production. It has never been run against a real
+Amazon Bedrock account (tests use a fake client). Neither workflow sends mail or
+publishes, and a model is never called automatically. The AI master switch is
+unchanged and defaults off; the triage workflow flag defaults on, with both
+flags required for triage calls.
 
 ## Workflows and permissions
 
 | Workflow | Staff action | Permission boundary |
 |---|---|---|
-| Reply drafts | Inquiry → saved reply draft → generate → edit/save → approve saved version → select/copy manually | Existing CRM read and edit helpers; Viewers cannot mutate or open this editor |
+| Reply drafts | Inquiry → saved reply draft → generate (template, or optional AI suggestion when switched on) → edit/save → approve saved version → select/copy manually | Existing CRM read and edit helpers; Viewers cannot mutate or open this editor |
 | Donor fact sheets | Donor updates → dates/pillar → generate → review sources → approve → recheck for copy/print | Both `field:review_all` and `crm:view_financials` |
 | Override report | AI helper settings → inclusive UTC dates | Master Admin only |
 | Spam correction | Inquiry → spam flag → save | Existing CRM read/edit helpers |
@@ -33,7 +37,7 @@ General editors cannot read or change a financial draft. A financial author's
 arbitrary edit is marked financial. Template generation clears that classification
 because it replaces the text with category/name-based template wording.
 
-Generation uses existing type-specific `first_reply_*`, general, or built-in
+Template generation uses existing type-specific `first_reply_*`, general, or built-in
 templates. Local replacements are first name, staff display name and inquiry
 type; no raw inquiry message or giving range is interpolated. Templates remain
 staff-controlled text. Save accepts bounded text and normalizes line endings.
@@ -114,11 +118,15 @@ sends an inquiry.
 
 ## Provider, outbound data and fallback
 
-Existing optional triage provider: Amazon Bedrock, default
-`amazon.nova-lite-v1:0`, default region `ap-southeast-2`. The master switch
-`ai_enabled` defaults false; `triage_enabled` also gates calls. The existing
-monthly cap and timeout apply. Reply/donor settings do not turn these local
-workflows into provider calls. This implementation changes no switches or AWS setup.
+Optional provider: Amazon Bedrock, default `amazon.nova-lite-v1:0`, default
+region `ap-southeast-2`. The master switch `ai_enabled` defaults false;
+`triage_enabled` also gates triage calls. The existing monthly cap applies to
+both workflows. Triage uses its own timeout; reply suggestions use
+`draft_timeout_ms` (default 8 seconds). Donor settings do not turn the local
+donor workflow into provider calls. This work changes no switches, IAM, env
+settings or AWS setup, and makes no real AWS call. Reply suggestions also need
+`reply_drafts_enabled`, which defaults false and has no settings screen (a
+database change turns it on).
 
 The final outbound allowlist in `piiScrubber.sanitizeInquiryForAI` permits only:
 
@@ -134,22 +142,51 @@ The final outbound allowlist in `piiScrubber.sanitizeInquiryForAI` permits only:
 Free text, names, emails, phone/address, exact coordinates, guardian data, photo
 bytes/URLs and donor narratives are absent. The existing final transport gate
 rebuilds this allowlist. Regex redaction is not treated as proof that names are
-safe. This work introduces no additional outbound payload. Disabled, failed,
-timed-out, capped or malformed optional triage responses retain rules routing.
-Missing reply templates retain the built-in template. Unavailable donor data
-produces an error, never invented figures.
+safe. Disabled, failed, timed-out, capped or malformed optional triage responses
+retain rules routing. Missing reply templates retain the built-in template.
+Unavailable donor data produces an error, never invented figures.
+
+### Reply suggestion request (only when switched on)
+
+The reply suggestion sends a second, smaller payload. It is the only other
+outbound payload:
+
+| Sent | Value |
+|---|---|
+| `inquiry_type` | Known inquiry category |
+| `pillar` | Known pillar or null |
+| `support_types` | Known support keys |
+| Template | The staff reply template, with `{{first_name}}`, `{{staff_name}}`, `{{inquiry_type}}` unfilled |
+
+Never sent: name, email, phone, message text, giving range, message length, link
+count, staff name. A template holding a contact detail or link is not sent.
+Names are filled in on our server afterwards. What comes back is plain text that
+is checked (length, no contact detail or link, placeholders kept, no new number,
+time word, promise word or invented name). The checks are a safety net, not a
+full check; staff read every word. On timeout, error, missing SDK, empty or
+rejected output, or the monthly limit, the standard template is stored and the
+attempt is logged in `ai_call_logs` as `reply_draft` with a non-success status.
+A model draft is a new `pending_review` version labelled "AI suggestion. Check
+every word before you use it.", and nothing is emailed. Details, the fallback
+table, and what switching on needs are in [REPLY_DRAFTS.md](REPLY_DRAFTS.md).
 
 ## Cost, baseline and audit
 
-Deterministic operation makes zero provider calls and has **zero provider cost**;
-normal application/database hosting still costs money. No optional paid estimate
-is asserted here, and no services were enabled to measure costs.
+Deterministic operation (all switches off, the default) makes zero provider calls
+and has **zero provider cost**; normal application/database hosting still costs
+money. If reply suggestions are switched on, cost per draft is
+`(input_tokens / 1000) x input price + (output_tokens / 1000) x output price`,
+with token counts read from `ai_call_logs`. The prices are **needs confirmation**
+(look them up for the chosen model and region). No paid estimate is asserted
+here, and no services were enabled to measure costs.
 
 The checked-in `AI_ACCURACY_REPORT.md` reports rules-only **19/30** correct
 across all four fields (63.3%); Bedrock was **not run**. That fixture baseline
 is not provider accuracy or a measurement of these draft workflows.
 
-Events: `AI_DRAFT_REPLY_GENERATED/EDITED/APPROVED/DISCARDED`,
+Reply events: `AI_DRAFT_REPLY_GENERATED/EDITED/APPROVED/DISCARDED`; the generate
+event also records whether the text began as `model` or `template`, and the AI
+status if the model was asked. Other events:
 `DONOR_UPDATE_GENERATED/EDITED/REGENERATED/APPROVED/MANUAL_USE`,
 and existing `AI_TRIAGE_OVERRIDE` / `TRIAGE_OVERRIDE`.
 General audit metadata contains IDs, state/version, categorical changes and

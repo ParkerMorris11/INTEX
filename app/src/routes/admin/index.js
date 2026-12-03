@@ -266,7 +266,14 @@ router.get('/', async (req, res, next) => {
       asOf = r.rows[0] && r.rows[0].as_of;
     } catch (err) { /* table not ready yet; leave asOf empty */ }
 
-    if (hasPermission(user, 'crm:view_general') || hasPermission(user, 'crm:view_financials')) {
+    let inquiryStatusSummary;
+    let recentInquiries;
+    let entriesAwaitingReview;
+
+    const hasCrmAccess = hasPermission(user, 'crm:view_general') || hasPermission(user, 'crm:view_financials');
+    const hasFieldReview = hasPermission(user, 'field:review_all');
+
+    if (hasCrmAccess) {
       try {
         cards.followUps = await followUps.counts(user);
       } catch (err) {
@@ -282,6 +289,90 @@ router.get('/', async (req, res, next) => {
       } catch (err) {
         cards.overdue = null;
       }
+
+      try {
+        const { rows: statusRows } = await db.query(
+          'SELECT status, COUNT(*)::int AS count FROM inquiries GROUP BY status'
+        );
+        const countsByStatus = Object.create(null);
+        let otherCount = 0;
+        let total = 0;
+        for (const r of statusRows) {
+          const cnt = Number(r.count) || 0;
+          total += cnt;
+          if (INQUIRY_STATUSES.includes(r.status)) {
+            countsByStatus[r.status] = (countsByStatus[r.status] || 0) + cnt;
+          } else {
+            otherCount += cnt;
+          }
+        }
+        const slices = INQUIRY_STATUSES.map((st) => ({
+          status: st,
+          count: countsByStatus[st] || 0,
+          pct: total > 0 ? Math.round(((countsByStatus[st] || 0) / total) * 1000) / 10 : 0,
+          filterable: true,
+        }));
+        if (otherCount > 0) {
+          slices.push({
+            status: 'Other',
+            count: otherCount,
+            pct: total > 0 ? Math.round((otherCount / total) * 1000) / 10 : 0,
+            filterable: false,
+          });
+        }
+        inquiryStatusSummary = { total, slices };
+      } catch (err) {
+        console.error('[admin] dashboard inquiryStatusSummary failed:', err.message);
+        inquiryStatusSummary = null;
+      }
+
+      try {
+        const { rows: recentRows } = await db.query(
+          `${CRM_SELECT} ORDER BY i.created_at DESC, i.id DESC LIMIT 5`
+        );
+        recentInquiries = recentRows.map((raw) => {
+          const masked = maskRow(raw, user);
+          return {
+            id: masked.id,
+            contact_name: masked.contact_name,
+            organization_name: masked.organization_name,
+            inquiry_type: masked.inquiry_type,
+            created_at: masked.created_at,
+            owner_name: masked.owner_name,
+            status: masked.status,
+            overdue: masked.overdue,
+            is_spam_suspected: Boolean(masked.is_spam_suspected),
+          };
+        });
+      } catch (err) {
+        console.error('[admin] dashboard recentInquiries failed:', err.message);
+        recentInquiries = null;
+      }
+    } else if (hasFieldReview) {
+      try {
+        const { rows: reviewRows } = await db.query(
+          `SELECT fe.id, fe.entry_type, fe.entry_date, fe.review_status,
+                  p.name AS pillar_name, pb.name AS project_name,
+                  COALESCE(oc.open_count, 0)::int AS open_conflicts
+             FROM field_entries fe
+             JOIN pillars p ON p.id = fe.pillar_id
+             LEFT JOIN projects_businesses pb ON pb.id = fe.project_id
+             LEFT JOIN LATERAL (
+               SELECT c.id, COUNT(*) OVER () AS open_count
+                 FROM field_entry_conflicts c
+                WHERE c.entry_id = fe.id AND c.resolved_at IS NULL
+                ORDER BY c.created_at DESC
+                LIMIT 1
+             ) oc ON TRUE
+            WHERE fe.review_status = 'pending' OR oc.id IS NOT NULL
+            ORDER BY (oc.id IS NOT NULL) DESC, fe.entry_date ASC, fe.id ASC
+            LIMIT 5`
+        );
+        entriesAwaitingReview = reviewRows;
+      } catch (err) {
+        console.error('[admin] dashboard entriesAwaitingReview failed:', err.message);
+        entriesAwaitingReview = null;
+      }
     }
 
     if (hasPermission(user, 'cms:edit') || hasPermission(user, 'cms:publish')) {
@@ -294,7 +385,16 @@ router.get('/', async (req, res, next) => {
     const backupNote = process.env.LAST_BACKUP_NOTE ||
       'RDS automated daily backups are on (7-day retention). Record the last restore test in LAST_BACKUP_NOTE.';
 
-    res.render('admin/dashboard', { title: 'Dashboard', cards, asOf, backupNote });
+    res.render('admin/dashboard', {
+      title: 'Dashboard',
+      cards,
+      asOf,
+      backupNote,
+      inquiryStatusSummary,
+      recentInquiries,
+      entriesAwaitingReview,
+      loadAdminMap: true,
+    });
   } catch (err) {
     next(err);
   }
@@ -315,6 +415,7 @@ async function reviewPhotos() {
             own.permitted_uses AS consent_uses, own.is_minor AS consent_minor,
             own.withdrawn_at AS consent_withdrawn_at,
             (fep.photo_kind <> 'receipt'
+             AND consent_website_ready(NULL,m.id)
              AND m.mime_type LIKE 'image/%'
              AND (m.requires_consent = FALSE OR EXISTS (
                    SELECT 1 FROM consent_records cr
@@ -651,6 +752,33 @@ router.post('/review/photos/:mediaId/unpublish', requirePermission('field:review
 // ---------------------------------------------------------------------------
 // CRM (crm:view_general or crm:view_financials)
 // ---------------------------------------------------------------------------
+// A consent correction may make an already-approved story ready again.
+// Visibility is a separate explicit publication action, never a side effect
+// of recording consent. Both review and publication permission are required.
+router.post('/review/:id/story-publication', requirePermission('field:review_all'), requirePermission('cms:publish'), async(req,res,next)=>{
+  const id=crmStaff.id(req.params.id),version=crmStaff.id(req.body.version_number);
+  if(!id||!version||!['publish','unpublish'].includes(req.body.action))return res.sendStatus(400);
+  try {
+    const outcome=await db.withTransaction(async client=>{
+      const r=await client.query("SELECT id,version_number,review_status FROM field_entries WHERE id=$1 AND entry_type='story' FOR UPDATE",[id]);
+      if(!r.rowCount)return 'missing';
+      if(r.rows[0].version_number!==version)return 'conflict';
+      const publish=req.body.action==='publish';
+      if(publish){
+        const eligible=await client.query(`SELECT consent_website_ready($1,NULL) AS consent,
+          EXISTS(SELECT 1 FROM field_entry_conflicts WHERE entry_id=$1 AND resolved_at IS NULL) AS conflict`,[id]);
+        if(r.rows[0].review_status!=='approved'||!eligible.rows[0].consent||eligible.rows[0].conflict)return 'not_ready';
+      }
+      await client.query('UPDATE field_entries SET is_public=$2 WHERE id=$1',[id,publish]);
+      await logAudit(req,publish?'STORY_VISIBILITY_PUBLISHED':'STORY_VISIBILITY_UNPUBLISHED','field_entries',id,{source_version:version},client);
+      return 'saved';
+    });
+    if(outcome==='missing')return notFound(res,'That story');
+    if(outcome!=='saved')return res.status(409).render('admin/message',{title:'Story not ready',heading:'Story not ready',message:'Reload and check source approval, conflicts and complete current consent before publication.'});
+    res.redirect(303,hasPermission(req.user,'consent:manage')?'/admin/consent/coverage/stories/'+id:'/admin/review');
+  }catch(err){next(err);}
+});
+
 const canViewCrm = requirePermission('crm:view_general', 'crm:view_financials');
 
 // Who may CHANGE CRM records (status, notes, owner, sorting)? The Viewer role
@@ -669,29 +797,145 @@ function requireCrmEdit(req, res, next) {
   return forbidden(req, res, 'Your role can view inquiries but not change them.');
 }
 
-// Build the WHERE clause for the CRM filters. Values always go in as $n params.
-function crmFilters(query) {
+const CRM_SORT_MAP = {
+  newest: 'i.created_at DESC, i.id DESC',
+  oldest: 'i.created_at ASC, i.id ASC',
+  due: "(i.status = 'New' AND i.last_human_response_at IS NULL) DESC, i.created_at ASC, i.id ASC",
+  name: 'LOWER(c.full_name) ASC, i.id DESC',
+};
+
+function validDateYmd(value) {
+  const s = typeof value === 'string' ? value.trim() : '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const d = new Date(`${s}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s) return null;
+  return s;
+}
+
+// Build the WHERE clause and normalized filter state for the CRM list and CSV export.
+// Values always go in as $n params; search never touches private notes or giving_range.
+function crmFilters(query, user) {
   const where = [];
   const params = [];
+  const normalized = {
+    q: '',
+    type: '',
+    status: '',
+    pillar: '',
+    owner: '',
+    mine: '',
+    overdue: '',
+    spam: '',
+    from: '',
+    to: '',
+    sort: 'newest',
+    per_page: 25,
+    page: 1,
+    filterError: null,
+  };
+
+  const qRaw = typeof query.q === 'string' ? query.q.trim().slice(0, 100) : '';
+  if (qRaw) {
+    normalized.q = qRaw;
+    const escaped = qRaw.replace(/[\\%_]/g, '\\$&');
+    const like = `%${escaped}%`;
+    params.push(like);
+    const likeIdx = params.length;
+    const idMatch = /^#?(\d+)$/.exec(qRaw);
+    if (idMatch) {
+      const parsedId = Number(idMatch[1]);
+      if (Number.isSafeInteger(parsedId) && parsedId > 0 && parsedId <= 2147483647) {
+        params.push(parsedId);
+        where.push(`(i.id = $${params.length} OR c.full_name ILIKE $${likeIdx} ESCAPE '\\' OR c.email ILIKE $${likeIdx} ESCAPE '\\' OR COALESCE(c.organization_name, '') ILIKE $${likeIdx} ESCAPE '\\')`);
+      } else {
+        where.push(`(c.full_name ILIKE $${likeIdx} ESCAPE '\\' OR c.email ILIKE $${likeIdx} ESCAPE '\\' OR COALESCE(c.organization_name, '') ILIKE $${likeIdx} ESCAPE '\\')`);
+      }
+    } else {
+      where.push(`(c.full_name ILIKE $${likeIdx} ESCAPE '\\' OR c.email ILIKE $${likeIdx} ESCAPE '\\' OR COALESCE(c.organization_name, '') ILIKE $${likeIdx} ESCAPE '\\')`);
+    }
+  }
+
   if (query.type && triageRules.INQUIRY_TYPES.includes(query.type)) {
-    params.push(query.type); where.push(`i.inquiry_type = $${params.length}`);
+    normalized.type = query.type;
+    params.push(query.type);
+    where.push(`i.inquiry_type = $${params.length}`);
   }
   if (query.status && INQUIRY_STATUSES.includes(query.status)) {
-    params.push(query.status); where.push(`i.status = $${params.length}`);
+    normalized.status = query.status;
+    params.push(query.status);
+    where.push(`i.status = $${params.length}`);
   }
   if (query.pillar) {
     // Match the routing pillar OR any pillar box the visitor ticked.
-    params.push(String(query.pillar).slice(0, 60));
-    where.push(`(pl.slug = $${params.length} OR EXISTS (
-      SELECT 1 FROM inquiry_pillars ip JOIN pillars p2 ON p2.id = ip.pillar_id
-       WHERE ip.inquiry_id = i.id AND p2.slug = $${params.length}))`);
+    const pillarSlug = String(query.pillar).trim().slice(0, 60);
+    if (pillarSlug) {
+      normalized.pillar = pillarSlug;
+      params.push(pillarSlug);
+      where.push(`(pl.slug = $${params.length} OR EXISTS (
+        SELECT 1 FROM inquiry_pillars ip JOIN pillars p2 ON p2.id = ip.pillar_id
+         WHERE ip.inquiry_id = i.id AND p2.slug = $${params.length}))`);
+    }
+  }
+  if (query.mine === '1' && user && user.id) {
+    normalized.mine = '1';
+    params.push(user.id);
+    where.push(`i.owner_user_id = $${params.length}`);
   }
   if (query.owner === 'unassigned') {
+    normalized.owner = 'unassigned';
     where.push('i.owner_user_id IS NULL');
   } else if (toId(query.owner)) {
-    params.push(toId(query.owner)); where.push(`i.owner_user_id = $${params.length}`);
+    normalized.owner = String(toId(query.owner));
+    params.push(toId(query.owner));
+    where.push(`i.owner_user_id = $${params.length}`);
   }
-  return { sql: where.length ? `WHERE ${where.join(' AND ')}` : '', params };
+
+  if (query.spam === 'flagged') {
+    normalized.spam = 'flagged';
+    where.push('i.is_spam_suspected = TRUE');
+  } else if (query.spam === 'not_flagged') {
+    normalized.spam = 'not_flagged';
+    where.push('i.is_spam_suspected = FALSE');
+  }
+
+  const fromDate = validDateYmd(query.from);
+  const toDate = validDateYmd(query.to);
+  if ((query.from && !fromDate) || (query.to && !toDate)) {
+    normalized.filterError = 'Dates must be in YYYY-MM-DD format.';
+  } else if (fromDate && toDate && fromDate > toDate) {
+    normalized.filterError = 'Start date cannot be after end date.';
+  } else {
+    if (fromDate) {
+      normalized.from = fromDate;
+      params.push(fromDate);
+      where.push(`(i.created_at AT TIME ZONE 'UTC')::date >= $${params.length}::date`);
+    }
+    if (toDate) {
+      normalized.to = toDate;
+      params.push(toDate);
+      where.push(`(i.created_at AT TIME ZONE 'UTC')::date <= $${params.length}::date`);
+    }
+  }
+
+  if (query.overdue === '1') {
+    normalized.overdue = '1';
+    where.push("i.status = 'New' AND i.last_human_response_at IS NULL");
+  }
+
+  if (query.sort && Object.prototype.hasOwnProperty.call(CRM_SORT_MAP, query.sort)) {
+    normalized.sort = query.sort;
+  }
+  const perPage = Number(query.per_page);
+  if ([25, 50, 100].includes(perPage)) normalized.per_page = perPage;
+  const page = Number.parseInt(query.page, 10);
+  if (Number.isFinite(page) && page >= 1) normalized.page = page;
+
+  return {
+    sql: where.length ? `WHERE ${where.join(' AND ')}` : '',
+    params,
+    orderSql: CRM_SORT_MAP[normalized.sort],
+    normalized,
+  };
 }
 
 const CRM_SELECT = `
@@ -738,18 +982,73 @@ router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
 // Team, reference data, email templates, university board, governance and
 // sync-conflict screens. Each route carries its own permission guard.
 router.use(require('./crudTables')({ flash, notFound, canViewCrm, requireCrmEdit }));
+router.use(require('./consentCoverage'));
+
+const CRM_FROM_SQL = `
+  FROM inquiries i
+  JOIN contacts c ON c.id = i.contact_id
+  LEFT JOIN pillars pl ON pl.id = i.pillar_id
+  LEFT JOIN users o ON o.id = i.owner_user_id`;
 
 router.get('/crm', canViewCrm, async (req, res, next) => {
   try {
-    const { sql, params } = crmFilters(req.query);
-    const { rows } = await db.query(`${CRM_SELECT} ${sql} ORDER BY i.created_at DESC LIMIT 500`, params);
-    let inquiries = rows.map((r) => maskRow(r, req.user));
-    if (req.query.overdue === '1') inquiries = inquiries.filter((r) => r.overdue);
+    const { sql, params, orderSql, normalized } = crmFilters(req.query, req.user);
+    const perPage = normalized.per_page;
+    let totalCount = 0;
+    let totalPages = 1;
+    let page = normalized.page;
+    let inquiries = [];
+    let queryError = null;
 
+    try {
+      if (normalized.overdue === '1') {
+        // Apply exact business-day overdue rule across the full matching dataset before pagination.
+        const { rows: candidates } = await db.query(
+          `SELECT i.id, i.status, i.created_at, i.last_human_response_at
+             ${CRM_FROM_SQL} ${sql} ORDER BY ${orderSql}`,
+          params
+        );
+        const matchingIds = candidates.filter((r) => businessDays.isOverdue(r)).map((r) => r.id);
+        totalCount = matchingIds.length;
+        totalPages = Math.max(1, Math.ceil(totalCount / perPage));
+        page = Math.min(page, totalPages);
+        const pageIds = matchingIds.slice((page - 1) * perPage, page * perPage);
+        if (pageIds.length) {
+          const { rows } = await db.query(
+            `${CRM_SELECT} WHERE i.id = ANY($1::int[]) ORDER BY ${orderSql}`,
+            [pageIds]
+          );
+          inquiries = rows.map((r) => maskRow(r, req.user));
+        }
+      } else {
+        const countRes = await db.query(`SELECT COUNT(*) AS total ${CRM_FROM_SQL} ${sql}`, params);
+        totalCount = Number(countRes.rows[0] ? countRes.rows[0].total : 0);
+        totalPages = Math.max(1, Math.ceil(totalCount / perPage));
+        page = Math.min(page, totalPages);
+        const offset = (page - 1) * perPage;
+        const { rows } = await db.query(
+          `${CRM_SELECT} ${sql} ORDER BY ${orderSql} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+          [...params, perPage, offset]
+        );
+        inquiries = rows.map((r) => maskRow(r, req.user));
+      }
+    } catch (err) {
+      console.error('[admin/crm] query failed:', err.message);
+      queryError = 'Could not load inquiries right now. Please refresh to try again.';
+    }
+
+    const newInquiryDraft = req.session && req.session.newInquiryDraft ? req.session.newInquiryDraft : null;
+    if (req.session && req.session.newInquiryDraft) delete req.session.newInquiryDraft;
+
+    const filterState = { ...normalized, page };
     res.render('admin/crm', {
-      title: 'Inquiries (CRM)',
+      title: 'Inquiries',
       inquiries,
-      filters: req.query,
+      filters: filterState,
+      totalCount,
+      totalPages,
+      queryError,
+      newInquiryDraft,
       statuses: INQUIRY_STATUSES,
       types: triageRules.INQUIRY_TYPES,
       pillars: await allPillars(),
@@ -766,7 +1065,7 @@ router.get('/crm', canViewCrm, async (req, res, next) => {
 // CSV export. Must be declared BEFORE /crm/:id so "export.csv" isn't read as an id.
 router.get('/crm/export.csv', requirePermission('crm:view_financials'), async (req, res, next) => {
   try {
-    const { sql, params } = crmFilters(req.query);
+    const { sql, params, orderSql, normalized } = crmFilters(req.query, req.user);
     const exportSql = CRM_SELECT.replace(
       'o.full_name AS owner_name',
       `o.full_name AS owner_name,
@@ -774,7 +1073,10 @@ router.get('/crm/export.csv', requirePermission('crm:view_financials'), async (r
                  JOIN support_types st ON st.id = ist.support_type_id
                 WHERE ist.inquiry_id = i.id ORDER BY st.display_order) AS support_types`
     );
-    const { rows } = await db.query(`${exportSql} ${sql} ORDER BY i.created_at DESC`, params);
+    const { rows: rawRows } = await db.query(`${exportSql} ${sql} ORDER BY ${orderSql}`, params);
+    const rows = normalized.overdue === '1'
+      ? rawRows.filter((r) => businessDays.isOverdue(r))
+      : rawRows;
 
     // Escape for CSV, and stop "formula injection": a cell starting with = + - @
     // could run as a formula in Excel, so we prefix it with an apostrophe.
@@ -1084,11 +1386,28 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
   // to be contacted and says how. Who attested and when is the audit row below.
   const consentAttested = b.consent_attested === 'on' || b.consent_attested === 'true';
   const consentMethod = Object.prototype.hasOwnProperty.call(CONSENT_METHODS, b.consent_method) ? b.consent_method : null;
+  const saveDraft = () => {
+    if (!req.session) return;
+    req.session.newInquiryDraft = {
+      full_name: name,
+      email,
+      phone: String(b.phone || '').trim().slice(0, 50),
+      organization: organization || '',
+      inquiry_type: type,
+      pillar_id: pillarId ? String(pillarId) : '',
+      source,
+      giving_range: givingRange || '',
+      message,
+      consent_method: consentMethod || '',
+    };
+  };
   if (!name || !EMAIL_RE.test(email) || !message) {
+    saveDraft();
     flash(req, 'error', 'A name, a valid email and a short summary of what they asked are required.');
     return res.redirect(303, '/admin/crm#new-inquiry');
   }
   if (!consentAttested || !consentMethod) {
+    saveDraft();
     flash(req, 'error', 'Only log someone who agreed to be contacted: tick the consent box and say how they agreed.');
     return res.redirect(303, '/admin/crm#new-inquiry');
   }
@@ -1097,6 +1416,7 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
     inquiryType: type, organization, givingRange: String(b.giving_range || '').trim(), universityProgram: null,
   });
   if (ruleError) {
+    saveDraft();
     flash(req, 'error', ruleError.message);
     return res.redirect(303, '/admin/crm#new-inquiry');
   }
@@ -1299,8 +1619,10 @@ router.post('/crm/:id/delete', requirePermission('crm:view_financials'), async (
 // ---------------------------------------------------------------------------
 router.get('/consent', requirePermission('consent:manage'), async (req, res, next) => {
   try {
-    const consents = await consentService.listConsents();
-    res.render('admin/consent', { title: 'Consent records', consents });
+    const page = Math.max(1,Math.min(100000,crmStaff.id(req.query.page)||1));
+    const consents = await consentService.listConsents({ page });
+    res.set('Cache-Control','no-store');
+    res.render('admin/consent', { title: 'Consent records', consents:consents.slice(0,50),page,more:consents.length>50 });
   } catch (err) {
     next(err);
   }
@@ -1323,197 +1645,10 @@ router.post('/consent/:id/withdraw', requirePermission('consent:manage'), async 
 
 // ---------------------------------------------------------------------------
 // Site editor / CMS (cms:edit to save drafts, cms:publish to go live)
-//
-// Each cms_sections row holds two copies of its text: draft_* (what editors
-// work on) and published_* (what the public site shows). Saving a draft only
-// touches draft_*, so a half-finished edit can never leak onto the live page.
-// Publishing copies draft_* -> published_* and writes a 'publish' revision,
-// so every version that ever went live is kept and can be rolled back.
 // ---------------------------------------------------------------------------
-
-// The editable text fields and their limits (match the column sizes).
-const CMS_FIELDS = [
-  { key: 'title', max: 200, required: true },
-  { key: 'body', max: 10000, required: true },
-  { key: 'cta_label', max: 80 },
-  { key: 'cta_url', max: 255 },
-];
-
-// Button links may only be site paths ("/get-involved") or http(s) links,
-// never "javascript:" or other schemes.
-function safeCtaUrl(url) {
-  const u = String(url || '').trim();
-  if (!u) return null;
-  return /^(\/(?!\/)|https?:\/\/)/i.test(u) ? u : undefined; // undefined = invalid
-}
-
-// :key may be the numeric section id or "page_slug.section_key".
-async function findSection(key) {
-  const k = String(key).slice(0, 150);
-  const [page, section] = k.includes('.') ? k.split('.', 2) : [null, null];
-  const { rows } = await db.query(
-    `SELECT * FROM cms_sections
-      WHERE id::text = $1 OR (page_slug = $2 AND section_key = $3)
-      LIMIT 1`,
-    [k, page, section]
-  );
-  return rows[0] || null;
-}
-
-function snapshotOf(section, prefix) {
-  return {
-    title: section[`${prefix}_title`],
-    body: section[`${prefix}_body`],
-    cta_label: section[`${prefix}_cta_label`],
-    cta_url: section[`${prefix}_cta_url`],
-    media_id: section[`${prefix}_media_id`],
-  };
-}
-
-router.get('/site', requirePermission('cms:edit', 'cms:publish'), async (req, res, next) => {
-  try {
-    const { rows: sections } = await db.query(
-      `SELECT s.*, pu.full_name AS published_by_name, uu.full_name AS updated_by_name
-         FROM cms_sections s
-         LEFT JOIN users pu ON pu.id = s.published_by
-         LEFT JOIN users uu ON uu.id = s.updated_by
-        ORDER BY s.page_slug, s.display_order, s.id`
-    );
-    // The last few published versions per section, for one-click rollback.
-    const { rows: history } = await db.query(
-      `SELECT * FROM (
-         SELECT r.id, r.section_id, r.revision_kind, r.revision_note, r.created_at, u.full_name AS saved_by_name,
-                ROW_NUMBER() OVER (PARTITION BY r.section_id ORDER BY r.created_at DESC) AS rn
-           FROM cms_revisions r LEFT JOIN users u ON u.id = r.saved_by
-          WHERE r.revision_kind IN ('publish', 'rollback')
-       ) x WHERE rn <= 5`
-    );
-    const historyBySection = {};
-    history.forEach((h) => { (historyBySection[h.section_id] = historyBySection[h.section_id] || []).push(h); });
-    res.render('admin/site', { title: 'Site editor', sections, historyBySection });
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post('/site/:key/draft', requirePermission('cms:edit'), async (req, res, next) => {
-  try {
-    const section = await findSection(req.params.key);
-    if (!section) return notFound(res, 'That page section');
-
-    const values = {};
-    for (const f of CMS_FIELDS) {
-      const v = String(req.body[f.key] == null ? '' : req.body[f.key]).trim().slice(0, f.max);
-      if (f.required && !v) {
-        flash(req, 'error', `The ${f.key.replace('_', ' ')} can't be empty.`);
-        return res.redirect(303, '/admin/site');
-      }
-      values[f.key] = v || null;
-    }
-    const cta = safeCtaUrl(values.cta_url);
-    if (cta === undefined) {
-      flash(req, 'error', 'Button links must start with / or https://');
-      return res.redirect(303, '/admin/site');
-    }
-    values.cta_url = cta;
-
-    await db.withTransaction(async (client) => {
-      await client.query(
-        `UPDATE cms_sections
-            SET draft_title = $2, draft_body = $3, draft_cta_label = $4, draft_cta_url = $5,
-                updated_by = $6, updated_at = NOW()
-          WHERE id = $1`,
-        [section.id, values.title, values.body, values.cta_label, values.cta_url, req.user.id]
-      );
-      await client.query(
-        `INSERT INTO cms_revisions (section_id, revision_kind, snapshot_json, saved_by, revision_note)
-         VALUES ($1, 'draft_save', $2, $3, 'Draft saved in the site editor')`,
-        [section.id, JSON.stringify({ ...values, media_id: section.draft_media_id }), req.user.id]
-      );
-      await logAudit(req, 'CMS_DRAFT_SAVED', 'cms_sections', section.id,
-        { page: section.page_slug, section: section.section_key }, client);
-    });
-    flash(req, 'success', `Draft saved for ${section.page_slug} / ${section.section_key}. It is not live until someone publishes it.`);
-    res.redirect(303, '/admin/site');
-  } catch (err) {
-    next(err);
-  }
-});
-
-router.post('/site/:key/publish', requirePermission('cms:publish'), async (req, res, next) => {
-  try {
-    const section = await findSection(req.params.key);
-    if (!section) return notFound(res, 'That page section');
-    if (!section.has_unpublished_changes) {
-      flash(req, 'info', 'There are no draft changes to publish.');
-      return res.redirect(303, '/admin/site');
-    }
-    await db.withTransaction(async (client) => {
-      await client.query(
-        `UPDATE cms_sections
-            SET published_title = draft_title, published_body = draft_body,
-                published_cta_label = draft_cta_label, published_cta_url = draft_cta_url,
-                published_media_id = draft_media_id,
-                published_at = NOW(), published_by = $2, updated_at = NOW()
-          WHERE id = $1`,
-        [section.id, req.user.id]
-      );
-      await client.query(
-        `INSERT INTO cms_revisions (section_id, revision_kind, snapshot_json, saved_by, revision_note)
-         VALUES ($1, 'publish', $2, $3, 'Published from the site editor')`,
-        [section.id, JSON.stringify(snapshotOf(section, 'draft')), req.user.id]
-      );
-      await logAudit(req, 'CMS_PUBLISHED', 'cms_sections', section.id,
-        { page: section.page_slug, section: section.section_key }, client);
-    });
-    flash(req, 'success', `${section.page_slug} / ${section.section_key} is now live.`);
-    res.redirect(303, '/admin/site');
-  } catch (err) {
-    next(err);
-  }
-});
-
-// Roll back: put an older published version live again, in one click.
-// The rollback itself is saved as a new revision, so nothing is ever lost.
-router.post('/site/:key/rollback/:revisionId', requirePermission('cms:publish'), async (req, res, next) => {
-  try {
-    const section = await findSection(req.params.key);
-    const revisionId = toId(req.params.revisionId);
-    if (!section || !revisionId) return notFound(res, 'That page section');
-    const rev = await db.query(
-      `SELECT snapshot_json FROM cms_revisions
-        WHERE id = $1 AND section_id = $2 AND revision_kind IN ('publish', 'rollback')`,
-      [revisionId, section.id]
-    );
-    if (!rev.rows.length) return notFound(res, 'That version');
-    const snap = rev.rows[0].snapshot_json || {};
-    if (!snap.title || !snap.body) {
-      flash(req, 'error', 'That version is incomplete and can\'t be restored.');
-      return res.redirect(303, '/admin/site');
-    }
-    await db.withTransaction(async (client) => {
-      // Both copies are set, so the restored text is live and is also the new draft.
-      await client.query(
-        `UPDATE cms_sections
-            SET draft_title = $2, draft_body = $3, draft_cta_label = $4, draft_cta_url = $5,
-                published_title = $2, published_body = $3, published_cta_label = $4, published_cta_url = $5,
-                published_at = NOW(), published_by = $6, updated_by = $6, updated_at = NOW()
-          WHERE id = $1`,
-        [section.id, snap.title, snap.body, snap.cta_label || null, safeCtaUrl(snap.cta_url) || null, req.user.id]
-      );
-      await client.query(
-        `INSERT INTO cms_revisions (section_id, revision_kind, snapshot_json, saved_by, revision_note)
-         VALUES ($1, 'rollback', $2, $3, $4)`,
-        [section.id, JSON.stringify(snap), req.user.id, `Rolled back to revision #${revisionId}`]
-      );
-      await logAudit(req, 'CMS_ROLLBACK', 'cms_sections', section.id, { revision_id: revisionId }, client);
-    });
-    flash(req, 'success', `Restored an earlier version of ${section.page_slug} / ${section.section_key}.`);
-    res.redirect(303, '/admin/site');
-  } catch (err) {
-    next(err);
-  }
-});
+router.use(require('./cmsSections')({ flash, notFound }));
+router.use(require('./cmsBusinesses')({ flash, notFound }));
+router.use(require('./storiesCorrections')({ flash, notFound }));
 
 // ---------------------------------------------------------------------------
 // Accountability documents: full CRUD (cms:edit; going public needs cms:publish)
@@ -1684,8 +1819,8 @@ router.get('/users', requirePermission('roles:manage'), async (req, res, next) =
           GROUP BY u.id
           ORDER BY u.is_active DESC, u.full_name`, [MASTER_ROLE_NAME]),
       db.query(
-        `SELECT r.id, r.role_name, r.brief_alias,
-                COALESCE(array_agg(p.permission_key) FILTER (WHERE p.id IS NOT NULL), '{}') AS permission_keys
+        `SELECT r.id, r.role_name, r.brief_alias, r.description,
+                COALESCE(array_agg(p.permission_key ORDER BY p.permission_key) FILTER (WHERE p.id IS NOT NULL), '{}') AS permission_keys
            FROM roles r
            LEFT JOIN role_permissions rp ON rp.role_id = r.id
            LEFT JOIN permissions p ON p.id = rp.permission_id
@@ -1701,6 +1836,7 @@ router.get('/users', requirePermission('roles:manage'), async (req, res, next) =
       title: 'Users',
       users: users.rows,
       roles: grantable,
+      allRoles: roles.rows,
       currentUserId: req.user.id,
     });
   } catch (err) {
@@ -1835,6 +1971,38 @@ router.post('/users/:id/active', requirePermission('roles:manage'), async (req, 
     await logAudit(req, active ? 'USER_REACTIVATED' : 'USER_DEACTIVATED', 'users', userId,
       active ? {} : { sessions_ended: sessionsEnded });
     flash(req, 'success', active ? 'User reactivated.' : 'User deactivated. Their past work stays attributed to them.');
+    res.redirect(303, '/admin/users');
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/users/:id/profile', requirePermission('roles:manage'), async (req, res, next) => {
+  const userId = toId(req.params.id);
+  if (!userId) return notFound(res, 'That user');
+  const fullName = String(req.body.full_name || '').trim().slice(0, 150);
+  const email = String(req.body.email || '').trim().toLowerCase().slice(0, 255);
+  if (!fullName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    flash(req, 'error', 'A full name and a valid email address are required.');
+    return res.redirect(303, '/admin/users');
+  }
+  try {
+    const target = await guardAccountAction(req, res, userId, 'USER_PROFILE_UPDATED');
+    if (!target) return undefined;
+    if (grantProblem(req.user, target.permissions, isMasterAdmin(target))) {
+      return refuse(req, res, 'USER_PROFILE_UPDATED', 'users', userId,
+        'You can only edit the profile of someone whose permissions you also hold.');
+    }
+    const { rows: clash } = await db.query('SELECT id FROM users WHERE LOWER(email) = $1 AND id <> $2', [email, userId]);
+    if (clash.length) {
+      flash(req, 'error', 'Another account already uses that email address.');
+      return res.redirect(303, '/admin/users');
+    }
+    await db.withTransaction(async (client) => {
+      await client.query('UPDATE users SET full_name = $1, email = $2, updated_at = NOW() WHERE id = $3', [fullName, email, userId]);
+      await logAudit(req, 'USER_PROFILE_UPDATED', 'users', userId, { changed_name: true, changed_email: target.email !== email }, client);
+    });
+    flash(req, 'success', `Updated profile for ${fullName}.`);
     res.redirect(303, '/admin/users');
   } catch (err) {
     next(err);

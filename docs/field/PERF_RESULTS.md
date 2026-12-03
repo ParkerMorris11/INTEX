@@ -1,7 +1,7 @@
 # Cold-cache Slow 3G results (08.1)
 
 All four pages transferred less than 1 MB, both in the first run and in the
-re-measure below. `/field` misses the 5 s target on first paint (about 6.3 s).
+re-measure below. `/field` missed the 5 s target on first paint (about 6.3 s); 08.5 fixed the normal path (links now go to `/field/`), see below.
 `/`, `/contact` and the first paint of `/map` come in under 5 s, but with
 little margin (4.4–4.9 s). The re-measure adds largest contentful paint (LCP):
 `/map` misses at about **11.0 s** because its largest element is an
@@ -67,6 +67,56 @@ or serve `/field` without a redirect; not fixed in this evidence PR).
   only flagged failure, with HTTP 200 on the page and a quiet window in all
   three runs. Any other failure would make a run invalid. All `/`, `/map` and
   `/contact` runs were `valid: true`.
+
+## 08.5: `/field` first paint (December 2, 2026)
+
+**TL;DR:** Links and sign-in now go straight to `/field/`, so the redirect is
+off the normal path. Opened directly, `/field/` takes about 4.6 s on Slow 3G
+(under 5 s most runs). A hand-typed `/field` still takes the redirect and still
+misses 5 s (about 6.7 s). The field app loads no video and no large downloads.
+
+**Cause.** `/field` is answered by the static file handler with a `301` to
+`/field/`. At 2,000 ms latency that is one extra round trip before the browser
+can even ask for the page. That is about 2 s. Nothing in `index.html` needed to
+change.
+
+**Fix.** Every link and redirect that pointed at `/field` now points at
+`/field/`: the sign-in redirects and the "already signed in" redirect in
+`app/src/routes/auth/index.js`, the password page back link, the "Open field
+app" menu link in `app/src/views/layouts/admin-top.ejs`, and the 403 page link in
+`app/src/middleware/permissions.js`. The installed app already opens
+`/field/` (manifest `start_url`). The `301` stays for hand-typed addresses,
+because the service worker's scope is `/field/`. A page served at `/field` would
+sit outside that scope and lose offline reload and background sync. A first
+attempt that served the shell at `/field` was reverted for that reason.
+`app/src/app.js` is unchanged from `main`. No pre-cached file changed, so
+`CACHE_VERSION` stays `srca-field-v4`.
+
+**Method.** The CDP snippet below, unchanged. Local server on a throwaway local
+Postgres (migrated and seeded), 127.0.0.1 only, no login. Chrome 157 headless,
+390 x 844, Slow 3G (2,000 ms, 50,000 B/s), cache disabled, service worker
+bypassed, a fresh browser profile per run. The documented method is three cold
+runs. The first set varied more than earlier ones (the laptop was busy), so a
+second set of three was run and both are shown. Median first, range in brackets.
+
+| Path | Transferred bytes (CDP) | FCP = LCP, first three runs | FCP = LCP, second three runs | < 5.000 s |
+| --- | ---: | ---: | ---: | --- |
+| `/field/` opened directly (links, sign-in, installed app) | 46,091 | 4.848 s (4.464-5.364) | 4.472 s (4.432-4.680) | Pass in 5 of 6 runs; one run was 5.364 s |
+| `/field` typed by hand (301 to `/field/`) | 46,698 | 6.576 s (6.500-6.852) | 6.768 s (6.704-6.796) | **Miss** in all 6 runs |
+
+Across all six runs: `/field/` median 4.576 s, `/field` median 6.736 s. The
+earlier measurement on `main` was 6.456 s for `/field` and 4.440 s for `/field/`.
+LCP was the same frame as FCP in every run. All runs had HTTP 200 on the page, a
+quiet window, and one flagged request: `GET /api/field/me` returning 401, the
+expected signed-out answer (same narrow exception as above). Measured on a
+local server, not srca.life, and not on a real phone.
+
+**Status.** The normal path (links, sign-in, installed app) is under 5 s but
+with little margin and one slow run. A hand-typed `/field` still misses 5 s.
+A live re-measure after deploy is still to do (needs confirmation).
+
+**Downloads.** The field app loads no video and no large downloads: the
+first load is 46 kB (page, one stylesheet, six scripts, manifest and icon).
 
 ## Network-tab screenshots (`CL-D02`)
 

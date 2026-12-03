@@ -124,7 +124,8 @@ code, .perm {
 .admin-brand { overflow: hidden; width: 100%; flex-shrink: 0; }
 .admin-brand img { display: block; width: 176px; max-width: none; height: auto; }
 /* Collapsed: only the mark (the left part of the logo) shows. */
-.admin-sidebar-panel:not(:hover):not(:focus-within) .admin-brand { width: 44px; }
+.admin-sidebar-panel:not(:hover):not(:focus-within) .admin-brand { width: 44px; padding: 4px 0 14px; }
+.admin-sidebar-panel:not(:hover):not(:focus-within) .admin-brand img { width: 152px; margin-left: 1px; }
 
 .desktop-nav-wrap { display: flex; flex-direction: column; flex: 1 0 auto; }
 .mobile-nav { display: none; }
@@ -1134,7 +1135,8 @@ a.summary-metric:hover .summary-metric-label { color: var(--blue); text-decorati
     gap: var(--space-8);
     transition: none;
   }
-  .admin-sidebar-panel:not(:hover):not(:focus-within) .admin-brand { width: 100%; }
+  .admin-sidebar-panel:not(:hover):not(:focus-within) .admin-brand { width: 100%; padding: 4px 8px 14px; }
+  .admin-sidebar-panel:not(:hover):not(:focus-within) .admin-brand img { width: 150px; margin-left: 0; }
   .desktop-nav-wrap { display: none; }
   .mobile-nav { display: block; }
   .mobile-nav-summary {

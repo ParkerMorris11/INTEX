@@ -47,7 +47,8 @@ test('/admin/crm renders the triage rail with counts, inbox rows, and an empty s
   const res = await master.client.get(`/admin/crm?q=${encodeURIComponent(`Triage Person ${h.RUN}`)}`);
   assert.equal(res.status, 200);
   assert.match(res.text, /class="triage-rail"/);
-  assert.match(res.text, /All open/);
+  assert.match(res.text, /All inquiries/);
+  assert.match(res.text, /aria-current="true"/);
   assert.match(res.text, /Assigned to me/);
   assert.match(res.text, /href="\/admin\/crm\?[^"]*mine=1/);
   assert.match(res.text, /href="\/admin\/crm\?[^"]*overdue=1/);

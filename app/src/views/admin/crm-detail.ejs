@@ -198,7 +198,7 @@
         <dt>Status</dt><dd><%= i.status %></dd>
         <dt>Owner</dt><dd><%= i.owner_name || 'Unassigned' %></dd>
       </dl>
-      <p><a href="/admin/crm/<%= i.id %>/draft-reply">Open saved reply draft</a></p>
+      <% if (editable) { %><p><a href="/admin/crm/<%= i.id %>/draft-reply">Open saved reply draft</a></p><% } %>
     </section>
     <% if (editable) { %>
     <section class="panel" aria-labelledby="status-h">

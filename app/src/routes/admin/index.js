@@ -1038,22 +1038,20 @@ router.get('/crm', canViewCrm, async (req, res, next) => {
       queryError = 'Could not load inquiries right now. Please refresh to try again.';
     }
 
-    // Live counts for the triage rail. Unfiltered, so staff see the whole queue.
+    // Live counts for the triage rail. Counts match each rail link's exact filter predicate.
     let railCounts = null;
     try {
       const { rows: [c] } = await db.query(
-        `SELECT COUNT(*) FILTER (WHERE status <> 'Closed')::int AS open,
-                COUNT(*) FILTER (WHERE owner_user_id = $1 AND status <> 'Closed')::int AS mine,
-                COUNT(*) FILTER (WHERE owner_user_id IS NULL AND status <> 'Closed')::int AS unassigned,
-                COUNT(*) FILTER (WHERE is_spam_suspected)::int AS spam
-           FROM inquiries`,
+        `SELECT COUNT(*)::int AS open,
+                COUNT(*) FILTER (WHERE i.owner_user_id = $1)::int AS mine,
+                COUNT(*) FILTER (WHERE i.owner_user_id IS NULL)::int AS unassigned,
+                COUNT(*) FILTER (WHERE i.is_spam_suspected)::int AS spam,
+                COUNT(*) FILTER (WHERE f.is_overdue)::int AS overdue
+           FROM inquiries i
+           LEFT JOIN inquiry_flags f ON f.inquiry_id = i.id`,
         [req.user.id]
       );
-      const { rows: newRows } = await db.query(
-        `SELECT id, status, created_at, last_human_response_at FROM inquiries
-          WHERE status = 'New' AND last_human_response_at IS NULL`
-      );
-      railCounts = { ...c, overdue: newRows.filter((r) => businessDays.isOverdue(r)).length };
+      railCounts = c;
     } catch (err) {
       console.error('[admin/crm] rail counts failed:', err.message);
     }

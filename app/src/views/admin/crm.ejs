@@ -203,13 +203,13 @@
   <nav aria-label="Quick views">
     <ul class="triage-views">
       <% [
-        { label: 'All open', n: rc && rc.open, href: urlWith({ mine: '', overdue: '', owner: '', spam: '', status: '', page: '' }), cur: !f.mine && !f.overdue && !f.owner && !f.spam && !f.status },
-        { label: 'Assigned to me', n: rc && rc.mine, href: urlWith({ mine: '1', overdue: '', owner: '', spam: '', page: '' }), cur: f.mine === '1' },
-        { label: 'Overdue', n: rc && rc.overdue, href: urlWith({ overdue: '1', mine: '', owner: '', spam: '', page: '' }), cur: f.overdue === '1', alert: true },
-        { label: 'Unassigned', n: rc && rc.unassigned, href: urlWith({ owner: 'unassigned', mine: '', overdue: '', spam: '', page: '' }), cur: f.owner === 'unassigned' },
-        { label: 'Spam', n: rc && rc.spam, href: urlWith({ spam: 'flagged', mine: '', overdue: '', owner: '', page: '' }), cur: f.spam === 'flagged' }
+        { label: 'All inquiries', n: rc && rc.open, href: urlWith({ mine: '', overdue: '', owner: '', spam: '', status: '', page: '' }), cur: !f.mine && !f.overdue && !f.owner && !f.spam && !f.status },
+        { label: 'Assigned to me', n: rc && rc.mine, href: urlWith({ mine: '1', overdue: '', owner: '', spam: '', status: '', page: '' }), cur: f.mine === '1' },
+        { label: 'Overdue', n: rc && rc.overdue, href: urlWith({ overdue: '1', mine: '', owner: '', spam: '', status: '', page: '' }), cur: f.overdue === '1', alert: true },
+        { label: 'Unassigned', n: rc && rc.unassigned, href: urlWith({ owner: 'unassigned', mine: '', overdue: '', spam: '', status: '', page: '' }), cur: f.owner === 'unassigned' },
+        { label: 'Spam', n: rc && rc.spam, href: urlWith({ spam: 'flagged', mine: '', overdue: '', owner: '', status: '', page: '' }), cur: f.spam === 'flagged' }
       ].forEach(function (v) { %>
-        <li><a class="triage-view<%= v.alert && v.n ? ' is-alert' : '' %>" href="<%= v.href %>"<%= v.cur ? ' aria-current="true"' : '' %>>
+        <li><a class="triage-view<%= v.alert && v.n ? ' is-alert' : '' %>" href="<%= v.href %>"<% if (v.cur) { %> aria-current="true"<% } %>>
           <span><%= v.label %></span><% if (v.n !== null && v.n !== undefined) { %><span class="triage-count num"><%= v.n %></span><% } %>
         </a></li>
       <% }) %>

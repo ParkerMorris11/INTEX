@@ -1216,7 +1216,7 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
 .audit-time { white-space: nowrap; font-size: 0.82rem; }
 
 @media (max-width: 900px) {
-  .triage { grid-template-columns: 1fr; }
+  .triage, .thread-layout { grid-template-columns: 1fr; }
   .triage-rail, .inspector-pane { position: static; }
   .triage-views { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
   .inbox-preview { white-space: normal; }

@@ -44,8 +44,8 @@ For donors, partners and the public. Server-rendered EJS, plain language, works 
 |---|---|
 | `/` | Home: mission, live headline numbers with an "as of" date |
 | `/about` | Who SR&C is, team |
-| `/our-work/:pillar` | One page per program pillar (education, health, water, business), each with live numbers |
-| `/map` | Interactive impact map of the Solomon Islands (Leaflet + shaded-relief basemap). Pins come only from approved entries, with rounded locations |
+| `/our-work/:pillar` | One page per program pillar (`education`, `water-shelter`, `jobs`), each with live numbers |
+| `/map` | Interactive impact map of the Solomon Islands (Leaflet + OpenStreetMap tiles + province outlines). Pins come only from approved entries, with rounded locations |
 | `/businesses`, `/businesses/:slug` | Small businesses SR&C supports (published profiles only) |
 | `/accountability` | Where the money goes, published stories and corrections |
 | `/get-involved`, `/get-involved/:path` | Ways to help; each path pre-fills the inquiry type |
@@ -67,9 +67,9 @@ For SR&C staff. Sign in at `/login` with password + authenticator app (TOTP MFA)
 | Site editor (CMS) | `/admin/site`, `/admin/businesses`, `/admin/stories`, `/admin/team`, `/admin/documents` | Draft, preview, publish, unpublish and roll back site text, business profiles and stories |
 | Consent | `/admin/consent`, `/admin/consent/coverage` | Consent records, one-click withdrawal (unpublishes linked media), coverage report |
 | Gifts | `/admin/gifts` | Demo gifts from the Stripe test-mode flow |
-| Donor updates | `/admin/donor-updates` | AI-assisted donor update drafts from approved data, human-edited before use |
+| Donor updates | `/admin/donor-updates` | Donor update drafts built from approved data, human-edited before use |
 | Users and roles | `/admin/users`, `/admin/roles` | Create users, assign roles, reset MFA or password, sign users out |
-| AI and triage settings | `/admin/settings/ai`, `/admin/settings/triage` | Turn Bedrock on or off, pick the model, edit triage rules |
+| AI and triage settings | `/admin/settings/ai`, `/admin/settings/triage` | Turn Bedrock on or off, edit triage rules |
 | Governance and audit log | `/admin/governance` | Append-only audit log, sessions, trusted devices |
 | Reference data, templates | `/admin/reference-data`, `/admin/email-templates` | Pillars, support types, currency rates, email templates |
 | University board | `/admin/university` | Student project challenges and applications |
@@ -102,19 +102,29 @@ For SR&C field staff on cheap Android phones with patchy signal. Vanilla JS PWA 
 | Hardening | `helmet` (CSP), `express-rate-limit`, `compression`, `multer` |
 | Tests | Node's built-in `node --test` (no extra test framework) |
 
-**Production on AWS (`ap-southeast-2`, Sydney, closest region to Honiara):**
+**Production on AWS (`ap-southeast-2`, Sydney — chosen for low latency to Honiara):**
 
 | Service | Use |
 |---|---|
 | Elastic Beanstalk `srca-prod` | Runs `app/` (Node 22, AL2023) behind an HTTPS load balancer; `.platform/` hooks run a DB preflight before each deploy |
 | RDS PostgreSQL `srca-db` | Private subnets; only the app security group can reach it. The app signs in as least-privilege `srca_app` |
-| S3 + CloudFront | Photo storage (presigned uploads) and media delivery |
+| S3 + CloudFront | Private S3 stores field photos (presigned uploads; consented photos served through `/api/public/media/:id`); CloudFront (`media.srca.life`) serves the full-mode home hero video only |
 | SES | Inquiry auto-replies and staff email (outbox with retry) |
 | Secrets Manager | All secrets (`APP_SECRET_ARN`, `DB_SECRET_ARN`); nothing secret in git |
-| Bedrock | Optional AI triage and drafts; off by default, rules always work without it |
-| CloudFormation | VPC template in `app/infra/cloudformation/` (IS 404 extra credit) |
+| Bedrock | Optional AI triage and reply draft suggestions; off by default, rules always work without it |
+| CloudFormation | VPC templates in `app/infra/cloudformation/` (IS 404 extra credit) |
 
-Diagrams: [`docs/is404/diagrams/`](docs/is404/diagrams/) (architecture, data flow). ERD: [`docs/is402/SRCA_ERD.png`](docs/is402/SRCA_ERD.png).
+### System & Stack Diagrams
+
+![SR&C System Architecture Overview](docs/is404/diagrams/architecture-overview.png)
+
+![SR&C AWS Infrastructure Stack](docs/is404/diagrams/architecture.png)
+
+![SR&C End-to-End Data Flow](docs/is404/diagrams/data-flow.png)
+
+![SR&C Database ERD](docs/is402/SRCA_ERD.png)
+
+Source HTML/DBML files: [`docs/is404/diagrams/`](docs/is404/diagrams/) and [`docs/is402/SRCA_ERD.dbml`](docs/is402/SRCA_ERD.dbml).
 
 **Data flow in one line:** field entry (offline) → sync to `/api/field` → staff approve in `/admin/review` → public stats and map update live.
 
@@ -137,7 +147,7 @@ npm run dev                   # http://localhost:3000
 
 Then open `http://localhost:3000/health` (should report the DB as up), `/`, `/login` and `/field`.
 
-### Checks (must pass before any PR)
+### Checks (must pass before marking a PR ready)
 
 ```bash
 cd app
@@ -172,7 +182,7 @@ Full control map and threat model: [`docs/SECURITY.md`](docs/SECURITY.md).
 | **MFA** | TOTP authenticator app for all staff (never SMS). Secrets encrypted at rest; codes can't be replayed |
 | **RBAC** | Roles built from permission keys; every admin route calls `requirePermission()` on the server. Preview-as-role is read-only (`readOnly` middleware). Field-only users get 403 on `/admin` |
 | **Sessions and cookies** | Stored in Postgres; `HttpOnly`, `Secure`, `SameSite`. Password change signs out other sessions |
-| **CSRF** | Token on every form and API write (`middleware/csrf.js`) |
+| **CSRF** | Per-session token on every HTML form POST (`middleware/csrf.js`); JSON API writes rely on `Content-Type: application/json`, CORS preflight, and `SameSite` cookies |
 | **CSP and headers** | `helmet` with a strict Content-Security-Policy; HTTPS forced in production |
 | **Rate limiting** | Login, public forms, inquiries and APIs |
 | **SQL** | Parameterized queries only (`$1, $2`); no ORM |
@@ -182,7 +192,7 @@ Full control map and threat model: [`docs/SECURITY.md`](docs/SECURITY.md).
 
 **AI guardrails** ([`docs/ai/AI_PRODUCT_SPEC.md`](docs/ai/AI_PRODUCT_SPEC.md), [`docs/guidelines/EVALS.md`](docs/guidelines/EVALS.md)):
 - **Rules first.** Inquiry triage always works from plain rules (`services/triageRules.js`). Bedrock is an admin switch that ships **off**.
-- **Zero PII to AI.** `services/ai/piiScrubber.js` is an allowlist: the AI gets only categories and counts, never message text, names, emails, phones, GPS or photos. Beneficiary data never goes to an AI service.
+- **Strict AI payload guardrails.** For triage, `services/ai/piiScrubber.js` enforces an allowlist of structured categories and counts—never raw message text, names, emails, phones, GPS, or photos. For optional Bedrock reply suggestions (`services/ai/replyDraftModel.js`), only the allowlisted category metadata and the unfilled staff template are sent, with a final gate blocking email/phone patterns and links. Beneficiary data never goes to an AI service.
 - **Safe fallback.** If Bedrock is off, slow or fails, the app shows "Unavailable, using rules" and logs `fallback_rules`.
 - **Humans decide.** AI only drafts (replies, donor updates); staff edit and send. Every override is logged and reported.
 - **Measured.** A labeled 30-inquiry test gates `npm run check`.

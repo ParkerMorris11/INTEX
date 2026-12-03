@@ -1,9 +1,12 @@
 /*
  * admin-map.js — dashboard preview of the public Solomon Islands Impact Map.
  *
- * A calm, vector-only map: the self-hosted province outlines on a soft sea
- * tone, a few place labels for orientation, and one pin per public record.
- * No raster relief and no map tiles, so it loads fast on weak connections.
+ * Real satellite imagery (Sentinel-2 cloudless, EOX) under faint province
+ * outlines, a few place labels, and one pin per public record. You can drag it,
+ * zoom with the buttons, a double-click, a pinch, or the mouse wheel after you
+ * click the map, and snap back with "Reset view". If the imagery cannot load,
+ * the map falls back to a plain vector view of the islands.
+ *
  * Pins come from /api/public/map, which already applies the consent check and
  * rounds locations (about 1 km for water stations and businesses, about 10 km
  * for visits to families). Nothing more precise than that is ever drawn here.
@@ -18,7 +21,12 @@
   var apiUrl = mapEl.getAttribute('data-api') || '/api/public/map';
   var geoUrl = mapEl.getAttribute('data-geo') || '/data/solomon-islands.json';
 
-  // Fallback view if the outlines fail to load: the whole country.
+  var SAT_URL = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg';
+  var SAT_ATTRIBUTION = '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by ' +
+    '<a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> ' +
+    '(contains modified Copernicus Sentinel data 2020), CC BY-NC-SA 4.0';
+
+  // Whole country, used for the first view and the "Reset view" button.
   var COUNTRY_BOUNDS = [[-12.4, 155.4], [-6.5, 168.9]];
 
   var PILLAR_COLORS = {
@@ -61,71 +69,121 @@
   mapEl.textContent = '';
   var L = window.L;
 
+  // One finger scrolls the page on phones; pinch or two-finger drag moves the map.
+  var touchDevice = !!(L.Browser && L.Browser.mobile);
+
   var map = L.map(mapEl, {
     center: [-9.2, 160.2],
     zoom: 6,
     zoomSnap: 0.25,
-    maxZoom: 11,
+    maxZoom: 12,
     zoomControl: false,
+    dragging: !touchDevice,
     scrollWheelZoom: false,
+    doubleClickZoom: true,
+    keyboard: true,
     attributionControl: true,
   });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   map.attributionControl.setPrefix('');
-  map.attributionControl.addAttribution('Natural Earth &amp; SR&amp;C public records');
 
   var homeBounds = L.latLngBounds(COUNTRY_BOUNDS);
   var moved = false;
 
-  function fitHome() {
-    map.fitBounds(homeBounds, { padding: [10, 10], animate: false });
+  function fitHome(animate) {
+    map.fitBounds(homeBounds, { padding: [10, 10], animate: !!animate });
   }
   function lockToHome() {
-    var z = map.getBoundsZoom(homeBounds, false, L.point(28, 28));
-    map.setMinZoom(z - 0.5);
-    map.setMaxBounds(homeBounds.pad(0.35));
+    var z = map.getBoundsZoom(homeBounds, false, L.point(20, 20));
+    map.setMinZoom(z - 1);
+    map.setMaxBounds(homeBounds.pad(0.6));
   }
-  fitHome();
+  fitHome(false);
   lockToHome();
-  // Once someone pans or uses the zoom buttons, stop re-fitting on resize.
+
+  // Once someone moves the map themselves, stop re-fitting it on resize.
   map.on('dragstart', function () { moved = true; });
   map.getContainer().querySelector('.leaflet-control-zoom').addEventListener('click', function () { moved = true; });
+
+  // Mouse wheel zooms only after a click on the map, so scrolling the page never gets stuck on it.
+  map.on('click focus', function () { map.scrollWheelZoom.enable(); });
+  mapEl.addEventListener('mouseleave', function () { map.scrollWheelZoom.disable(); });
+
+  var ResetControl = L.Control.extend({
+    options: { position: 'bottomright' },
+    onAdd: function () {
+      var btn = L.DomUtil.create('button', 'admin-map-reset');
+      btn.type = 'button';
+      btn.textContent = 'Reset view';
+      L.DomEvent.disableClickPropagation(btn);
+      L.DomEvent.on(btn, 'click', function () { moved = false; fitHome(true); });
+      return btn;
+    },
+  });
+  new ResetControl().addTo(map);
 
   if (typeof ResizeObserver === 'function') {
     new ResizeObserver(function () {
       map.invalidateSize();
       lockToHome();
-      if (!moved) fitHome();
+      if (!moved) fitHome(false);
     }).observe(mapEl);
   }
 
-  // Provinces: soft land on a calm sea (the sea colour is the element background).
+  // Satellite imagery. If it cannot load, switch to the plain vector look.
+  var land = null;
+  var satOk = false;
+  var satFailed = false;
+
+  function landStyle() {
+    return satFailed
+      ? { color: '#5F7FAE', weight: 1, opacity: 1, fillColor: '#FFFFFF', fillOpacity: 1 }
+      : { color: '#FFFFFF', weight: 1, opacity: 0.55, fillColor: '#FFFFFF', fillOpacity: 0 };
+  }
+
+  var sat = L.tileLayer(SAT_URL, {
+    maxNativeZoom: 12,
+    maxZoom: 12,
+    attribution: SAT_ATTRIBUTION,
+    crossOrigin: false,
+  }).addTo(map);
+  sat.on('tileload', function () { satOk = true; });
+  // 'load' fires when the visible tiles are done, loaded or not. No tile at all means no imagery.
+  sat.on('load', function () {
+    if (satOk || satFailed) return;
+    satFailed = true;
+    mapEl.classList.add('is-vector');
+    if (land) land.setStyle(landStyle());
+  });
+
+  // Province outlines and names.
   fetch(geoUrl, { credentials: 'same-origin' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (geo) {
       if (!geo) return;
-      var land = L.geoJSON(geo, {
-        className: 'admin-land',
-        style: function () {
-          return { className: 'admin-land', color: '#5F7FAE', weight: 1, opacity: 1, fillColor: '#FFFFFF', fillOpacity: 1 };
-        },
+      land = L.geoJSON(geo, {
+        style: landStyle,
         onEachFeature: function (feature, layer) {
           var name = feature && feature.properties && feature.properties.name;
           if (name) layer.bindTooltip(esc(name), { sticky: true, direction: 'top', className: 'admin-map-tip admin-map-tip--area', opacity: 1 });
-          layer.on('mouseover', function () { layer.setStyle({ fillColor: '#FFFFFF', color: '#0B3A7E', weight: 1.2 }); });
+          layer.on('mouseover', function () {
+            layer.setStyle(satFailed
+              ? { fillColor: '#FFFFFF', color: '#0B3A7E', weight: 1.4 }
+              : { color: '#FFFFFF', opacity: 0.95, weight: 1.6, fillOpacity: 0.12 });
+          });
           layer.on('mouseout', function () { land.resetStyle(layer); });
         },
       }).addTo(map);
       land.bringToBack();
       homeBounds = land.getBounds();
       lockToHome();
-      if (!moved) fitHome();
+      if (!moved) fitHome(false);
     })
-    .catch(function () { /* the sea tone and pins still render */ });
+    .catch(function () { /* imagery and pins still render */ });
 
   PLACES.forEach(function (p) {
     L.circleMarker([p.lat, p.lng], {
-      radius: 2.5, color: '#56636F', weight: 1, fillColor: '#FFFFFF', fillOpacity: 1, interactive: false,
+      radius: 2.5, color: '#1F2A3C', weight: 1, fillColor: '#FFFFFF', fillOpacity: 1, interactive: false,
     }).bindTooltip(esc(p.name), {
       permanent: true, direction: 'right', offset: [4, 0], className: 'admin-map-place', interactive: false,
     }).addTo(map);
@@ -155,8 +213,8 @@
         var ll = [pin.lat, pin.lng];
 
         // Soft halo under the pin so overlapping records read as a cluster.
-        L.circleMarker(ll, { radius: 11, stroke: false, fillColor: color, fillOpacity: 0.16, interactive: false }).addTo(layer);
-        L.circleMarker(ll, { radius: 6, color: '#FFFFFF', weight: 2, fillColor: color, fillOpacity: 1 })
+        L.circleMarker(ll, { radius: 12, stroke: false, fillColor: '#FFFFFF', fillOpacity: 0.35, interactive: false }).addTo(layer);
+        L.circleMarker(ll, { radius: 6.5, color: '#FFFFFF', weight: 2.5, fillColor: color, fillOpacity: 1 })
           .bindTooltip(html, { direction: 'top', offset: [0, -6], className: 'admin-map-tip', opacity: 1 })
           .bindPopup(html)
           .addTo(layer);

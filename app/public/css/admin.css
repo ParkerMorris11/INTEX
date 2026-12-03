@@ -1039,14 +1039,25 @@ details summary { cursor: pointer; }
 }
 /* Leaflet adds .leaflet-container to this same element; two classes beat leaflet.css's grey. */
 .admin-map-canvas.leaflet-container { background: radial-gradient(120% 100% at 25% 15%, #DCEBF6 0%, #C4DCEC 100%); font: inherit; }
-.admin-map-canvas .admin-land { filter: drop-shadow(0 1px 1.5px rgba(11, 58, 126, 0.22)); }
 .admin-map-canvas .leaflet-bar { border: 0; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.18); }
 .admin-map-canvas .leaflet-bar a { color: var(--navy); }
-.admin-map-canvas .leaflet-control-attribution { background: rgba(255, 255, 255, 0.7); font-size: 10px; color: var(--slate); }
-.admin-map-canvas .leaflet-control-attribution a { color: var(--slate); }
+.admin-map-canvas .leaflet-control-attribution { background: rgba(255, 255, 255, 0.82); font-size: 9.5px; line-height: 1.3; color: #3D4550; max-width: 70%; }
+.admin-map-canvas .leaflet-control-attribution a { color: #1F4E96; }
+.admin-map-canvas .leaflet-container { cursor: grab; }
+.admin-map-canvas.leaflet-dragging .leaflet-grab { cursor: grabbing; }
+.admin-map-reset {
+  display: block; margin-top: 6px; padding: 6px 10px; border: 0; border-radius: 8px;
+  background: var(--admin-surface); color: var(--navy); font: 600 12px/1 var(--font-body);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.25); cursor: pointer;
+}
+.admin-map-reset:hover { background: #F1F5FB; }
 .admin-map-canvas .leaflet-tooltip.admin-map-place {
   background: none; border: 0; box-shadow: none; padding: 0;
-  font: 600 11px/1.2 var(--font-body); color: #3D4A63;
+  font: 600 11px/1.2 var(--font-body); color: #FFFFFF;
+  text-shadow: 0 0 3px rgba(5, 18, 40, 0.95), 0 0 3px rgba(5, 18, 40, 0.95), 0 1px 5px rgba(5, 18, 40, 0.8);
+}
+.admin-map-canvas.is-vector .leaflet-tooltip.admin-map-place {
+  color: #3D4A63;
   text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 4px #DCEBF6;
 }
 .admin-map-canvas .leaflet-tooltip.admin-map-place::before { display: none; }
@@ -1419,3 +1430,6 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
   .head-actions .head-link:first-child { grid-column: 1 / -1; }
   .head-link { min-height: 44px; justify-content: center; background: var(--admin-surface); border: 1px solid var(--admin-border); }
 }
+
+/* Satellite imagery: a touch brighter so the islands read clearly at dashboard size */
+.admin-map-canvas:not(.is-vector) .leaflet-tile-pane { filter: brightness(1.22) saturate(1.18) contrast(1.04); }

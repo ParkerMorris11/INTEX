@@ -88,9 +88,10 @@ app.use(
         // Move those into /css files first, then drop 'unsafe-inline' in its own slice.
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdnjs.cloudflare.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-        // data:/blob: = QR code + phone photo previews; S3 = photos; tile servers = the public map.
+        // data:/blob: = QR code + phone photo previews; S3 = photos; tile servers = the public map;
+        // tiles.maps.eox.at = Sentinel-2 satellite imagery for the staff dashboard map (images only).
         // The media host serves the full-mode hero poster (and the hero video, below).
-        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.amazonaws.com', 'https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org', 'https://*.basemaps.cartocdn.com', env.MEDIA_HOST, ...env.CSP_EXTRA_IMG_SRC],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.amazonaws.com', 'https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org', 'https://*.basemaps.cartocdn.com', 'https://tiles.maps.eox.at', env.MEDIA_HOST, ...env.CSP_EXTRA_IMG_SRC],
         // The home hero video. Only public/js/motion.js adds it, and only in full mode.
         mediaSrc: ["'self'", env.MEDIA_HOST],
         // S3 presigned uploads go straight from the phone to the bucket.

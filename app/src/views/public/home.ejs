@@ -65,9 +65,9 @@
 <section class="band band--sand mission" aria-labelledby="mission-heading">
   <div class="container mission__grid">
     <h2 id="mission-heading" class="kicker mission__kicker" data-reveal>Our mission</h2>
-    <blockquote class="mission__quote" data-reveal>
+    <div class="mission__quote" data-reveal>
       <p>Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
-    </blockquote>
+    </div>
     <div class="mission__aside" data-reveal>
       <p>Solomon Rise &amp; Care (SR&amp;C), formerly Solomon Bridge, is a charitable association in the Solomon Islands. Our local team in Honiara works with families on education, clean water and shelter, and local jobs.</p>
       <a class="arrow-link" href="/about">About SR&amp;C <%- arrow %></a>
@@ -95,7 +95,7 @@
       </ul>
       <p class="figures__asof" data-reveal>
         <% if (stats.asOfLabel) { %>
-          Counted from field reports that SR&amp;C reviewers have approved. Updated <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>.
+          Counted from field reports that SR&amp;C reviewers have approved. Updated <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>. <a href="/accountability">See how we count</a>.
         <% } else { %>
           No checked field reports yet. Numbers will show here once staff approve them.
         <% } %>

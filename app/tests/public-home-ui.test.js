@@ -80,6 +80,7 @@ test('home copy: plain stat label, no hard-coded month in the footnote, one Priv
   assert.match(page.text, /Counted from field reports that SR&amp;C reviewers have approved\. Updated/);
   assert.equal((page.text.match(/>Privacy<\/a>/g) || []).length, 1, 'Privacy appears once in the footer');
   assert.match(page.text, />Impact map<\/a>/);
+  assert.doesNotMatch(page.text, /<blockquote class="mission__quote"/, 'mission is a statement, not a quotation');
   assert.match(page.text, />Get involved<\/a>/);
   assert.doesNotMatch(page.text, />Impact Map<\/a>/);
 });

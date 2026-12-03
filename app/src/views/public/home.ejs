@@ -95,13 +95,13 @@
       </ul>
       <p class="figures__asof" data-reveal>
         <% if (stats.asOfLabel) { %>
-          From SR&amp;C's records, November 2026, entered by our team. New field reports are added after a reviewer approves them. As of <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>.
+          Counted from field reports that SR&amp;C reviewers have approved. Updated <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>.
         <% } else { %>
           No checked field reports yet. Numbers will show here once staff approve them.
         <% } %>
       </p>
     <% } else { %>
-      <p class="figures__notice">Our live numbers can't load right now. Please check back soon.</p>
+      <p class="figures__notice">Our live numbers can't load right now. Please check back soon, or see <a href="/accountability">how we report</a>.</p>
     <% } %>
   </div>
 </section>
@@ -182,7 +182,7 @@
       <p class="kicker">Impact map</p>
       <h2 id="map-heading" class="band__title">See where we work</h2>
       <p class="band__lead">Our map shows places across the Solomon Islands where local staff have checked and reported our work. To keep families safe, each pin is placed near the spot, not on it.</p>
-      <div><a class="btn btn--solid" href="/map">Open the map</a></div>
+      <div><a class="btn btn--solid" href="/map">Open the impact map</a></div>
     </div>
     <%# Decoration only: a pin with rings around it, for "near the spot, not on it". %>
     <div class="map-teaser__rings" aria-hidden="true" data-reveal><span></span></div>

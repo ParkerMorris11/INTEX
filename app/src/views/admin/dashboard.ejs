@@ -45,7 +45,7 @@
   <div class="page-head-row">
     <div>
       <h1>Welcome back<%= user && user.name ? ', ' + user.name.split(' ')[0] : '' %></h1>
-          </div>
+    </div>
     <div class="btn-row">
       <% if (locals.canEditCrm) { %>
         <a class="btn btn-primary btn-small" href="/admin/crm#new-inquiry">Log inquiry</a>
@@ -90,8 +90,8 @@
       <a class="attention-chip<%= cards.conflicts ? ' attention-chip--warn' : '' %>" href="/admin/conflicts">
         <span class="attention-value<%= isAvail(cards.conflicts) ? '' : ' stat-value-unavailable' %>"><%= show(cards.conflicts) %></span>
         <span class="attention-label">
-          <% if (cards.conflicts > 0) { %><span class="stat-priority-tag stat-priority-tag--warn"><span aria-hidden="true">&#9888;</span> Needs resolution · </span><% } %>
-          sync conflicts to resolve
+          <% if (cards.conflicts > 0) { %><span class="stat-priority-tag stat-priority-tag--warn"><span aria-hidden="true">&#9888;</span> Needs resolution</span><% } %>
+          <%= cards.conflicts > 0 ? 'sync conflicts' : 'sync conflicts to resolve' %>
         </span>
       </a>
     <% } %>
@@ -103,8 +103,8 @@
       <a class="attention-chip<%= cards.overdue ? ' attention-chip--alert' : '' %>" href="/admin/crm?overdue=1">
         <span class="attention-value<%= isAvail(cards.overdue) ? '' : ' stat-value-unavailable' %>"><%= show(cards.overdue) %></span>
         <span class="attention-label">
-          <% if (cards.overdue > 0) { %><span class="stat-priority-tag stat-priority-tag--alert"><span aria-hidden="true">&#9650;</span> Overdue · </span><% } %>
-          overdue inquiries (5+ business days)
+          <% if (cards.overdue > 0) { %><span class="stat-priority-tag stat-priority-tag--alert"><span aria-hidden="true">&#9650;</span> Overdue</span><% } %>
+          <%= cards.overdue > 0 ? 'inquiries, 5+ business days' : 'overdue inquiries (5+ business days)' %>
         </span>
       </a>
     <% } %>
@@ -188,7 +188,7 @@
               %>
                 <li>
                   <span class="legend-label-wrap">
-                    <span class="legend-dot" style="background-color: <%= color %>;" aria-hidden="true"></span>
+                    <span class="legend-dot legend-dot--<%= String(slice.status).toLowerCase().replace(/[^a-z]+/g, '-') %>" aria-hidden="true"></span>
                     <% if (slice.filterable) { %>
                       <a href="/admin/crm?status=<%= encodeURIComponent(slice.status) %>"><%= slice.status %></a>
                     <% } else { %>
@@ -285,7 +285,6 @@
                   <th scope="col">Received</th>
                   <th scope="col">Owner</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -297,7 +296,7 @@
                         <div class="table-subtext"><%= inq.organization_name %></div>
                       <% } %>
                     </td>
-                    <td data-label="Type"><%= inq.inquiry_type || '—' %></td>
+                    <td data-label="Type" class="cell-type"><%= inq.inquiry_type ? String(inq.inquiry_type).replace(/_/g, ' ') : '—' %></td>
                     <td class="num" data-label="Received"><%= fmtShortDate(inq.created_at) %></td>
                     <td data-label="Owner"><%= inq.owner_name || 'Unassigned' %></td>
                     <td data-label="Status">
@@ -309,7 +308,6 @@
                         <span class="badge badge-grey">Suspected spam</span>
                       <% } %>
                     </td>
-                    <td data-label="Action"><a class="btn btn-secondary btn-small" href="/admin/crm/<%= inq.id %>">View</a></td>
                   </tr>
                 <% }); %>
               </tbody>
@@ -347,7 +345,6 @@
                   <th scope="col">Program / project</th>
                   <th scope="col">Reported</th>
                   <th scope="col">Status</th>
-                  <th scope="col">View</th>
                 </tr>
               </thead>
               <tbody>
@@ -364,7 +361,6 @@
                         <span class="badge badge-red">Conflict</span>
                       <% } %>
                     </td>
-                    <td data-label="View"><a class="btn btn-secondary btn-small" href="/admin/review#entry-<%= entry.id %>">View</a></td>
                   </tr>
                 <% }); %>
               </tbody>

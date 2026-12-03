@@ -111,7 +111,7 @@ code, .perm {
 .nav-group-label {
   margin: 0;
   padding: 14px 0 4px 10px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   line-height: 1.2;
@@ -129,7 +129,7 @@ code, .perm {
   border-radius: 8px;
   color: var(--admin-rail-text);
   text-decoration: none;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.2;
 }
@@ -189,7 +189,7 @@ code, .perm {
   cursor: pointer;
 }
 .cmd-trigger-text { flex: 1; text-align: left; }
-.cmd-trigger kbd { font: inherit; font-size: 10.5px; font-weight: 600; }
+.cmd-trigger kbd { font: inherit; font-size: 10.5px; font-weight: 600; opacity: 1; border-color: #B8C4D6; }
 .cmd-trigger:hover { background: #DFE6F3; }
 .cmd-trigger[hidden] { display: none; }
 
@@ -824,7 +824,7 @@ details summary { cursor: pointer; }
   gap: 10px;
 }
 .attention-chip {
-  flex: 1 1 180px;
+  flex: 1 1 200px;
   display: flex;
   align-items: baseline;
   gap: 10px;
@@ -854,12 +854,12 @@ details summary { cursor: pointer; }
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 .dashboard-grid > * { min-width: 0; }
 .dashboard-chart   { grid-column: span 4; }
 .dashboard-map     { grid-column: span 8; }
-.dashboard-recent  { grid-column: span 9; }
+.dashboard-recent  { grid-column: span 9; align-self: start; }
 .dashboard-summary { grid-column: span 3; display: flex; flex-direction: column; gap: 16px; }
 
 .widget-panel {
@@ -956,7 +956,12 @@ details summary { cursor: pointer; }
 .legend-label-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .legend-label-wrap a { color: var(--ink); font-weight: 600; text-decoration: none; }
 .legend-label-wrap a:hover { color: var(--blue); text-decoration: underline; }
-.legend-dot { width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0; }
+.legend-dot { width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0; background: #8FA3C2; }
+.legend-dot--new { background: #0051BA; }
+.legend-dot--contacted { background: #0A8FC7; }
+.legend-dot--in-conversation { background: #B07A00; }
+.legend-dot--partner-donor { background: #1B6B33; }
+.legend-dot--closed { background: #56636F; }
 .legend-values { white-space: nowrap; }
 
 .overview-list, .quick-links-list {
@@ -1025,6 +1030,7 @@ details summary { cursor: pointer; }
 .dashboard-table td { padding: 10px 14px; font-size: 0.88rem; }
 .table-primary-link { font-weight: 600; text-decoration: none; color: var(--navy); }
 .table-primary-link:hover { color: var(--blue); text-decoration: underline; }
+.cell-type { text-transform: capitalize; }
 .table-subtext { font-size: 0.8rem; color: var(--slate); margin-top: 2px; }
 
 /* Summary stack */
@@ -1142,6 +1148,10 @@ a.summary-metric:hover .summary-metric-label { color: var(--blue); text-decorati
   .dashboard-table td:first-child { display: block; text-align: left; padding-bottom: 6px; }
   .dashboard-table td:first-child::before { display: none; }
   .admin-map-canvas { height: 220px; }
+  .dashboard-head .btn-row { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .dashboard-head .btn-row .btn:first-child:not(:last-child) { grid-column: 1 / -1; }
+  .attention-strip { display: grid; grid-template-columns: 1fr 1fr; }
+  .attention-chip { flex-direction: column; align-items: flex-start; gap: 2px; }
   .mobile-nav-current::before { content: " "; white-space: pre; }
   .admin-toolbar { padding: 10px 12px 0; }
   .toolbar-who { display: none; }
@@ -1293,4 +1303,7 @@ kbd { font-family: inherit; font-size: 0.75rem; padding: 1px 6px; border-radius:
 .help-banner .help-q { width: 20px; height: 20px; font-size: 0.7rem; background: var(--white); color: var(--slate); border: 1px solid var(--rule); border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
 .help-banner-summary:hover { color: var(--navy); }
 .help-banner .help-body { max-width: 64ch; }
-.dashboard-head { margin-bottom: 6px; }
+.dashboard-head { margin-bottom: 10px; }
+
+/* Dashboard polish: priority tag sits on its own line above the chip label */
+.attention-label .stat-priority-tag { display: flex; margin-bottom: 2px; }

@@ -53,7 +53,7 @@ export async function renderNotes(main, { me, id }) {
       : h('p', { class: 'empty' }, 'No notes yet. Tap "+ Write a note".'));
 
   const editing = id === 'new' || open;
-  const area = h('textarea', { id: 'note-body', rows: 8, maxlength: String(NOTE_MAX), placeholder: 'Write here. Only you can see this note.' });
+  const area = h('textarea', { id: 'note-body', rows: 8, maxlength: String(NOTE_MAX), placeholder: 'Write here. Your leader can read this note.' });
   if (open) area.value = open.body;
   const error = h('p', { class: 'error', role: 'alert', hidden: true });
   const save = h('button', { class: 'btn primary big', type: 'button' }, 'Save note');

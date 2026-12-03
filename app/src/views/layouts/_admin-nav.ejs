@@ -1,6 +1,6 @@
 <%#
   Shared admin navigation groups.
-  Included in both the desktop sidebar and the mobile <details> menu so every
+  Included in both the desktop sidebar and the mobile <details> menu (navUid keeps their heading ids unique) so every
   destination and permission check lives in one place.
 %>
 <%
@@ -28,24 +28,19 @@
   };
 %>
 <nav aria-label="Admin sections">
-  <% navGroups.forEach(function (group) {
-       const groupActive = group.items.some(isActive);
-  %>
-    <details class="nav-group nav-group-details"<% if (groupActive) { %> open<% } %>>
-      <summary class="nav-group-summary">
-        <span class="nav-group-label"><%= group.title %></span>
-        <span class="nav-group-caret" aria-hidden="true">&#9662;</span>
-      </summary>
-      <ul>
+  <% navGroups.forEach(function (group) { %>
+    <div class="nav-group">
+      <p class="nav-group-label" id="nav-g-<%= navUid %>-<%= group.slug %>"><%= group.title %></p>
+      <ul aria-labelledby="nav-g-<%= navUid %>-<%= group.slug %>">
         <% group.items.forEach(function (item) { %>
           <li>
             <a href="<%= item.href %>"<% if (isActive(item)) { %> aria-current="page"<% } %>>
-              <svg class="nav-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- ICONS[item.icon] || ICONS.list %></svg>
+              <svg class="nav-icon" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- ICONS[item.icon] || ICONS.list %></svg>
               <span class="nav-label"><%= item.label %></span>
             </a>
           </li>
         <% }) %>
       </ul>
-    </details>
+    </div>
   <% }) %>
 </nav>

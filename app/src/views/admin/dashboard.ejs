@@ -44,34 +44,33 @@
 <header class="page-head dashboard-head">
   <div class="page-head-row">
     <div>
-      <h1>Welcome back<%= user && user.name ? ', ' + user.name.split(' ')[0] : '' %></h1>
-      <p class="page-lead">Review what needs attention today and jump straight into your work queues.</p>
+      <div class="page-title-row">
+        <h1>Welcome back<%= user && user.name ? ', ' + user.name.split(' ')[0] : '' %></h1>
+        <%- include('_help', {
+          label: 'How to use this page',
+          text: 'Each widget shows live work waiting for your role. Click any item under Needs attention to open that queue.',
+          steps: [
+            'Start with Overdue inquiries or Sync conflicts if any are highlighted.',
+            'Check My follow-ups for internal tasks assigned to you.',
+            'Review Verified impact for the latest approved field totals.'
+          ],
+          limit: 'Counts reflect what is saved in the database right now. If an item says Unavailable, refresh the page to try again.'
+        }) %>
+      </div>
     </div>
     <div class="btn-row">
       <% if (locals.canEditCrm) { %>
-        <a class="btn btn-primary" href="/admin/crm#new-inquiry">Log inquiry</a>
+        <a class="btn btn-primary btn-small" href="/admin/crm#new-inquiry">Log inquiry</a>
       <% } %>
       <% if (can('field:review_all')) { %>
-        <a class="btn btn-secondary" href="/admin/review">Review entries</a>
+        <a class="btn btn-secondary btn-small" href="/admin/review">Review entries</a>
       <% } %>
       <% if (can('cms:edit') || can('cms:publish')) { %>
-        <a class="btn btn-secondary" href="/admin/site">Edit website</a>
+        <a class="btn btn-secondary btn-small" href="/admin/site">Edit website</a>
       <% } %>
     </div>
   </div>
 </header>
-
-<%- include('_help', {
-  banner: true,
-  label: 'How to use this page',
-  text: 'Each widget shows live work waiting for your role. Click any item under Needs attention to open that queue.',
-  steps: [
-    'Start with Overdue inquiries or Sync conflicts if any are highlighted.',
-    'Check My follow-ups for internal tasks assigned to you.',
-    'Review Verified impact for the latest approved field totals.'
-  ],
-  limit: 'Counts reflect what is saved in the database right now. If an item says Unavailable, refresh the page to try again.'
-}) %>
 
 <% if (hasAttention) { %>
 <section class="attention-section" aria-labelledby="todo-heading">
@@ -91,8 +90,8 @@
       <a class="attention-chip<%= cards.conflicts ? ' attention-chip--warn' : '' %>" href="/admin/conflicts">
         <span class="attention-value<%= isAvail(cards.conflicts) ? '' : ' stat-value-unavailable' %>"><%= show(cards.conflicts) %></span>
         <span class="attention-label">
-          <% if (cards.conflicts > 0) { %><span class="stat-priority-tag stat-priority-tag--warn"><span aria-hidden="true">&#9888;</span> Needs resolution · </span><% } %>
-          sync conflicts to resolve
+          <% if (cards.conflicts > 0) { %><span class="stat-priority-tag stat-priority-tag--warn"><span aria-hidden="true">&#9888;</span> Needs resolution</span><% } %>
+          <%= cards.conflicts > 0 ? 'sync conflicts' : 'sync conflicts to resolve' %>
         </span>
       </a>
     <% } %>
@@ -104,8 +103,8 @@
       <a class="attention-chip<%= cards.overdue ? ' attention-chip--alert' : '' %>" href="/admin/crm?overdue=1">
         <span class="attention-value<%= isAvail(cards.overdue) ? '' : ' stat-value-unavailable' %>"><%= show(cards.overdue) %></span>
         <span class="attention-label">
-          <% if (cards.overdue > 0) { %><span class="stat-priority-tag stat-priority-tag--alert"><span aria-hidden="true">&#9650;</span> Overdue · </span><% } %>
-          overdue inquiries (5+ business days)
+          <% if (cards.overdue > 0) { %><span class="stat-priority-tag stat-priority-tag--alert"><span aria-hidden="true">&#9650;</span> Overdue</span><% } %>
+          <%= cards.overdue > 0 ? 'inquiries, 5+ business days' : 'overdue inquiries (5+ business days)' %>
         </span>
       </a>
     <% } %>
@@ -189,7 +188,7 @@
               %>
                 <li>
                   <span class="legend-label-wrap">
-                    <span class="legend-dot" style="background-color: <%= color %>;" aria-hidden="true"></span>
+                    <span class="legend-dot legend-dot--<%= String(slice.status).toLowerCase().replace(/[^a-z]+/g, '-') %>" aria-hidden="true"></span>
                     <% if (slice.filterable) { %>
                       <a href="/admin/crm?status=<%= encodeURIComponent(slice.status) %>"><%= slice.status %></a>
                     <% } else { %>
@@ -286,22 +285,21 @@
                   <th scope="col">Received</th>
                   <th scope="col">Owner</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>
                 <% recentInquiries.forEach(function (inq) { %>
                   <tr>
-                    <td>
+                    <td data-label="Contact">
                       <a class="table-primary-link" href="/admin/crm/<%= inq.id %>"><%= inq.contact_name || 'Unnamed contact' %></a>
                       <% if (inq.organization_name) { %>
                         <div class="table-subtext"><%= inq.organization_name %></div>
                       <% } %>
                     </td>
-                    <td><%= inq.inquiry_type || '—' %></td>
-                    <td class="num"><%= fmtShortDate(inq.created_at) %></td>
-                    <td><%= inq.owner_name || 'Unassigned' %></td>
-                    <td>
+                    <td data-label="Type" class="cell-type"><%= inq.inquiry_type ? String(inq.inquiry_type).replace(/_/g, ' ') : '—' %></td>
+                    <td class="num" data-label="Received"><%= fmtShortDate(inq.created_at) %></td>
+                    <td data-label="Owner"><%= inq.owner_name || 'Unassigned' %></td>
+                    <td data-label="Status">
                       <span class="badge <%= statusBadgeClass(inq.status) %>"><%= inq.status %></span>
                       <% if (inq.overdue) { %>
                         <span class="badge badge-red">Overdue</span>
@@ -310,7 +308,6 @@
                         <span class="badge badge-grey">Suspected spam</span>
                       <% } %>
                     </td>
-                    <td><a class="btn btn-secondary btn-small" href="/admin/crm/<%= inq.id %>">View</a></td>
                   </tr>
                 <% }); %>
               </tbody>
@@ -348,24 +345,22 @@
                   <th scope="col">Program / project</th>
                   <th scope="col">Reported</th>
                   <th scope="col">Status</th>
-                  <th scope="col">View</th>
                 </tr>
               </thead>
               <tbody>
                 <% entriesAwaitingReview.forEach(function (entry) { %>
                   <tr>
-                    <td>
+                    <td data-label="Entry">
                       <a class="table-primary-link" href="/admin/review#entry-<%= entry.id %>">#<%= entry.id %> · <%= entry.entry_type || 'Field entry' %></a>
                     </td>
-                    <td><%= entry.project_name || entry.pillar_name || '—' %></td>
-                    <td class="num"><%= fmtShortDate(entry.entry_date) %></td>
-                    <td>
+                    <td data-label="Program"><%= entry.project_name || entry.pillar_name || '—' %></td>
+                    <td class="num" data-label="Reported"><%= fmtShortDate(entry.entry_date) %></td>
+                    <td data-label="Status">
                       <span class="badge badge-amber"><%= entry.review_status %></span>
                       <% if (entry.open_conflicts > 0) { %>
                         <span class="badge badge-red">Conflict</span>
                       <% } %>
                     </td>
-                    <td><a class="btn btn-secondary btn-small" href="/admin/review#entry-<%= entry.id %>">View</a></td>
                   </tr>
                 <% }); %>
               </tbody>

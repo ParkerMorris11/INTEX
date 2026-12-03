@@ -429,7 +429,15 @@ router.get('/', async (req, res, next) => {
 // whether one may go on the website. `website_ok` uses the same consent rule
 // as the publishable_media view (migration 008): a person photo needs its own
 // active consent that says "website", and receipts are never shown publicly.
-async function reviewPhotos() {
+async function reviewPhotos({ filter = 'all', page = 1 } = {}) {
+  const safeFilter = ['all', 'private', 'public'].includes(filter) ? filter : 'all';
+  const safePage = Math.max(1, Math.min(10000, Number.parseInt(page, 10) || 1));
+  const pageSize = 50;
+  const offset = (safePage - 1) * pageSize;
+  const filterSql = safeFilter === 'private'
+    ? 'AND m.is_public = FALSE'
+    : (safeFilter === 'public' ? 'AND m.is_public = TRUE' : '');
+
   const { rows } = await db.query(
     `SELECT m.id AS media_id, m.alt_text, m.is_public, m.mime_type, m.requires_consent,
             fep.entry_id, fep.photo_kind, fep.caption,
@@ -460,10 +468,18 @@ async function reviewPhotos() {
           LIMIT 1
        ) own ON TRUE
       WHERE fe.review_status = 'approved'
-      ORDER BY m.is_public DESC, fe.approved_at DESC NULLS LAST, m.id DESC
-      LIMIT 100`
+        ${filterSql}
+      ORDER BY m.is_public ASC, fe.approved_at DESC NULLS LAST, m.id DESC
+      LIMIT $1 OFFSET $2`,
+    [pageSize + 1, offset]
   );
-  return rows;
+  const hasMore = rows.length > pageSize;
+  return {
+    rows: hasMore ? rows.slice(0, pageSize) : rows,
+    filter: safeFilter,
+    page: safePage,
+    hasMore,
+  };
 }
 
 router.get('/review', requirePermission('field:review_all'), async (req, res, next) => {
@@ -471,40 +487,47 @@ router.get('/review', requirePermission('field:review_all'), async (req, res, ne
     // Open conflicts come from field_entry_conflicts (resolved_at IS NULL),
     // not from the sync_status flag, so an entry leaves the queue as soon as
     // its conflict is closed. We show the newest open conflict side by side.
-    const { rows } = await db.query(
-      `SELECT fe.id, fe.entry_type, fe.entry_date, fe.people_served, fe.units_count, fe.active_employees,
-              fe.notes, fe.location_note, fe.review_status, fe.sync_status, fe.version_number,
-              p.name AS pillar_name, pb.name AS project_name, u.full_name AS recorded_by_name,
-              oc.id AS conflict_id, oc.phone_payload, oc.server_payload, oc.created_at AS conflict_at,
-              oc.submitted_by_name AS conflict_by_name, COALESCE(oc.open_count, 0)::int AS open_conflicts,
-              (SELECT COUNT(*) FROM field_entry_photos fep WHERE fep.entry_id = fe.id)::int AS photo_count,
-              (SELECT COUNT(*) FROM field_entry_photos fep
-                 WHERE fep.entry_id = fe.id AND fep.photo_kind = 'person')::int AS person_photo_count,
-              (SELECT COUNT(*) FROM consent_records cr
-                 WHERE cr.field_entry_id = fe.id AND cr.withdrawn_at IS NULL)::int AS active_consents,
-              (SELECT COUNT(*) FROM consent_records cr
-                 WHERE cr.field_entry_id = fe.id AND cr.is_minor = TRUE AND cr.withdrawn_at IS NULL)::int AS minor_consents
-         FROM field_entries fe
-         JOIN pillars p ON p.id = fe.pillar_id
-         LEFT JOIN projects_businesses pb ON pb.id = fe.project_id
-         LEFT JOIN users u ON u.id = fe.recorded_by
-         LEFT JOIN LATERAL (
-           SELECT c.id, c.phone_payload, c.server_payload, c.created_at, su.full_name AS submitted_by_name,
-                  COUNT(*) OVER () AS open_count
-             FROM field_entry_conflicts c
-             LEFT JOIN users su ON su.id = c.submitted_by
-            WHERE c.entry_id = fe.id AND c.resolved_at IS NULL
-            ORDER BY c.created_at DESC
-            LIMIT 1
-         ) oc ON TRUE
-        WHERE fe.review_status = 'pending' OR oc.id IS NOT NULL
-        ORDER BY (oc.id IS NOT NULL) DESC, fe.entry_date ASC, fe.id ASC
-        LIMIT 200`
-    );
+    const [{ rows }, photoPageData] = await Promise.all([
+      db.query(
+        `SELECT fe.*,
+                p.name AS pillar_name, pb.name AS project_name, u.full_name AS recorded_by_name,
+                oc.id AS conflict_id, oc.phone_payload, oc.server_payload, oc.server_version AS conflict_server_version,
+                oc.created_at AS conflict_at,
+                oc.submitted_by_name AS conflict_by_name, COALESCE(oc.open_count, 0)::int AS open_conflicts,
+                (SELECT COUNT(*) FROM field_entry_photos fep WHERE fep.entry_id = fe.id)::int AS photo_count,
+                (SELECT COUNT(*) FROM field_entry_photos fep
+                   WHERE fep.entry_id = fe.id AND fep.photo_kind = 'person')::int AS person_photo_count,
+                (SELECT COUNT(*) FROM consent_records cr
+                   WHERE cr.field_entry_id = fe.id AND cr.withdrawn_at IS NULL)::int AS active_consents,
+                (SELECT COUNT(*) FROM consent_records cr
+                   WHERE cr.field_entry_id = fe.id AND cr.is_minor = TRUE AND cr.withdrawn_at IS NULL)::int AS minor_consents
+           FROM field_entries fe
+           JOIN pillars p ON p.id = fe.pillar_id
+           LEFT JOIN projects_businesses pb ON pb.id = fe.project_id
+           LEFT JOIN users u ON u.id = fe.recorded_by
+           LEFT JOIN LATERAL (
+             SELECT c.id, c.phone_payload, c.server_payload, c.server_version, c.created_at, su.full_name AS submitted_by_name,
+                    COUNT(*) OVER () AS open_count
+               FROM field_entry_conflicts c
+               LEFT JOIN users su ON su.id = c.submitted_by
+              WHERE c.entry_id = fe.id AND c.resolved_at IS NULL
+              ORDER BY c.created_at DESC
+              LIMIT 1
+           ) oc ON TRUE
+          WHERE fe.review_status = 'pending' OR oc.id IS NOT NULL
+          ORDER BY (oc.id IS NOT NULL) DESC, fe.entry_date ASC, fe.id ASC
+          LIMIT 200`
+      ),
+      reviewPhotos({ filter: req.query.photo_filter, page: req.query.photo_page }),
+    ]);
+    const { toApiEntry } = require('../api/field');
     res.render('admin/review', {
       title: 'Review queue',
-      entries: rows,
-      photos: await reviewPhotos(),
+      entries: rows.map((r) => (r.conflict_id ? { ...r, live_payload: toApiEntry(r) } : r)),
+      photos: photoPageData.rows,
+      photoFilter: photoPageData.filter,
+      photoPage: photoPageData.page,
+      photoHasMore: photoPageData.hasMore,
       canPublishPhotos: canPublishPhotos(req.user),
     });
   } catch (err) {
@@ -520,38 +543,62 @@ async function hasOpenConflict(entryId) {
   return rowCount > 0;
 }
 
+function parseExpectedVersion(body) {
+  if (!body || body.expected_version === undefined || body.expected_version === '') return null;
+  const n = Number(body.expected_version);
+  return Number.isInteger(n) && n >= 1 ? n : NaN;
+}
+
 router.post('/review/:id/approve', requirePermission('field:review_all'), async (req, res, next) => {
   const id = toId(req.params.id);
   if (!id) return notFound(res, 'That entry');
+  const expectedVersion = parseExpectedVersion(req.body);
+  if (Number.isNaN(expectedVersion)) {
+    flash(req, 'error', 'Invalid entry version. Reload the review queue and try again.');
+    return res.redirect(303, '/admin/review');
+  }
   try {
-    // Two versions of this entry exist until someone picks one. Approving now
-    // could put the wrong numbers on the public site, so settle it first.
-    if (await hasOpenConflict(id)) {
+    const outcome = await db.withTransaction(async (client) => {
+      const { rows: [row] } = await client.query('SELECT id, version_number, review_status FROM field_entries WHERE id = $1 FOR UPDATE', [id]);
+      if (!row) return { status: 'missing' };
+      if (expectedVersion !== null && row.version_number !== expectedVersion) {
+        return { status: 'stale', currentVersion: row.version_number };
+      }
+      const { rowCount: openConflict } = await client.query(
+        'SELECT 1 FROM field_entry_conflicts WHERE entry_id = $1 AND resolved_at IS NULL LIMIT 1',
+        [id]
+      );
+      if (openConflict > 0) return { status: 'conflict' };
+      if (row.review_status === 'approved') return { status: 'already_approved' };
+
+      const result = await client.query(
+        `UPDATE field_entries fe
+            SET review_status = 'approved', approved_by = $2, approved_at = NOW(),
+                version_number = version_number + 1,
+                is_public = (fe.entry_type <> 'story' OR EXISTS (
+                  SELECT 1 FROM consent_records cr
+                   WHERE cr.field_entry_id = fe.id AND cr.media_id IS NULL AND cr.withdrawn_at IS NULL
+                     AND cr.permitted_uses = 'website_and_donor_reports')),
+                updated_at = NOW()
+          WHERE fe.id = $1
+          RETURNING fe.id, fe.is_public, fe.version_number`,
+        [id, req.user.id]
+      );
+      await logAudit(req, 'FIELD_ENTRY_APPROVED', 'field_entries', id, {
+        is_public: result.rows[0].is_public,
+        from_version: row.version_number,
+        to_version: result.rows[0].version_number,
+      }, client);
+      return { status: 'ok', is_public: result.rows[0].is_public };
+    });
+
+    if (outcome.status === 'conflict') {
       flash(req, 'error', `Entry #${id} has a sync conflict. Keep the server version (or ask the worker to resend theirs) before approving.`);
-      return res.redirect(303, '/admin/review');
-    }
-    // Approve = counts in public totals. is_public (map pin / story) is set
-    // TRUE for numbers-only entries, but a STORY only goes public if a current
-    // story-level consent allowing website use is on file (RBAC spec 3.4).
-    // "Story-level" = media_id IS NULL: a consent for one person's PHOTO
-    // doesn't cover the whole story (same rule as publishable_media in 008).
-    // The numbers on a story without consent still count; the story stays private.
-    const result = await db.query(
-      `UPDATE field_entries fe
-          SET review_status = 'approved', approved_by = $2, approved_at = NOW(),
-              is_public = (fe.entry_type <> 'story' OR EXISTS (
-                SELECT 1 FROM consent_records cr
-                 WHERE cr.field_entry_id = fe.id AND cr.media_id IS NULL AND cr.withdrawn_at IS NULL
-                   AND cr.permitted_uses = 'website_and_donor_reports')),
-              updated_at = NOW()
-        WHERE fe.id = $1 AND fe.review_status <> 'approved'
-        RETURNING fe.id, fe.is_public`,
-      [id, req.user.id]
-    );
-    if (!result.rowCount) {
+    } else if (outcome.status === 'stale') {
+      flash(req, 'error', `Entry #${id} changed (now version ${outcome.currentVersion}) while you were viewing it. Review the latest values and try again.`);
+    } else if (outcome.status === 'missing' || outcome.status === 'already_approved') {
       flash(req, 'info', `Entry #${id} was already approved or doesn't exist.`);
     } else {
-      await logAudit(req, 'FIELD_ENTRY_APPROVED', 'field_entries', id, { is_public: result.rows[0].is_public });
       flash(req, 'success', `Entry #${id} approved. Public totals now include it. Its photos stay private until someone publishes them below.`);
     }
     res.redirect(303, '/admin/review');
@@ -568,8 +615,18 @@ router.post('/review/:id/approve', requirePermission('field:review_all'), async 
 router.post('/review/:id/conflicts/keep-server', requirePermission('field:review_all'), async (req, res, next) => {
   const id = toId(req.params.id);
   if (!id) return notFound(res, 'That entry');
+  const expectedVersion = parseExpectedVersion(req.body);
+  if (Number.isNaN(expectedVersion)) {
+    flash(req, 'error', 'Invalid entry version. Reload the review queue and try again.');
+    return res.redirect(303, '/admin/review');
+  }
   try {
     const result = await db.withTransaction(async (client) => {
+      const { rows: [row] } = await client.query('SELECT id, version_number FROM field_entries WHERE id = $1 FOR UPDATE', [id]);
+      if (!row) return { status: 'missing' };
+      if (expectedVersion !== null && row.version_number !== expectedVersion) {
+        return { status: 'stale', currentVersion: row.version_number };
+      }
       const closed = await client.query(
         `UPDATE field_entry_conflicts
             SET resolved_at = NOW(), resolved_by = $2, resolution = 'kept_server'
@@ -579,14 +636,20 @@ router.post('/review/:id/conflicts/keep-server', requirePermission('field:review
       );
       if (closed.rowCount) {
         await logAudit(req, 'FIELD_CONFLICT_RESOLVED', 'field_entries', id, {
-          resolution: 'kept_server', conflict_ids: closed.rows.map((r) => r.id),
+          resolution: 'kept_server',
+          version_number: row.version_number,
+          conflict_ids: closed.rows.map((r) => r.id),
         }, client);
       }
-      return closed.rowCount;
+      return { status: closed.rowCount ? 'ok' : 'none' };
     });
-    flash(req, result ? 'success' : 'info', result
-      ? `Kept the server version of entry #${id}. The phone's copy is saved in the conflict history.`
-      : `Entry #${id} has no open conflict.`);
+    if (result.status === 'stale') {
+      flash(req, 'error', `Entry #${id} changed (now version ${result.currentVersion}) while you were viewing it. Review the latest values and try again.`);
+    } else {
+      flash(req, result.status === 'ok' ? 'success' : 'info', result.status === 'ok'
+        ? `Kept the server version of entry #${id}. The phone's copy is saved in the conflict history.`
+        : `Entry #${id} has no open conflict.`);
+    }
     res.redirect(303, '/admin/review');
   } catch (err) {
     next(err);
@@ -596,6 +659,11 @@ router.post('/review/:id/conflicts/keep-server', requirePermission('field:review
 router.post('/review/:id/return', requirePermission('field:review_all'), async (req, res, next) => {
   const id = toId(req.params.id);
   if (!id) return notFound(res, 'That entry');
+  const expectedVersion = parseExpectedVersion(req.body);
+  if (Number.isNaN(expectedVersion)) {
+    flash(req, 'error', 'Invalid entry version. Reload the review queue and try again.');
+    return res.redirect(303, '/admin/review');
+  }
   const feedback = String(req.body.feedback || '').trim().slice(0, 1000);
   if (!feedback) {
     flash(req, 'error', 'Please write a short note so the field worker knows what to fix.');
@@ -606,16 +674,20 @@ router.post('/review/:id/return', requirePermission('field:review_all'), async (
     // A returned entry is never public (the DB also enforces this), and
     // neither are its photos: publishable_media only looks at the photo, so a
     // photo published while the entry was approved would otherwise stay live.
-    const found = await db.withTransaction(async (client) => {
+    const outcome = await db.withTransaction(async (client) => {
+      const { rows: [row] } = await client.query('SELECT id, version_number FROM field_entries WHERE id = $1 FOR UPDATE', [id]);
+      if (!row) return { status: 'missing' };
+      if (expectedVersion !== null && row.version_number !== expectedVersion) {
+        return { status: 'stale', currentVersion: row.version_number };
+      }
       const result = await client.query(
         `UPDATE field_entries
             SET review_status = 'returned', returned_at = NOW(), returned_by = $2,
-                reviewer_note = $3, is_public = FALSE, updated_at = NOW()
+                reviewer_note = $3, is_public = FALSE, version_number = version_number + 1, updated_at = NOW()
           WHERE id = $1
-          RETURNING id`,
+          RETURNING id, version_number`,
         [id, req.user.id, feedback]
       );
-      if (!result.rowCount) return false;
       const photos = await client.query(
         `UPDATE media_assets SET is_public = FALSE, public_url = NULL
           WHERE is_public = TRUE AND id IN (SELECT media_id FROM field_entry_photos WHERE entry_id = $1)
@@ -623,11 +695,18 @@ router.post('/review/:id/return', requirePermission('field:review_all'), async (
         [id]
       );
       await logAudit(req, 'FIELD_ENTRY_RETURNED', 'field_entries', id, {
-        feedback, photos_unpublished: photos.rows.map((r) => r.id),
+        feedback,
+        from_version: row.version_number,
+        to_version: result.rows[0].version_number,
+        photos_unpublished: photos.rows.map((r) => r.id),
       }, client);
-      return true;
+      return { status: 'ok' };
     });
-    if (!found) return notFound(res, 'That entry');
+    if (outcome.status === 'missing') return notFound(res, 'That entry');
+    if (outcome.status === 'stale') {
+      flash(req, 'error', `Entry #${id} changed (now version ${outcome.currentVersion}) while you were viewing it. Review the latest values and try again.`);
+      return res.redirect(303, '/admin/review');
+    }
     flash(req, 'success', `Entry #${id} returned to the field worker with your note.`);
     res.redirect(303, '/admin/review');
   } catch (err) {

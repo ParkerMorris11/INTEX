@@ -2253,3 +2253,23 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
   padding-block: 10px;
   margin-block: -10px;
 }
+
+/* ---------- About page story (UI slice 4) ---------- */
+.about-banner { margin: 0 0 var(--space-32); }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-24); border-left: 3px solid var(--navy); padding-left: var(--space-24); }
+.timeline__item { position: relative; }
+.timeline__item::before { content: ""; position: absolute; left: calc(-1 * var(--space-24) - 9px); top: 0.35rem; width: 15px; height: 15px; border-radius: 50%; background: var(--white); border: 3px solid var(--navy); }
+.timeline__when { display: block; font-weight: 700; color: var(--navy); font-size: 0.95rem; }
+.timeline__item h3 { margin: var(--space-4) 0 var(--space-8); }
+.about-monogram { display: flex; align-items: center; justify-content: center; background: var(--navy-100); color: var(--navy-deep); font-size: 2.5rem; font-weight: 700; letter-spacing: 0.05em; }
+.about-strip { display: grid; grid-template-columns: 1fr; gap: var(--space-16); margin: 0; padding: 0; }
+.about-strip figure { margin: 0; }
+.about-strip .media-4x3 { max-width: none; margin-bottom: var(--space-8); }
+.about-strip figcaption { font-size: 0.95rem; color: var(--ink); }
+.about-legal { display: grid; grid-template-columns: 1fr; gap: var(--space-24); max-width: 60rem; }
+.about-badges { display: flex; flex-wrap: wrap; gap: var(--space-8); margin: 0; padding: 0; }
+.about-cta { display: flex; flex-wrap: wrap; gap: var(--space-12); margin-top: var(--space-32); }
+@media (min-width: 48rem) {
+  .about-strip { grid-template-columns: repeat(3, 1fr); }
+  .about-legal { grid-template-columns: 1fr 1fr; }
+}

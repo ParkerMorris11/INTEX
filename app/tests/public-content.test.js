@@ -4,7 +4,7 @@
  * Public content structure, honesty, and live DB-backed stats (B3; CL-B02..CL-B08, CL-B11).
  *
  *   - All public routes return 200.
- *   - /about renders History, Board & leadership, Legal status, Partners, and
+ *   - /about renders story, timeline, team, legal status and partners, and
  *     respects team_and_partners.is_public.
  *   - /accountability renders Where money goes, How we count, Annual reports,
  *     Governance documents, and hides withdrawn/unpublishable media links.
@@ -68,10 +68,15 @@ test('/about renders required sections and respects team_and_partners visibility
 
   const res = await anon.get('/about');
   assert.equal(res.status, 200);
-  assert.match(res.text, /<h2>History<\/h2>/);
-  assert.match(res.text, /<h2>Board &amp; leadership<\/h2>/);
-  assert.match(res.text, /<h2>Legal status<\/h2>/);
-  assert.match(res.text, /<h2>Partners<\/h2>/);
+  assert.match(res.text, /<h2>Our history<\/h2>/);
+  assert.match(res.text, /<h2>Founders &amp; local leadership<\/h2>/);
+  assert.match(res.text, /<h2>Legal status &amp; partners<\/h2>/);
+  assert.match(res.text, /formerly called Solomon Bridge/);
+  assert.match(res.text, /class="about-banner media-16x9/);
+  assert.match(res.text, /about-monogram[^>]*aria-label="Test Public Leader"/, 'no photo shows the initials fallback');
+  assert.doesNotMatch(res.text, /content pending/i);
+  assert.match(res.text, /href="\/accountability"/);
+  assert.match(res.text, /href="\/get-involved"/);
   assert.match(res.text, /Test Public Leader/);
   assert.doesNotMatch(res.text, /Hidden Private Partner/);
   assert.doesNotMatch(res.text, /World Vision/);

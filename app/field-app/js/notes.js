@@ -105,6 +105,8 @@ export async function renderNotes(main, { me, id }) {
 
 /**
  * Sends changed notes, then copies down notes written on another device.
+ * A note changed on two devices keeps the last one sent; an already-saved local
+ * copy is never replaced by the pull (known limit, small notes only).
  * Best effort: anything that goes wrong here is retried at the next sync and
  * must never stop entries from sending, so only a sign-out (AuthError) escapes.
  */

@@ -2075,7 +2075,7 @@ label.check {
 .give__segment span,
 .give__amount { border: 2px solid var(--line); border-radius: var(--radius); background: var(--white); }
 .give__segment span { display: block; min-height: 48px; padding: var(--space-12); text-align: center; font-weight: 600; }
-.give__amount { min-height: 84px; padding: var(--space-12); }
+.give__amount { min-height: 56px; padding: var(--space-12); }
 .give__amount-num { display: block; font-family: var(--font-display, inherit); font-size: 1.5rem; font-weight: 700; color: var(--navy); line-height: 1.2; }
 .give__segment input:checked + span,
 .give__amount:has(input:checked) { border-color: var(--navy); background: #EAF1FA; }

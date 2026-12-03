@@ -25,11 +25,15 @@
 <body>
   <header class="top">
     <div class="top-row">
-      <h1>SR&amp;C Field</h1>
+      <h1>SR&amp;C</h1>
       <button id="sync-btn" class="btn sync" type="button">Send now</button>
+      <!-- Three-line menu: scrolls to the menu at the bottom. A button, not a #link,
+           so it never changes screen (that would throw away a half-filled form). -->
+      <button id="menu-btn" class="menu-btn" type="button" aria-label="Menu" aria-controls="menu"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
-    <p id="pending" class="pending" aria-live="polite">Loading…</p>
   </header>
+  <!-- "3 entries waiting" strip. Announced to screen readers. -->
+  <p id="pending" class="pending" aria-live="polite">Loading…</p>
 
   <!-- Offline / signed-out / sync messages. Announced to screen readers. -->
   <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
@@ -38,7 +42,8 @@
     <noscript><p>This app needs JavaScript turned on.</p></noscript>
   </main>
 
-  <footer class="wrap foot">
+  <footer id="menu" class="wrap foot" tabindex="-1">
+    <h2>Menu</h2>
     <label class="check">
       <input id="wifi-only" type="checkbox">
       <span>Only send on Wi-Fi (saves phone data)</span>

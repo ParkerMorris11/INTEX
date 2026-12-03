@@ -10,7 +10,7 @@
 
 import * as store from './db.js';
 import * as sync from './sync.js';
-import { renderForm, h, TYPES } from './form.js';
+import { renderForm, h, TYPES, taskIcon } from './form.js';
 import { renderConflict, keepMine, useServer } from './conflicts.js';
 import { formatBytes } from './photos.js';
 
@@ -21,6 +21,14 @@ const userEl = document.getElementById('user');
 const syncBtn = document.getElementById('sync-btn');
 const wifiToggle = document.getElementById('wifi-only');
 const signOutBtn = document.getElementById('sign-out');
+const menuBtn = document.getElementById('menu-btn');
+const menuEl = document.getElementById('menu');
+
+// Three-line menu: bring the menu into view and move focus to it (no screen change).
+menuBtn.addEventListener('click', () => {
+  menuEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  menuEl.focus({ preventScroll: true });
+});
 
 let me = null;   // last known signed-in user (cached so offline entries can be tagged)
 let ref = null;  // cached reference data (projects, pillars)
@@ -147,6 +155,7 @@ async function showList() {
     const href = entryHref(e);
     return h('li', {},
       h('a', { class: 'entry-card', href },
+        taskIcon(e.data.entry_type in TYPES ? e.data.entry_type : 'visit'),
         h('div', { class: 'entry-top' },
           h('strong', {}, TYPES[e.data.entry_type]?.label || 'Entry'),
           h('span', { class: `badge ${sClass}` }, sLabel)),
@@ -168,11 +177,12 @@ async function showList() {
 
   // replaceChildren() turns null into the text "null", so drop empty parts first.
   main.replaceChildren(...[
-    h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry'),
+    h('h2', {}, 'Today'),
     fixBox,
-    h('h2', {}, 'My entries'),
     items.length ? h('ul', { class: 'entry-list' }, items) : h('p', { class: 'empty' }, 'No work yet. Tap "+ New entry" to start.'),
     otherNotice,
+    // Stays at the bottom of the screen while the list scrolls.
+    h('div', { class: 'add-bar' }, h('a', { class: 'btn primary big new-btn', href: '#/new' }, '+ New entry')),
   ].filter(Boolean));
 }
 

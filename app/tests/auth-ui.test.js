@@ -44,7 +44,7 @@ test('/login and /field/login: Show/Hide toggle, no strength meter, deferred ext
   assert.doesNotMatch(staff.text, /#FCD116|#0B3A7E|#C8963E/);
 
   const field = await h.client().get('/field/login');
-  assert.match(field.text, /theme-color" content="#0B3A7E"/);
+  assert.match(field.text, /theme-color" content="#0B1E1B"/);
   assert.match(field.text, /Field sign in/);
   assert.doesNotMatch(field.text, /staff-auth\.css|auth-panel|hero-poster/);
 });

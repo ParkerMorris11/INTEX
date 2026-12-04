@@ -3,16 +3,16 @@
   or 'desktop' (/login, US admins). Both post to the same handler.
   autocomplete hints let password managers and phones fill the form.
 %>
-<%# Staff (/login) uses the brand layout. Field (/field/login) stays on the small phone layout. %>
+<%# Staff (/login) uses the forest brand layout. Field (/field/login) keeps its own layout. %>
 <% if (entry === 'field') { %>
-<%- include('../layouts/fieldLogin-top') %>
+<%- include('../layouts/fieldStaffLogin-top') %>
 <% } else { %>
 <%- include('../layouts/staffAuth-top') %>
 <% } %>
 <div class="<%= entry === 'field' ? 'card' : 'auth-card' %>">
   <h1><%= entry === 'field' ? 'Field sign in' : 'Staff sign in' %></h1>
   <p class="muted">
-    <%= entry === 'field' ? 'Sign in while you have signal. You can keep saving entries offline afterwards.' : 'For SR&C staff and volunteers.' %>
+    <%= entry === 'field' ? 'Sign in when you have net. Then you can work with no net.' : 'For SR&C staff and volunteers.' %>
   </p>
 
   <% if (notice) { %><div class="notice" role="status"><%= notice %></div><% } %>
@@ -41,7 +41,7 @@
 </div>
 <script src="/js/auth-ui.js<%= locals.assetVersion ? '?v=' + locals.assetVersion : '' %>" defer></script>
 <% if (entry === 'field') { %>
-<%- include('../layouts/fieldLogin-bottom') %>
+<%- include('../layouts/fieldStaffLogin-bottom') %>
 <% } else { %>
 <%- include('../layouts/staffAuth-bottom') %>
 <% } %>

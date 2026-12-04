@@ -18,6 +18,34 @@ before(async () => {
 });
 after(() => h.stop());
 
+test('lite home: no big photo grid, no hero mp4, motion still included', async () => {
+  // A fresh client each time. A shared client keeps the session cookie and
+  // would replace the mode cookie on the next request.
+  const lite = await h.client().get('/', { headers: { cookie: 'srca_mode=lite' } });
+  const full = await h.client().get('/', { headers: { cookie: 'srca_mode=full' } });
+  assert.equal(lite.status, 200);
+  assert.equal(full.status, 200);
+  assert.match(lite.text, /data-mode="lite"/);
+  assert.match(full.text, /hero-1440\.mp4/, 'the full home still has the hero video');
+
+  const storyAt = lite.text.indexOf('class="story-row"');
+  const afterGrid = lite.text.indexOf('id="need"');
+  assert.ok(storyAt > -1 && afterGrid > storyAt, 'the story row is still on the page');
+  const grid = lite.text.slice(storyAt, afterGrid);
+  assert.doesNotMatch(grid, /<img/i, 'lite story row has no photo grid');
+  assert.doesNotMatch(lite.text, /\/photos\//, 'lite does not request the large photos');
+  assert.match(grid, /The tank up the hill/, 'the story text stays');
+
+  assert.doesNotMatch(lite.text, /\.mp4/i, 'lite does not request a hero video');
+  assert.doesNotMatch(lite.text, /<video/i, 'lite does not include the hero video');
+
+  const liteMotion = lite.text.match(/src="(\/js\/home-preview\.js[^"]*)"/);
+  const fullMotion = full.text.match(/src="(\/js\/home-preview\.js[^"]*)"/);
+  assert.ok(liteMotion && fullMotion, 'home motion script is included');
+  assert.equal(liteMotion[1], fullMotion[1], 'lite uses the same motion script as the full home');
+  assert.match(lite.text, /data-reveal/, 'the motion hooks are still in the page');
+});
+
 test('lite home: 200, no video, no mp4, no media host, numbers and hero text present', async () => {
   const page = await anon.get('/', { headers: { cookie: 'srca_mode=lite' } });
   assert.equal(page.status, 200);

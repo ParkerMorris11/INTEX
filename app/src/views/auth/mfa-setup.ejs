@@ -3,8 +3,8 @@
   The QR code is an inline data: image (no extra request). The otpauth link
   and the plain secret are shown too, for phones that can't scan their own screen.
 %>
-<%- include('../layouts/fieldLogin-top') %>
-<div class="card">
+<%- include('../layouts/staffAuth-top') %>
+<div class="auth-card">
   <h1>Set up sign-in codes</h1>
   <p class="muted">One time per phone. Install an authenticator app (Google Authenticator, Microsoft Authenticator or 2FAS), then scan this code.</p>
 
@@ -29,4 +29,4 @@
   </form>
 </div>
 <script src="/js/auth-ui.js<%= locals.assetVersion ? '?v=' + locals.assetVersion : '' %>" defer></script>
-<%- include('../layouts/fieldLogin-bottom') %>
+<%- include('../layouts/staffAuth-bottom') %>

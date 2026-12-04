@@ -1,0 +1,34 @@
+<%#
+  staffAuth-top.ejs — staff password sign-in, MFA setup, and MFA code entry.
+
+  Separate from fieldLogin-top.ejs on purpose: /field/login stays the small
+  phone page. This layout is the forest / leaf / sand look, with the public
+  hero photo on a side panel and the same lockup the public home uses.
+  No web fonts. auth-ui.js is still the only script, and the form posts without it.
+%>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B1E1B">
+  <meta name="color-scheme" content="light">
+  <title><%= typeof title !== 'undefined' ? title : 'Sign in' %> · SR&amp;C</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/staff-auth.css<%= locals.assetVersion ? '?v=' + locals.assetVersion : '' %>">
+</head>
+<body class="staff-auth">
+  <a class="skip" href="#main">Skip to the form</a>
+  <div class="auth">
+    <aside class="auth-panel" aria-hidden="true">
+      <picture>
+        <source media="(min-width: 900px)" srcset="/media/hero-poster.jpg">
+        <img src="/photos/hero-poster.jpg" alt="" width="960" height="506" loading="lazy" decoding="async">
+      </picture>
+    </aside>
+    <div class="auth-form">
+      <a class="brand" href="/">
+        <img src="/img/brand/logo-full.svg" alt="Solomon Rise and Care" width="1076" height="328">
+      </a>
+      <main class="auth-main" id="main">

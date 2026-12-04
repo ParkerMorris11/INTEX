@@ -34,6 +34,19 @@ test('/login and /field/login: Show/Hide toggle, no strength meter, deferred ext
     assert.doesNotMatch(res.text, NO_INLINE_SCRIPT, 'strict CSP: no inline script');
     assert.doesNotMatch(res.text, /role="meter"|data-strength/, 'no strength meter when signing in');
   }
+
+  const staff = await h.client().get('/login');
+  assert.match(staff.text, /staff-auth\.css/);
+  assert.match(staff.text, /class="auth-panel"/);
+  assert.match(staff.text, /\/photos\/hero-poster\.jpg/);
+  assert.match(staff.text, /\/img\/brand\/logo-full\.svg/);
+  assert.match(staff.text, /#0B1E1B/);
+  assert.doesNotMatch(staff.text, /#FCD116|#0B3A7E|#C8963E/);
+
+  const field = await h.client().get('/field/login');
+  assert.match(field.text, /theme-color" content="#0B1E1B"/);
+  assert.match(field.text, /Field sign in/);
+  assert.doesNotMatch(field.text, /staff-auth\.css|auth-panel|hero-poster/);
 });
 
 test('MFA pages keep the real code input and mark it for the 6-box enhancement', async () => {
@@ -58,6 +71,10 @@ test('MFA pages keep the real code input and mark it for the 6-box enhancement',
     assert.match(html, /<input id="code" name="code" type="text" class="code" inputmode="numeric" pattern="\[0-9\]\*" maxlength="7" autocomplete="one-time-code" required autofocus>/);
     assert.match(html, SCRIPT);
     assert.doesNotMatch(html, NO_INLINE_SCRIPT);
+    assert.match(html, /staff-auth\.css/);
+    assert.match(html, /class="auth-panel"/);
+    assert.match(html, /\/img\/brand\/logo-full\.svg/);
+    assert.doesNotMatch(html, /#FCD116|#0B3A7E/);
   }
 });
 

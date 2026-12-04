@@ -60,6 +60,7 @@ async function decode(file) {
   }
 }
 
+// Turns the drawn picture into a file the phone can save.
 function toBlob(canvas, type, quality) {
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
@@ -75,6 +76,7 @@ export function centerCropRect(w, h) {
   return { sx: Math.floor((w - sw) / 2), sy: Math.floor((h - sh) / 2), sw, sh };
 }
 
+// Shrinks the picture so a photo is small enough to send on a slow link.
 function drawScaled(source, maxEdge, crop) {
   const { sx, sy, sw, sh } = crop || { sx: 0, sy: 0, sw: source.width, sh: source.height };
   const scale = Math.min(1, maxEdge / Math.max(sw, sh));
@@ -87,6 +89,7 @@ function drawScaled(source, maxEdge, crop) {
   return canvas;
 }
 
+// Drops the big picture from memory after we have the small file.
 function releaseCanvas(canvas) {
   if (!canvas) return;
   canvas.width = 0;
@@ -144,6 +147,7 @@ export async function compressPhoto(file) {
 /** Thrown when the server says we're signed out; sync.js pauses everything on this. */
 export class AuthError extends Error {}
 
+// Reads a JSON answer, or nothing if the answer is not JSON.
 async function jsonOrNull(res) {
   try { return await res.json(); } catch { return null; }
 }
@@ -173,6 +177,7 @@ async function fetchAndRead(fetchWithTimeout, url, opts, ms, parseJson = true) {
   return { res, body };
 }
 
+// Sends one photo. If the send stops halfway, trying again does not make a second photo.
 export async function uploadPhoto(serverEntryId, photo, fetchWithTimeout) {
   const base = `/api/field/entries/${serverEntryId}/photos`;
   const { res: presignRes, body: presign } = await fetchAndRead(fetchWithTimeout, `${base}/presign`, {
@@ -237,6 +242,7 @@ export async function uploadPhoto(serverEntryId, photo, fetchWithTimeout) {
   if (!up.ok) throw httpError(up, upBody, { retryable403: true });
 }
 
+// How long the server asked us to wait before trying again.
 export function parseRetryAfterMs(res) {
   const raw = res && res.headers && typeof res.headers.get === 'function' ? res.headers.get('retry-after') : null;
   if (!raw) return null;
@@ -247,6 +253,7 @@ export function parseRetryAfterMs(res) {
   return null;
 }
 
+// Turns a bad answer into an error, and says whether trying again would help.
 function httpError(res, body, { retryable403 = false } = {}) {
   const msg = (body && (body.message || (body.messages && body.messages.join(' ')))) || 'Could not send. We will try again.';
   const err = new Error(msg);
@@ -260,6 +267,7 @@ function httpError(res, body, { retryable403 = false } = {}) {
   return err;
 }
 
+// Turns a file size into words like 12 KB.
 export function formatBytes(n) {
   if (!n) return '0 KB';
   if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;

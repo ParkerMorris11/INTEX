@@ -6,6 +6,7 @@
   everywhere. New users set up their authenticator app at first sign-in.
 %>
 <%
+  // Turns a date into words people can read.
   function fmt(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Never'; }
   const permDescriptions = {
     'field:submit_own': 'Submit field entries from the offline Field app',

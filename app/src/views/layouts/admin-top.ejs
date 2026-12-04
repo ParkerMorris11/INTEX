@@ -85,6 +85,7 @@
     })
     .filter(function (g) { return g.items.length > 0; });
 
+  // True when this menu link is the page we are on.
   function isActive(item) {
     if (item.exact) return here === item.href || here === item.href + '/';
     if (item.excludePrefix && here.indexOf(item.excludePrefix) === 0) return false;

@@ -13,7 +13,9 @@
   const tile = (key) => (st && Array.isArray(st.tiles)) ? st.tiles.find((t) => t.key === key) : null;
   const wash = tile('wash');
   const school = tile('school');
+  // Turns a count into a number with commas.
   const fmt = (n) => Number(n).toLocaleString('en-US');
+  // The first letters of a person's name.
   const initials = (name) => String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || 'SR';
 %>
 

@@ -16,6 +16,7 @@ import { h } from './form.js';
 
 export const NOTE_MAX = 2000;
 
+// A short time: today shows the clock, older days show the date.
 function when(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
@@ -38,6 +39,7 @@ async function stillMe(me) {
   }
 }
 
+// Says if a note is still on the phone, already sent, or needs a look.
 function stateOf(n) {
   if (n.last_error) return ['Please check', 'conflict'];
   return n.dirty ? ['Saved on phone', 'saved'] : ['Sent', 'synced'];

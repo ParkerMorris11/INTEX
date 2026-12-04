@@ -8,6 +8,7 @@ const {hasPermission}=require('../../middleware/permissions');
 const {logAudit}=require('../../middleware/audit');
 class Problem extends Error { constructor(status,message){super(message);this.status=status;} }
 const tokenOK=v=>typeof v==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
+// Checks the title, note, date, and who the task is for. A money task needs the money permission.
 function fields(body,user) {
   const title=body.title, note=body.private_note||'';
   if(typeof title!=='string'||!title.trim()||title.trim().length>160||typeof note!=='string'||note.trim().length>1000)
@@ -22,17 +23,20 @@ function fields(body,user) {
   if(financial&&!hasPermission(user,'crm:view_financials'))throw new Problem(403,'Financial access is required.');
   return {title:title.trim(),note:note.trim()||null,date,assigned,financial};
 }
+// Follow-up tasks. Staff can see their list and add new ones.
 module.exports=function followUps({canViewCrm,requireCrmEdit}) {
  const router=express.Router();
  const wrap=fn=>async(req,res,next)=>{try{await fn(req,res);}catch(err){
    if(err instanceof Problem)return res.status(err.status).render('admin/message',{title:'Check follow-up',heading:'Check follow-up',message:err.message});
    next(err);
  }};
+ // Loads the inquiry and locks the row so two saves cannot pass each other.
  async function loadInquiry(client,value) {
    const id=staff.id(value);if(!id)throw new Problem(404,'Inquiry not found.');
    const r=await client.query('SELECT id FROM inquiries WHERE id=$1 FOR UPDATE',[id]);
    if(!r.rowCount)throw new Problem(404,'Inquiry not found.');return id;
  }
+ // Builds the task list. Money tasks stay hidden from people who cannot see money.
  async function list(req,res) {
    const inquiryId=req.params.id?staff.id(req.params.id):null;
    if(req.params.id&&!inquiryId)throw new Problem(404,'Inquiry not found.');
@@ -60,8 +64,11 @@ module.exports=function followUps({canViewCrm,requireCrmEdit}) {
    res.render('admin/follow-ups',{title:'Follow-ups',inquiryId,tasks:result.rows.slice(0,20),
      more:result.rowCount>20,page,state,mine,overdue,owners,requestToken:randomUUID()});
  }
+ // Every follow-up this person is allowed to see.
  router.get('/follow-ups',canViewCrm,wrap(list));
+ // Follow-ups for one inquiry.
  router.get('/crm/:id/tasks',canViewCrm,wrap(list));
+ // Adds one task. The same form cannot create two tasks.
  router.post('/crm/:id/tasks',canViewCrm,requireCrmEdit,wrap(async(req,res)=>{
    const f=fields(req.body,req.user);if(!tokenOK(req.body.request_token))throw new Problem(400,'Reload the new task form.');
    await db.withTransaction(async client=>{
@@ -83,6 +90,7 @@ module.exports=function followUps({canViewCrm,requireCrmEdit}) {
    });
    res.redirect(303,'/admin/crm/'+req.params.id+'/tasks');
  }));
+ // Saves edits, or marks a task done, open again, or cancelled.
  router.post('/crm/:id/tasks/:taskId',canViewCrm,requireCrmEdit,wrap(async(req,res)=>{
    const taskId=staff.id(req.params.taskId),version=staff.id(req.body.version_number);
    if(!taskId||!version)throw new Problem(400,'Reload the task before changing it.');

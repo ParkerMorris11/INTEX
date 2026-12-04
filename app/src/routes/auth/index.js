@@ -124,6 +124,7 @@ function readCookie(req, name) {
   return null;
 }
 
+// Settings for the trusted-phone cookie. Page scripts cannot read it.
 function cookieOptions(maxAgeMs) {
   return {
     httpOnly: true, // page scripts can't read it
@@ -344,6 +345,7 @@ function renderLogin(res, entry, extra = {}) {
   });
 }
 
+// Shows the sign-in page. A person who is already signed in skips it.
 function showLogin(entry) {
   return (req, res) => {
     // Already signed in? Skip the form. Field-only users always go to /field (spec 1.1).
@@ -356,6 +358,7 @@ function showLogin(entry) {
   };
 }
 
+// Checks the email and password. A new phone then asks for the 6-digit code.
 function handleLogin(entry) {
   return async (req, res, next) => {
     try {
@@ -669,6 +672,7 @@ router.post('/account/password', passwordLimiter, requireLogin, csrf.verify, asy
     const current = String(req.body.current_password || '');
     const nextPassword = String(req.body.new_password || '');
     const confirm = String(req.body.confirm_password || '');
+    // Shows the password page again with an error. The password is not changed.
     const refuse = (status, error) => renderPassword(req, res.status(status), { error });
 
     if (await isLockedOut(userId)) return refuse(429, LOCKED_MESSAGE);

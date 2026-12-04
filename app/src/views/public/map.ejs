@@ -1,6 +1,8 @@
+<%# The public map. Pins are approved work. Spots near families are rounded so a home is not exact. %>
 <%- include('../layouts/public-top') %>
 <%
   const initialPins = Array.isArray(locals.initialPins) ? locals.initialPins : null;
+  // Turns a pin date into a short date people can read.
   const formatPinDate = (iso) => {
     if (!iso) return null;
     const d = new Date(iso + 'T00:00:00Z');

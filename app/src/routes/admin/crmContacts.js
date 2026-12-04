@@ -8,22 +8,28 @@ const { id } = require('../../services/crmStaff');
 class Problem extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
+// Extra contacts and note edits for one inquiry.
+// Trims a text box. Too long, or empty when required, is rejected.
 const text = (value, max, required = false) => {
   if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) {
     throw new Problem(400, 'Check the required fields and their lengths.');
   }
   return value.trim();
 };
+// Loads the inquiry and locks it so two saves cannot pass each other.
 async function inquiry(client, inquiryId) {
   const r = await client.query('SELECT id, contact_id FROM inquiries WHERE id = $1 FOR UPDATE', [inquiryId]);
   if (!r.rowCount) throw new Problem(404, 'Inquiry not found.');
   return r.rows[0];
 }
+// A person may edit a note they wrote. Money notes need the money permission.
 const ownNote = (n, user) => hasPermission(user, 'crm:view_financials')
   || (!n.is_financial && n.author_user_id === user.id);
 
+// Builds the contact and note-edit routes.
 module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
   const router = express.Router();
+  // Runs a page, and turns a known problem into a short message.
   function route(fn) {
     return async (req, res, next) => {
       try {
@@ -41,6 +47,7 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
       }
     };
   }
+  // Lists the other people on this inquiry.
   router.get('/crm/:id/contacts', canViewCrm, route(async (req, res) => {
     const caseRow = await db.query(`SELECT i.id, c.full_name, c.email FROM inquiries i
       JOIN contacts c ON c.id = i.contact_id WHERE i.id = $1`, [req.params.id]);
@@ -55,6 +62,7 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
     res.render('admin/crm-contacts', { title: 'Additional contacts', inquiry: caseRow.rows[0],
       people: people.rows.slice(0, 20), more: people.rowCount > 20, page });
   }));
+  // Links a person by email. The same email is one contact, not two.
   router.post('/crm/:id/contacts', canViewCrm, requireCrmEdit, route(async (req, res) => {
     const email = text(req.body.email, 255, true).toLowerCase();
     const name = text(req.body.full_name || '', 150);
@@ -78,6 +86,7 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
     });
     res.redirect(303, '/admin/crm/' + req.params.id + '/contacts');
   }));
+  // Changes how this person is related, or removes the link. A stale page cannot overwrite a newer save.
   router.post('/crm/:id/contacts/:contactId', canViewCrm, requireCrmEdit, route(async (req, res) => {
     const contactId = id(req.params.contactId);
     const version = id(req.body.version_number);
@@ -101,6 +110,7 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
     });
     res.redirect(303, '/admin/crm/' + req.params.id + '/contacts');
   }));
+  // Updates the person's name, email, phone, or group.
   router.post('/crm/:id/contacts/:contactId/details', canViewCrm, requireCrmEdit, route(async (req, res) => {
     const contactId = id(req.params.contactId);
     if (!contactId) throw new Problem(400, 'Invalid contact.');
@@ -126,6 +136,7 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
     });
     res.redirect(303, '/admin/crm/' + req.params.id + '/contacts');
   }));
+  // Loads a note only if this person is allowed to edit it.
   async function note(client, req, lock = false) {
     const noteId = id(req.params.noteId);
     if (!noteId) throw new Problem(404, 'Note not found.');
@@ -135,10 +146,12 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
     if (!ownNote(r.rows[0], req.user)) throw new Problem(403, 'You can only edit notes you wrote.');
     return r.rows[0];
   }
+  // The edit page for one private note.
   router.get('/crm/:id/notes/:noteId/edit', canViewCrm, requireCrmEdit, route(async (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.render('admin/crm-note-edit', { title: 'Edit note', inquiryId: req.params.id, note: await note(db, req) });
   }));
+  // Saves the new note and keeps the old words.
   router.post('/crm/:id/notes/:noteId/edit', canViewCrm, requireCrmEdit, route(async (req, res) => {
     const body = text(req.body.note, 4000, true);
     const version = id(req.body.version_number);

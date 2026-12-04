@@ -93,6 +93,7 @@ const ICON_PATHS = {
   business_metrics: 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M10 20v-6h4v6',
   visit: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5',
 };
+// Draws a small line icon. The picture is our own, not from the user.
 const svg = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 /** Coloured square icon for an entry type (the list in app.js uses it too). */
 export function taskIcon(type, big = false) {
@@ -125,6 +126,7 @@ const USES = [
   ['donor_reports_only', 'SR&C reports to donors and partners (not the website)'],
   ['website_and_donor_reports', 'SR&C website and donor reports'],
 ];
+// The plain words for how a photo may be used. The narrowest use is the default.
 const useLabel = (key) => (USES.find(([k]) => k === key) || USES[0])[1];
 
 /** Tiny DOM helper: h('div', { class: 'x', onclick }, child, 'text'). */
@@ -144,6 +146,7 @@ export function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+// Today's date on this phone, written as 2026-12-03.
 function todayLocal() {
   const d = new Date();
   const pad = (n) => String(n).padStart(2, '0');
@@ -156,12 +159,15 @@ function todayLocal() {
 const TYPE_PROJECT_HINT = { wash_station: /wash/i, school_fees: /school/i, food_support: /food/i };
 const LAST_PROJECT_KEY = 'srca-field.lastProject.';
 
+// The project this person used last time for this kind of report.
 function readLastProject(type) {
   try { return globalThis.localStorage?.getItem(LAST_PROJECT_KEY + type) || null; } catch { return null; }
 }
+// Remembers that project for the next new report.
 function rememberProject(type, id) {
   try { globalThis.localStorage?.setItem(LAST_PROJECT_KEY + type, String(id)); } catch { /* private mode: fine */ }
 }
+// Picks a starting project: last time, the only project, or the one whose name matches.
 export function defaultProjectId(type, projects = []) {
   if (!type || !projects.length) return null;
   const last = readLastProject(type);
@@ -173,6 +179,7 @@ export function defaultProjectId(type, projects = []) {
 }
 
 let fieldSeq = 0;
+// One question, with its label and a short help line.
 function field(label, input, help) {
   const id = input.id || `f${++fieldSeq}`;
   input.id = id;
@@ -261,6 +268,7 @@ export function renderForm(root, opts) {
     }
     showProject();
   }
+  // Shows the picked project, or the full list when the worker taps Change.
   function showProject() {
     const p = (ref?.projects || []).find((x) => String(x.id) === projectSel.value);
     const showLine = wizard && !projectPicked && Boolean(p);
@@ -279,6 +287,7 @@ export function renderForm(root, opts) {
   const peopleField = field('People served', peopleIn);
   steps[1].append(projectLine, projectField, typeBox, peopleField);
 
+  // Draws the extra questions for this kind of report.
   function renderTypeFields() {
     // Remember what was typed before switching types so nothing is lost by a mis-tap.
     collectDetails();
@@ -312,6 +321,7 @@ export function renderForm(root, opts) {
     if (readOnly) typeBox.querySelectorAll('input,select').forEach((el) => { el.disabled = true; });
   }
 
+  // Reads those extra answers into the report.
   function collectDetails() {
     for (const el of typeBox.querySelectorAll('[data-key]')) {
       const key = el.dataset.key;
@@ -329,11 +339,13 @@ export function renderForm(root, opts) {
   steps[3].append(h('fieldset', {}, h('legend', {}, 'Location'), gpsStatus, gpsBtn), more);
   more.append(field('Place name (if the map can\'t find you)', placeIn));
 
+  // Says whether a map spot was saved.
   function showGps() {
     gpsStatus.textContent = state.latitude !== null
       ? 'Location saved ✓'
       : 'No GPS yet. Type a place name below if GPS does not work.';
   }
+  // Asks the phone where it is. If that fails, a place name is enough.
   function captureGps() {
     if (!navigator.geolocation) { gpsStatus.textContent = 'This phone has no GPS. Type a place name below.'; return; }
     gpsStatus.textContent = 'Getting location… (stand outside if you can)';
@@ -360,6 +372,7 @@ export function renderForm(root, opts) {
   const photoSection = h('fieldset', {}, h('legend', {}, 'Photos (optional)'), photoList);
   steps[2].append(photoSection);
 
+  // Draws each photo, who is in it, and whether it has been sent.
   function drawPhotos() {
     photoList.replaceChildren();
     const all = [...existingPhotos.filter((p) => !state.removed.has(p.photo_uuid)), ...state.newPhotos];
@@ -458,6 +471,7 @@ export function renderForm(root, opts) {
     return out;
   }
 
+  // Shows what to fix, and scrolls to that list.
   function showErrors(list) {
     if (!list.length) { errorBox.hidden = true; return; }
     errorBox.replaceChildren(h('strong', {}, 'Please fix:'), h('ul', {}, list.map((e) => h('li', {}, e.msg))));
@@ -682,6 +696,7 @@ function buildConsentPanel(onPhoto) {
     h('strong', {}, 'Drop a photo here'),
     h('span', { id: 'dz-rules', class: 'help' }, 'JPEG, PNG or WebP, up to 20 MB. This phone crops it to 4:3 and makes it smaller.'),
     pickBtn);
+  // Shows a photo problem, or hides the message.
   const showDzError = (msg) => { dzError.textContent = msg || ''; dzError.hidden = !msg; };
   let busy = false;
   for (const ev of ['dragenter', 'dragover']) {
@@ -697,6 +712,7 @@ function buildConsentPanel(onPhoto) {
     await takeFile(file, c);
   });
 
+  // Reads the permission answers. Missing answers keep the camera shut.
   function consent() {
     // Receipts and finished stations have nobody in them: no person consent needed.
     if (receiptRadio.checked) return { no_people: true, kind: 'receipt' };
@@ -723,6 +739,7 @@ function buildConsentPanel(onPhoto) {
     if (c.is_minor && !(c.guardian_agrees && c.guardian_name && c.guardian_relationship)) return null;
     return c;
   }
+  // Shows the people questions only when needed, and opens the camera only when the answers are complete.
   function refresh() {
     peopleBlock.hidden = !peopleYes.checked;
     guardianBlock.hidden = !minorBox.checked;
@@ -741,12 +758,14 @@ function buildConsentPanel(onPhoto) {
   panel.addEventListener('input', refresh);
   panel.addEventListener('change', refresh);
 
+  // When a photo is chosen, keep it with the permission answers.
   const handleFile = (input) => async () => {
     const file = input.files && input.files[0];
     input.value = '';
     const c = consent();
     if (file && c) await takeFile(file, c);
   };
+  // Checks the photo, then hands it over to shrink and save.
   async function takeFile(file, c) {
     if (busy) return;
     const problem = photoFileProblem(file);
@@ -764,6 +783,7 @@ function buildConsentPanel(onPhoto) {
   cameraIn.addEventListener('change', handleFile(cameraIn));
   galleryIn.addEventListener('change', handleFile(galleryIn));
 
+  // Clears the permission answers so the next photo starts fresh. The narrowest use is picked again.
   panel.reset = () => {
     for (const el of [peopleYes, receiptRadio, siteRadio, consentBox, minorBox, guardianBox, pendingConsent, onlyPerson]) el.checked = false;
     consentTime.value = '';

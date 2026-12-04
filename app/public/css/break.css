@@ -1,0 +1,220 @@
+/* Public break pages (404, 500, expired form, no access).
+   Forest #0B1E1B, leaf #1F6B45, sand #F4F1E8. The lockup carries its own gold.
+   Brand v3 does not use an ochre UI accent. */
+
+.break {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--sand, #F4F1E8);
+  color: var(--forest, #0B1E1B);
+  font-family: var(--font-body, Montserrat, "Montserrat Fallback", Arial, system-ui, sans-serif);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.break-skip {
+  position: absolute;
+  left: 16px;
+  top: 0;
+  transform: translateY(-120%);
+  z-index: 40;
+  background: #fff;
+  color: var(--forest, #0B1E1B);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.break-skip:focus { transform: none; top: 12px; }
+
+.break :focus { outline: none; }
+.break :focus-visible {
+  outline: 3px solid var(--leaf, #1F6B45);
+  outline-offset: 3px;
+}
+.break-hero :focus-visible,
+.break-foot :focus-visible { outline-color: var(--pale-leaf, #D7E8D4); }
+
+.break-wrap {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+}
+
+.break-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+.break-bar__inner {
+  width: min(1440px, 100%);
+  margin: 0 auto;
+  min-height: 76px;
+  padding: 8px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+}
+.break-brand { display: flex; align-items: center; min-height: 44px; }
+.break-brand img { height: 52px; width: auto; }
+.break-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.break-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--forest, #0B1E1B);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.break-nav a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+
+.break-hero {
+  background:
+    radial-gradient(ellipse at 85% 0%, rgba(31, 107, 69, 0.55), transparent 52%),
+    var(--forest, #0B1E1B);
+  color: var(--sand, #F4F1E8);
+  padding: 56px 0 64px;
+}
+.break-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  background: var(--sand, #F4F1E8);
+  color: var(--forest, #0B1E1B);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.break-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--leaf, #1F6B45);
+}
+.break-hero h1 {
+  margin: 0 0 16px;
+  max-width: 16ch;
+  font-family: var(--font-display, "League Spartan", "League Spartan Fallback", Arial, sans-serif);
+  font-size: clamp(2.5rem, 1.2rem + 4vw, 4.5rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 0.96;
+  color: #fff;
+}
+.break-lead {
+  margin: 0;
+  max-width: 38rem;
+  font-size: 1.15rem;
+  line-height: 1.5;
+  color: var(--sand, #F4F1E8);
+}
+.break-actions { margin: 28px 0 0; }
+.break-btn,
+.break-stop button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 16px 12px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--leaf, #1F6B45);
+  color: var(--sand, #F4F1E8);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+.break-btn:hover,
+.break-stop button:hover { background: #164D32; color: var(--sand, #F4F1E8); }
+.break-btn__go {
+  display: grid;
+  place-items: center;
+}
+.break-btn__go svg { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: no-preference) {
+  .break-btn__go { transition: transform 0.35s ease; }
+  .break-btn:hover .break-btn__go { transform: translateX(4px); }
+}
+
+.break-next {
+  background: var(--sand, #F4F1E8);
+  padding: 48px 0 64px;
+}
+.break-next h2 {
+  margin: 0 0 20px;
+  font-family: var(--font-display, "League Spartan", "League Spartan Fallback", Arial, sans-serif);
+  font-size: clamp(1.75rem, 1.2rem + 1.5vw, 2.5rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--forest, #0B1E1B);
+}
+.break-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.break-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 88px;
+  padding: 16px 18px;
+  background: #fff;
+  color: var(--forest, #0B1E1B);
+  border-radius: 18px;
+  border-top: 4px solid var(--leaf, #1F6B45);
+  text-decoration: none;
+}
+.break-card:hover { color: var(--forest, #0B1E1B); background: #fff; }
+.break-card__label {
+  font-family: var(--font-display, "League Spartan", "League Spartan Fallback", Arial, sans-serif);
+  font-size: 1.35rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.break-card__note { color: var(--slate, #4F5F58); font-size: 0.95rem; }
+
+.break-stop { margin: 28px 0 0; }
+.break-stop button { background: #fff; color: var(--forest, #0B1E1B); border: 2px solid var(--leaf, #1F6B45); }
+.break-stop button:hover { background: var(--pale-leaf, #D7E8D4); color: var(--forest, #0B1E1B); }
+
+.break-foot {
+  background: var(--forest, #0B1E1B);
+  color: var(--sand, #F4F1E8);
+  padding: 48px 0 28px;
+}
+.break-mark {
+  display: block;
+  width: min(420px, 100%);
+  height: auto;
+  margin: 0 0 16px;
+}
+.break-foot p { margin: 0 0 8px; color: var(--pale-leaf, #D7E8D4); }
+.break-legal { font-size: 0.9rem; }
+
+@media (min-width: 720px) {
+  .break-cards { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 980px) {
+  .break-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .break-wrap { width: min(1120px, calc(100% - 32px)); }
+  .break-bar__inner { padding: 8px 16px; }
+  .break-brand img { height: 44px; }
+  .break-hero { padding: 40px 0 48px; }
+}

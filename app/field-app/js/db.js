@@ -20,10 +20,12 @@ const DB_VERSION = 2; // 2: adds the notes store
 
 let dbPromise = null;
 
+// Opens the phone's saved box. The first time, it makes shelves for reports, photos, and notes.
 function open() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
+    // First open, or after an update: make any shelf that is missing. Do not wipe what is already saved.
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('entries')) {
@@ -75,6 +77,7 @@ async function withStores(names, mode, fn) {
   });
 }
 
+// Uses one shelf, with the same wait-until-saved rules as using several.
 function withStore(name, mode, fn) {
   return withStores(name, mode, fn);
 }

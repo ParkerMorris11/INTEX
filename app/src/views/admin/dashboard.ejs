@@ -5,9 +5,13 @@
   means the query failed and shows "Unavailable" rather than zero.
 %>
 <%
+  // True when we have a real number to show.
   function isAvail(n) { return n !== null && n !== undefined && !Number.isNaN(Number(n)); }
+  // Shows the number with commas, or the word Unavailable.
   function show(n) { return isAvail(n) ? Number(n).toLocaleString('en-US') : 'Unavailable'; }
+  // Turns a date into a short date people can read.
   function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'no approvals yet'; }
+  // Turns a date into a short date people can read.
   function fmtShortDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'; }
 
   const inquiryStatusSummary = locals.inquiryStatusSummary;
@@ -31,6 +35,7 @@
     'Other': '#9DB8A4',
   };
 
+  // Picks the color chip for this status.
   function statusBadgeClass(st) {
     if (st === 'New') return 'badge-blue';
     if (st === 'Contacted') return 'badge-amber';

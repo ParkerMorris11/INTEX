@@ -5,10 +5,12 @@ const db = require('../../config/db');
 const { requirePermission } = require('../../middleware/permissions');
 const cmsSections = require('../../services/cmsSections');
 
+// Staff pages for the words and pictures on the public site. A draft is not live until someone publishes it.
 module.exports = function cmsSectionsRouter({ flash, notFound }) {
   const router = express.Router();
   const canAccessCms = requirePermission('cms:edit', 'cms:publish');
 
+  // Turns a known problem into a page the staff person can read.
   function handleError(req, res, err, fallbackRedirect = '/admin/site') {
     if (err instanceof cmsSections.CmsError) {
       if (err.status === 404) return notFound(res, err.message);
@@ -32,6 +34,7 @@ module.exports = function cmsSectionsRouter({ flash, notFound }) {
     throw err;
   }
 
+  // The list of page sections, with a simple filter.
   router.get('/site', canAccessCms, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
@@ -82,6 +85,7 @@ module.exports = function cmsSectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Adds a new section as a draft.
   router.post('/site/sections', requirePermission('cms:edit'), async (req, res, next) => {
     try {
       const created = await cmsSections.createSection(req, req.body);
@@ -92,6 +96,7 @@ module.exports = function cmsSectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Shows the draft the way a visitor would see it.
   router.get('/site/:key/preview', canAccessCms, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
@@ -115,6 +120,7 @@ module.exports = function cmsSectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Older saved copies of this section.
   router.get('/site/:key/history', canAccessCms, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
@@ -132,6 +138,7 @@ module.exports = function cmsSectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Saves the draft. Visitors still see the published copy.
   router.post('/site/:key/draft', requirePermission('cms:edit'), async (req, res, next) => {
     try {
       const updated = await cmsSections.saveDraft(req, req.params.key, req.body);
@@ -142,6 +149,7 @@ module.exports = function cmsSectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Moves the draft up or down. Publish to make the new order live.
   router.post('/site/:key/move', requirePermission('cms:edit'), async (req, res, next) => {
     try {
       const { section, moved } = await cmsSections.moveDraftOrder(req, req.params.key, req.body && req.body.direction, req.body);
@@ -154,6 +162,7 @@ module.exports = function cmsSectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Makes the draft the live copy.
   router.post('/site/:key/publish', requirePermission('cms:publish'), async (req, res, next) => {
     try {
       const { section, noop } = await cmsSections.publishSection(req, req.params.key, req.body);
@@ -166,6 +175,7 @@ module.exports = function cmsSectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Takes the section off the live site. The draft stays.
   router.post('/site/:key/unpublish', requirePermission('cms:publish'), async (req, res, next) => {
     try {
       const { section, noop } = await cmsSections.unpublishSection(req, req.params.key, req.body);
@@ -178,6 +188,7 @@ module.exports = function cmsSectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Hides the section from the editor list.
   router.post('/site/:key/archive', canAccessCms, async (req, res, next) => {
     try {
       const canPublish = Boolean(res.locals.can && res.locals.can('cms:publish'));
@@ -189,6 +200,7 @@ module.exports = function cmsSectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Puts an older saved copy back.
   router.post('/site/:key/rollback/:revisionId', requirePermission('cms:publish'), async (req, res, next) => {
     try {
       const updated = await cmsSections.rollbackSection(req, req.params.key, req.params.revisionId, req.body);

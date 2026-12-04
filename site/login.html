@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in — Solomon Rise &amp; Care</title>
+  <meta name="description" content="Staff sign in for the Solomon Rise and Care dashboard, or the lighter sign in for the field app." />
+  <link rel="icon" href="brand/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/site.css?v=logo" />
+</head>
+<body class="involve">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="topbar">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="index.html" aria-label="Solomon Rise and Care, home">
+        <img src="brand/logo-full.svg?v=full" alt="Solomon Rise and Care" />
+      </a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-label="Open menu">
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true"><path d="M0 1h18M0 6h18M0 11h18" stroke="#0b1e1b" stroke-width="1.6"/></svg>
+      </button>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="index.html#about">About</a>
+        <a href="index.html#programs">What we do</a>
+        <a href="index.html#need">The need</a>
+        <a href="give.html">Get involved</a>
+        <a href="index.html#contact">Contact</a>
+        <a class="menu-only" href="login.html" aria-current="page">Sign in</a>
+      </div>
+      <div class="nav-end">
+        <a class="nav-signin" href="login.html" aria-current="page">Sign in</a>
+        <a class="btn" href="give.html">Give <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+      </div>
+    </nav>
+  </div>
+
+  <main class="involve-main" id="main">
+    <form class="involve-board" data-signin>
+      <div class="involve-copy">
+        <span class="pill"><i class="dot"></i> Sign in</span>
+        <h1>For the team, not the public</h1>
+        <p class="lede">Staff open the dashboard. Field staff on a phone use the lighter sign in, then keep working if the signal drops.</p>
+        <fieldset class="paths">
+          <legend>Which sign in</legend>
+          <label class="path">
+            <input type="radio" name="entry" value="staff" checked />
+            <span>
+              <strong>Staff sign in</strong>
+              <small>The dashboard: inquiries, review, and the website.</small>
+            </span>
+          </label>
+          <label class="path">
+            <input type="radio" name="entry" value="field" />
+            <span>
+              <strong>Field sign in</strong>
+              <small>The phone app. Sign in with signal, then save entries offline.</small>
+            </span>
+          </label>
+        </fieldset>
+      </div>
+      <div class="involve-fields">
+        <label>Email<input type="email" name="email" required autocomplete="username" inputmode="email" autocapitalize="none" /></label>
+        <label>Password<input type="password" name="password" required autocomplete="current-password" /></label>
+        <p class="signin-note">This preview does not check a password. It opens the matching screen. A forgotten password is reset by an SR&amp;C admin.</p>
+        <button class="btn" type="submit">Continue <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+      </div>
+    </form>
+  </main>
+
+  <footer class="footer involve-foot">
+    <div class="wrap">
+      <div class="legal">
+        <span>© 2026 Solomon Rise &amp; Care Association · Honiara, Solomon Islands</span>
+        <nav aria-label="Footer">
+          <a href="index.html">Home</a>
+          <a href="give.html">Get involved</a>
+          <button type="button" data-top>Back to top</button>
+        </nav>
+      </div>
+    </div>
+  </footer>
+  <script src="js/site.js"></script>
+</body>
+</html>

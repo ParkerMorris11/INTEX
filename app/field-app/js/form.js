@@ -656,7 +656,7 @@ function buildConsentPanel(onPhoto) {
     field('Guardian name', guardianName),
     field('How are you family to the child?', guardianRel));
   const peopleBlock = h('div', {},
-    h('label', { class: 'check' }, consentBox, h('span', {}, 'I asked, and they said yes to SR&C using this photo')),
+    h('label', { class: 'check' }, consentBox, h('span', {}, 'They said yes. SR&C may use this photo.')),
     h('label', { class:'check' }, onlyPerson, h('span', {}, 'Only one person is in this photo, the one named below')),
     h('p', { class:'help' }, 'Group photos stay private until staff check that everyone in the photo said yes.'),
     field('Name of person in photo', nameIn),
@@ -676,7 +676,9 @@ function buildConsentPanel(onPhoto) {
   // Tap or drop a photo here. Rules are shown up front so nobody is surprised by an error.
   const dzError = h('p', { class: 'dz-error', role: 'alert', hidden: true });
   const dropzone = h('div', { class: 'dropzone', onclick: () => { if (!pickBtn.disabled) galleryIn.click(); } },
-    h('span', { class: 'dz-icon', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V5M8 9l4-4 4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>' }),
+    h('span', { class: 'dz-icon-row' },
+      h('span', { class: 'dz-icon', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V5M8 9l4-4 4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>' }),
+      h('span', { class: 'dz-icon-word' }, 'Photo')),
     h('strong', {}, 'Drop a photo here'),
     h('span', { id: 'dz-rules', class: 'help' }, 'JPEG, PNG or WebP, up to 20 MB. This phone crops it to 4:3 and makes it smaller.'),
     pickBtn);

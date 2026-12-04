@@ -46,6 +46,7 @@ const { isAdminUser, hasPermission, forbidden, requireLogin } = require('../../m
 const { loginLimiter, passwordLimiter } = require('../../middleware/rateLimit');
 const { passwordProblem } = require('../../services/passwordRules');
 const csrf = require('../../middleware/csrf');
+const { applyFieldCsp } = require('../../middleware/fieldCsp');
 
 const router = express.Router();
 
@@ -85,6 +86,9 @@ router.use(['/login', '/field/login', '/mfa', '/api/auth', '/logout', '/account'
   res.set('Cache-Control', 'no-store');
   next();
 });
+
+// Field sign-in and field MFA must not inherit the main site's Google Fonts CSP.
+router.use(applyFieldCsp);
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -651,6 +655,7 @@ function renderPassword(req, res, { error = null, changed = false } = {}) {
     error,
     changed,
     required: Boolean(req.user && req.user.mustChangePassword),
+    entry: req.session.loginEntry === 'field' ? 'field' : 'desktop',
     backHref: isAdminUser(req.user) ? '/admin' : '/field/',
   });
 }

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Get involved — Solomon Rise &amp; Care</title>
+  <meta name="description" content="Tell Solomon Rise and Care how you want to help: as a donor, a university, or a business. This page does not take a payment." />
+  <link rel="icon" href="brand/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/site.css?v=logo" />
+</head>
+<body class="involve">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="topbar">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="index.html" aria-label="Solomon Rise and Care, home">
+        <img src="brand/logo-full.svg?v=full" alt="Solomon Rise and Care" />
+      </a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-label="Open menu">
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true"><path d="M0 1h18M0 6h18M0 11h18" stroke="#0b1e1b" stroke-width="1.6"/></svg>
+      </button>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="index.html#about">About</a>
+        <a href="index.html#programs">What we do</a>
+        <a href="index.html#need">The need</a>
+        <a href="give.html" aria-current="page">Get involved</a>
+        <a href="index.html#contact">Contact</a>
+        <a class="menu-only" href="login.html">Sign in</a>
+      </div>
+      <div class="nav-end">
+        <a class="nav-signin" href="login.html">Sign in</a>
+        <a class="btn" href="give.html">Give <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+      </div>
+    </nav>
+  </div>
+
+  <main class="involve-main" id="main">
+    <form class="involve-board" data-inquiry>
+      <div class="involve-copy">
+        <span class="pill"><i class="dot"></i> Get involved</span>
+        <h1>Help families in the Solomon Islands</h1>
+        <p class="lede">Pick the way that fits you. A person on the team replies. We do not take payment on this page.</p>
+        <fieldset class="paths">
+          <legend>How you want to help</legend>
+          <label class="path">
+            <input type="radio" name="path" value="donor" checked />
+            <span>
+              <strong>Give as a donor</strong>
+              <small>We don’t take gifts online yet. Tell us how you’d like to help.</small>
+            </span>
+          </label>
+          <label class="path">
+            <input type="radio" name="path" value="university" />
+            <span>
+              <strong>Partner as a university</strong>
+              <small>Students and teachers can work on real problems in the Solomon Islands.</small>
+            </span>
+          </label>
+          <label class="path">
+            <input type="radio" name="path" value="business" />
+            <span>
+              <strong>Partner as a business</strong>
+              <small>Sponsor a project, share a skill, or help a local business grow.</small>
+            </span>
+          </label>
+        </fieldset>
+      </div>
+
+      <div class="involve-fields">
+        <p class="note" role="status">Recorded in this browser only. Nothing was sent.</p>
+        <div class="field-row">
+          <label>Name<input name="name" required autocomplete="name" /></label>
+          <label>Email<input type="email" name="email" required autocomplete="email" /></label>
+        </div>
+        <label class="org-field">
+          <span class="for-uni">University or school</span>
+          <span class="for-biz">Organization</span>
+          <input name="organization" autocomplete="organization" />
+        </label>
+        <label class="give-range">Giving range, in US dollars
+          <select name="giving_range">
+            <option value="">Prefer not to say</option>
+            <option>Under $100</option>
+            <option>$100 – $499</option>
+            <option>$500 – $999</option>
+            <option>$1,000 – $4,999</option>
+            <option>$5,000 – $9,999</option>
+            <option>$10,000+</option>
+            <option>Not sure yet</option>
+          </select>
+        </label>
+        <label>Note<textarea name="note" rows="3" required></textarea></label>
+        <label class="consent">
+          <input type="checkbox" name="consent" value="yes" required />
+          <span>Yes, SR&amp;C may contact me about this note. We never sell this information.</span>
+        </label>
+        <button class="btn" type="submit">Send inquiry <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+      </div>
+      <p id="access" class="access-note">Privacy: this page does not take a payment. On this preview the note stays in the browser. A full privacy notice is not published yet.</p>
+    </form>
+  </main>
+
+  <footer class="footer involve-foot">
+    <div class="wrap">
+      <div class="legal">
+        <span>© 2026 Solomon Rise &amp; Care Association · Honiara, Solomon Islands</span>
+        <nav aria-label="Footer">
+          <a href="tel:+6777150132">+677 715 0132</a>
+          <a href="mailto:solomonriseandcare@gmail.com">Email</a>
+          <a href="index.html">Home</a>
+          <button type="button" data-top>Back to top</button>
+        </nav>
+      </div>
+    </div>
+  </footer>
+  <script src="js/site.js"></script>
+</body>
+</html>

@@ -42,13 +42,13 @@ let ref = null;  // cached reference data (projects, pillars)
 // ---------------------------------------------------------------------------
 function syncBadge(e) {
   if (e.sync_state === 'conflict') return ['Conflict', 'conflict'];
-  if (e.sync_state === 'locked') return ['Approved. Your change was not saved.', 'review'];
+  if (e.sync_state === 'locked') return ['Approved. Not saved.', 'review'];
   // 'error' on a sent entry = a rejected photo (needs the user). On an unsent
   // entry it is a network failure that retries by itself, so it stays "Saved on phone".
   if (e.sync_state === 'error' && e.server_id && !e.dirty) return ['Please check', 'conflict'];
   if (e.review_status === 'returned' && !e.dirty) return ['Please check', 'review'];
   if (e.sync_state === 'needs_fix') return ['Please check', 'review'];
-  if (e.sync_state === 'photos_waiting') return ['Entry sent · photos waiting', 'syncing'];
+  if (e.sync_state === 'photos_waiting') return ['Sent. Photos wait.', 'syncing'];
   if (e.sync_state === 'syncing') return ['Sending…', 'syncing'];
   if (e.server_id && !e.dirty && e.sync_state === 'synced') return ['Sent', 'synced'];
   return ['Saved on phone', 'saved'];
@@ -58,13 +58,13 @@ function reviewBadge(e) {
   if (!e.server_id) return null;
   if (e.review_status === 'approved') return ['Approved', 'approved'];
   if (e.review_status === 'returned') return ['Please fix this one', 'returned'];
-  return ['Waiting for a leader to check it', 'pending'];
+  return ['Not checked yet', 'pending'];
 }
 
 /**
  * True when the worker must do something with this entry: a leader sent it
  * back, the server refused it, a photo failed, or two copies disagree. These
- * go in the yellow "Needs fixing" box at the top so nobody has to hunt for them.
+ * go in the "Needs fixing" box at the top so nobody has to hunt for them.
  */
 function needsFix(e) {
   if (e.sync_state === 'conflict' || e.sync_state === 'needs_fix') return true;
@@ -116,7 +116,7 @@ async function renderHeader(s = sync.getState()) {
   } else if (failedPhotoCount) {
     pendingEl.textContent = `${failedPhotoCount} photo${failedPhotoCount === 1 ? '' : 's'} need attention`;
   } else {
-    pendingEl.textContent = 'All your work is sent ✓';
+    pendingEl.textContent = 'All your work is sent.';
   }
   // When the app last checked in with the office. Useful when signal is rare and data is prepaid.
   if (s.lastSyncAt) pendingEl.textContent += ` · Last checked ${whenText(s.lastSyncAt)}`;
@@ -125,10 +125,10 @@ async function renderHeader(s = sync.getState()) {
   banner.replaceChildren();
   if (!navigator.onLine) {
     banner.classList.add('offline');
-    banner.append('No internet. Keep working. Your work is saved on this phone.');
+    banner.append('No net. Keep working. Work stays on this phone.');
   } else if (s.signedOut) {
     banner.classList.add('warn');
-    banner.append('Please sign in again to send your work. ',
+    banner.append('Please sign in again to send work. ',
       h('a', { href: '/field/login' }, 'Sign in'));
   } else if (s.message && s.message !== 'All caught up.') {
     banner.classList.add('info');
@@ -153,9 +153,12 @@ const EMPTY_ART = {
 
 /** A friendly card: picture, short title, one plain sentence, and (optionally) one big button. */
 function emptyState(kind, title, text, action) {
+  const iconWord = kind === 'es-offline' ? 'Off' : kind === 'es-caught' ? 'OK' : 'New';
   return h('section', { class: `empty-state ${kind}`, 'aria-label': title },
-    h('span', { class: 'es-art', 'aria-hidden': 'true',
-      html: `<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${EMPTY_ART[kind === 'es-offline' ? 'offline' : kind === 'es-caught' ? 'caughtUp' : 'drafts']}</svg>` }),
+    h('div', { class: 'es-art-row' },
+      h('span', { class: 'es-art', 'aria-hidden': 'true',
+        html: `<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${EMPTY_ART[kind === 'es-offline' ? 'offline' : kind === 'es-caught' ? 'caughtUp' : 'drafts']}</svg>` }),
+      h('span', { class: 'icon-word' }, iconWord)),
     h('h3', {}, title),
     h('p', {}, text),
     action ? h('a', { class: 'btn primary', href: '#/new' }, action) : null);
@@ -181,7 +184,7 @@ async function showList() {
 
   const toFix = entries.filter(needsFix);
   const fixBox = toFix.length ? h('section', { class: 'fix-box', 'aria-labelledby': 'fix-title' },
-    h('h2', { id: 'fix-title' }, `⚠ ${toFix.length} ${toFix.length === 1 ? 'needs' : 'need'} fixing`),
+    h('h2', { id: 'fix-title' }, `Fix: ${toFix.length} ${toFix.length === 1 ? 'needs' : 'need'} a fix`),
     h('ul', {}, toFix.map((e) => h('li', {},
       h('a', { href: entryHref(e) },
         h('strong', {}, TYPES[e.data.entry_type]?.label || 'Entry'),
@@ -189,7 +192,7 @@ async function showList() {
         h('span', {}, fixReason(e)),
         h('span', { class: 'fix-go' }, 'Tap to fix ›')))))) : null;
 
-  // Entries in the yellow "needs fixing" box above are not listed a second time.
+  // Entries in the "needs fixing" box above are not listed a second time.
   const items = entries.filter((e) => !needsFix(e)).map((e) => {
     const [sLabel, sClass] = syncBadge(e);
     const rb = reviewBadge(e);
@@ -219,14 +222,14 @@ async function showList() {
   }
 
   const offlineCard = navigator.onLine ? null
-    : emptyState('es-offline', 'You are offline', 'You are offline — entries save on this phone and sync later.');
+    : emptyState('es-offline', 'No net', 'No net. Work stays on your phone. It sends later.');
   let queueCard = null;
   if (me && entries.length === 0 && !toFix.length) {
     queueCard = emptyState('es-drafts', 'No saved drafts yet', 'Nothing is saved on this phone yet. Start your first entry.', 'Record a new entry');
   } else if (me && !toFix.length) {
     const { count, photoCount } = await sync.pendingSummary(me.id);
     if (!count && !photoCount) {
-      queueCard = emptyState('es-caught', 'All caught up', 'All caught up — nothing waiting to sync.', 'Record a new entry');
+      queueCard = emptyState('es-caught', 'All caught up', 'All sent. Nothing waits.', 'Record a new entry');
     }
   }
 
@@ -249,7 +252,7 @@ async function showList() {
 async function showForm(localId) {
   if (!me) {
     // Every entry must be tagged with a real user id, so the first sign-in must happen online.
-    main.replaceChildren(h('p', { class: 'empty' }, 'Sign in once while you have signal. After that, the app works offline.'),
+    main.replaceChildren(h('p', { class: 'empty' }, 'Sign in once when you have net. Then you can work with no net.'),
       h('a', { class: 'btn primary big', href: '/field/login' }, 'Sign in'));
     return;
   }
@@ -310,14 +313,15 @@ async function showForm(localId) {
 }
 
 /** Shown right after Save: one big tick, plain words, two big buttons. */
-function showSaved(kind) {
+function showSaved() {
   const online = navigator.onLine;
+  const savedLead = 'Saved on this phone. It will send when you have signal.';
   main.replaceChildren(h('section', { class: 'saved', 'aria-labelledby': 'saved-title' },
-    h('p', { class: 'saved-tick', 'aria-hidden': 'true' }, '✓'),
-    h('h2', { id: 'saved-title', tabindex: '-1' }, kind === 'edit' ? 'Changes saved' : 'Saved on your phone'),
-    h('p', {}, online
-      ? 'It is sending now. You can keep working.'
-      : 'No internet now. It will send by itself when you have internet.'),
+    h('p', { id: 'saved-title', class: 'saved-lead', tabindex: '-1' }, savedLead),
+    h('div', { class: 'saved-head', 'aria-hidden': 'true' },
+      h('span', { class: 'saved-tick' }, '✓'),
+      h('span', { class: 'saved-word' }, 'Saved')),
+    online ? h('p', { class: 'saved-more' }, 'It is sending now. You can keep working.') : null,
     h('a', { class: 'btn primary big', href: '#/new' }, '+ Add another'),
     h('a', { class: 'btn secondary big', href: '#/' }, 'Done')));
   main.querySelector('#saved-title')?.focus();

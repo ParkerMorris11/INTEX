@@ -8,7 +8,7 @@
     description - short summary for search engines
     active      - which nav section is current ('home', 'work', 'businesses', 'map', 'accountability', 'about', 'involved', 'contact')
     loadMap     - true on pages that show the Leaflet map (adds its CSS)
-    quoteFont   - true on pages with a pull quote (adds Fraunces italic 600)
+    quoteFont   - true on pages with a pull quote (adds Montserrat italic 600)
     stats       - live stats object (Home and Accountability pass this today)
     proofStats  - live stats object for the phone menu proof strip (optional)
     heroHeader  - true on a page whose first block is a dark hero (Home). In full mode the
@@ -24,9 +24,9 @@
   const isPage = (href) => currentPath === href;
   const isWorkSection = active === 'work' || active === 'businesses';
 
-  // Fonts follow brand kit v2 "decision C". Fraunces italic is only for pull quotes,
-  // so pages without one skip it (about 23 KB less). A page sets quoteFont: true to load it.
-  const fontFamilies = 'family=League+Spartan:wght@700&family=Montserrat:wght@400..700' + (locals.quoteFont ? '&family=Fraunces:ital,opsz,wght@1,36,600' : '');
+  // Fonts follow brand kit v3: League Spartan headings and Montserrat body. A pull quote
+  // uses Montserrat italic 600, so pages without one skip that file. Set quoteFont: true to load it.
+  const fontFamilies = 'family=League+Spartan:wght@500;700&family=Montserrat:' + (locals.quoteFont ? 'ital,wght@0,400..700;1,600' : 'wght@400..700');
 
   const workLinks = [
     { href: '/our-work/education', label: 'Education', swatch: 'edu' },
@@ -76,36 +76,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= pageTitle %></title>
   <meta name="description" content="<%= pageDesc %>">
-  <meta name="theme-color" content="#0B3A7E">
+  <meta name="theme-color" content="#0B1E1B">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <!-- Brand fonts (brand kit v2 decision C): only the --font-display / --font-body tokens pick fonts,
-       so switching pairing is a token change in tokens.css (see docs/branding/README.md). -->
+  <!-- Brand fonts (brand kit v3): League Spartan headings, Montserrat body. Pairing lives in tokens.css. -->
   <% if (siteMode === 'full') { %>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="<%- fontsHref %>">
   <% } %>
   <% const assetQ = locals.assetVersion ? '?v=' + locals.assetVersion : ''; %>
+  <% if (locals.homePreview) { %>
+  <link rel="stylesheet" href="/css/home-preview.css<%= assetQ %>">
+  <% } else { %>
   <link rel="stylesheet" href="/css/tokens.css<%= assetQ %>">
   <link rel="stylesheet" href="/css/public.css<%= assetQ %>">
+  <% } %>
   <% if (locals.loadMap) { %>
   <!-- Leaflet 1.9.4, pinned with an integrity hash so a changed CDN file is refused -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
   <% } %>
 </head>
-<body>
+<body<% if (locals.homePreview) { %> class="home-preview"<% } %>>
   <a class="skip-link" href="#main">Skip to main content</a>
+  <% if (!locals.homePreview) { %>
   <header class="site-header"<% if (locals.heroHeader) { %> data-hero<% } %>>
     <div class="container header-inner">
       <a class="brand" href="/"<% if (isPage('/')) { %> aria-current="page"<% } %>>
         <span class="brand__img brand__img--color">
           <picture>
-            <source media="(min-width: 1100px)" srcset="/img/brand/srca-logo-horizontal-solomon-flag.svg" width="210" height="64">
-            <img src="/img/brand/srandc-short-horizontal-solomon-flag.svg" alt="Solomon Rise &amp; Care Association home" width="92" height="44">
+            <source media="(min-width: 1100px)" srcset="/img/brand/srca-logo-horizontal-color.svg" width="210" height="64">
+            <img src="/img/brand/srandc-short-horizontal-color.svg" alt="Solomon Rise &amp; Care Association home" width="92" height="44">
           </picture>
         </span>
         <%# White copy of the logo for the dark looks (over the hero, open menus). Decorative: the colour one carries the name. %>
@@ -133,11 +137,11 @@
             </li>
           <% }) %>
         </ul>
-        <a class="btn btn--donate header-donate" href="/get-involved"<% if (isPage('/get-involved')) { %> aria-current="page"<% } %>>Give or partner</a>
+        <a class="btn btn--donate header-donate" href="/get-involved"<% if (isPage('/get-involved')) { %> aria-current="page"<% } %>>Give or partner <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
       </nav>
 
       <%# Phone and tablet: the same giving link, short, so it is not hidden inside the Menu panel. %>
-      <a class="btn btn--donate header-give" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Give</a>
+      <a class="btn btn--donate header-give" href="/get-involved/donor"<% if (isPage('/get-involved/donor')) { %> aria-current="page"<% } %>>Give <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
       <a class="menu-link" href="#footer-nav">Menu</a>
       <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="mobile-panel">
         <span class="nav-toggle__icon" aria-hidden="true">
@@ -218,10 +222,11 @@
             <% } %>
           </div>
         <% } %>
-        <a class="btn btn--donate btn--block" href="/get-involved"<% if (isPage('/get-involved')) { %> aria-current="page"<% } %>>Give or partner</a>
+        <a class="btn btn--donate btn--block" href="/get-involved"<% if (isPage('/get-involved')) { %> aria-current="page"<% } %>>Give or partner <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
         <p class="mobile-panel__staff"><a href="/login"<% if (isPage('/login')) { %> aria-current="page"<% } %>>Staff sign in</a></p>
       </div>
     </div>
   </div>
 
   <main id="main" tabindex="-1">
+  <% } %>

@@ -1,9 +1,11 @@
 name: Admin completion checks
 on:
   push:
-    branches: ['feat/admin-*']
+    branches: ['feat/admin-*', 'cursor/staff-auth-brand-6638']
   pull_request:
-    branches: [main]
+    # main is the usual base. chore/brand-v3-express is the base of the
+    # stacked staff-auth PR, which otherwise matches neither filter.
+    branches: [main, 'chore/brand-v3-express']
 permissions:
   contents: read
 jobs:

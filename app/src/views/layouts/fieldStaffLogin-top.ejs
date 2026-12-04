@@ -1,0 +1,22 @@
+<%#
+  fieldStaffLogin-top.ejs — field sign-in / field MFA only (not staff /login).
+  Split layout: brand lockup on forest, form on sand. System font, no web fonts.
+%>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B1E1B">
+  <title><%= typeof title !== 'undefined' ? title : 'Sign in' %> · SR&amp;C</title>
+  <link rel="stylesheet" href="/field/css/field-login.css">
+</head>
+<body class="field-staff-login">
+  <header><b>SR&amp;C</b><span>Solomon Rise &amp; Care</span></header>
+  <div class="login-shell">
+    <aside class="login-brand-panel" aria-label="SR&amp;C brand">
+      <img class="login-brand-logo" src="/img/brand/srca-logo-on-forest.svg" width="176" height="54" alt="Solomon Rise and Care Association">
+      <p class="login-brand-lead">Field work for the team.</p>
+    </aside>
+    <main class="login-form-wrap">

@@ -152,7 +152,7 @@ export const notes = {
   applyServer: (id, body) =>
     withStore('notes', 'readwrite', async (s) => {
       const cur = await done(s.get(id));
-      if (!cur || cur.dirty || cur.deleted || cur.body === body) return false;
+      if (!cur || cur.dirty || cur.deleted || cur.last_error || cur.body === body) return false; // a flagged note keeps the worker's own text until they save again
       cur.body = body;
       await done(s.put(cur));
       return true;

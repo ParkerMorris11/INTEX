@@ -433,6 +433,19 @@ async function start() {
   });
 
   window.addEventListener('hashchange', route);
+  // Another tab may have signed a different worker in. Look again when this tab is shown,
+  // so the old worker's list or notes are never left on the screen.
+  async function checkAccount() {
+    const pendingLogout = await store.meta.get('pending_logout').catch(() => null);
+    const fresh = pendingLogout ? null : await store.meta.get('me').catch(() => null);
+    if ((me ? me.id : null) === (fresh ? fresh.id : null)) return;
+    me = fresh || null;
+    renderHeader();
+    location.hash = '#/';
+    await route();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAccount(); });
+  window.addEventListener('focus', checkAccount);
   document.addEventListener('srca-notes-saved', () => { sync.requestBackgroundSync(); sync.syncNow(); });
   window.addEventListener('online', () => renderHeader());
   window.addEventListener('offline', () => renderHeader());

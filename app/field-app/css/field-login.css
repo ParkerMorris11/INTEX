@@ -9,16 +9,41 @@ header span { opacity:.85; font-size:14px; margin-left:6px; }
 main { width:100%; max-width:400px; padding:24px 16px 40px; }
 /* Field staff split sign-in (matches staff portal brand rail; hidden on phones). */
 .field-staff-login header { border-bottom:4px solid var(--leaf); }
-.login-shell { width:100%; flex:1; display:flex; flex-direction:column; align-items:stretch; }
+.login-shell { width:100%; flex:1; display:flex; flex-direction:column; align-items:stretch; min-height:calc(100dvh - 56px); }
 .login-brand-panel { display:none; background:var(--forest); color:var(--sand); padding:32px 24px; align-items:center; justify-content:center; text-align:center; gap:16px; }
 .login-brand-logo { width:min(176px, 80vw); height:auto; }
 .login-brand-lead { margin:0; font-size:18px; font-weight:600; max-width:22ch; color:var(--sand); }
-.login-form-wrap { width:100%; display:flex; flex-direction:column; align-items:center; padding:24px 16px 40px; }
-.login-form-wrap .card { width:100%; max-width:400px; }
+.login-form-wrap { width:100%; flex:1; display:flex; flex-direction:column; align-items:flex-start; justify-content:safe center; padding:24px 16px 40px; min-height:calc(100dvh - 56px); }
+.login-form-wrap .card { width:min(400px, 100%); max-width:400px; }
+/* Change-password shares this file, not the 404 message page. */
+body:has(#current_password) { align-items:stretch; min-height:100dvh; }
+body:has(#current_password) main {
+  max-width:none;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  justify-content:safe center;
+  align-items:flex-start;
+  min-height:calc(100dvh - 56px);
+}
+body:has(#current_password) main .card { width:min(400px, 100%); }
+@media (min-width: 800px) {
+  body:has(#current_password) main { padding-left:max(24px, 6vw); }
+  body:has(#current_password) main .card { width:min(400px, 42vw); }
+}
 @media (min-width: 960px) {
-  .login-shell { flex-direction:row; align-items:stretch; min-height:calc(100vh - 56px); }
-  .login-brand-panel { display:flex; flex:1 1 45%; max-width:560px; }
-  .login-form-wrap { flex:1 1 55%; justify-content:center; padding:40px 32px; }
+  /* Two solid halves, same width and height. Lockup and card share one vertical center. */
+  body.field-staff-login { min-height:100dvh; background:var(--sand); }
+  body.field-staff-login > header { display:none; }
+  .login-shell { flex-direction:row; align-items:stretch; min-height:100dvh; }
+  .login-brand-panel {
+    display:flex; flex-direction:column; flex:1 1 50%; width:50%; max-width:50%; min-height:100dvh;
+    align-items:center; justify-content:center;
+  }
+  .login-form-wrap {
+    flex:1 1 50%; width:50%; max-width:50%; min-height:100dvh; background:var(--sand);
+    align-items:center; justify-content:safe center; padding:40px 32px;
+  }
 }
 .card { background:#fff; border-radius:10px; padding:22px 20px; box-shadow:0 1px 3px rgba(20,24,31,.12); }
 h1 { font-size:22px; margin:0 0 6px; color:var(--forest); }

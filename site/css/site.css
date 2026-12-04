@@ -963,7 +963,9 @@ body.involve {
 /* One staff form. Password is a solid white box, not sand on sand. */
 .signin-form {
   grid-template-columns: minmax(0, 28rem);
-  justify-content: center;
+  justify-content: start;
+  width: min(28rem, 100%);
+  margin-right: auto;
 }
 .signin-form .involve-fields h1 { font-size: clamp(32px, 4vw, 44px); margin: 0 0 8px; }
 .signin-form .lede { margin: 0 0 4px; max-width: none; }
@@ -1099,6 +1101,17 @@ body.field-app { background: var(--ink); min-height: 100dvh; }
 @media (max-width: 980px) {
   .involve-main { align-items: start; width: min(1120px, calc(100% - 32px)); padding-top: 96px; }
   .involve-board, .involve-fields .field-row { grid-template-columns: 1fr; }
+}
+/* Staff preview: the form sits in the vertical middle of the left half. */
+body.involve:has(.signin-form) .involve-main {
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  margin: 0;
+  padding: 32px 24px 32px max(24px, 6vw);
+}
+@media (min-width: 900px) {
+  body.involve:has(.signin-form) .signin-form { width: min(28rem, 42vw); }
 }
 
 .hero-bg {

@@ -1,190 +1,433 @@
 <%- include('../layouts/public-top') %>
 <%
-  // Two Home sections are edited in the admin Site Editor (CMS). The keys must
-  // match cms_sections.section_key for page 'home' (seeded in 02_demo_data.sql):
-  //   hero          the big headline, intro line and main button
-  //   impact_intro  the heading + short note above the live number tiles
-  // Only PUBLISHED copy reaches this page. If a section was never published
-  // (or is hidden), we show the built-in default below instead.
   const cmsData = (typeof cms !== 'undefined' && cms) || {};
-  const hero = cmsData.hero || {
-    title: 'Helping Solomon Islands families build lasting opportunity.',
-    body_text: 'Locally led work supporting education, clean water and shelter, and meaningful employment.'
-  };
-  const impactIntro = cmsData.impact_intro || { title: 'Our work so far', body_text: '' };
+  const hero = cmsData.hero || {};
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
-
-  // Lite visitors must never call the media host, so the page does not even name it for them.
-  // Everyone else gets the address in an attribute. Only public/js/motion.js reads it, and
-  // only after the mode is "full".
-  const heroMediaHost = (!hero.media_id && (locals.siteMode === 'auto' || locals.siteMode === 'full')) ? (locals.mediaHost || '') : '';
-
-  const pillarIcon = {
-    education: '<svg class="pillar-card__icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><path d="M24 9 4 19l20 10 20-10L24 9Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 24v9c0 3 5.4 6 12 6s12-3 12-6v-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M44 19v13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
-    'water-shelter': '<svg class="pillar-card__icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><path d="M24 5C17 15 12 21 12 28a12 12 0 0 0 24 0c0-7-5-13-12-23Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 30a6 6 0 0 0 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
-    jobs: '<svg class="pillar-card__icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><rect x="5" y="15" width="38" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M17 15v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M5 26h38" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>'
-  };
-  const pillarLink = { education: 'Explore Education', 'water-shelter': 'Explore Water & Shelter', jobs: 'Explore Job Creation' };
-  const pillarStatsBy = (typeof pillarStats !== 'undefined' && pillarStats) || {};
-  const pillarSwatch = { education: 'edu', 'water-shelter': 'water', jobs: 'jobs' };
-  const arrow = '<svg class="arrow-link__icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h11M10.5 5.5 15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const tiles = (stats && stats.tiles) ? stats.tiles : [];
+  const tile = (key) => tiles.find((t) => t && t.key === key) || null;
+  const schoolTile = tile('school');
+  const washTile = tile('wash');
+  const ps = (typeof pillarStats !== 'undefined' && pillarStats) || {};
+  function pillarLine(slug, peopleLabel) {
+    const row = ps[slug];
+    if (row === null || row === undefined) return 'Counts temporarily unavailable.';
+    if (!row.entries) return 'No approved reports yet.';
+    const when = row.asOfLabel ? ' · as of <time datetime="' + row.asOf + '">' + row.asOfLabel + '</time>' : '';
+    return '<span class="num">' + fmt(row.people) + '</span> ' + peopleLabel + when;
+  }
+  const giveHref = (hero.cta_label && hero.cta_url) ? hero.cta_url : '/get-involved';
+  const giveLabel = (hero.cta_label && hero.cta_url) ? hero.cta_label : 'Give';
+  const peopleLabel = (slug, fallback) => (pillarCopy && pillarCopy[slug] && pillarCopy[slug].peopleLabel) || fallback;
+  const org = (typeof orgContact !== 'undefined' && orgContact) ? orgContact : { email: '', phones: [{ display: '', tel: '' }, { display: '', tel: '' }] };
+  const customHero = Boolean(hero.media_id);
 %>
-
-<%# ---------- 1. Hero ----------
-    Lite, and with JavaScript off: a navy block with one small local picture. No video, no call
-    to the media host. Full mode: motion.js swaps in the sharp poster and, on wide screens with
-    <html data-video="on">, the video. The hero then sticks, and the page below slides over it. %>
-<section class="hero hero--video on-dark" aria-labelledby="hero-title" data-hero-media<% if (hero.media_id) { %> data-custom-hero="1"<% } %><% if (heroMediaHost) { %> data-media-host="<%= heroMediaHost %>"<% } %>>
-  <div class="hero__media" aria-hidden="true">
-    <%# First paint is the navy block alone: no picture competes with the stylesheet. A visitor who
-        chose Full gets the small local picture here; one upgraded later gets it from motion.js. %>
-    <%# A picture staff chose in the site editor wins in every mode. It only reaches this page while
-        its consent is on record: publicCms drops it the moment consent is withdrawn. %>
-    <% if (hero.media_id) { %>
-    <img class="hero__poster" src="/api/public/media/<%= hero.media_id %>" alt="<%= hero.media_alt || '' %>" decoding="async" fetchpriority="low">
-    <% } else if (locals.siteMode === 'full') { %>
-    <img class="hero__poster" src="/img/hero-poster-sm.jpg" alt="" width="960" height="506" decoding="async" fetchpriority="low">
-    <% } %>
-  </div>
-  <div class="hero__scrim" aria-hidden="true"></div>
-  <div class="container hero__inner">
-    <div class="hero__copy">
-      <p class="kicker">Solomon Rise &amp; Care</p>
-      <h1 id="hero-title" class="hero__title" data-shimmer><%= hero.title %></h1>
-      <p class="hero__lead"><%= hero.body_text %></p>
-      <div class="btn-row hero__actions">
-        <a class="btn btn--donate" href="<%= (hero.cta_label && hero.cta_url) ? hero.cta_url : '/get-involved' %>"><%= (hero.cta_label && hero.cta_url) ? hero.cta_label : 'Give or partner' %></a>
-        <a class="btn btn--outline-light" href="/accountability">See our impact</a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<%# Everything after the hero. In full mode this block slides up over the sticky hero. %>
-<div class="page-cover">
-
-<%# ---------- 2. Mission + community story ----------
-    The mission is SR&C's own sentence (docs/SITE_CONTENT_INVENTORY.md, Home, "Mission"). The line under
-    it is from the About page. The photo is one of the cleared field photos; its caption says only what it shows. %>
-<section class="band band--sand mission" aria-labelledby="mission-heading">
-  <div class="container mission__split">
-    <div class="mission__text" data-reveal>
-      <h2 id="mission-heading" class="kicker mission__kicker">Our mission</h2>
-      <p class="mission__statement">Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
-      <p class="mission__story">Our local team in Honiara works with families on education, clean water and shelter, and local jobs.</p>
-      <a class="arrow-link" href="/about">About SR&amp;C <%- arrow %></a>
-    </div>
-    <figure class="mission__figure" data-reveal>
-      <div class="media-4x3">
-        <img src="/img/field/water-tanks-donated-800.jpg"
-             srcset="/img/field/water-tanks-donated-800.jpg 800w, /img/field/water-tanks-donated-1600.jpg 1600w"
-             sizes="(min-width: 900px) 45vw, 100vw"
-             width="1600" height="1066"
-             alt="A row of blue plastic water tanks outdoors. White lettering on the nearest tank reads: Donated by The Church of Jesus Christ of Latter-day Saints."
-             loading="lazy" decoding="async">
-      </div>
-      <figcaption class="field__caption">Blue water tanks in a row. The lettering says who donated them.</figcaption>
-    </figure>
-  </div>
-</section>
-
-<%# ---------- 3. Live impact strip (every number is counted live from approved field reports) ---------- %>
-<section class="band band--navy on-dark numbers" aria-labelledby="stats-heading">
-  <div class="container">
-    <header class="band__head" data-reveal>
-      <h2 id="stats-heading" class="band__title"><%= impactIntro.title %></h2>
-      <% if (impactIntro.body_text) { %><p class="band__lead"><%= impactIntro.body_text %></p><% } %>
-    </header>
-    <% if (stats && stats.tiles) { %>
-      <ul class="figures">
-        <% stats.tiles.forEach(function (t, i) { %>
-          <li class="figure" data-reveal data-reveal-step="<%= i % 4 %>">
-            <span class="figure__num num"><span data-count><%= fmt(t.value) %></span></span>
-            <span class="figure__label"><%= t.label %></span>
-            <% if (t.detail) { %><span class="figure__detail"><%= t.detail %></span><% } %>
-          </li>
-        <% }) %>
-      </ul>
-      <p class="figures__asof" data-reveal>
-        <% if (stats.asOfLabel) { %>
-          As of <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>. Counted from field reports that SR&amp;C reviewers have approved. <a href="/accountability">See how we count</a>.
-        <% } else { %>
-          No checked field reports yet. Numbers will show here once staff approve them. <a href="/accountability">See how we report</a>.
-        <% } %>
-      </p>
+<header class="hero"<% if (customHero) { %> data-custom-hero="1"<% } %>>
+    <% if (customHero) { %>
+    <img class="hero-bg" src="/api/public/media/<%= hero.media_id %>" alt="<%= hero.media_alt || '' %>" />
+    <% } else if (locals.siteMode !== 'lite') { %>
+    <video class="hero-bg" autoplay muted loop playsinline preload="auto" poster="/media/hero-poster.jpg" aria-hidden="true">
+      <source src="/media/hero-1440.mp4" media="(min-width: 900px)" type="video/mp4" />
+      <source src="/media/hero-1080.mp4" type="video/mp4" />
+    </video>
     <% } else { %>
-      <p class="figures__notice">Our live numbers can't load right now. Please check back soon, or see <a href="/accountability">how we report</a>.</p>
+    <img class="hero-bg" src="/media/hero-poster.jpg" alt="" />
     <% } %>
-  </div>
-</section>
+    <div class="hero-shade"></div>
+    <div class="topbar">
+      <nav class="nav" aria-label="Primary">
+        <a class="brand" href="/" aria-label="Solomon Rise and Care, home">
+          <img src="/img/brand/logo-full.svg" alt="Solomon Rise and Care" />
+        </a>
+        <button class="menu-btn" type="button" aria-expanded="false" aria-label="Open menu">
+          <svg width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true"><path d="M0 1h18M0 6h18M0 11h18" stroke="#0b1e1b" stroke-width="1.6"/></svg>
+        </button>
+        <div class="nav-links">
+          <a href="/" aria-current="page">Home</a>
+          <a href="#about">About</a>
+          <a href="#programs">What we do</a>
+          <a href="#need">The need</a>
+          <a href="/get-involved">Get involved</a>
+          <a href="#contact">Contact</a>
+          <a class="menu-only" href="/login">Sign in</a>
+        </div>
+        <div class="nav-end">
+          <a class="nav-signin" href="/login">Sign in</a>
+          <a class="btn" href="<%= giveHref %>"><%= giveLabel %> <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+        </div>
+      </nav>
+    </div>
 
-<%# ---------- 4. Three pillars (words from PILLAR_COPY in routes/public/index.js; numbers live) ---------- %>
-<section class="band pillars" aria-labelledby="pillars-heading">
-  <div class="container">
-    <header class="band__head" data-reveal>
-      <h2 id="pillars-heading" class="band__title">What we do</h2>
-    </header>
-    <div class="pillar-grid">
-      <% Object.keys(pillarCopy).forEach(function (slug, i) { const p = pillarCopy[slug]; const ps = pillarStatsBy[slug]; %>
-        <article class="pillar-card pillar-card--<%= pillarSwatch[slug] || 'edu' %>" data-reveal data-reveal-step="<%= i %>">
-          <div class="media-4x3 pillar-card__visual" aria-hidden="true"><%- pillarIcon[slug] %></div>
-          <h3 class="pillar-card__title"><%= p.title %></h3>
-          <p class="pillar-card__tagline"><%= p.tagline %></p>
-          <p class="pillar-card__intro"><%= p.intro %></p>
-          <% if (!ps) { %>
-          <p class="pillar-card__metric">Counts temporarily unavailable.</p>
-          <% } else if (ps.entries === 0) { %>
-          <p class="pillar-card__metric">No approved reports yet.</p>
-          <% } else { %>
-          <p class="pillar-card__metric"><span class="num"><%= fmt(ps.people) %></span> <%= p.peopleLabel %><% if (ps.asOfLabel) { %> · as of <time datetime="<%= ps.asOf %>"><%= ps.asOfLabel %></time><% } %></p>
-          <% } %>
-          <a class="arrow-link pillar-card__link" href="/our-work/<%= slug %>"><%= pillarLink[slug] || ('Explore ' + p.title) %> <%- arrow %></a>
+    <div class="hero-grid">
+      <div data-reveal="left">
+        <h1 id="hero-title"><span class="w-light">Clean water.</span><span class="w-mid">Open schools.</span><span class="w-heavy">Steady jobs.</span></h1>
+        <% if (hero.title) { %><p class="hero-cms-title"><%= hero.title %></p><% } %>
+        <p class="hero-lead"><%= hero.body_text || 'A local team lifting families in the Solomon Islands.' %></p>
+        <div class="hero-actions">
+          <a class="btn" href="<%= giveHref %>"><%= giveLabel %> <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+          <a class="btn ghost" href="#programs">See the work</a>
+        </div>
+      </div>
+      <p class="hero-stat" data-reveal>
+        <strong class="num"<% if (schoolTile) { %> data-count="<%= schoolTile.value %>"<% } %>><%= schoolTile ? fmt(schoolTile.value) : '—' %></strong>
+        <span><%= schoolTile ? schoolTile.label : 'Children and youth in school' %></span>
+        <% if (stats && stats.asOfLabel) { %><small>As of <time datetime="<%= stats.asOf %>"><%= stats.asOfLabel %></time>. Counted from field reports that SR&amp;C reviewers have approved.</small><% } else { %><small>Reported by SR&amp;C</small><% } %>
+      </p>
+    </div>
+  </header>
+
+  <main id="main">
+  <section class="about" id="about">
+    <div class="wrap about-grid">
+      <figure data-reveal="left">
+        <img src="/photos/office-team.webp" alt="The Honiara team together in the office, with a founder" />
+        <figcaption>The Honiara team, with a founder.</figcaption>
+      </figure>
+      <div class="about-copy" data-reveal>
+        <span class="pill eyebrow"><i class="dot"></i> About us</span>
+        <h2>A Honiara team, close to the work</h2>
+        <p>A local team, started in 2025. Corey and Janis Lindley founded Solomon Rise &amp; Care with Solomon Islander citizens, after an 18-month mission in the islands.</p>
+        <p>They love the people here. They treat what they have as a stewardship, and they use a portion of it so communities can stand with dignity, faith, and self-reliance.</p>
+        <p>The short name is SR&amp;C. Devin Lindley serves in leadership.</p>
+        <a class="btn" href="#founders">Meet the founders <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+      </div>
+    </div>
+    <div class="partners">
+      <p class="label">THE WORK, IN ONE LINE</p>
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+          <span>Education</span><i class="sep"></i>
+          <span>Clean water</span><i class="sep"></i>
+          <span>Shelter</span><i class="sep"></i>
+          <span>A job first</span><i class="sep"></i>
+          <span>Honiara</span><i class="sep"></i>
+          <span>Education</span><i class="sep"></i>
+          <span>Clean water</span><i class="sep"></i>
+          <span>Shelter</span><i class="sep"></i>
+          <span>A job first</span><i class="sep"></i>
+          <span>Honiara</span><i class="sep"></i>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mission">
+    <div class="wrap">
+      <div class="mission-head">
+        <div data-reveal="left">
+          <span class="pill eyebrow"><i class="dot"></i> Mission</span>
+          <h2>Need, then a real chance</h2>
+        </div>
+        <p data-reveal>Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance. Together, we rise with dignity, care with compassion, and strengthen communities through faith, service, and self-reliance.</p>
+      </div>
+      <div class="mission-body">
+        <div class="mission-list">
+          <article class="mission-card" data-reveal="left">
+            <h3>Education</h3>
+            <p>Fees from nursery through Form 7. Uniforms, books, and supplies for families in genuine need, plus mentoring, and vocational training where it is possible.</p>
+          </article>
+          <article class="mission-card" data-reveal="left">
+            <h3>Clean water and shelter</h3>
+            <p>A wash station at the home: tank, toilet, shower, and sink. Structural repairs for widows, older people, and single parents, and houses reinforced against cyclones.</p>
+          </article>
+          <article class="mission-card" data-reveal="left">
+            <h3>A job first, then a business.</h3>
+            <p>More than 600 microloans mostly did not hold, because people had never had a job. The new model starts with work, then a business of their own.</p>
+          </article>
+          <article class="mission-card" data-reveal="left">
+            <h3>How help is chosen</h3>
+            <p>Needs are assessed through local Church leaders. A committee decides, with donors and partners. Spending is reviewed before it goes out, and reports go out monthly.</p>
+          </article>
+        </div>
+        <img data-reveal src="/photos/home-repair.webp" alt="A repaired home raised on posts, with a water tank beside it" />
+      </div>
+    </div>
+  </section>
+
+  <section class="featured">
+    <div class="wrap">
+      <span class="pill eyebrow" data-reveal="left"><i class="dot"></i> The work</span>
+      <h2 data-reveal>Water, a class, a safer house</h2>
+      <p class="lede" data-reveal>Tank, toilet, shower, and sink at the home. A class before a job. A house a family can keep.</p>
+      <div class="bento">
+        <figure class="tall" data-reveal="left"><img src="/photos/home-construction.webp" alt="A timber house frame going up among banana trees" /></figure>
+        <article class="light" data-reveal>
+          <div class="num"<% if (washTile) { %> data-count="<%= washTile.value %>"<% } %>><%= washTile ? fmt(washTile.value) : '—' %></div>
+          <h3>Water and hygiene stations built</h3>
+          <p><%= washTile && washTile.detail ? washTile.detail + '. ' : '' %>Counted from field reports that SR&amp;C reviewers have approved.</p>
         </article>
-      <% }) %>
+        <article class="light" data-reveal>
+          <div class="num"<% if (schoolTile) { %> data-count="<%= schoolTile.value %>"<% } %>><%= schoolTile ? fmt(schoolTile.value) : '—' %></div>
+          <h3><%= schoolTile ? schoolTile.label : 'kids in school' %></h3>
+          <p>Counted from field reports that SR&amp;C reviewers have approved.</p>
+        </article>
+        <article class="light" data-reveal="left">
+          <% const staffTile = tile('staff'); %>
+          <div class="num"<% if (staffTile) { %> data-count="<%= staffTile.value %>"<% } %>><%= staffTile ? fmt(staffTile.value) : '—' %></div>
+          <h3><%= staffTile ? staffTile.label : 'local staff with jobs' %></h3>
+          <p>Counted from field reports that SR&amp;C reviewers have approved.</p>
+        </article>
+        <figure data-reveal><img src="/photos/classes.webp" alt="Adults in a small-business class around a table" /></figure>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<%# ---------- 5. Impact map + accountability proof ---------- %>
-<section class="band band--mist map-teaser" aria-labelledby="map-heading">
-  <div class="container map-teaser__grid">
-    <div class="map-teaser__copy" data-reveal>
-      <p class="kicker">Impact map</p>
-      <h2 id="map-heading" class="band__title">See where we work</h2>
-      <p class="band__lead">Our map shows places across the Solomon Islands where local staff have checked and reported our work. To keep families safe, each pin is placed near the spot, not on it.</p>
-      <div><a class="btn btn--solid" href="/map">Open the impact map</a></div>
+  <section class="programs" id="programs">
+    <div class="wrap">
+      <span class="pill eyebrow" data-reveal="left"><i class="dot"></i> What we do</span>
+      <h2 data-reveal>Three kinds of work</h2>
+      <p class="lede" data-reveal>School, water and a safer house, and a job. That is the whole of it.</p>
     </div>
-    <%# Decoration only: a pin with rings around it, for "near the spot, not on it". %>
-    <div class="map-teaser__rings" aria-hidden="true" data-reveal><span></span></div>
-  </div>
-</section>
-
-<section class="band proof" aria-labelledby="proof-heading">
-  <div class="container">
-    <header class="band__head" data-reveal>
-      <h2 id="proof-heading" class="band__title">Locally led, openly reported</h2>
-      <p class="band__lead">Our work is run by a local team in Honiara, and you can check what we report.</p>
-    </header>
-    <ul class="proof__row" data-reveal>
-      <li><a class="arrow-link" href="/accountability">See accountability &amp; reports <%- arrow %></a></li>
-      <li><a class="arrow-link" href="/businesses">Explore local businesses <%- arrow %></a></li>
-      <li><a class="arrow-link" href="/about">Meet our local team <%- arrow %></a></li>
-    </ul>
-  </div>
-</section>
-
-<%# ---------- 6. Final action ---------- %>
-<section class="band band--navy on-dark final-cta" aria-labelledby="final-heading">
-  <div class="container final-cta__inner" data-reveal>
-    <h2 id="final-heading" class="band__title">Help create the next opportunity.</h2>
-    <p class="band__lead">Giving starts a conversation: a person on our team replies, and no payment is taken here. <a href="/accountability">See how money is tracked</a>.</p>
-    <div class="btn-row">
-      <a class="btn btn--donate" href="/get-involved/donor">Give or partner</a>
-      <a class="btn btn--outline-light" href="/get-involved">Become a partner</a>
+    <div class="wrap carousel" data-carousel>
+      <button class="arrow prev" type="button" aria-label="Previous">‹</button>
+      <div class="track">
+        <article class="program">
+          <img src="/photos/field-officers.webp" alt="Field officers" />
+          <div class="body">
+            <div class="meta"><% if (stats && stats.asOfLabel) { %>As of <%= stats.asOfLabel %><% } else { %>Reported by SR&amp;C<% } %></div>
+            <h3>Education</h3>
+            <p>Fees, uniforms, books, and supplies, from nursery through Form 7, with mentoring beside the fees.</p>
+            <div class="impact">Education · <%- pillarLine('education', peopleLabel('education', 'students')) %></div>
+            <a class="btn" href="/get-involved">Get involved <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+          </div>
+        </article>
+        <article class="program">
+          <img src="/photos/hands-on.webp" alt="A crew setting concrete blocks" />
+          <div class="body">
+            <div class="meta"><% if (stats && stats.asOfLabel) { %>As of <%= stats.asOfLabel %><% } else { %>Reported by SR&amp;C<% } %></div>
+            <h3>Water and shelter</h3>
+            <p>Local crews build the tanks, sinks, and houses a family can keep.</p>
+            <div class="impact"><%- pillarLine('water-shelter', peopleLabel('water-shelter', 'people')) %></div>
+            <a class="btn" href="/get-involved">Get involved <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+          </div>
+        </article>
+        <article class="program">
+          <img src="/photos/local-jobs.webp" alt="A local crew beside a new wash house" />
+          <div class="body">
+            <div class="meta"><% if (stats && stats.asOfLabel) { %>As of <%= stats.asOfLabel %><% } else { %>Reported by SR&amp;C<% } %></div>
+            <h3>A job first, then a business.</h3>
+            <p>The loan-first model mostly failed. Work comes first. A business can follow.</p>
+            <div class="impact"><%- pillarLine('jobs', peopleLabel('jobs', 'workers')) %></div>
+            <a class="btn" href="/get-involved">Get involved <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+          </div>
+        </article>
+      </div>
+      <button class="arrow next" type="button" aria-label="Next">›</button>
     </div>
-  </div>
-</section>
+  </section>
 
-</div>
+  <section class="stories">
+    <div class="wrap">
+      <header>
+        <span class="pill eyebrow"><i class="dot"></i> On the ground</span>
+        <h2 data-reveal>The work, up close</h2>
+        <p data-reveal>Click a card. A short story opens under it.</p>
+      </header>
+      <div class="story-row">
+        <button class="story" type="button" aria-expanded="false">
+          <img src="/photos/classes.webp" alt="" />
+          <h3>A class, then a job</h3>
+          <div class="story-body" aria-hidden="true"><p>More than 600 small loans mostly did not hold. The people taking them had never had a job, so there was nothing to build a business on. The class comes first. Adults learn the work. A job follows. A business of their own can come after that.</p></div>
+        </button>
+        <button class="story" type="button" aria-expanded="false">
+          <img src="/photos/home-construction.webp" alt="" />
+          <h3>A house going up</h3>
+          <div class="story-body" aria-hidden="true"><p>A local crew raises the frame among the banana trees. The houses are for widows, older people, and single parents, and they are built to stand through a cyclone. The point is a home a family can keep.</p></div>
+        </button>
+        <button class="story" type="button" aria-expanded="false">
+          <img src="/photos/hands-on.webp" alt="" />
+          <h3>Hands on the block</h3>
+          <div class="story-body" aria-hidden="true"><p>The wash station is built at the house, not delivered from far away. Tank, toilet, shower, and sink. Local crews do the work.</p></div>
+        </button>
+        <button class="story" type="button" aria-expanded="false">
+          <img class="tank-carry" src="/photos/tank-carry.webp?v=2" alt="" />
+          <h3>The tank up the hill</h3>
+          <div class="story-body" aria-hidden="true"><p>A local crew carries the water tank up to the house. The station is built where the family lives.</p></div>
+        </button>
+        <button class="story" type="button" aria-expanded="false">
+          <img class="tank-base" src="/photos/tank-base.webp" alt="" />
+          <h3>A tank at the house</h3>
+          <div class="story-body" aria-hidden="true"><p>The tank sits on a block base beside the home, with a tap for water at the house.</p></div>
+        </button>
+        <button class="story" type="button" aria-expanded="false">
+          <img class="tap" src="/photos/tap-water.webp" alt="" />
+          <h3>Water at the tap</h3>
+          <div class="story-body" aria-hidden="true"><p>The tap is at the tank, beside the house. People come to it for water.</p></div>
+        </button>
+        <button class="story" type="button" aria-expanded="false">
+          <img class="tanks" src="/photos/tanks-row.webp" alt="" />
+          <h3>Tanks in a row</h3>
+          <div class="story-body" aria-hidden="true"><p>Blue water tanks, lined up and ready to go to a home.</p></div>
+        </button>
+        <button class="story" type="button" aria-expanded="false">
+          <img class="way" src="/photos/on-the-way.webp" alt="" />
+          <h3>On the way</h3>
+          <div class="story-body" aria-hidden="true"><p>Along a covered walk, on an ordinary day.</p></div>
+        </button>
+        <button class="story" type="button" aria-expanded="false">
+          <img src="/photos/office-team.webp" alt="" />
+          <h3>The Honiara office</h3>
+          <div class="story-body" aria-hidden="true"><p>The day-to-day runs from Honiara. Needs are heard through local Church leaders. A committee decides, spending is checked before it goes out, and a report goes to donors each month.</p></div>
+        </button>
+      </div>
+    </div>
+  </section>
 
-<%- include('../layouts/public-bottom') %>
+  <section class="quotes" id="need">
+    <div class="wrap">
+      <div class="quotes-head">
+        <div data-reveal="left">
+          <span class="pill eyebrow"><i class="dot"></i> The country, not our tally</span>
+          <h2>The gap this work is closing</h2>
+        </div>
+        <p data-reveal>World Bank, UNDP, and ITU. These are not SR&amp;C results. The results are the counts above.</p>
+      </div>
+      <div class="quote-row">
+        <article class="quote" data-reveal="left">
+          <h3 data-count="61" data-suffix="%">0%</h3>
+          <p>live on under $3.65 a day.</p>
+        </article>
+        <article class="quote feature" data-reveal>
+          <h3 data-count="9000">0</h3>
+          <p>young people look for work each year. About 2,100 formal jobs open.</p>
+        </article>
+        <article class="quote" data-reveal>
+          <h3 data-count="17" data-suffix="%">0%</h3>
+          <p>are connected to the power grid.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="team" id="founders">
+    <div class="wrap">
+      <div class="team-head">
+        <div data-reveal="left">
+          <span class="pill eyebrow"><i class="dot"></i> Founders</span>
+          <h2>Corey and Janis Lindley</h2>
+        </div>
+        <p data-reveal>They have spent decades helping families build lives of dignity and self-reliance. Corey was CFO of Nu Skin and CFO and CEO of doTERRA. Janis founded and supports charities, including Bridle Up Hope Mapleton. They have eight children and thirty-one grandchildren. Devin Lindley serves in leadership.</p>
+      </div>
+      <div class="team-grid">
+        <article class="person" data-reveal="left">
+          <img src="/photos/local-jobs.webp" alt="A local crew beside a wash house and tank" />
+          <div class="person-meta"><div><h3>Local crews</h3><span>Jobs on the build</span></div></div>
+        </article>
+        <article class="person" data-reveal>
+          <img src="/photos/field-officers.webp" alt="Field officers" />
+          <div class="person-meta"><div><h3>Field officers</h3><span>Close to families</span></div></div>
+        </article>
+        <article class="person" data-reveal>
+          <img src="/photos/hands-on.webp" alt="Crew setting blocks" />
+          <div class="person-meta"><div><h3>The build</h3><span>Tanks, sinks, houses</span></div></div>
+        </article>
+        <article class="person" data-reveal>
+          <img src="/photos/office-team.webp" alt="Office team" />
+          <div class="person-meta"><div><h3>Honiara office</h3><span>The local team</span></div></div>
+        </article>
+      </div>
+      <div class="values">
+        <span class="chip">Faith in action</span>
+        <span class="chip">Compassion</span>
+        <span class="chip">Integrity</span>
+        <span class="chip">Self-reliance</span>
+        <span class="chip">Family</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq">
+    <div class="wrap faq-grid">
+      <div data-reveal="left">
+        <span class="pill eyebrow"><i class="dot"></i> FAQ</span>
+        <h2>Before you write</h2>
+        <p class="intro">Give is an inquiry. This page does not take a payment.</p>
+      </div>
+      <div class="acc" data-reveal>
+        <details open>
+          <summary>How do I give? <span class="pm" aria-hidden="true">–</span></summary>
+          <p>Use the inquiry form. Tell us you are a donor, a university, or a business. Nothing is charged on this site.</p>
+        </details>
+        <details>
+          <summary>Where is the office? <span class="pm" aria-hidden="true">+</span></summary>
+          <p>Unit F, ACE Compound, Kukum Highway, Honiara. PO Box 739. <%= org.phones[0].display %> and <%= org.phones[1].display %>. <%= org.email %>.</p>
+        </details>
+        <details>
+          <summary>What does the team actually do? <span class="pm" aria-hidden="true">+</span></summary>
+          <p>School fees and supplies, wash stations and home repairs, and jobs. A job comes before a business.</p>
+        </details>
+        <details>
+          <summary>Who decides who is helped? <span class="pm" aria-hidden="true">+</span></summary>
+          <p>Needs are assessed through local Church leaders. A committee decides with donors and partners. Spending is reviewed before it goes out.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="news">
+    <img class="bg" src="/photos/home-construction.webp" alt="" />
+    <div class="shade"></div>
+    <div class="inner" data-reveal>
+      <span class="pill"><i class="dot"></i> Join the work</span>
+      <h2>Give, or come in as a partner</h2>
+      <p>Universities and businesses use the same inquiry form. This page does not take a payment. <a href="/accountability">See how money is tracked</a>. <a href="/map">Impact map</a>.</p>
+      <a class="btn" href="/get-involved/donor">Give or partner <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+    </div>
+  </section>
+  </main>
+
+  <nav class="socials" aria-label="Contact links">
+    <a href="mailto:<%= org.email %>">Email</a>
+    <a href="tel:<%= org.phones[0].tel %>">Call</a>
+    <a href="#contact">Visit</a>
+    <a href="/get-involved">Give</a>
+    <a href="#about">About</a>
+  </nav>
+
+  <footer class="footer" id="contact">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <h2>Together, we rise with dignity.</h2>
+          <p>Solomon Rise &amp; Care Association. Unit F, ACE Compound, Kukum Highway, Honiara. PO Box 739.</p>
+          <a class="btn" href="/get-involved">Get involved <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+        </div>
+        <div>
+          <h3>Visit</h3>
+          <ul>
+            <li><a href="tel:<%= org.phones[0].tel %>"><%= org.phones[0].display %></a></li>
+            <li><a href="tel:<%= org.phones[1].tel %>"><%= org.phones[1].display %></a></li>
+            <li><a href="mailto:<%= org.email %>"><%= org.email %></a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>On this site</h3>
+          <ul>
+            <li><a href="#about">About</a></li>
+            <li><a href="#programs">What we do</a></li>
+            <li><a href="#founders">Founders</a></li>
+            <li><a href="#need">The need</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>More</h3>
+          <ul>
+            <li><a href="/map">Impact map</a></li>
+            <li><a href="/accountability">Accountability</a></li>
+            <li><a href="/get-involved">Give</a></li>
+            <li><a href="/privacy">Privacy</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="wordmark"><img src="/img/brand/logo-on-forest.svg" alt="Solomon Rise and Care Association" /></div>
+      <div class="legal">
+        <span>© 2026 Solomon Rise &amp; Care Association · Honiara, Solomon Islands</span>
+        <nav aria-label="Footer">
+          <a href="tel:<%= org.phones[0].tel %>"><%= org.phones[0].display %></a>
+          <a href="mailto:<%= org.email %>">Email</a>
+          <a href="/contact">Contact</a>
+          <button type="button" data-top>Back to top</button>
+        </nav>
+      </div>
+    </div>
+  </footer>
+<%- include('../layouts/public-bottom') %>  

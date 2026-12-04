@@ -9,8 +9,12 @@ const cmsSections = require('../../services/cmsSections');
 module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
   const router = express.Router();
   const canAccessCms = requirePermission('cms:edit', 'cms:publish');
+  // Result corrections can be proposed by field reviewers or CMS editors. Only field:review_all can
+  // approve or reject them (routes below).
   const canProposeCorrection = requirePermission('field:review_all', 'cms:edit');
 
+  // Turns the service layer's StoryCorrectionError into a 404 page, a 409 conflict page, or a flash
+  // message and redirect. Anything unexpected is re-thrown for the global error handler.
   function handleError(req, res, err, fallback = '/admin/stories') {
     if (err instanceof sc.StoryCorrectionError) {
       if (err.status === 404) return notFound(res, err.message);
@@ -139,6 +143,8 @@ module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Approving is the step that changes public totals: the service applies the proposed numbers to the
+  // approved entry and keeps the old numbers in previous_json.
   router.post('/review/corrections/:correctionId/approve', requirePermission('field:review_all'), async (req, res, next) => {
     try {
       await sc.approveCorrection(req, req.params.correctionId);

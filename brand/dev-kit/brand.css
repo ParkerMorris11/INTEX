@@ -1,0 +1,31 @@
+/* SR&C brand tokens. Five brand colors (Forest, Leaf, Tan, Pale leaf, Ochre accent) plus derived neutrals. Ratios are WCAG 2.2. */
+:root{
+  --src-forest:#0B1E1B;      /* 17.3:1 on white, 15.3:1 on sand: headings, dark bands, footer */
+  --src-leaf:#1F6B45;        /* 6.5:1 on white, 5.7:1 on sand: buttons, links, icons */
+  --src-tan:#E8DCC0;         /* page background. Forest on tan 12.7:1, Leaf on tan 4.8:1 */
+  --src-sand:#F4F1E8;        /* lighter panels on tan */
+  --src-ochre:#C8963E;       /* ACCENT: logo wave, highlights, buttons on Forest (Forest text on it 6.5:1). On Forest 6.5:1. Never text on light */
+  --src-pale-leaf:#D7E8D4;   /* 13.5:1 on forest: text and logo on dark; fills only on light */
+  /* Derived (not brand colors) */
+  --src-fern:#5E9E78;        /* logo right figure only; 3.2:1 on white: large shapes, never text */
+  --src-slate:#4F5F58;       /* captions */
+  --src-line:#D8D5C6;        /* dividers */
+  --src-white:#FFFFFF;
+  --src-font-display:"League Spartan",system-ui,sans-serif;
+  --src-font-body:Montserrat,system-ui,sans-serif;
+  --src-font-field:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --src-radius:10px;
+}
+body{font:400 1rem/1.6 var(--src-font-body);color:var(--src-forest);background:var(--src-tan)}
+h1,h2,h3{font-family:var(--src-font-display);font-weight:700;color:var(--src-forest);line-height:1.1}
+h1{font-size:clamp(2rem,5vw,3rem)} h2{font-size:clamp(1.5rem,3.2vw,2rem)}
+a{color:var(--src-leaf)}
+small,.caption{color:var(--src-slate);font-size:.875rem}
+.btn{display:inline-block;background:var(--src-leaf);color:#fff;font:600 1rem/1 var(--src-font-body);padding:.85rem 1.2rem;border-radius:var(--src-radius);text-decoration:none;min-height:44px}
+.btn:hover{background:var(--src-forest)}
+.btn:focus-visible{outline:3px solid var(--src-ochre);outline-offset:2px}
+.band-forest{background:var(--src-forest);color:var(--src-pale-leaf);border-bottom:6px solid var(--src-ochre)}
+.btn-accent{background:var(--src-ochre);color:var(--src-forest)}
+.panel{background:var(--src-sand);border:1px solid var(--src-line);border-radius:var(--src-radius);padding:1rem}
+.field-app{font-family:var(--src-font-field)}
+.field-app h1,.field-app h2,.field-app h3{font-family:var(--src-font-field)}

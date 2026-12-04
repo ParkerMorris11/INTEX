@@ -19,6 +19,8 @@ const uploadTeamPhoto = multer({
   limits: { fileSize: MAX_ADMIN_PHOTO_BYTES },
 }).single('photo');
 
+// Identifies the image type from its first bytes (magic numbers) instead of trusting the browser-
+// supplied filename or Content-Type, so a renamed non-image can't be stored as a photo.
 function sniffImageMime(buf) {
   if (!Buffer.isBuffer(buf) || buf.length < 12) return null;
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
@@ -32,6 +34,8 @@ function toId(raw) {
   return Number.isInteger(n) && n > 0 && String(n) === String(raw).trim() ? n : null;
 }
 
+// Only http(s) links are accepted for stored URLs, which blocks javascript: and data: links. Returns
+// undefined when invalid and null when empty.
 function safeHttpUrl(raw) {
   const s = String(raw || '').trim();
   if (!s) return null;
@@ -169,11 +173,14 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
         );
         const media = rows[0];
         if (!media) return { status: 'missing' };
+        // Field-entry photos are published through the Review Queue, so they are refused here.
         if (media.is_field_photo) return { status: 'field_photo' };
         if (!String(media.mime_type || '').startsWith('image/')) return { status: 'bad_type' };
         const altText = String((req.body && req.body.alt_text) || media.alt_text || '').trim().slice(0, 300);
         if (!altText) return { status: 'no_alt' };
 
+        // Set public first, then check the publishable_media view. If consent isn't verified we throw,
+        // which rolls this UPDATE back, so a photo can never end up public without consent.
         await client.query('UPDATE media_assets SET is_public = TRUE, alt_text = $2 WHERE id = $1', [id, altText]);
         const ok = await client.query('SELECT 1 FROM publishable_media WHERE id = $1', [id]);
         if (!ok.rowCount) {

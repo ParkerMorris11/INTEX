@@ -62,7 +62,8 @@ if [ -n "$BAD" ]; then
 fi
 
 # What the rubric line 403-13 asks to be inside: the code, .env.example, public RDS CA cert, and the docs.
-for need in app/package.json app/server.js app/.env.example app/certs/rds-ap-southeast-2-bundle.pem README.md AGENTS.md docs/rubric docs/is402 docs/admin; do
+# Rubric lines CL-A01 to CL-A05 also expect the brand package at the top level, in /brand/.
+for need in app/package.json app/server.js app/.env.example app/certs/rds-ap-southeast-2-bundle.pem README.md AGENTS.md brand/README.md brand/svg brand/png brand/pdf brand/source/mark-master.svg docs/rubric docs/is402 docs/admin; do
   if [ ! -e "$STAGE/$need" ]; then
     echo "ERROR: $need is missing from the staging tree; the ZIP would be incomplete" >&2
     exit 1

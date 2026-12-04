@@ -112,6 +112,8 @@
     return String(p.kind || 'entry') + ':' + String(p.id);
   }
 
+  // Only same-site photo URLs of the form /api/public/media/<id> are used; anything else is dropped so
+  // the map never loads an image from elsewhere.
   function safePhotoUrl(url) {
     if (typeof url !== 'string') return null;
     return /^\/api\/public\/media\/\d+$/.test(url) ? url : null;
@@ -696,6 +698,8 @@
     if (state.map || typeof window.L === 'undefined') return;
 
     var map = L.map(mapEl, {
+      // Scroll-wheel zoom is off so the map doesn't trap the page while visitors scroll; they use the
+      // +/- buttons or pinch. maxBounds below keeps panning inside the archipelago.
       scrollWheelZoom: false,
       zoomControl: true,
       minZoom: MIN_ZOOM,
@@ -775,6 +779,8 @@
 
   function fetchAndRender() {
     setStatus('Loading approved map records...');
+    // If the API call fails, any server-rendered table stays on the page (hasServerFallback), so
+    // visitors still see the places without JavaScript or when the API is down.
     return fetch(apiUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);

@@ -148,7 +148,7 @@ h1, h2, h3, h4, h5 { font-weight: 500; letter-spacing: -0.035em; line-height: 0.
   gap: 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
 }
-.brand img { height: 28px; width: auto; }
+.brand img { height: 58px; width: auto; }
 .nav-links {
   display: flex;
   justify-content: center;
@@ -821,7 +821,7 @@ h1, h2, h3, h4, h5 { font-weight: 500; letter-spacing: -0.035em; line-height: 0.
   .arrow.next { right: 4px; }
 }
 
-.brand img { height: 44px; width: auto; }
+.brand img { height: 58px; width: auto; }
 
 /* Get involved: one screen */
 body.involve {
@@ -960,6 +960,7 @@ body.involve {
 }
 .consent input { margin-top: 3px; accent-color: var(--lime); }
 .signin-note { margin: 0; color: var(--muted-ink); font-size: 14px; font-weight: 400; }
+.access-note { grid-column: 1 / -1; margin: 4px 0 0; color: var(--muted-ink); font-size: 14px; }
 .involve-foot { padding: 0; }
 
 body.staff { background: var(--paper); }

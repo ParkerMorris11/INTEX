@@ -26,7 +26,9 @@
 // v23: Help tab (help.js) on the same forest shell.
 // v24: NEXT-01 release-consistent cache-first navigation for the installed shell.
 // v25: SR&C brand v3 icons (field PWA icons and lockup).
-const CACHE_VERSION = 'srca-field-v25';
+// v26: new entry asks which extras it needs: receipt photo, photos, note.
+const CACHE_VERSION = 'srca-field-v26';
+// shell-hash: d5c6d6ddc5016e0e (tests/field-sw-fresh.test.js says when this must change)
 const SHELL = [
   '/field/',
   '/field/css/field.css',

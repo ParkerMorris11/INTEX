@@ -16,7 +16,7 @@
  */
 
 const MAX_EDGE = 1280;
-// Every field photo is center-cropped to 4:3 so cards on the public site line up.
+// Photos of people and places are center-cropped to 4:3 so cards on the public site line up. Receipts are kept whole.
 const ASPECT = 4 / 3;
 const FALLBACK_EDGES = [960, 720];
 const TARGET_MAX_BYTES = 300 * 1024;
@@ -97,15 +97,17 @@ function releaseCanvas(canvas) {
 }
 
 /**
+ * Pass { crop: false } to keep the whole picture (receipts).
  * Returns { blob, type, size, width, height, thumb } where thumb is a tiny
  * data URL for the My Entries list (so we can delete the big blob after upload).
  */
-export async function compressPhoto(file) {
+export async function compressPhoto(file, { crop = true } = {}) {
   const source = await decode(file);
   let canvas = null;
   let thumbCanvas = null;
   try {
-    canvas = drawScaled(source, MAX_EDGE, centerCropRect(source.width, source.height));
+    // Receipts are kept whole (the numbers sit near the edges); people and place photos are cropped to 4:3.
+    canvas = drawScaled(source, MAX_EDGE, crop ? centerCropRect(source.width, source.height) : undefined);
 
     // JPEG on purpose: every browser and admin screen can show it. WebP would be
     // a little smaller but some older Android WebViews can't encode it.

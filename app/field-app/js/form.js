@@ -214,14 +214,18 @@ export function renderForm(root, opts) {
   // screen) for staff who don't read much. Editing or viewing an entry shows
   // everything on one page, so a returned entry can be fixed in one place.
   const wizard = !entry && !readOnly;
-  const STEP_TITLES = ['What did you do?', 'Numbers', 'Photos', 'Check and save'];
+  const STEP_TITLES = ['What did you do?', 'Numbers', 'Receipt, photos, note', 'Check and save'];
   const steps = STEP_TITLES.map(() => h('div', { class: 'step' }));
   form.append(...steps);
   let current = 0;
+  // Wizard only: which extras this job needs (receipt photo, photos, note). Filled in below.
+  let syncAddOns = () => {};
+  let addOnsTouched = false;
+  let noteWanted = () => true; // new entries: an unticked "A note" box means no note is saved
 
   // "Add more (optional)": date, place name and note, folded away so the main path stays short.
   const more = h('details', { class: 'more', open: !wizard },
-    h('summary', {}, 'Add more (optional): date, place, note'));
+    h('summary', {}, wizard ? 'Add more (optional): date, place' : 'Add more (optional): date, place, note'));
 
   // --- 1. Entry type as big tiles --------------------------------------------
   const typeGroup = h('div', { class: 'type-grid', role: 'radiogroup', 'aria-label': 'Entry type' });
@@ -230,6 +234,7 @@ export function renderForm(root, opts) {
     radio.addEventListener('change', () => {
       state.type = key;
       renderTypeFields();
+      syncAddOns(true);
       if (wizard && current === 0) goTo(1); // tapping a tile is the "Next"
     });
     typeGroup.append(h('label', { class: 'type-tile' }, radio, taskIcon(key, true), h('strong', {}, t.label), h('span', {}, t.hint)));
@@ -365,12 +370,11 @@ export function renderForm(root, opts) {
 
   // --- 6. Note --------------------------------------------------------------
   const notesIn = h('textarea', { name: 'notes', rows: '3', maxlength: '2000' }, d.notes || '');
-  more.append(field('Short note (optional)', notesIn));
+  if (!wizard) more.append(field('Short note (optional)', notesIn));
 
   // --- 7. Photos with consent first -----------------------------------------
   const photoList = h('ul', { class: 'photo-list' });
   const photoSection = h('fieldset', {}, h('legend', {}, 'Photos (optional)'), photoList);
-  steps[2].append(photoSection);
 
   // Draws each photo, who is in it, and whether it has been sent.
   function drawPhotos() {
@@ -402,6 +406,7 @@ export function renderForm(root, opts) {
           } }, 'Remove') : null) : null));
     }
     addBtn.hidden = readOnly || all.length >= MAX_PHOTOS;
+    syncAddOns(false);
   }
 
   const consentPanel = buildConsentPanel(async (consent, file, status) => {
@@ -413,7 +418,7 @@ export function renderForm(root, opts) {
     }
     status.textContent = 'Making photo smaller…';
     try {
-      const c = await compressPhoto(file);
+      const c = await compressPhoto(file, { crop: !(consent.no_people && consent.kind === 'receipt') });
       const stillLeft = MAX_PHOTOS - (existingPhotos.filter((p) => !state.removed.has(p.photo_uuid)).length + state.newPhotos.length);
       if (stillLeft <= 0) {
         status.textContent = `You already have ${MAX_PHOTOS} photos on this entry.`;
@@ -439,6 +444,39 @@ export function renderForm(root, opts) {
   } }, '+ Add photo');
   photoSection.append(addBtn, consentPanel);
   drawPhotos();
+
+  // --- 7b. New entry only: pick the extras this job needs, so nobody sees a photo
+  // step they do not want. Receipts, photos and a note are all optional.
+  if (wizard) {
+    const noteField = field('Your note for this entry', notesIn);
+    const box = (label, hint) => {
+      const cb = h('input', { type: 'checkbox' });
+      cb.addEventListener('change', () => { addOnsTouched = true; syncAddOns(false); });
+      return { cb, row: h('label', { class: 'check' }, cb, h('span', {}, label, h('span', { class: 'help' }, hint))) };
+    };
+    const receipt = box('A photo of the receipt', 'Hold it flat. Use good light.');
+    const photos = box('Photos of people or the place', 'Ask first. We ask you one question per photo.');
+    const note = box('A note on this entry', 'One short line for your leader. Use the Notes tab for anything else.');
+    // Called when the job type changes, when a draft comes back, and (through drawPhotos) when
+    // photos are added or removed. `fresh` = the first look at this entry: only then may it
+    // pre-tick boxes. After that the worker's own ticks and unticks are never changed.
+    syncAddOns = (fresh) => {
+      if (fresh && !addOnsTouched) {
+        // School fees usually have a receipt, so that box starts ticked until the worker chooses.
+        receipt.cb.checked = state.type === 'school_fees';
+        if (notesIn.value.trim()) note.cb.checked = true; // text from a kept draft
+      }
+      const hasPhotos = existingPhotos.some((p) => !state.removed.has(p.photo_uuid)) || state.newPhotos.length > 0;
+      photoSection.hidden = !(receipt.cb.checked || photos.cb.checked || hasPhotos);
+      consentPanel.setMode(receipt.cb.checked && !photos.cb.checked ? 'receipt' : photos.cb.checked && !receipt.cb.checked ? 'photos' : 'both');
+      noteField.hidden = !note.cb.checked;
+    };
+    steps[2].append(h('fieldset', { class: 'addons' }, h('legend', {}, 'What do you want to add? (all optional)'), receipt.row, photos.row, note.row), noteField, photoSection);
+    noteWanted = () => note.cb.checked;
+    syncAddOns(true);
+  } else {
+    steps[2].append(photoSection);
+  }
 
   // --- 8. Save --------------------------------------------------------------
   const saveBtn = h('button', { type: 'submit', class: 'btn primary big' }, entry ? 'Save changes' : 'Save entry');
@@ -531,7 +569,7 @@ export function renderForm(root, opts) {
       longitude: state.longitude,
       gps_accuracy: state.accuracy,
       location_note: placeIn.value.trim(),
-      notes: notesIn.value.trim(),
+      notes: noteWanted() ? notesIn.value.trim() : '',
       details,
       recorded_at: d.recorded_at || new Date().toISOString(),
     };
@@ -617,6 +655,7 @@ export function renderForm(root, opts) {
       peopleIn.value = draft.people ?? '';
       placeIn.value = draft.place || '';
       notesIn.value = draft.notes || '';
+      syncAddOns(true);
       draftNote = h('div', { class: 'fix-note', role: 'note' },
         h('strong', {}, 'We kept what you typed.'),
         h('p', {}, 'Photos were not kept. Add them again.'),
@@ -694,7 +733,7 @@ function buildConsentPanel(onPhoto) {
       h('span', { class: 'dz-icon', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V5M8 9l4-4 4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>' }),
       h('span', { class: 'dz-icon-word' }, 'Photo')),
     h('strong', {}, 'Drop a photo here'),
-    h('span', { id: 'dz-rules', class: 'help' }, 'JPEG, PNG or WebP, up to 20 MB. This phone crops it to 4:3 and makes it smaller.'),
+    h('span', { id: 'dz-rules', class: 'help' }, 'A photo from this phone, up to 20 MB. The phone makes it smaller.'),
     pickBtn);
   // Shows a photo problem, or hides the message.
   const showDzError = (msg) => { dzError.textContent = msg || ''; dzError.hidden = !msg; };
@@ -748,12 +787,29 @@ function buildConsentPanel(onPhoto) {
     pickBtn.disabled = !ok;
     if (!busy) status.textContent = ok ? '' : 'Answer the questions first. Then the camera opens.';
   }
+  // The type of photo is chosen once, when the worker ticks a box on the "What do you want to add?"
+  // step: only the receipt box means every photo here is a receipt (no question asked, so it can
+  // never be filed as an ordinary place photo); only the photos box hides the receipt choice.
+  const guidance = h('p', { class: 'help' }, PHOTO_CONSENT_GUIDANCE);
+  const question = h('p', { class: 'consent-q' }, 'What is in this photo?');
+  const rowPeople = h('label', { class: 'check' }, peopleYes, h('span', {}, 'People'));
+  const rowReceipt = h('label', { class: 'check' }, receiptRadio, h('span', {}, 'A receipt (no people)'));
+  const rowSite = h('label', { class: 'check' }, siteRadio, h('span', {}, 'A station, building or place (no people)'));
+  const receiptNote = h('p', { class: 'consent-q' }, 'This photo is a receipt.');
+  let mode = 'both'; // 'both' (edit screens), 'receipt' or 'photos'
+  function applyMode() {
+    const rec = mode === 'receipt';
+    guidance.hidden = rec;
+    question.hidden = rec;
+    rowPeople.hidden = rec;
+    rowSite.hidden = rec;
+    rowReceipt.hidden = rec || mode === 'photos';
+    receiptNote.hidden = !rec;
+    if (rec) { peopleYes.checked = false; siteRadio.checked = false; receiptRadio.checked = true; }
+    else if (mode === 'photos' && receiptRadio.checked) receiptRadio.checked = false;
+  }
   const panel = h('div', { class: 'consent-panel' },
-    h('p', { class: 'help' }, PHOTO_CONSENT_GUIDANCE),
-    h('p', { class: 'consent-q' }, 'What is in this photo?'),
-    h('label', { class: 'check' }, peopleYes, h('span', {}, 'People')),
-    h('label', { class: 'check' }, receiptRadio, h('span', {}, 'A receipt (no people)')),
-    h('label', { class: 'check' }, siteRadio, h('span', {}, 'A station, building or place (no people)')),
+    guidance, receiptNote, question, rowPeople, rowReceipt, rowSite,
     peopleBlock, status, takeBtn, dropzone, dzError, cameraIn, galleryIn);
   panel.addEventListener('input', refresh);
   panel.addEventListener('change', refresh);
@@ -792,8 +848,10 @@ function buildConsentPanel(onPhoto) {
     nameIn.value = '';
     guardianName.value = '';
     guardianRel.value = '';
+    applyMode();
     refresh();
   };
+  panel.setMode = (m) => { mode = m; applyMode(); refresh(); };
   panel.reset();
   return panel;
 }

@@ -24,7 +24,7 @@
 // v21: field lite shell plus the forest and sand field styles.
 // v22: Notes tab on the forest shell (notes.js is in the precache list).
 // v23: Help tab (help.js) on the same forest shell.
-const CACHE_VERSION = 'srca-field-v23';
+const CACHE_VERSION = 'srca-field-v24';
 const SHELL = [
   '/field/',
   '/field/css/field.css',

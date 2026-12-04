@@ -56,6 +56,8 @@ for c in sorted(fks, key=lambda c: (c['table'], c['cols'])):
     l = c['cols'][0] if len(c['cols']) == 1 else '(' + ', '.join(c['cols']) + ')'
     r = c['rcols'][0] if len(c['rcols']) == 1 else '(' + ', '.join(c['rcols']) + ')'
     note = {'c':'on delete cascade','n':'on delete set null','r':'on delete restrict','a':'on delete no action'}[c['ondelete']]
-    o.append(f"Ref: {ch}.{l} {rel} {pa}.{r} // {'optional (0..1)' if opt else 'mandatory (1..1)'}{', one-to-one' if one else ''}, {note}")
+    # '-' refs are symmetric in DBML; list the parent (referenced) side first so tools that treat the first endpoint as the one side draw the arrow correctly
+    lhs, rhs = (f'{pa}.{r}', f'{ch}.{l}') if one else (f'{ch}.{l}', f'{pa}.{r}')
+    o.append(f"Ref: {lhs} {rel} {rhs} // {'optional (0..1)' if opt else 'mandatory (1..1)'}{', one-to-one' if one else ''}, {note}")
 out = here.parent/'SRCA_ERD.dbml'
 out.write_text('\n'.join(o) + '\n'); print(out, len(tabs), 'tables', nfk, 'FKs')

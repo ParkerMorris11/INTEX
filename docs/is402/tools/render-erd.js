@@ -13,22 +13,16 @@ const SVG_OUT = path.join(ROOT, 'docs/is402/SRCA_ERD.svg'), DRAFT = process.argv
 const SKILL = process.env.STACK_DIAGRAM_SKILL || path.join(os.homedir(), '.claude/skills/stack-diagram');
 const W = 300, HDR = 36, ROW = 18, SW = 132, FM = "'JetBrains Mono', Menlo, monospace", FD = "'Geist', Helvetica, Arial, sans-serif";
 // Display domains (presentation only; DBML TableGroups are untouched).
-const DOMAINS = [
-  ['auth', 'Admin & Auth', 'Admin & Auth', ['users', 'roles', 'user_roles', 'permissions', 'role_permissions', 'user_sessions', 'trusted_devices', 'session']],
-  ['audit', 'Audit & AI Ops', 'Audit & AI', ['audit_logs', 'ai_settings', 'ai_call_logs']],
-  ['field', 'Field Visits, Programs & Media', 'Field & Media', ['pillars', 'currency_rates', 'projects_businesses', 'field_entries', 'field_entry_conflicts', 'media_assets', 'field_entry_photos', 'consent_records']],
-  ['crm', 'People, Inquiries & Partnerships', 'People & Inquiries', ['contacts', 'support_types', 'triage_rules', 'email_templates', 'inquiries', 'inquiry_pillars', 'inquiry_support_types', 'inquiry_notes', 'university_challenges', 'university_applications']],
-  ['cms', 'Website CMS', 'Website CMS', ['cms_sections', 'cms_revisions', 'team_and_partners', 'accountability_documents']],
-];
+const DOMAINS = Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'domains.json'), 'utf8'))).map(([id, [full, short, names]]) => [id, full, short, names]);
 // One token table: [light hex, css var used by the HTML page (light + dark)].
 const T = { paper: ['#f8fafd', 'var(--color-paper)'], rule: ['#e5e8ed', 'var(--color-rule)'], rule2: ['#c3c8cf', 'var(--color-rule-2)'],
   muted: ['#6f757c', 'var(--color-muted)'], neutral: ['#535961', 'var(--color-neutral)'], ink2: ['#323841', 'var(--color-ink-2)'],
   ink: ['#192029', 'var(--color-ink)'], accent: ['#0076ed', 'var(--color-accent)'], card: ['#ffffff', 'var(--erd-card)'], alt: ['#f3f5f8', 'var(--erd-alt)'],
   pkB: ['#e7f1fe', 'var(--erd-pk-b)'], pkI: ['#00539b', 'var(--erd-pk-i)'], fkB: ['#eceff3', 'var(--erd-fk-b)'], uqB: ['#f1edfc', 'var(--erd-uq-b)'], uqI: ['#564193', 'var(--erd-uq-i)'],
-  auth: ['#c96a1c', 'var(--erd-auth)'], audit: ['#6f757c', 'var(--erd-audit)'], field: ['#0b8a5e', 'var(--erd-field)'], crm: ['#c0484b', 'var(--erd-crm)'], cms: ['#1f78c8', 'var(--erd-cms)'],
-  authT: ['#fcf4ec', 'var(--erd-auth-t)'], auditT: ['#f3f4f6', 'var(--erd-audit-t)'], fieldT: ['#ecf7f1', 'var(--erd-field-t)'], crmT: ['#fcf0ef', 'var(--erd-crm-t)'], cmsT: ['#edf5fd', 'var(--erd-cms-t)'] };
-const CSS_TOKENS = `:root{--erd-card:#fff;--erd-alt:oklch(96.5% .005 252);--erd-pk-b:oklch(95% .025 250);--erd-pk-i:oklch(44% .14 250);--erd-fk-b:oklch(94.5% .006 255);--erd-uq-b:oklch(95% .02 292);--erd-uq-i:oklch(44% .13 292);--erd-auth:oklch(60% .14 55);--erd-audit:oklch(56% .013 255);--erd-field:oklch(55% .12 162);--erd-crm:oklch(56% .15 22);--erd-cms:oklch(56% .15 250);--erd-auth-t:oklch(97% .012 60);--erd-audit-t:oklch(96.5% .004 255);--erd-field-t:oklch(97% .012 162);--erd-crm-t:oklch(97% .012 22);--erd-cms-t:oklch(97% .012 250)}
-[data-theme="dark"]{--erd-card:oklch(23% .014 255);--erd-alt:oklch(26% .015 255);--erd-pk-b:oklch(34% .07 250);--erd-pk-i:oklch(86% .07 250);--erd-fk-b:oklch(33% .015 255);--erd-uq-b:oklch(34% .06 292);--erd-uq-i:oklch(86% .06 292);--erd-auth:oklch(74% .13 55);--erd-audit:oklch(70% .013 255);--erd-field:oklch(74% .12 162);--erd-crm:oklch(74% .12 22);--erd-cms:oklch(74% .12 250);--erd-auth-t:oklch(24% .025 60);--erd-audit-t:oklch(23% .012 255);--erd-field-t:oklch(23% .025 162);--erd-crm-t:oklch(23% .025 22);--erd-cms-t:oklch(23% .025 250)}
+  auth: ['#c96a1c', 'var(--erd-auth)'], ops: ['#6f757c', 'var(--erd-ops)'], media: ['#12857f', 'var(--erd-media)'], uni: ['#7b55c7', 'var(--erd-uni)'], opsT: ['#f3f4f6', 'var(--erd-ops-t)'], mediaT: ['#ecf7f6', 'var(--erd-media-t)'], uniT: ['#f4effc', 'var(--erd-uni-t)'], field: ['#0b8a5e', 'var(--erd-field)'], crm: ['#c0484b', 'var(--erd-crm)'], cms: ['#1f78c8', 'var(--erd-cms)'],
+  authT: ['#fcf4ec', 'var(--erd-auth-t)'], fieldT: ['#ecf7f1', 'var(--erd-field-t)'], crmT: ['#fcf0ef', 'var(--erd-crm-t)'], cmsT: ['#edf5fd', 'var(--erd-cms-t)'] };
+const CSS_TOKENS = `:root{--erd-card:#fff;--erd-alt:oklch(96.5% .005 252);--erd-pk-b:oklch(95% .025 250);--erd-pk-i:oklch(44% .14 250);--erd-fk-b:oklch(94.5% .006 255);--erd-uq-b:oklch(95% .02 292);--erd-uq-i:oklch(44% .13 292);--erd-auth:oklch(60% .14 55);--erd-ops:oklch(56% .013 255);--erd-media:oklch(55% .09 190);--erd-uni:oklch(54% .15 292);--erd-field:oklch(55% .12 162);--erd-crm:oklch(56% .15 22);--erd-cms:oklch(56% .15 250);--erd-auth-t:oklch(97% .012 60);--erd-ops-t:oklch(96.5% .004 255);--erd-media-t:oklch(97% .012 190);--erd-uni-t:oklch(97% .014 292);--erd-field-t:oklch(97% .012 162);--erd-crm-t:oklch(97% .012 22);--erd-cms-t:oklch(97% .012 250)}
+[data-theme="dark"]{--erd-card:oklch(23% .014 255);--erd-alt:oklch(26% .015 255);--erd-pk-b:oklch(34% .07 250);--erd-pk-i:oklch(86% .07 250);--erd-fk-b:oklch(33% .015 255);--erd-uq-b:oklch(34% .06 292);--erd-uq-i:oklch(86% .06 292);--erd-auth:oklch(74% .13 55);--erd-ops:oklch(70% .013 255);--erd-media:oklch(74% .09 190);--erd-uni:oklch(76% .12 292);--erd-field:oklch(74% .12 162);--erd-crm:oklch(74% .12 22);--erd-cms:oklch(74% .12 250);--erd-auth-t:oklch(24% .025 60);--erd-ops-t:oklch(23% .012 255);--erd-media-t:oklch(23% .025 190);--erd-uni-t:oklch(23% .025 292);--erd-field-t:oklch(23% .025 162);--erd-crm-t:oklch(23% .025 22);--erd-cms-t:oklch(23% .025 250)}
 .canvas{width:auto;height:auto;background-size:24px 24px}.canvas svg{display:block}`;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -109,9 +103,9 @@ function draw(tables, groups, pk, m) {
   const mono = (sz, col, wt = 400) => `font-family:${FM};font-size:${sz}px;font-weight:${wt};fill:${c(col)}`;
   const OX = 28, OY = 120, out = [], PW = Math.max(pk.w + OX * 2, 1100); let hits = 0;
   out.push(txt(OX, 42, 'SR&C (Solomon Rise & Care) — IS 402 ERD', `font-family:${FD};font-size:26px;font-weight:700;fill:${c('ink')}`));
-  out.push(txt(OX, 68, `PostgreSQL 16 · migrations 001–011 · ${Object.keys(tables).length} tables · ${Object.values(tables).reduce((a, t) => a + t.cols.length, 0)} columns · ${DOMAINS.reduce((a, [id]) => a + groups[id].edges.length, 0)} FKs · source docs/is402/SRCA_ERD.dbml`, mono(12, 'neutral')));
+  out.push(txt(OX, 68, `PostgreSQL 16 · migrations 001–024 · ${Object.keys(tables).length} tables · ${Object.values(tables).reduce((a, t) => a + t.cols.length, 0)} columns · ${DOMAINS.reduce((a, [id]) => a + groups[id].edges.length, 0)} FKs · source docs/is402/SRCA_ERD.dbml`, mono(12, 'neutral')));
   out.push(txt(PW - OX, 42, 'Team 4-07 · SR&C', `font-family:${FD};font-size:22px;font-weight:700;fill:${c('accent')}`, 'text-anchor="end" '));
-  out.push(txt(OX, 94, `Scope: this ERD is the IS 402 baseline for migrations 001–011 (${Object.keys(tables).length} tables). Later migrations are listed in SCHEMA_DELTA.md.`, mono(12, 'ink2', 600)));
+  out.push(txt(OX, 94, `Scope: every table the 24 migrations create (${Object.keys(tables).length}), rebuilt Dec 4 from a database made by srca_init.sql. The migration ledger (schema_migrations) is not drawn.`, mono(12, 'ink2', 600)));
   const rects = [];
   for (const [id] of DOMAINS) {
     const g = groups[id], gx = OX + g.x, gy = OY + g.y;

@@ -12,7 +12,7 @@
 <div class="<%= entry === 'field' ? 'card' : 'auth-card' %>">
   <h1><%= entry === 'field' ? 'Field sign in' : 'Staff sign in' %></h1>
   <p class="muted">
-    <%= entry === 'field' ? 'Sign in when you have net. Then you can work with no net.' : 'For SR&C staff and volunteers.' %>
+    <%= entry === 'field' ? 'Sign in when you have net. Then you can work with no net.' : 'Use your SR&C email and password.' %>
   </p>
 
   <% if (notice) { %><div class="notice" role="status"><%= notice %></div><% } %>
@@ -32,11 +32,11 @@
 
   <div class="links">
     <% if (entry === 'field') { %>
-      On a desktop? <a href="/login">Staff sign in</a>
+      <a href="/login">Staff sign in</a>
     <% } else { %>
-      Field staff on a phone? <a href="/field/login">Use the light sign in</a>
+      <a href="/field/login">Field sign in</a>
     <% } %>
-    <br>Forgot your password or lost your phone? Ask an SR&amp;C admin to reset it.
+    <br>Forgot your password? Ask an SR&amp;C admin to reset it.
   </div>
 </div>
 <script src="/js/auth-ui.js<%= locals.assetVersion ? '?v=' + locals.assetVersion : '' %>" defer></script>

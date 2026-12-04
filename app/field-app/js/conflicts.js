@@ -91,8 +91,8 @@ export function renderConflict(root, { entry, ref, onKeepMine, onUseServer, onBa
     h('div', { class: 'actions' },
       // If a leader already approved the office copy, the server refuses "keep mine", so do not offer it.
       entry.server_copy.review_status === 'approved' ? null
-        : h('button', { type: 'button', class: 'btn secondary big', onclick: onKeepMine }, 'Keep my phone\'s copy'),
-      h('button', { type: 'button', class: 'btn secondary big', onclick: onUseServer }, 'Use the office copy'),
+        : h('button', { type: 'button', class: 'btn secondary big', onclick: onKeepMine }, 'Keep phone'),
+      h('button', { type: 'button', class: 'btn secondary big', onclick: onUseServer }, 'Use office'),
       h('button', { type: 'button', class: 'btn link', onclick: onBack }, 'Decide later')));
 }
 

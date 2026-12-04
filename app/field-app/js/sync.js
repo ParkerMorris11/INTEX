@@ -575,18 +575,18 @@ export async function syncNow({ force = false } = {}) {
   if (!state.online) {
     if (pendingLogoutPre) {
       state.signedOut = true;
-      state.message = 'Please sign in again to send your work.';
+      state.message = 'Please sign in again to send work.';
       await store.meta.set('me', null).catch(() => {});
       emit();
       return;
     }
-    state.message = 'No internet. Your work is safe on this phone.';
+    state.message = 'No net. Work stays safe on this phone.';
     emit();
     return;
   }
 
   state.wifiBlocked = !force && (await getWifiOnly()) && onMobileData();
-  if (state.wifiBlocked) { state.message = 'Waiting for Wi-Fi. Or tap "Send now".'; emit(); return; }
+  if (state.wifiBlocked) { state.message = 'Waiting for Wi Fi. Tap Send now.'; emit(); return; }
 
   return withCrossTabLock(async () => {
     if (state.running) return;
@@ -670,14 +670,14 @@ export async function syncNow({ force = false } = {}) {
       await store.meta.set('last_sync_at', state.lastSyncAt);
       const left = await pendingSummary(me.id);
       state.message = left.count || left.photoCount || left.failedPhotoCount
-        ? 'Some work is not sent yet. We will try again.'
+        ? 'Some work is not sent. We will try again.'
         : 'All caught up.';
     } catch (err) {
       if (err instanceof AuthError) {
         fetchMeFailures = 0;
         nextFetchMeRetryAt = null;
         state.signedOut = true;
-        state.message = 'Please sign in again to send your work.';
+        state.message = 'Please sign in again to send work.';
         // Lock the local UI immediately on a shared phone while keeping unsent work safe.
         await store.meta.set('me', null).catch(() => {});
         me = null;
@@ -707,7 +707,7 @@ export async function syncNow({ force = false } = {}) {
 /** Wires up all the automatic triggers. Called once from app.js. */
 export function startAutoSync() {
   window.addEventListener('online', () => { state.online = true; emit(); syncNow(); });
-  window.addEventListener('offline', () => { state.online = false; state.message = 'No internet. Your work is safe on this phone.'; emit(); });
+  window.addEventListener('offline', () => { state.online = false; state.message = 'No net. Work stays safe on this phone.'; emit(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
   if (navigator.connection && navigator.connection.addEventListener) {
     navigator.connection.addEventListener('change', () => syncNow());

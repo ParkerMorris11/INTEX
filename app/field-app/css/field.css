@@ -14,6 +14,7 @@
   never downloads the public CSS.
 */
 :root {
+  /* Forest, leaf, and sand. System fonts only. No gold. */
   --forest: #0B1E1B;
   --leaf: #1F6B45;
   --leaf-deep: #0E3D28;
@@ -26,7 +27,6 @@
   --blue: var(--leaf);
   --green: var(--forest);
   --lagoon: var(--leaf);
-  --sun: var(--forest); /* old accent name, now forest — no gold or ochre */
   --ink: var(--forest);
   --slate: #3E5248;  /* 7.4:1 on the sand page */
   --page: var(--sand);
@@ -34,7 +34,6 @@
   --sep: #D8D5C6;
   --fill: var(--tan);
   --red: #B42318;
-  --amber-bg: var(--pale); /* needs-attention wash; words carry the meaning */
   --focus: var(--forest);
   --tap: 48px;
   --r-group: 12px;
@@ -51,7 +50,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  font: 18px/1.45 system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+  font: 18px/1.45 system-ui, sans-serif;
   color: var(--ink);
   background: var(--page);
 }
@@ -65,8 +64,9 @@ body {
 .lockup { display: block; width: min(200px, 62vw); height: auto; margin: 0 0 2px; }
 .top-row { display: flex; align-items: center; gap: 8px; max-width: 640px; margin: 0 auto; min-height: 48px; }
 .top h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--sand); margin: 0 auto 0 0; }
-.menu-btn { width: var(--tap); height: var(--tap); min-height: var(--tap); padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--sand); background: none; border: 0; border-radius: 10px; }
-.menu-btn svg { width: 28px; height: 28px; }
+.menu-btn { min-width: var(--tap); height: var(--tap); min-height: var(--tap); padding: 0 8px 0 4px; gap: 2px; display: inline-flex; align-items: center; justify-content: center; color: var(--sand); background: none; border: 0; border-radius: 10px; font-size: 16px; font-weight: 700; }
+.menu-btn svg { width: 28px; height: 28px; flex: none; }
+.menu-label { line-height: 1; }
 
 /* "3 entries waiting" strip under the header */
 .pending { max-width: 608px; margin: 2px max(16px, calc(50% - 304px)) 0; padding: 6px 12px; border-radius: var(--r-group); background: var(--fill); color: var(--forest); font-size: 16px; }
@@ -74,7 +74,7 @@ body {
 /* Banners */
 .banner { max-width: 608px; margin: 6px max(16px, calc(50% - 304px)) 0; padding: 8px 12px; border-radius: var(--r-group); font-weight: 600; }
 .banner.offline { background: var(--ink); color: #fff; }
-.banner.warn { background: var(--amber-bg); color: var(--ink); }
+.banner.warn { background: var(--group); color: var(--ink); border: 2px solid var(--leaf); }
 .banner.info { background: var(--group); color: var(--ink); }
 .banner a { color: var(--blue); }
 
@@ -138,7 +138,7 @@ h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.
 .badge.conflict { background: var(--red); color: #fff; }
 .badge.pending { background: var(--sand); color: var(--slate); border: 1px solid var(--sep); }
 .badge.approved { background: var(--pale); color: var(--leaf-deep); }
-.badge.returned { background: var(--amber-bg); color: var(--forest); }
+.badge.returned { background: var(--pale); color: var(--forest); }
 
 /* Form: each part is a white group with a small gray label above it */
 fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
@@ -193,9 +193,9 @@ textarea { min-height: 96px; }
 .photo-item img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; background: var(--page); }
 .photo-item span { display: block; color: var(--slate); font-size: 16px; }
 .consent-panel { margin-top: 12px; padding: 14px; background: var(--group); border: 2px solid var(--forest); border-radius: var(--r-group); display: grid; gap: 4px; }
-.consent-panel .btn { margin-top: 8px; }
+.consent-panel .btn { margin-top: 8px; width: 100%; }
 .consent-q { font-weight: 700; margin: 0; }
-.guardian { margin: 8px 0 0 12px; padding-left: 12px; border-left: 4px solid var(--sun); }
+.guardian { margin: 8px 0 0 12px; padding-left: 12px; border-left: 4px solid var(--leaf); }
 /* "Where may SR&C use this photo?" sits inside the consent card, so a smaller heading. */
 .consent-panel .uses { margin: 12px 0 0; }
 .consent-panel .uses legend { font-size: 16px; color: var(--ink); margin-left: 0; }
@@ -230,7 +230,7 @@ textarea { min-height: 96px; }
 }
 
 /* "Needs fixing" box: returned or stuck entries sit above everything else */
-.fix-box { margin: 12px 0 0; padding: 12px; background: var(--amber-bg); border-radius: var(--r-group); }
+.fix-box { margin: 12px 0 0; padding: 12px; background: var(--group); border: 2px solid var(--leaf); border-radius: var(--r-group); }
 .fix-box h2 { margin: 0 0 8px 4px; font-size: 20px; color: var(--ink); letter-spacing: 0; }
 .fix-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .fix-box a { display: block; min-height: var(--tap); padding: 10px 14px; background: var(--group); border-radius: var(--r-group); color: var(--ink); text-decoration: none; }
@@ -238,7 +238,7 @@ textarea { min-height: 96px; }
 .fix-box a span { margin-top: 2px; font-size: 16px; }
 .fix-box .fix-date { color: var(--slate); font-size: 16px; }
 .fix-box .fix-go { margin-top: 6px; color: var(--navy); font-weight: 700; }
-.fix-note { margin: 0 0 16px; padding: 12px 14px; background: var(--amber-bg); border-radius: var(--r-group); }
+.fix-note { margin: 0 0 16px; padding: 12px 14px; background: var(--group); border: 2px solid var(--leaf); border-radius: var(--r-group); }
 .fix-note p { margin: 4px 0 0; font-size: 17px; }
 
 /* Step-by-step new entry */
@@ -258,13 +258,19 @@ section.saved { text-align: center; padding: 24px 0; display: grid; gap: 12px; }
 section.saved h2 { margin: 4px 0 0; }
 section.saved h2:focus { outline: none; }
 section.saved p { margin: 0 0 8px; font-size: 18px; }
-section.saved .saved-tick { justify-self: center; width: 88px; height: 88px; margin: 0; border-radius: 50%; background: var(--pale); color: var(--leaf-deep); font-size: 52px; line-height: 88px; font-weight: 800; }
+.saved-head { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+section.saved .saved-tick { width: 64px; height: 64px; margin: 0; border-radius: 50%; background: var(--pale); color: var(--leaf-deep); font-size: 40px; line-height: 64px; font-weight: 800; }
+.saved-word { font-size: 22px; font-weight: 800; color: var(--forest); }
+section.saved .saved-lead { font-size: 20px; font-weight: 700; color: var(--ink); margin: 8px 0; }
+section.saved .saved-more { color: var(--slate); font-size: 18px; }
 .errors { scroll-margin-top: 120px; }
 
 /* Empty states: one shared look (offline, all caught up, no drafts yet) */
 .empty-state { display: grid; justify-items: center; gap: 6px; text-align: center; margin: 12px 0; padding: 20px 16px; background: var(--group); border: 1px solid var(--sep); border-radius: var(--r-group); }
 .empty-state h3 { margin: 4px 0 0; font-size: 20px; font-weight: 800; color: var(--ink); }
 .empty-state p { margin: 0 0 6px; max-width: 32ch; color: var(--slate); font-size: 17px; }
+.es-art-row { display: inline-flex; align-items: center; gap: 10px; }
+.icon-word { font-size: 18px; font-weight: 800; color: var(--forest); }
 .es-art { width: 80px; height: 80px; border-radius: 50%; background: var(--pale); color: var(--leaf-deep); display: inline-flex; align-items: center; justify-content: center; }
 .empty-state.es-offline .es-art { background: var(--forest); color: var(--sand); }
 .empty-state.es-caught .es-art { background: var(--pale); color: var(--leaf-deep); }
@@ -273,7 +279,9 @@ section.saved .saved-tick { justify-self: center; width: 88px; height: 88px; mar
 /* Photo dropzone + preview */
 .dropzone { display: grid; justify-items: center; gap: 4px; margin-top: 8px; padding: 16px 12px; text-align: center; border: 2px dashed var(--forest); border-radius: var(--r-group); background: var(--pale); cursor: pointer; }
 .dropzone.over { background: #c5dcc0; border-style: solid; }
-.dropzone .dz-icon { color: var(--navy); line-height: 0; }
+.dropzone .dz-icon-row { display: inline-flex; align-items: center; gap: 8px; color: var(--forest); }
+.dropzone .dz-icon { line-height: 0; }
+.dropzone .dz-icon-word { font-size: 18px; font-weight: 800; }
 .dropzone .help { margin: 0; }
 .dz-error { margin: 8px 0 0; padding: 10px 12px; background: #FDECEA; border: 2px solid var(--red); border-radius: 10px; color: var(--ink); font-weight: 600; }
 .thumb43 { position: relative; width: 96px; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: var(--page); }

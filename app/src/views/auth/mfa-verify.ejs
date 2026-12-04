@@ -2,10 +2,10 @@
   mfa-verify.ejs — 6-digit authenticator code on a new or untrusted device.
   Codes are made by the app itself, so this works with no phone signal.
 %>
-<%- include('../layouts/fieldLogin-top') %>
+<% if (entry === 'field') { %><%- include('../layouts/fieldStaffLogin-top') %><% } else { %><%- include('../layouts/fieldLogin-top') %><% } %>
 <div class="card">
   <h1>Enter your code</h1>
-  <p class="muted">Open your authenticator app and type the 6-digit SR&amp;C code.</p>
+  <p class="muted">Open your code app. Type the 6 numbers.</p>
 
   <% if (error) { %><div class="error" role="alert"><%= error %></div><% } %>
 
@@ -22,4 +22,4 @@
   <div class="links">New or lost phone? Ask an SR&amp;C admin to reset your sign-in codes.</div>
 </div>
 <script src="/js/auth-ui.js<%= locals.assetVersion ? '?v=' + locals.assetVersion : '' %>" defer></script>
-<%- include('../layouts/fieldLogin-bottom') %>
+<% if (entry === 'field') { %><%- include('../layouts/fieldStaffLogin-bottom') %><% } else { %><%- include('../layouts/fieldLogin-bottom') %><% } %>

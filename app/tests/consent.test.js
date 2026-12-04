@@ -324,7 +324,7 @@ test('field PWA shows one-person-per-photo consent guidance without enabling new
     peopleYes.dispatch('change');
     assert.equal(takeBtn.disabled, true);
 
-    const consentBox = controlByLabel('I asked, and they said yes');
+    const consentBox = controlByLabel('They said yes. SR&C may use this photo.');
     const nameIn = controlByLabel('Name of person in photo');
     const minorBox = controlByLabel('Someone in the photo is under 18');
     const guardianBox = controlByLabel('Parent or guardian says yes');

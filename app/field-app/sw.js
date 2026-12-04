@@ -19,10 +19,13 @@
 // v4: safe update (no unconditional skipWaiting), no-CSRF login offline fallback.
 // v15: PERF-03 metadata-only photo reads in db.js, sync.js, app.js.
 // v17: forest header, sand page, and the lockup (ASSOCIATION in sand, not gold).
-const CACHE_VERSION = 'srca-field-v17';
+// v20: field lite shell (system fonts, login CSS).
+// v21: field lite shell plus the forest and sand field styles.
+const CACHE_VERSION = 'srca-field-v21';
 const SHELL = [
   '/field/',
   '/field/css/field.css',
+  '/field/css/field-login.css',
   '/field/js/app.js',
   '/field/js/db.js',
   '/field/js/sync.js',

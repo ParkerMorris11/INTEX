@@ -1142,6 +1142,16 @@ body.field-app { background: var(--ink); min-height: 100dvh; }
   to { opacity: 1; transform: none; }
 }
 
+/* Lite drops the large photos. The type, the grids, and the forest color stay. */
+html[data-mode="lite"] .about-grid,
+html[data-mode="lite"] .mission-body,
+html[data-mode="lite"] .program {
+  grid-template-columns: 1fr;
+}
+html[data-mode="lite"] .program { min-height: 0; }
+html[data-mode="lite"] .bento { grid-template-rows: auto; }
+html[data-mode="lite"] .news { background: var(--ink); }
+
 @media (prefers-reduced-motion: reduce) {
   .marquee-track { animation: none; }
   html { scroll-behavior: auto; }

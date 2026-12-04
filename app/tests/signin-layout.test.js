@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Staff login keeps the sign-in block in the vertical middle of the left half.
+ * Staff login puts the logo, title, fields, and button in the middle of the page.
  * Field login is a different split: a solid forest half and a solid sand half,
  * with the lockup and the card on the same vertical center. Change-password
  * uses the light layout, scoped so the short 404 message page stays put.
@@ -37,30 +37,31 @@ function media(css, query) {
   assert.fail(`unclosed ${query}`);
 }
 
-test('staff sign-in centers the logo and form in the left half', () => {
+test('staff sign-in centers the logo and form in the middle of the page', () => {
   const css = read('public/css/staff-auth.css');
   const auth = block(css, '.auth');
-  assert.match(auth, /display:\s*grid/);
-  assert.match(auth, /grid-template-columns:\s*56px minmax\(0,\s*1fr\)/);
+  assert.match(auth, /display:\s*flex/);
+  assert.match(auth, /justify-content:\s*center/);
+  assert.match(auth, /align-items:\s*center/);
   assert.match(auth, /min-height:\s*100dvh/);
+  assert.doesNotMatch(auth, /grid-template-columns/);
 
   const form = block(css, '.auth-form');
   assert.match(form, /justify-content:\s*safe center/);
-  assert.match(form, /align-items:\s*flex-start/);
+  assert.match(form, /align-items:\s*center/);
+  assert.match(form, /margin-inline:\s*auto/);
   assert.match(form, /min-height:\s*100dvh/);
   assert.doesNotMatch(form, /justify-content:\s*flex-start/);
+  assert.doesNotMatch(form, /align-items:\s*flex-start/);
 
-  const wide = media(css, '@media (min-width: 800px)');
-  assert.match(wide, /grid-template-columns:\s*80px minmax\(0,\s*1fr\) minmax\(0,\s*1fr\)/);
-  assert.match(wide, /\.auth-form\s*\{[^}]*align-items:\s*flex-start/);
-  assert.doesNotMatch(wide, /46%/);
+  assert.doesNotMatch(css, /grid-template-columns:\s*80px/);
   assert.doesNotMatch(css, /justify-content:\s*flex-start/);
 
   assert.match(css, /background:\s*#ffffff/);
   assert.match(block(css, '.auth-form button:not(.reveal)'), /background:\s*var\(--leaf\)/);
+  assert.match(block(css, '.brand'), /align-self:\s*center/);
   assert.match(block(css, '.brand'), /width:\s*min\(560px,\s*100%\)/);
   assert.match(block(css, '.brand img'), /width:\s*100%/);
-  assert.doesNotMatch(wide, /\.brand img\s*\{[^}]*width:\s*320px/);
 });
 
 test('field sign-in uses two even halves and centers the card with the lockup', () => {

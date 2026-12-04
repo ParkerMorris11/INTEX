@@ -36,19 +36,25 @@
 }
 .skip:focus { transform: none; }
 
-/* Thin photo on the far left. The logo and form sit in the vertical middle
-   of the left half, on a phone and on a desktop. Tall MFA pages can still scroll. */
+/* Logo, title, fields, and button are one block in the middle of the page.
+   The photo is only a thin edge, so it does not shove the block left.
+   Tall MFA pages can still scroll. */
 .auth {
+  position: relative;
   min-height: 100vh;
   min-height: 100dvh;
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  align-items: stretch;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   background: var(--sand);
 }
 
 .auth-panel {
-  position: relative;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 72px;
+  height: 100%;
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
@@ -64,19 +70,22 @@
 }
 
 .auth-form {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   justify-content: safe center;
-  align-items: flex-start;
+  align-items: center;
   gap: 28px;
-  width: 100%;
+  width: min(560px, calc(100% - 48px));
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 28px 20px 36px;
+  margin-inline: auto;
+  padding: 32px 0 40px;
 }
 
-/* The lockup should fill the sign-in column, not sit as a small mark above the form. */
-.brand { display: block; align-self: flex-start; width: min(560px, 100%); text-decoration: none; }
+/* The lockup stays large and is centered with the form under it. */
+.brand { display: block; align-self: center; width: min(560px, 100%); text-decoration: none; }
 .brand img { display: block; width: 100%; height: auto; }
 
 .auth-main { width: 100%; max-width: 440px; }
@@ -258,13 +267,12 @@ summary { cursor: pointer; font-weight: 650; color: var(--forest); }
   pointer-events: none;
 }
 
+@media (max-width: 899px) {
+  /* A left rail would cover a centered block on a phone. */
+  .auth-panel { display: none; }
+}
+
 @media (min-width: 800px) {
-  /* Photo rail, then the sign-in block in the left half, empty sand on the right. */
-  .auth { grid-template-columns: 80px minmax(0, 1fr) minmax(0, 1fr); }
-  .auth-form {
-    align-items: flex-start;
-    padding: 48px 48px 48px 56px;
-  }
   h1 { font-size: 2.15rem; }
 }
 

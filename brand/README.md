@@ -29,12 +29,11 @@ This is the brand kit v3 (Forest, Leaf, Tan). The website's logos in `app/public
 | Tan | `#E8DCC0` | page background |
 | Sand | `#F4F1E8` | lighter panels |
 | Pale leaf | `#D7E8D4` | text and logo on Forest |
-| Ochre | `#C8963E` | accent: the logo wave, highlights |
 | Fern (derived) | `#5E9E78` | logo right figure only, never text |
 | Slate (derived) | `#4F5F58` | captions |
 | Line (derived) | `#D8D5C6` | dividers |
 
-Contrast ratios quoted in `dev-kit/brand.css` were recomputed from the hex values with the WCAG 2.2 formula: Forest on white 17.27, Forest on Sand 15.29, Forest on Tan 12.69, Leaf on white 6.47, Leaf on Sand 5.73, Leaf on Tan 4.75, Pale leaf on Forest 13.48, Forest on Ochre 6.49, Fern on white 3.16 (large shapes only).
+Contrast ratios quoted in `dev-kit/brand.css` were recomputed from the hex values with the WCAG 2.2 formula: Forest on white 17.27, Forest on Sand 15.29, Forest on Tan 12.69, Leaf on white 6.47, Leaf on Sand 5.73, Leaf on Tan 4.75, Pale leaf on Forest 13.48, Fern on white 3.16 (large shapes only).
 
 The local SR&C staff have not yet confirmed these colors.
 
@@ -44,7 +43,7 @@ League Spartan Bold for headings and the wordmark, Montserrat for body text. Bot
 
 ## Credit
 
-Logo by Parker Morris (Team 4-07), adapted from a logo-maker template.
+Logo by Parker Morris (Team 4-07). Per Parker: developed from the company profile through iteration with AI help and hand-drawn sketches, then finalized in Figma boards.
 
 ## Rebuilding the exports
 
@@ -53,3 +52,7 @@ Logo by Parker Morris (Team 4-07), adapted from a logo-maker template.
 ## Older material
 
 `docs/branding/` holds earlier rounds (brand kit v2 in the Solomon flag colors, guide v1, concepts, mockups). They are history and are not the current brand.
+
+## Note on the submission ZIP
+
+The ZIP leaves out the hero `.mp4` files (about 170 MB); the live site serves them from `media.srca.life`. Run locally without them, the home page shows its poster image instead of the video.

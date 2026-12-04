@@ -1278,7 +1278,20 @@ main .notice { display: block; }
   font-size: 0.875rem;
 }
 .impact-map-page .leaflet-control-layers-expanded { padding: 0.5rem 0.75rem; }
-.impact-map-page .leaflet-control-layers-toggle { width: 40px; height: 40px; }
+.impact-map-page .leaflet-control-layers-toggle {
+  width: auto;
+  height: 36px;
+  min-width: 78px;
+  background-image: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.75rem;
+  font-weight: 600;
+  color: #0B1E1B;
+}
+.impact-map-page .leaflet-control-layers-toggle::after { content: "Layers"; }
+.impact-map-page .leaflet-control-layers-expanded .leaflet-control-layers-toggle { display: none; }
 .impact-map-page .leaflet-bar a {
   background: #F4F1E8;
   color: #0B1E1B;

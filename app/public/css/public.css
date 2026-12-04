@@ -3089,3 +3089,6 @@ html, body { overscroll-behavior-x: none; overflow-x: clip; }
   .home-programs .pillar-grid { grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; }
 }
 .nav-toggle { flex-shrink: 1; }
+
+/* Keyboard focus ring only. A mouse click or a closed menu never leaves a ring on Our Work. */
+.nav-link:focus:not(:focus-visible), .nav-work-btn:focus:not(:focus-visible) { outline: none; }

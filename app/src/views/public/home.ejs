@@ -56,7 +56,7 @@
         <div class="nav-links">
           <%# Same links as every other public page (config/siteNav.js). %>
           <div class="nav-drop">
-            <a href="<%= siteNav.ourWorkHref %>">Our Work</a>
+            <a href="<%= siteNav.ourWorkHref %>">Our Work <svg class="nav-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
             <div class="nav-drop__menu">
               <% siteNav.workLinks.forEach(function (item) { %><a href="<%= item.href %>"><%= item.label %></a><% }) %>
             </div>

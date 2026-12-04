@@ -1336,3 +1336,11 @@ html, body { overscroll-behavior-x: none; }
 .program { flex: 1 1 auto; width: 100%; scroll-snap-align: none; }
 .carousel .arrow { display: none; }
 .marquee-track { width: auto; flex-wrap: wrap; justify-content: center; row-gap: 14px; padding-inline: 16px; }
+
+/* Header geometry matches the shared header on every other page (same side margins, same link size). */
+@media (min-width: 981px) {
+  .topbar .nav { width: calc(100% - 8vw); max-width: calc(1555.2px - 8vw); }
+}
+.topbar .nav-links > a, .topbar .nav-drop > a { border: 1px solid transparent; }
+.topbar .nav-drop > a { gap: 4px; }
+.topbar .nav-drop > a .nav-chev { width: 12px; height: 12px; flex: 0 0 auto; }

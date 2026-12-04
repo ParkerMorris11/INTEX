@@ -206,7 +206,7 @@ h1, h2, h3, h4, h5 { font-weight: 500; letter-spacing: -0.035em; line-height: 0.
 .hero h1 .w-mid { font-weight: 500; }
 .hero h1 .w-heavy { font-weight: 700; }
 .hero-lead {
-  max-width: 34ch;
+  max-width: 58ch;
   color: rgba(255, 255, 255, 0.88);
   font-size: 18px;
   line-height: 1.45;

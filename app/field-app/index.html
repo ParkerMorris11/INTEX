@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
   SR&C Field — the offline-first app shell, served at /field/.
-  Kept tiny on purpose (whole app < 300 KB): system fonts, no frameworks,
-  no images except the small app icon. Every path is absolute (/field/...)
+  Kept tiny on purpose (whole app well under 1 MB): system fonts, no frameworks,
+  no images except the lockup and the small app icon. Every path is absolute (/field/...)
   so the page works whether it was opened as /field or /field/.
 -->
 <html lang="en">
@@ -10,7 +10,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SR&amp;C Field</title>
-  <meta name="theme-color" content="#0E3D28">
+  <meta name="theme-color" content="#0B1E1B">
   <meta name="description" content="SR&C field staff app: record WASH, school, household and business entries offline.">
   <link rel="manifest" href="/field/manifest.webmanifest">
   <link rel="icon" href="/field/icons/icon.svg" type="image/svg+xml">
@@ -24,12 +24,15 @@
 </head>
 <body>
   <header class="top">
-    <div class="top-row">
-      <h1>SR&amp;C Field</h1>
+    <div class="top-inner">
+      <img class="lockup" src="/field/icons/lockup.svg" width="200" height="61" alt="Solomon Rise and Care">
+      <div class="top-row">
+      <h1>Field</h1>
       <button id="sync-btn" class="btn sync" type="button">Send now</button>
       <!-- Three-line menu: scrolls to the menu at the bottom. A button, not a #link,
            so it never changes screen (that would throw away a half-filled form). -->
       <button id="menu-btn" class="menu-btn" type="button" aria-label="Menu" aria-controls="menu"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
     </div>
   </header>
   <!-- "3 entries waiting" strip. Announced to screen readers. -->

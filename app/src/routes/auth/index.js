@@ -651,6 +651,7 @@ function renderPassword(req, res, { error = null, changed = false } = {}) {
     error,
     changed,
     required: Boolean(req.user && req.user.mustChangePassword),
+    entry: req.session.loginEntry === 'field' ? 'field' : 'desktop',
     backHref: isAdminUser(req.user) ? '/admin' : '/field/',
   });
 }

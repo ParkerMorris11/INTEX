@@ -62,7 +62,7 @@ function reviewBadge(e) {
 /**
  * True when the worker must do something with this entry: a leader sent it
  * back, the server refused it, a photo failed, or two copies disagree. These
- * go in the yellow "Needs fixing" box at the top so nobody has to hunt for them.
+ * go in the "Needs fixing" box at the top so nobody has to hunt for them.
  */
 function needsFix(e) {
   if (e.sync_state === 'conflict' || e.sync_state === 'needs_fix') return true;
@@ -182,7 +182,7 @@ async function showList() {
         h('span', {}, fixReason(e)),
         h('span', { class: 'fix-go' }, 'Tap to fix ›')))))) : null;
 
-  // Entries in the yellow "needs fixing" box above are not listed a second time.
+  // Entries in the "needs fixing" box above are not listed a second time.
   const items = entries.filter((e) => !needsFix(e)).map((e) => {
     const [sLabel, sClass] = syncBadge(e);
     const rb = reviewBadge(e);

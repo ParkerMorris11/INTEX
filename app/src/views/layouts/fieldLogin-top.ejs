@@ -14,7 +14,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0B3A7E">
+  <meta name="theme-color" content="<%= locals.entry === 'field' ? '#0B1E1B' : '#0B3A7E' %>">
   <title><%= typeof title !== 'undefined' ? title : 'Sign in' %> · SR&amp;C</title>
   <style>
     :root { --navy:#0B3A7E; --blue:#0051BA; --green:#1B6B33; --sun:#FCD116; --ink:#14181F; --slate:#5A6472; --mist:#F4F6F8; --red:#A4262C; }
@@ -68,8 +68,32 @@
     .pw-rules li[data-state="met"]::before { content:"\2713"; }
     @media (pointer: coarse) { .pw-wrap input, .otp-boxes .otp-box { font-size:16px; } .otp-boxes .otp-box { font-size:max(16px, 1.5rem); } }
     @media (prefers-reduced-motion: reduce) { .pw-meter span { transition:none; } }
+    /* Field phones only. Staff sign-in keeps the navy header above. */
+    body.field-login { background:#F4F1E8; color:#0B1E1B; font-size:18px; }
+    body.field-login header { background:#0B1E1B; border-bottom-color:#0B1E1B; }
+    body.field-login .lockup { display:block; width:min(240px, 78%); height:auto; }
+    body.field-login .card { border:1px solid #D8D5C6; box-shadow:none; }
+    body.field-login h1 { color:#0B1E1B; }
+    body.field-login .muted { color:#3E5248; font-size:16px; }
+    body.field-login label { font-size:18px; }
+    body.field-login input[type=email], body.field-login input[type=password], body.field-login input[type=text], body.field-login .otp-boxes .otp-box { min-height:48px; font-size:18px; border:2px solid #0B1E1B; }
+    body.field-login button[type=submit] { min-height:48px; background:#0B1E1B; }
+    body.field-login button[type=submit]:hover { background:#071411; }
+    body.field-login a, body.field-login .reveal { color:#0E3D28; }
+    body.field-login .notice { background:#D7E8D4; color:#0B1E1B; border-left-color:#1F6B45; }
+    body.field-login input:focus, body.field-login .reveal:focus-visible, body.field-login .otp-box:focus-visible, body.field-login .otp-boxes .otp-box:focus { outline:3px solid #0B1E1B; border-color:#0B1E1B; }
+    body.field-login .pw-meter[data-level="2"] span:nth-child(-n+2) { background:#1F6B45; }
+    body.field-login .pw-meter[data-level="3"] span:nth-child(-n+3) { background:#1F6B45; }
+    body.field-login .pw-meter[data-level="4"] span { background:#0E3D28; }
+    body.field-login .pw-rules li[data-state="met"] { color:#0E3D28; }
   </style>
 </head>
-<body>
-  <header><b>SR&amp;C</b><span>Solomon Rise &amp; Care</span></header>
+<body class="<%= locals.entry === 'field' ? 'field-login' : 'staff-login' %>">
+  <header>
+    <% if (locals.entry === 'field') { %>
+      <img class="lockup" src="/field/icons/lockup.svg" width="220" height="67" alt="Solomon Rise and Care">
+    <% } else { %>
+      <b>SR&amp;C</b><span>Solomon Rise &amp; Care</span>
+    <% } %>
+  </header>
   <main>

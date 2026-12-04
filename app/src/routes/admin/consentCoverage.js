@@ -8,13 +8,18 @@ const {id}=require('../../services/crmStaff');
 const coverage=require('../../services/consentCoverage');
 const {logAudit}=require('../../middleware/audit');
 const router=express.Router();
+// Every route here handles consent for photos and stories, so all of them require consent:manage. The
+// permission is also repeated on each route so a future route can't be added without it.
 router.use('/consent/coverage',requirePermission('consent:manage'));
 router.use('/consent/records',requirePermission('consent:manage'));
 class Problem extends Error{constructor(status,message){super(message);this.status=status;}}
+// no-store: these pages show people's names and guardian details, so browsers and proxies must not
+// cache them.
 const wrap=fn=>async(req,res,next)=>{try{res.set('Cache-Control','no-store');await fn(req,res);}catch(e){
  if(e instanceof Problem)return res.status(e.status).render('admin/message',{title:'Check consent',heading:'Check consent',message:e.message});
  next(e);
 }};
+// The only permitted-use choices staff can record. Anything else is rejected.
 const uses=['website_and_donor_reports','donor_reports_only','internal_only'];
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
 // Checks a text box and trims it. Too long, or empty when required, is rejected.
@@ -22,7 +27,8 @@ function text(value,max,required=false){
  if(typeof value!=='string'||value.trim().length>max||required&&!value.trim())throw new Problem(400,'Check required fields and their lengths.');
  return value.trim()||null;
 }
-// Checks the time permission was given. It must be a real time, and not in the future.
+// Consent time is entered in UTC. A future time (beyond 5 minutes of clock skew) or an implausible
+// year is rejected so a typo can't forward-date or back-date consent.
 function givenAt(value){
  if(typeof value!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d{1,3})?)?Z?$/.test(value))throw new Problem(400,'Enter when consent was given, in UTC.');
  const stamp=Date.parse(value.endsWith('Z')?value:value+'Z');
@@ -30,7 +36,8 @@ function givenAt(value){
    ||new Date(stamp).toISOString().slice(0,10)!==value.slice(0,10))throw new Problem(400,'Consent time must be a valid date, not in the future.');
  return new Date(stamp).toISOString();
 }
-// Loads the story or photo this page is about.
+// Finds the photo (media) or story being reviewed. With lock=true it takes a row lock (FOR UPDATE) so
+// the writes that follow are safe inside a transaction.
 async function target(client,kind,value,lock=false){
  const targetId=id(value);if(!targetId||!['media','stories'].includes(kind))throw new Problem(404,'Story or media not found.');
  let r;
@@ -52,7 +59,8 @@ async function privateRecords(client,t,{ids=null,page=1}={}){
      AND ($3::int[] IS NULL OR cr.id=ANY($3))
    ORDER BY cr.recorded_at DESC,cr.id DESC LIMIT $4 OFFSET $5`,[t.mediaId,t.source_entry_id,ids,ids?501:21,ids?0:(page-1)*20])).rows;
 }
-// Takes the story or photo off the public site until coverage is checked again.
+// Takes the photo or story off the public site. Called after every consent change so nothing stays
+// public on out-of-date consent; publishing is a separate, later step.
 async function hide(client,t){
  if(t.mediaId)await client.query('UPDATE media_assets SET is_public=FALSE,public_url=NULL WHERE id=$1',[t.mediaId]);
  else await client.query('UPDATE field_entries SET is_public=FALSE WHERE id=$1',[t.entryId]);
@@ -85,7 +93,10 @@ router.get('/consent/records/:id',requirePermission('consent:manage'),wrap(async
  if(!r.rowCount)throw new Problem(404,'Consent record not found.');
  res.render('admin/consent-record',{title:'Consent record',record:r.rows[0]});
 }));
-// Saves a new permission. The same form cannot be saved twice.
+// Record one person's consent. staff_event_key (a per-form UUID) makes a resubmit harmless; reusing a
+// key with different content is a 409.
+// A minor needs a named guardian, the relationship, and explicit guardian permission. Recording new
+// consent clears any earlier verification, so staff must verify coverage again.
 router.post('/consent/coverage/:kind/:id/record',requirePermission('consent:manage'),wrap(async(req,res)=>{
  const b=req.body,name=text(b.person_name,150,true),method=text(b.consent_method,100,true);
  const minor=b.is_minor==='on',guardian=text(b.guardian_name||'',150),relationship=text(b.guardian_relationship||'',80);
@@ -115,7 +126,11 @@ router.post('/consent/coverage/:kind/:id/record',requirePermission('consent:mana
  });
  res.redirect(303,'/admin/consent/coverage/'+req.params.kind+'/'+req.params.id);
 }));
-// A person confirms who is in the photo or story. It stays private until that check passes.
+// Staff attest that every identifiable person in the item has an active consent record: exactly one
+// record per person, so the number of ticked records must equal people_count. A non-person asset has
+// zero people and needs a reason.
+// version_number stops two staff verifying over each other. A receipt can never be classed as non-
+// person, so receipts stay private.
 router.post('/consent/coverage/:kind/:id/verify',requirePermission('consent:manage'),wrap(async(req,res)=>{
  const b=req.body,classification=b.classification;
  if(!['person','non_person'].includes(classification)||b.all_people_covered!=='on')throw new Problem(400,'Classify the item and explicitly confirm complete coverage.');

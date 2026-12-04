@@ -31,6 +31,10 @@ rm -rf "$STAGE/app/node_modules" "$STAGE/app/.localpg" "$STAGE/app/uploads" \
        "$STAGE/docs/archive" "$STAGE/docs/build-plan" \
        "$STAGE/docs/neon-baseline" "$STAGE/docs/neon-ui" \
        "$STAGE/docs/design/research" "$STAGE/docs/design/mockup-bf/_shots"
+# Hero videos are about 170 MB. The live site serves its video from media.srca.life (CloudFront),
+# so the hand-in leaves the .mp4 files out to stay small. The poster images stay.
+find "$STAGE/site/media" "$STAGE/app/public/media" -type f -name "*.mp4" -delete 2>/dev/null || true
+
 # Client material stays out of a class hand-in: meeting transcripts, the client
 # photo catalogue and the text of client documents, and any draft client emails.
 # The photos the site itself serves (under app/) are kept, or the app would not run.
@@ -62,7 +66,8 @@ if [ -n "$BAD" ]; then
 fi
 
 # What the rubric line 403-13 asks to be inside: the code, .env.example, public RDS CA cert, and the docs.
-for need in app/package.json app/server.js app/.env.example app/certs/rds-ap-southeast-2-bundle.pem README.md AGENTS.md docs/rubric docs/is402 docs/admin; do
+# Rubric lines CL-A01 to CL-A05 also expect the brand package at the top level, in /brand/.
+for need in app/package.json app/server.js app/.env.example app/certs/rds-ap-southeast-2-bundle.pem README.md AGENTS.md brand/README.md brand/svg brand/png brand/pdf brand/source/mark-master.svg docs/rubric docs/is402 docs/admin; do
   if [ ! -e "$STAGE/$need" ]; then
     echo "ERROR: $need is missing from the staging tree; the ZIP would be incomplete" >&2
     exit 1

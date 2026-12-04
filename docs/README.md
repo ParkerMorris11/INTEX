@@ -30,7 +30,7 @@ Sorted Tue Dec 1. Rules for the repo live in [`../AGENTS.md`](../AGENTS.md); tha
 | [`admin/`](admin/) | Staff how-tos and the email runbook |
 | [`ops/`](ops/) | Handoff and ops: [`GOING_LIVE.md`](ops/GOING_LIVE.md) (tonight's Express app and the code-only deploy), [`COSTS.md`](ops/COSTS.md) (monthly costs, account ownership), [`SES_SETUP.md`](ops/SES_SETUP.md) (turn real email on), [`BACKUP_RESTORE.md`](ops/BACKUP_RESTORE.md) (backups and restore test), plus build vs buy, retention matrix and the submission manifest |
 | [`specs/`](specs/), [`layout/`](layout/), [`neon-ui/`](neon-ui/) | Design specs written before the build. Check the code before trusting a detail |
-| [`branding/`](branding/), [`client-photos/`](client-photos/) | Brand kit and client-supplied material |
+| [`branding/`](branding/), [`client-photos/`](client-photos/) | Brand history and client-supplied material. **The current brand package is [`../brand/`](../brand/)** (kit v3: Forest, Leaf, Tan); `branding/brand-kit-v2/` is the older flag-color kit and is kept for history only |
 | [`context/`](context/) | Background that is still true: the client brief, kickoff notes, client deck digest, Solomon Islands research, founders research, the Monday service pitch |
 | [`updates/`](updates/) | Drafts of messages to the client |
 | [`archive/`](archive/) | History. Nothing there drives work now. See [`archive/README.md`](archive/README.md) |

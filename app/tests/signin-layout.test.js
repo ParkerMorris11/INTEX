@@ -108,6 +108,7 @@ test('shared auth pages still have one form and the field sign-in link', () => {
 
   const message = read('src/views/auth/message.ejs');
   assert.doesNotMatch(message, /current_password/);
-  // The break pages (404, 500, expired form, no access) use their own forest page, not the sign-in card.
-  assert.match(message, /break\.css/);
+  // message.ejs became its own page (public break pages) in "Restyle public break pages", so it no
+  // longer includes the field sign-in layout. It must still load the shared break-page stylesheet.
+  assert.match(message, /\/css\/break\.css/);
 });

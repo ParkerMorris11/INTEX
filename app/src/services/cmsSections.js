@@ -29,6 +29,9 @@ const CMS_FIELDS = [
   { key: 'cta_url', max: 255 },
 ];
 
+// Button links must be a site-relative path or an https URL. "//host" and "/\host" look relative but
+// browsers treat them as another site, so they are rejected. Returns null for empty and undefined for
+// invalid, so callers can tell the two apart.
 function safeCtaUrl(url) {
   const u = String(url || '').trim();
   if (!u) return null;
@@ -37,11 +40,15 @@ function safeCtaUrl(url) {
   return undefined;
 }
 
+// Strict positive-integer parse for ids that arrive from forms or URLs. "12abc", "0", "012" and "1.5"
+// all return null, so a tampered value can't match a different row.
 function toId(raw) {
   const n = Number.parseInt(String(raw || ''), 10);
   return Number.isInteger(n) && n > 0 && String(n) === String(raw).trim() ? n : null;
 }
 
+// Each section keeps its draft (draft_*) and published copy side by side on one row. A snapshot of
+// either copy is what gets saved into cms_revisions so any version can be restored later.
 function snapshotOf(section, prefix) {
   return {
     title: section[`${prefix}_title`],
@@ -61,6 +68,8 @@ class CmsError extends Error {
   }
 }
 
+// Finds a section by numeric id or "page.section_key" and locks the row (FOR UPDATE) for the rest of
+// the transaction, so two editors can't publish, reorder or archive the same section at once.
 async function lockSection(client, key) {
   const k = String(key || '').slice(0, 150);
   const [page, section] = k.includes('.') ? k.split('.', 2) : [null, null];
@@ -74,12 +83,18 @@ async function lockSection(client, key) {
   return rows[0] || null;
 }
 
+// Optimistic concurrency. The edit form carries the version_number it was loaded with; if the row has
+// moved on we refuse with a 409 instead of overwriting someone else's change. A missing token (null)
+// skips the check.
 function assertExpectedVersion(section, expectedVersion) {
   if (expectedVersion !== null && section.version_number !== expectedVersion) {
     throw new CmsError(409, 'This section was updated by someone else. Reload before saving or publishing.');
   }
 }
 
+// An image can only be attached if it appears in the publishable_media view, which holds only images
+// that are approved and consented for public use. This keeps an un-consented photo off the public site
+// even if someone tampers with the form.
 async function assertMediaPublishable(client, mediaId) {
   if (!mediaId) return null;
   const { rows } = await client.query(
@@ -312,6 +327,9 @@ async function moveDraftOrder(req, key, direction, body) {
   });
 }
 
+// Publish copies the draft_* columns into published_* in a single UPDATE, then writes a "publish"
+// revision and an audit entry. Publishing when nothing has changed is a no-op, so a double-click
+// doesn't create an empty revision.
 async function publishSection(req, key, body) {
   const expectedVersion = body && body.version_number !== undefined && String(body.version_number).trim() !== ''
     ? toId(body.version_number)
@@ -424,6 +442,10 @@ async function archiveSection(req, key, body, canPublish) {
   });
 }
 
+// Rollback restores an old revision into BOTH the draft and the published copy, and records a new
+// "rollback" revision; history is never rewritten.
+// The snapshot is re-validated first: it needs a title and body, a safe button link, and an image that
+// is still publishable today.
 async function rollbackSection(req, key, revisionIdRaw, body) {
   const revisionId = toId(revisionIdRaw);
   if (!revisionId) throw new CmsError(404, 'That version');

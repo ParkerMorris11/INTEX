@@ -71,6 +71,9 @@ async function assertMediaPublishable(client, mediaId) {
   }
 }
 
+// Publication gate for stories. The source entry must be a story, approved by a reviewer, marked
+// public, and consent_website_ready() must be true (every identifiable person covered, nothing
+// withdrawn). FOR SHARE blocks a concurrent edit while we check.
 async function assertStoryConsentAndApproval(client, entryId) {
   const { rows } = await client.query(
     `SELECT fe.id, fe.entry_type, fe.review_status, fe.is_public,
@@ -337,6 +340,9 @@ async function rollbackStory(req, entryIdRaw, revisionIdRaw, body) {
   });
 }
 
+// Public query. Approval, is_public and consent are checked again at read time, not just at publish
+// time, so withdrawing consent removes a published story immediately without anyone having to
+// unpublish it. Only the published_* copy is read, never the draft.
 async function getPublishedStories(dbSlugList) {
   const { rows } = await db.query(
     `SELECT se.id, se.published_title AS title, se.published_body AS body,
@@ -436,6 +442,10 @@ async function proposeCorrection(req, entryIdRaw, body) {
   });
 }
 
+// Applies a reviewer-approved correction. Both the correction and the entry are locked. The correction
+// only applies if the entry is still approved and still at the version the correction was written
+// against (expected_entry_version); otherwise a stale correction could overwrite newer data. The old
+// numbers are saved in previous_json.
 async function approveCorrection(req, correctionIdRaw) {
   const corrId = toId(correctionIdRaw);
   if (!corrId) throw new StoryCorrectionError(404, 'That correction');

@@ -306,16 +306,10 @@ router.get('/', async (req, res, next) => {
       } catch (err) {
         cards.followUps = null;
       }
-      cards.openInquiries = await safeCount("SELECT COUNT(*) FROM inquiries WHERE status <> 'Closed'");
-      // Overdue uses the same JS rule as the CRM list so the two always agree.
-      try {
-        const { rows } = await db.query(
-          "SELECT status, created_at, last_human_response_at FROM inquiries WHERE status = 'New' AND last_human_response_at IS NULL"
-        );
-        cards.overdue = rows.filter((r) => businessDays.isOverdue(r)).length;
-      } catch (err) {
-        cards.overdue = null;
-      }
+      cards.openInquiries = res.locals.bell.inquiries;
+      cards.overdue = await safeCount(
+        "SELECT COUNT(*) FROM inquiries WHERE status = 'New' AND last_human_response_at IS NULL AND business_days_between(created_at, NOW()) >= 5"
+      );
 
       try {
         const { rows: statusRows } = await db.query(
@@ -1045,7 +1039,7 @@ function crmFilters(query, user) {
 
   if (query.overdue === '1') {
     normalized.overdue = '1';
-    where.push("i.status = 'New' AND i.last_human_response_at IS NULL");
+    where.push("i.status = 'New' AND i.last_human_response_at IS NULL AND business_days_between(i.created_at, NOW()) >= 5");
   }
 
   if (query.sort && Object.prototype.hasOwnProperty.call(CRM_SORT_MAP, query.sort)) {
@@ -1137,37 +1131,16 @@ router.get('/crm', canViewCrm, async (req, res, next) => {
     let queryError = null;
 
     try {
-      if (normalized.overdue === '1') {
-        // Apply exact business-day overdue rule across the full matching dataset before pagination.
-        const { rows: candidates } = await db.query(
-          `SELECT i.id, i.status, i.created_at, i.last_human_response_at
-             ${CRM_FROM_SQL} ${sql} ORDER BY ${orderSql}`,
-          params
-        );
-        const matchingIds = candidates.filter((r) => businessDays.isOverdue(r)).map((r) => r.id);
-        totalCount = matchingIds.length;
-        totalPages = Math.max(1, Math.ceil(totalCount / perPage));
-        page = Math.min(page, totalPages);
-        const pageIds = matchingIds.slice((page - 1) * perPage, page * perPage);
-        if (pageIds.length) {
-          const { rows } = await db.query(
-            `${CRM_SELECT} WHERE i.id = ANY($1::int[]) ORDER BY ${orderSql}`,
-            [pageIds]
-          );
-          inquiries = rows.map((r) => maskRow(r, req.user));
-        }
-      } else {
-        const countRes = await db.query(`SELECT COUNT(*) AS total ${CRM_FROM_SQL} ${sql}`, params);
-        totalCount = Number(countRes.rows[0] ? countRes.rows[0].total : 0);
-        totalPages = Math.max(1, Math.ceil(totalCount / perPage));
-        page = Math.min(page, totalPages);
-        const offset = (page - 1) * perPage;
-        const { rows } = await db.query(
-          `${CRM_SELECT} ${sql} ORDER BY ${orderSql} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-          [...params, perPage, offset]
-        );
-        inquiries = rows.map((r) => maskRow(r, req.user));
-      }
+      const countRes = await db.query(`SELECT COUNT(*) AS total ${CRM_FROM_SQL} ${sql}`, params);
+      totalCount = Number(countRes.rows[0] ? countRes.rows[0].total : 0);
+      totalPages = Math.max(1, Math.ceil(totalCount / perPage));
+      page = Math.min(page, totalPages);
+      const offset = (page - 1) * perPage;
+      const { rows } = await db.query(
+        `${CRM_SELECT} ${sql} ORDER BY ${orderSql} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, perPage, offset]
+      );
+      inquiries = rows.map((r) => maskRow(r, req.user));
     } catch (err) {
       console.error('[admin/crm] query failed:', err.message);
       queryError = 'Could not load inquiries right now. Please refresh to try again.';
@@ -1229,9 +1202,7 @@ router.get('/crm/export.csv', requirePermission('crm:view_financials'), async (r
                 WHERE ist.inquiry_id = i.id ORDER BY st.display_order) AS support_types`
     );
     const { rows: rawRows } = await db.query(`${exportSql} ${sql} ORDER BY ${orderSql}`, params);
-    const rows = normalized.overdue === '1'
-      ? rawRows.filter((r) => businessDays.isOverdue(r))
-      : rawRows;
+    const rows = rawRows;
 
     // Escape for CSV, and stop "formula injection": a cell starting with = + - @
     // could run as a formula in Excel, so we prefix it with an apostrophe.

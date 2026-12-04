@@ -2413,8 +2413,8 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
 .proof__row { display: grid; gap: var(--space-16); margin: 0; padding: 0; list-style: none; }
 .final-cta__inner { max-width: 48rem; }
 .on-dark a:not(.btn) { color: var(--white); text-decoration: underline; text-underline-offset: 0.2em; }
-.on-dark a:not(.btn):hover, .on-dark a:not(.btn):focus-visible { color: var(--gold); }
-.on-dark a:not(.btn):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
+.on-dark a:not(.btn):hover, .on-dark a:not(.btn):focus-visible { color: var(--sun); }
+.on-dark a:not(.btn):focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; border-radius: 2px; }
 
 @media (min-width: 900px) {
   .mission__split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-64); }

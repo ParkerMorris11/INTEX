@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Field — Solomon Rise &amp; Care</title>
+  <meta name="description" content="Preview of the Solomon Rise and Care field app for recording WASH, school, food, business, and visit entries." />
+  <link rel="icon" href="brand/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/site.css?v=btn" />
+</head>
+<body class="field-app">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="phone">
+    <header class="phone-top">
+      <img src="brand/logo-on-forest.svg" alt="Solomon Rise and Care" />
+      <div class="phone-bar">
+        <h1>Field</h1>
+        <button class="btn" type="button" data-sync>Sync now</button>
+      </div>
+      <p>Sign in with signal. Entries can wait on the phone until the next sync.</p>
+    </header>
+    <main id="main">
+      <p class="note" role="status">Saved on this phone only. Nothing was sent.</p>
+      <form data-field-entry>
+        <fieldset class="entry-types">
+          <legend>What are you recording?</legend>
+          <button type="button" data-entry="wash" aria-pressed="true">WASH station</button>
+          <button type="button" data-entry="school" aria-pressed="false">School enrollment</button>
+          <button type="button" data-entry="food" aria-pressed="false">Food support</button>
+          <button type="button" data-entry="business" aria-pressed="false">Business numbers</button>
+          <button type="button" data-entry="visit" aria-pressed="false">Visit</button>
+        </fieldset>
+
+        <div data-entry-panel="wash">
+          <p>Water tank, toilet, shower, and sink finished.</p>
+          <label>How many stations finished?<input name="units" inputmode="numeric" /></label>
+          <label>People using the station(s)<input name="people" inputmode="numeric" /></label>
+        </div>
+        <div data-entry-panel="school" hidden>
+          <p>Children registered, with the school fee receipt.</p>
+          <label>Children enrolled<input name="children" inputmode="numeric" /></label>
+          <label>Fee amount on the receipt<input name="fee" inputmode="decimal" /></label>
+        </div>
+        <div data-entry-panel="food" hidden>
+          <p>Widows and single mothers given food.</p>
+          <label>Widows or single mothers helped<input name="helped" inputmode="numeric" /></label>
+        </div>
+        <div data-entry-panel="business" hidden>
+          <p>Workers, hours, and money earned.</p>
+          <label>Workers right now<input name="workers" inputmode="numeric" /></label>
+          <label>Hours worked this month<input name="hours" inputmode="decimal" /></label>
+        </div>
+        <div data-entry-panel="visit" hidden>
+          <p>A household or project check-in, including a home repair.</p>
+          <label>People helped, if you counted them<input name="helped_visit" inputmode="numeric" /></label>
+        </div>
+
+        <label>Note<textarea name="note" rows="3"></textarea></label>
+        <button class="btn" type="submit">Save on this phone</button>
+      </form>
+      <label class="consent wifi">
+        <input type="checkbox" />
+        <span>Only sync on Wi-Fi. This saves phone data.</span>
+      </label>
+      <p class="phone-links"><a href="admin.html">Staff dashboard</a> · <a href="login.html">Sign out</a></p>
+    </main>
+  </div>
+  <script src="js/site.js"></script>
+</body>
+</html>

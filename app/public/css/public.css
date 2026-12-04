@@ -2333,8 +2333,9 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
 /* ---- UI Slice 3: visual impact (result cards, reach chart, map banner) and donor trust callout ---- */
 .result-cards { list-style: none; margin: 0 0 var(--space-40); padding: 0; display: grid; grid-template-columns: 1fr; gap: var(--space-16); }
 .result-card { background: var(--white); border: 1px solid var(--rule); border-radius: var(--radius-md); padding: var(--space-16); }
-.result-card__media { max-width: none; display: flex; align-items: center; justify-content: center; }
-.result-card__icon { width: 40%; height: 40%; fill: none; stroke: var(--navy); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.result-card__media { max-width: none; display: flex; align-items: center; justify-content: center; background: var(--pale-leaf, #D7E8D4); border-radius: var(--radius); }
+.result-card__media img { width: 100%; height: 100%; object-fit: cover; }
+.result-card__icon { width: 40%; height: 40%; fill: none; stroke: var(--forest, #0B1E1B); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .result-card__num { font-family: var(--font-head); font-weight: 700; font-size: 2.5rem; line-height: 1.1; color: var(--navy); margin: 0; }
 .result-card__label { font-weight: 600; margin: 0; }
 .result-card__detail { margin: var(--space-4) 0 0; color: var(--ink); }
@@ -2866,11 +2867,17 @@ main:has(.auth-board) {
 .auth-board input[type="email"],
 .auth-board input[type="password"],
 .auth-board input[type="text"] {
-  background: var(--sand, #F4F1E8);
-  border: 1px solid var(--rule);
+  /* White box with a dark edge. The old sand fill and pale rule on a white card gave the
+     name field about 1.1:1 contrast, so it looked missing. The edge is now 3:1 or better (WCAG 1.4.11). */
+  background: var(--white, #fff);
+  border: 2px solid var(--border-strong, #6F7E77);
   border-radius: 12px;
   color: var(--ink);
 }
+.involve-fields .field input:focus-visible,
+.involve-fields .field select:focus-visible,
+.involve-fields .field textarea:focus-visible { border-color: var(--leaf, #1F6B45); }
+.involve-fields label.check { justify-content: flex-start; }
 .involve-fields .btn--donate { margin-top: 8px; }
 .auth-board form label { display: block; font-weight: 600; margin: 12px 0 6px; }
 .auth-board .signin-note { margin: 8px 0 0; color: var(--slate); font-size: 0.9rem; }

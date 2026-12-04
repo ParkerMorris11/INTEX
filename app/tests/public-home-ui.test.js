@@ -131,6 +131,7 @@ test('home pillar cards show per-pillar as-of dates and distinguish unavailable 
     title: 'Home',
     currentPath: '/',
     assetVersion: 'test',
+    siteNav: require('../src/config/siteNav'),
     siteMode: 'auto',
     cms: { hero: { title: 'Custom Title', body_text: 'Body', cta_label: 'Custom CTA', cta_url: '/contact' } },
     stats: null,

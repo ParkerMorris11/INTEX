@@ -6,11 +6,13 @@
 <% if (locals.impact && impact.tiles) { %>
 <%
   const nf = (n) => Number(n || 0).toLocaleString('en-US');
-  // The water-tank photo is cleared for the accountability page and the Water & Shelter page only.
-  const photoFor = {
+  // All four cards use the same icon tile. Before, two cards had photos and two had icons, and the
+  // water-tank photo came and went by page, so the row looked uneven. Photos now live in their own
+  // "From the field" band (pillar.ejs). Pass tilePhotos: true to bring the old look back.
+  const photoFor = locals.tilePhotos === true ? {
     wash: locals.showTanks === false ? null : { src: '/img/field/water-tanks-donated-800.jpg', w: 800, h: 533, alt: 'A row of blue plastic water tanks outdoors. White lettering on the nearest tank says who donated them.' },
     school: { src: '/img/hero-poster-sm.jpg', w: 960, h: 506, alt: '' }
-  };
+  } : {};
   const icons = {
     wash: '<path d="M32 8S16 28 16 40a16 16 0 0 0 32 0C48 28 32 8 32 8Z"/>',
     school: '<path d="M8 24 32 12l24 12-24 12L8 24Zm12 6v12c0 4 6 8 12 8s12-4 12-8V30"/>',

@@ -91,6 +91,7 @@ test('/about timeline handles school-only, zero, and unavailable stats cleanly',
     title: 'About',
     currentPath: '/about',
     assetVersion: 'test',
+    siteNav: require('../src/config/siteNav'),
     siteMode: 'auto',
     cms: {},
     team: [],
@@ -206,7 +207,7 @@ test('arc polish: footer wordmark, carousel track, marquee pause control', async
   const ejs = require('ejs');
   const path = require('node:path');
   const html = await ejs.renderFile(path.join(__dirname, '..', 'src', 'views', 'public', 'about.ejs'), {
-    title: 'About', currentPath: '/about', assetVersion: 'test', siteMode: 'auto', cms: {}, stats: null,
+    title: 'About', currentPath: '/about', assetVersion: 'test', siteNav: require('../src/config/siteNav'), siteMode: 'auto', cms: {}, stats: null,
     team: [{ entity_type: 'partner', name: 'Test Partner', website_url: null }],
   });
   assert.match(html, /<div class="footer-mark" aria-hidden="true">SR&amp;C<\/div>/);
@@ -217,7 +218,7 @@ test('arc polish: footer wordmark, carousel track, marquee pause control', async
   assert.match(html, /<button type="button"[^>]*data-marquee-toggle aria-pressed="false">Pause<\/button>/);
   assert.doesNotMatch(html, /water-tanks-donated/);
   const none = await ejs.renderFile(path.join(__dirname, '..', 'src', 'views', 'public', 'about.ejs'), {
-    title: 'About', currentPath: '/about', assetVersion: 'test', siteMode: 'auto', cms: {}, stats: null, team: [],
+    title: 'About', currentPath: '/about', assetVersion: 'test', siteNav: require('../src/config/siteNav'), siteMode: 'auto', cms: {}, stats: null, team: [],
   });
   assert.doesNotMatch(none, /logo-marquee/, 'no partners, no marquee');
 });

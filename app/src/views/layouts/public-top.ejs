@@ -28,26 +28,8 @@
   // uses Montserrat italic 600, so pages without one skip that file. Set quoteFont: true to load it.
   const fontFamilies = 'family=League+Spartan:wght@500;700&family=Montserrat:' + (locals.quoteFont ? 'ital,wght@0,400..700;1,600' : 'wght@400..700');
 
-  const workLinks = [
-    { href: '/our-work/education', label: 'Education', swatch: 'edu' },
-    { href: '/our-work/water-shelter', label: 'Water & Shelter', swatch: 'water' },
-    { href: '/our-work/jobs', label: 'Local Jobs', swatch: 'jobs' },
-    { href: '/businesses', label: 'Local businesses', swatch: 'jobs' }
-  ];
-
-  const desktopLinks = [
-    { key: 'map', href: '/map', label: 'Impact map' },
-    { key: 'accountability', href: '/accountability', label: 'Accountability' },
-    { key: 'about', href: '/about', label: 'About' }
-  ];
-
-  const mobileLinks = [
-    { key: 'map', href: '/map', label: 'Impact map', idx: '02' },
-    { key: 'accountability', href: '/accountability', label: 'Accountability', idx: '03' },
-    { key: 'about', href: '/about', label: 'About', idx: '04' },
-    { key: 'involved', href: '/get-involved', label: 'Get involved', idx: '05' },
-    { key: 'contact', href: '/contact', label: 'Contact', idx: '06' }
-  ];
+  // One menu for every public page, from config/siteNav.js (the home page reads the same list).
+  const { workLinks, desktopLinks, mobileLinks } = locals.siteNav;
 
   // Home and Accountability pass `stats` today; other pages will show the phone menu
   // proof strip automatically once the server adds `res.locals.proofStats`.

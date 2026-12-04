@@ -175,6 +175,7 @@ function computeAssetVersion(rootDir) {
 }
 const assetVersion = computeAssetVersion(publicDir);
 app.locals.assetVersion = assetVersion;
+app.locals.siteNav = require('./config/siteNav'); // one main menu for every public page
 app.computeAssetVersion = computeAssetVersion;
 
 const staticOptions = {

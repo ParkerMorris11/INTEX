@@ -4,7 +4,7 @@
 
 - **Live production site:** `https://srca.life` (AWS Elastic Beanstalk `srca-prod` + RDS `srca-db`, `ap-southeast-2`)
 - **Health endpoint:** `https://srca.life/health` (`200 OK`, `db.status = "up"`)
-- **Full automated check:** `cd app && TEST_DATABASE_URL=postgres://postgres@127.0.0.1:54329/srca_test npm run check` → `check: PASS` (syntax, EJS templates, secret scrub, 30-inquiry AI eval, rubric JSON, 379 tests)
+- **Full automated check:** `cd app && TEST_DATABASE_URL=postgres://postgres@127.0.0.1:54329/srca_test npm run check` → `check: PASS` (syntax, EJS templates, secret scrub, 30-inquiry AI eval, rubric JSON, and the full test suite; 462 tests on Dec 4 against a throwaway local PostgreSQL 16)
 - **Clean submission ZIP:** `bash scripts/make-submission-zip.sh` (includes code, `.env.example`, public AWS RDS CA bundle, and curated docs; excludes secrets, transcripts, client drafts, and `docs/archive/`)
 
 ---

@@ -1,5 +1,7 @@
 # SR&C Brand Kit v2
 
+> **SUPERSEDED (history only).** This is the older flag-color kit from Nov 30. The current brand package is [`/brand/`](../../../brand/README.md) (kit v3), and the live app takes its colors from `app/public/css/tokens.css`. **Do not copy `dev-kit/brand.css` over `tokens.css`**, even though the steps below say to. See [`../README.md`](../README.md).
+
 The brand kit for **Solomon Rise & Care Association (SR&C)**: logo files, colors, fonts, words, photos, templates and the code the website uses. Version 2, November 2026.
 
 ## TL;DR

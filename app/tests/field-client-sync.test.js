@@ -1055,6 +1055,18 @@ test('every note write also sends the account in the X-Expected-User-Id header, 
   assert.deepEqual(seen.sort(), [['DELETE', '7'], ['PUT', '7']]);
 });
 
+test('a PUT answered "stale" keeps the worker\'s text and flags it, and the pull does not replace it', async () => {
+  const { syncNotes } = await loadNotes();
+  await store.notes.put(local({ body: 'My older edit.' }));
+  await syncNotes(ME, async (url, opts = {}) => (opts.method === 'PUT'
+    ? jsonRes(200, { stale: true })
+    : list([{ client_note_id: NOTE_ID, body: 'Newer text from the other phone.', recorded_at: '2026-12-03T10:00:00.000Z' }])), FakeAuthError);
+  const n = await store.notes.get(NOTE_ID);
+  assert.equal(n.body, 'My older edit.');
+  assert.equal(n.dirty, false);
+  assert.match(n.last_error, /newer version/);
+});
+
 test('a 401 stops the notes pass with a sign-out', async () => {
   const { syncNotes } = await loadNotes();
   await assert.rejects(syncNotes(ME, async () => jsonRes(401, {}), FakeAuthError), FakeAuthError);

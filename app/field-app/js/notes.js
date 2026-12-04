@@ -23,6 +23,21 @@ function when(iso) {
   return d.toDateString() === new Date().toDateString() ? `Today · ${t}` : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
 }
 
+/**
+ * Is `me` still the worker signed in on this phone? Another tab can switch the
+ * account at any time, so every screen and every save asks again (it reads the
+ * identity kept on the phone) instead of trusting the id it was drawn with.
+ */
+async function stillMe(me) {
+  try {
+    if (await store.meta.get('pending_logout')) return false;
+    const cur = await store.meta.get('me');
+    return Boolean(cur) && cur.id === me.id;
+  } catch {
+    return false;
+  }
+}
+
 function stateOf(n) {
   if (n.last_error) return ['Please check', 'conflict'];
   return n.dirty ? ['Saved on phone', 'saved'] : ['Sent', 'synced'];
@@ -37,6 +52,13 @@ export async function renderNotes(main, { me, id }) {
   }
   const all = await store.notes.all();
   // A slower read can finish after the worker already tapped another tab. Don't draw over it.
+  if (!/^#\/notes?(\/|$)/.test(location.hash || '')) return;
+  // ...or after someone else signed in on this phone. Never draw the old worker's notes.
+  if (!(await stillMe(me))) {
+    main.replaceChildren(h('p', { class: 'empty' }, 'Someone else signed in on this phone. Sign in again to see your notes.'),
+      h('a', { class: 'btn primary big', href: '/field/login' }, 'Sign in'));
+    return;
+  }
   if (!/^#\/notes?(\/|$)/.test(location.hash || '')) return;
   const mine = all
     .filter((n) => n.owner_user_id === me.id && !n.deleted)
@@ -56,7 +78,7 @@ export async function renderNotes(main, { me, id }) {
       : h('p', { class: 'empty' }, 'No notes yet. Tap "+ Write a note".'));
 
   const editing = id === 'new' || open;
-  const area = h('textarea', { id: 'note-body', rows: 8, maxlength: String(NOTE_MAX), placeholder: 'Write here. Your leader can read this note.' });
+  const area = h('textarea', { id: 'note-body', rows: 8, maxlength: String(NOTE_MAX), placeholder: 'Write here.' });
   if (open) area.value = open.body;
   const error = h('p', { class: 'error', role: 'alert', hidden: true });
   const save = h('button', { class: 'btn primary big', type: 'button' }, 'Save note');
@@ -67,6 +89,12 @@ export async function renderNotes(main, { me, id }) {
     if (!body) { error.textContent = 'Write something first.'; error.hidden = false; area.focus(); return; }
     save.disabled = true;
     try {
+      if (!(await stillMe(me))) {
+        error.textContent = 'Someone else signed in on this phone. Sign in again, then write your note.';
+        error.hidden = false;
+        save.disabled = false;
+        return;
+      }
       const now = new Date().toISOString();
       const note = open || { local_id: store.uuid(), owner_user_id: me.id, created_at: now, synced: false };
       note.body = body.slice(0, NOTE_MAX);
@@ -85,6 +113,7 @@ export async function renderNotes(main, { me, id }) {
   if (gone) {
     gone.addEventListener('click', async () => {
       if (!confirm('Delete this note?')) return;
+      if (!(await stillMe(me))) { location.hash = '#/'; return; }
       // Always keep a marker (read fresh: an upload may have finished since this screen opened),
       // so the office copy is deleted too, and a copy still on its way cannot come back.
       const cur = (await store.notes.get(open.local_id)) || open;
@@ -96,6 +125,7 @@ export async function renderNotes(main, { me, id }) {
 
   const editor = editing ? h('section', { class: 'notes-editor', 'aria-label': open ? 'Your note' : 'Write a note' },
     h('label', { for: 'note-body' }, 'Your note'), area, error,
+    h('p', { class: 'help' }, 'You and your leaders can read this note.'),
     h('p', { class: 'help' }, 'No internet? It saves on your phone. It sends later.'),
     h('div', { class: 'notes-actions' }, save, gone, h('a', { class: 'btn link', href: '#/notes' }, 'Close'))) : null;
 
@@ -140,7 +170,11 @@ export async function syncNotes(me, fetchJson, AuthError) {
         // Deleted on another device: the office keeps it deleted, so drop it here too.
         const ans = await res.json().catch(() => ({}));
         if (ans.deleted) await store.notes.remove(n.local_id);
-        else await store.notes.markSent(n.local_id, sentAt);
+        else if (ans.stale) {
+          // The office already has a newer version (from another phone). Keep this worker's text
+          // and say so, instead of calling it sent and letting the pull replace it.
+          await store.notes.markRejected(n.local_id, sentAt, 'Another phone saved a newer version of this note. Read it, then save again if you still want your change.');
+        } else await store.notes.markSent(n.local_id, sentAt);
       } else if (res.status === 400 || res.status === 403) {
         await store.notes.markRejected(n.local_id, sentAt, 'The office could not take this note. Please change it and save again.');
       }

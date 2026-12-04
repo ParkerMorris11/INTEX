@@ -3096,3 +3096,13 @@ html, body { overscroll-behavior-x: none; overflow-x: clip; }
 /* Sign in sits in the bar next to Get involved on wide screens; the phone Menu has its own copy. */
 .nav-signin { display: none; }
 @media (min-width: 1100px) { .nav-signin { display: inline-flex; } }
+
+/* Wide bar: logo left, links truly centered in the bar, Sign in + Get involved right. */
+.header-actions { display: flex; align-items: center; gap: var(--space-8); }
+@media (min-width: 1100px) {
+  .header-inner { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-16); }
+  .header-inner .brand { justify-self: start; }
+  .primary-nav { display: contents; }
+  .primary-nav__list { grid-column: 2; margin: 0; }
+  .header-actions { grid-column: 3; justify-self: end; }
+}

@@ -134,8 +134,10 @@
             <% } %>
           <% }) %>
         </ul>
-        <a class="nav-link nav-signin" href="/login"<% if (isPage('/login')) { %> aria-current="page"<% } %>>Sign in</a>
-        <a class="btn btn--donate header-donate" href="/get-involved"<% if (isPage('/get-involved')) { %> aria-current="page"<% } %>>Get involved <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+        <div class="header-actions">
+          <a class="nav-link nav-signin" href="/login"<% if (isPage('/login')) { %> aria-current="page"<% } %>>Sign in</a>
+            <a class="btn btn--donate header-donate" href="/get-involved"<% if (isPage('/get-involved')) { %> aria-current="page"<% } %>>Get involved <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+        </div>
       </nav>
 
       <%# Phone and tablet: the same giving link, short, so it is not hidden inside the Menu panel. %>

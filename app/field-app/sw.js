@@ -17,11 +17,13 @@
 // v3: one-person-per-photo consent guidance in form.js.
 // v13: empty-state cards and photo dropzone styles.
 // v4: safe update (no unconditional skipWaiting), no-CSRF login offline fallback.
+// v14: Notes tab (notes.js) and the Entries/Notes tabs.
 // v15: PERF-03 metadata-only photo reads in db.js, sync.js, app.js.
 // v17: forest header, sand page, and the lockup (ASSOCIATION in sand, not gold).
 // v20: field lite shell (system fonts, login CSS).
 // v21: field lite shell plus the forest and sand field styles.
-const CACHE_VERSION = 'srca-field-v21';
+// v22: Notes tab on the forest shell (notes.js is in the precache list).
+const CACHE_VERSION = 'srca-field-v22';
 const SHELL = [
   '/field/',
   '/field/css/field.css',
@@ -32,6 +34,7 @@ const SHELL = [
   '/field/js/form.js',
   '/field/js/photos.js',
   '/field/js/conflicts.js',
+  '/field/js/notes.js',
   '/field/manifest.webmanifest',
   '/field/icons/icon.svg',
   '/field/icons/icon-192.png',

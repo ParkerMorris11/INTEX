@@ -108,5 +108,8 @@ test('shared auth pages still have one form and the field sign-in link', () => {
 
   const message = read('src/views/auth/message.ejs');
   assert.doesNotMatch(message, /current_password/);
-  assert.match(message, /fieldLogin-top/);
+  // message.ejs is now a standalone public break page (d7c7cc5): it no longer uses the
+  // fieldLogin layout and loads its own stylesheet instead.
+  assert.doesNotMatch(message, /fieldLogin-top/);
+  assert.match(message, /\/css\/break\.css/);
 });

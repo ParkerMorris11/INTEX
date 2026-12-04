@@ -1240,7 +1240,7 @@ main .notice { display: block; }
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
   font-weight: 600;
   color: #1F6B45;
 }
@@ -1304,7 +1304,7 @@ main .notice { display: block; }
   font-size: 0.88rem;
   font-weight: 600;
   padding: 0.25rem 0.7rem;
-  min-height: 36px;
+  min-height: 44px;
   border-radius: var(--radius-sm);
   border: 1px solid #1F6B45;
   background: #F4F1E8;
@@ -2225,6 +2225,7 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
   display: grid;
   gap: var(--space-24);
   padding: var(--space-32);
+  min-width: 0;
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -2248,9 +2249,15 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
 .give__amount:has(input:focus-visible) { outline: 3px solid var(--sun); outline-offset: 2px; }
 .give__custom { margin-top: var(--space-12); }
 .give__custom input { max-width: 12rem; }
-.give__submit { justify-self: start; min-height: 48px; }
+.give__submit {
+  justify-self: stretch;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  min-height: 48px;
+}
 .give__after { margin: 0; color: var(--slate); font-size: 0.9rem; }
-.give__side { display: grid; gap: var(--space-24); }
+.give__side { display: grid; gap: var(--space-24); min-width: 0; }
 .give__summary { padding: var(--space-24); background: var(--navy); color: var(--white); border-radius: var(--radius); }
 .give__summary--done { max-width: 28rem; margin-bottom: var(--space-24); }
 .give__summary-label { margin: 0 0 var(--space-4); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -2262,9 +2269,10 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
 
 /* Giving demo: pillar cards, questions, next steps */
 .give__card-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-16); margin: var(--space-16) 0 0; }
+.give__card-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .give__faq { display: grid; gap: var(--space-8); max-width: 48rem; }
 .give__faq details { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-12) var(--space-16); }
-.give__faq summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.give__faq summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; min-height: 44px; }
 .give__faq summary:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 .give__faq details p { margin: var(--space-8) 0 0; }
 .give__next-title { margin: var(--space-24) 0 var(--space-8); font-size: var(--text-h3); line-height: var(--leading-h3); }
@@ -2275,7 +2283,7 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
 .faq { display: grid; gap: var(--space-8); max-width: 48rem; }
 .faq__item { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-12) var(--space-16); transition: border-color 0.2s ease; }
 .faq__item[open] { border-color: var(--sun); }
-.faq__item summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.faq__item summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; min-height: 44px; }
 .faq__item summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .faq__item p { margin: var(--space-8) 0 0; }
 
@@ -2921,4 +2929,43 @@ main:has(.auth-board) {
   .involve-fields .field-row { grid-template-columns: 1fr; }
   .involve-stage,
   main:has(.auth-board) { width: min(1120px, calc(100% - 32px)); }
+}
+
+/* Narrow phones. Logo + Give + Menu were wider than 320px, so Menu was cut
+   off and /give could scroll sideways. Shrink the bar, keep a 44px target. */
+@media (max-width: 420px) {
+  .site-header {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+  .header-inner {
+    gap: 8px;
+    min-width: 0;
+  }
+  .site-header .header-inner { padding-inline: 12px; }
+  .site-header .brand {
+    min-width: 0;
+    min-height: 44px;
+  }
+  .site-header .brand img {
+    height: 36px;
+    max-width: 88px;
+  }
+  .site-header .header-give,
+  .nav-toggle,
+  .menu-link {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+}
+
+/* Leaflet's own zoom buttons are 26px. This file loads first, so the extra
+   class beats Leaflet's .leaflet-bar a rule. */
+.impact-map-page .leaflet-touch .leaflet-control-zoom a,
+.impact-map-page .leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 18px;
 }

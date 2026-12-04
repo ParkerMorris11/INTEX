@@ -1152,6 +1152,65 @@ html[data-mode="lite"] .program { min-height: 0; }
 html[data-mode="lite"] .bento { grid-template-rows: auto; }
 html[data-mode="lite"] .news { background: var(--ink); }
 
+/* Phone width. The sideways reveal (translateX) pushed whole sections off
+   the screen. They never crossed the observer, so they stayed invisible, and
+   the page grew wider than the phone, which parked the menu off to the right.
+   A short rise stays in the column. Reduced motion below still wins. */
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
+  [data-reveal],
+  [data-reveal="left"] { transform: translateY(18px); }
+}
+
+@media (max-width: 800px) {
+  .nav { padding-inline: 16px; gap: 12px; }
+  .menu-btn { width: 44px; height: 44px; }
+  .brand img { height: 44px; }
+  .nav-links a { display: flex; align-items: center; min-height: 44px; }
+  .btn { min-height: 44px; }
+  .wrap,
+  .hero-grid { width: min(var(--wrap), calc(100% - 32px)); }
+  .hero { padding-top: 92px; }
+  .hero h1 { font-size: clamp(32px, 10vw, 44px); }
+  .mission h2,
+  .featured h2,
+  .programs h2,
+  .stories h2,
+  .quotes h2,
+  .team h2,
+  .news h2,
+  .blog h2 { font-size: clamp(28px, 8vw, 40px); }
+  .faq h2 { font-size: clamp(26px, 7.5vw, 36px); }
+  .footer h2 { font-size: clamp(26px, 7vw, 34px); }
+  .quote h3 { font-size: clamp(36px, 12vw, 52px); }
+  .mission,
+  .featured,
+  .stories,
+  .quotes,
+  .team { padding-block: 48px; }
+  .faq { padding-block: 40px 56px; }
+  .programs { padding-bottom: 48px; }
+  .news .inner { padding-block: 48px; }
+  .bento .tall,
+  .mission-body > img { min-height: 220px; }
+  /* One card, photo over the words, so the story is readable without a pinch. */
+  .program {
+    grid-template-columns: 1fr;
+    flex-basis: 100%;
+  }
+  .program img { height: 200px; min-height: 0; }
+  /* Arrows sit on the photo, not over the heading under it. */
+  .arrow { top: 100px; }
+  .footer ul { gap: 0; }
+  .footer ul a,
+  .legal a,
+  .legal button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .acc summary { min-height: 48px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee-track { animation: none; }
   html { scroll-behavior: auto; }

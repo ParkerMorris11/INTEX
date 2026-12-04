@@ -216,7 +216,8 @@ html[data-mode="full"] .site-header { --m: var(--motion-slow); }
 .nav-link:hover,
 .nav-link[aria-expanded="true"] {
   color: var(--fg);
-  border-color: currentColor;
+  border-color: transparent;
+  background: rgb(11 30 27 / 0.07);
 }
 .nav-link[aria-current="page"],
 .nav-link.is-current {
@@ -2112,78 +2113,52 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
     display: none;
   }
 
-  /* "Our Work" band: a full-width navy block that drops from the bottom edge of the bar */
+  /* "Our Work" dropdown: a small white panel under the button, four plain rows. */
+  .nav-dropdown { position: relative; }
   .js .mega {
     --m: 0ms;
     display: block;
     position: absolute;
-    top: 100%;
+    top: calc(100% + 6px);
     left: 0;
-    right: 0;
-    background: var(--navy-deep);
-    color: var(--white);
-    box-shadow: 0 24px 48px rgb(6 18 16 / 0.25);
+    width: 17.5rem;
+    padding: var(--space-8);
+    background: var(--white);
+    color: var(--forest, #0B1E1B);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgb(11 30 27 / 0.16);
+    z-index: 40;
     visibility: hidden;
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-4px);
     transition: opacity var(--m) var(--motion-ease),
                 transform var(--m) var(--motion-ease),
                 visibility 0s linear var(--m);
   }
-  html[data-mode="full"].js .mega { --m: var(--motion-slow); }
-  .js .mega[data-open] {
-    visibility: visible;
-    opacity: 1;
-    transform: none;
-    transition-delay: 0s;
-  }
-  .mega__inner {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: var(--space-64);
-    padding-block: var(--space-48) var(--space-64);
-  }
-  .mega__blurb {
-    margin: 0;
-    max-width: 26rem;
-    font-size: var(--text-lead);
-    line-height: var(--leading-lead);
-    color: var(--text-on-dark-muted);
-  }
-  .mega__list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-top: var(--border-hairline) solid var(--rule-on-dark);
-  }
+  html[data-mode="full"].js .mega { --m: var(--motion-base); }
+  .js .mega[data-open] { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+  .mega__list { list-style: none; margin: 0; padding: 0; }
   .mega__list > li { max-width: none; }
   .mega__link {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-16);
-    min-height: 64px;
-    padding-block: var(--space-12);
-    border-bottom: var(--border-hairline) solid var(--rule-on-dark);
-    font-family: var(--font-display);
-    font-weight: var(--weight-bold);
-    font-size: var(--text-h4);
-    line-height: var(--leading-h4);
-    color: var(--white);
+    gap: var(--space-12);
+    min-height: 44px;
+    padding: var(--space-8) var(--space-12);
+    border-radius: 10px;
+    font-family: var(--font-body);
+    font-weight: var(--weight-semibold);
+    font-size: 1rem;
+    line-height: 1.3;
+    color: var(--forest, #0B1E1B);
     text-decoration: none;
-    transition: opacity var(--motion-base) var(--motion-ease);
   }
-  .mega__link:hover { color: var(--white); }
-  .mega__link[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
-  .mega__link:focus-visible { outline-color: var(--focus-on-dark); }
-  .mega__label { display: inline-flex; align-items: center; gap: var(--space-12); }
-  .mega__arrow { flex: none; transition: transform var(--motion-base) var(--motion-ease); }
-  .mega__link:hover .mega__arrow,
-  .mega__link:focus-visible .mega__arrow { transform: translateX(4px); }
-  /* the rows you are not on step back */
-  .mega__list:hover .mega__link:not(:hover),
-  .mega__list:focus-within .mega__link:not(:focus-visible) { opacity: 0.6; }
-
+  .mega__link:hover,
+  .mega__link:focus-visible { background: var(--pale-leaf, #D7E8D4); color: var(--forest, #0B1E1B); }
+  .mega__link[aria-current="page"] { background: var(--sand, #F4F1E8); box-shadow: inset 3px 0 0 var(--leaf, #1F6B45); }
+  /* the pillar squares sit on white now, so they need no light edge */
+  .mega .pillar-swatch { box-shadow: none; }
 }
 
 @media (min-width: 1100px) {

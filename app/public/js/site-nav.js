@@ -36,7 +36,7 @@
 
   function paint() {
     var hero = heroPage && isFull();
-    var open = state.mega || state.menu;
+    var open = state.menu; // the small Our Work dropdown leaves the bar as it is
     header.classList.toggle('is-hero', hero);
     header.classList.toggle('is-solid', hero && state.solid);
     header.classList.toggle('is-open', open);
@@ -188,6 +188,11 @@
         var next = dropdownWrap.nextElementSibling && dropdownWrap.nextElementSibling.querySelector('a[href], button');
         if (next) { e.preventDefault(); setDropdown(false, false); next.focus(); }
       }
+    });
+
+    /* Close after choosing a link */
+    workMenu.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('a[href]')) setDropdown(false, false);
     });
 
     /* Close when keyboard focus leaves the button and the band */

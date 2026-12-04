@@ -25,7 +25,8 @@
 // v22: Notes tab on the forest shell (notes.js is in the precache list).
 // v23: Help tab (help.js) on the same forest shell.
 // v24: NEXT-01 release-consistent cache-first navigation for the installed shell.
-const CACHE_VERSION = 'srca-field-v24';
+// v25: SR&C brand v3 icons (field PWA icons and lockup).
+const CACHE_VERSION = 'srca-field-v25';
 const SHELL = [
   '/field/',
   '/field/css/field.css',

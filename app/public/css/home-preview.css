@@ -366,7 +366,7 @@ h1, h2, h3, h4, h5 { font-family: var(--display); font-weight: 500; letter-spaci
   align-items: center;
   gap: 42px;
   width: max-content;
-  animation: ticker 28s linear infinite;
+  animation: none; /* static: no sideways movement */
 }
 .marquee-track img { height: 26px; width: auto; }
 .marquee .sep {
@@ -1133,10 +1133,10 @@ body.field-app { background: var(--ink); min-height: 100dvh; }
 
 [data-reveal] {
   opacity: 0;
-  transform: translateX(150px);
+  transform: translateY(16px);
   animation: none;
 }
-[data-reveal="left"] { transform: translateX(-209px); }
+[data-reveal="left"] { transform: translateY(16px); }
 [data-reveal].is-in {
   animation: reveal-x 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   animation-delay: var(--d, 0s);
@@ -1329,3 +1329,10 @@ html, body { overflow-x: clip; }
   .topbar .menu-btn { padding: 8px 16px; }
 }
 @media (min-width: 981px) { .topbar .nav-end .btn { padding: 12px 16px 12px 18px; } }
+
+/* No sideways sliding anywhere: the programs row stacks instead of scrolling, and the page cannot be pulled left or right. */
+html, body { overscroll-behavior-x: none; }
+.track { flex-direction: column; overflow: visible; scroll-snap-type: none; scroll-behavior: auto; }
+.program { flex: 1 1 auto; width: 100%; scroll-snap-align: none; }
+.carousel .arrow { display: none; }
+.marquee-track { width: auto; flex-wrap: wrap; justify-content: center; row-gap: 14px; padding-inline: 16px; }

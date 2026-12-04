@@ -3074,3 +3074,18 @@ main:has(.involve-stage) .faq { max-width: none; }
   main:has(.involve-stage) .faq-band .container,
   main:has(.involve-stage) > .band .container { width: min(1120px, calc(100% - 32px)); }
 }
+
+/* No sideways sliding anywhere: carousels become plain grids, and the page cannot be pulled left or right. */
+html, body { overscroll-behavior-x: none; overflow-x: clip; }
+.arc-carousel__track {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  overflow: visible;
+  scroll-snap-type: none;
+}
+.arc-carousel__track > li { flex: none; scroll-snap-align: none; }
+.arc-carousel__controls { display: none !important; }
+@media (max-width: 899px) {
+  .home-programs .pillar-grid { grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; }
+}
+.nav-toggle { flex-shrink: 1; }

@@ -39,7 +39,7 @@ node src/db/seeds/seed.js
 
 **Migrations on `main` and in production (Dec 2):** both have `001`–`016`, `020` and `021` (18 files). Production has run commit `7baee16` since 11:57 PM MT Dec 1; `docs/is404/RUNBOOK_BOOTSTRAP_AND_DEPLOY.md` §11 has the record. `017`–`019` and `022` are reserved for the admin stack and are not on `main` yet.
 
-**One `.sql` for IS 402** is [`docs/is402/srca_init.sql`](../../../docs/is402/srca_init.sql) (baseline `001`–`011` plus seed data). Run it on an empty, throwaway database only, never the live one:
+**One `.sql` for IS 402** is [`docs/is402/srca_init.sql`](../../../docs/is402/srca_init.sql) (migrations `001`–`024` plus seed data). Run it on an empty, throwaway database only, never the live one:
 ```bash
 createdb srca_check && psql -v ON_ERROR_STOP=1 -d srca_check -f ../docs/is402/srca_init.sql
 ```

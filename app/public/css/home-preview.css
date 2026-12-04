@@ -1227,7 +1227,6 @@ html[data-mode="lite"] .news { background: var(--ink); }
   .btn .go { transition: none; }
 }
 
-@media (max-width: 520px) { .nav-end__more { display: none; } }
 
 /* "Our Work" dropdown, same four pages as the other pages' Our Work band. Desktop: opens on hover or keyboard focus. Phone: always listed inside the open menu. */
 .nav-drop { position: relative; }

@@ -31,6 +31,6 @@ module.exports = {
   desktopLinks,
   mobileLinks,
   ourWorkHref: '/our-work/education',
-  giveLabel: 'Give or partner',
+  giveLabel: 'Get involved',
   giveHref: '/get-involved',
 };

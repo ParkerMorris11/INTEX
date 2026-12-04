@@ -1,21 +1,99 @@
 <%#
-  message.ejs — small page for 403 / 404 / 500 and expired forms.
-  Uses the light layout so error pages are cheap on slow connections too.
+  message.ejs — public break pages that share one card:
+  404, 500, other request errors, an expired form, and no-access.
+  Same forest / leaf / sand look and lockup as the public home.
+  No hero video. Copy (heading, message, link) comes from the route.
 %>
-<%- include('../layouts/fieldLogin-top') %>
-<div class="card">
-  <h1><%= heading %></h1>
-  <p><%= message %></p>
-  <% if (typeof link !== 'undefined' && link) { %>
-    <p><a href="<%= link.href %>"><%= link.text %></a></p>
+<%
+  const siteMode = ['lite', 'full', 'auto'].includes(locals.siteMode) ? locals.siteMode : 'lite';
+  const assetQ = locals.assetVersion ? '?v=' + locals.assetVersion : '';
+  const fontsHref = 'https://fonts.googleapis.com/css2?family=League+Spartan:wght@500;700&family=Montserrat:wght@400..700&display=swap';
+  const pageTitle = (typeof title !== 'undefined' && title) ? title : (typeof heading !== 'undefined' ? heading : 'SR&C');
+  const ways = [
+    { href: '/', label: 'Home', note: 'Start at the home page.' },
+    { href: '/about', label: 'About', note: 'Who we are.' },
+    { href: '/map', label: 'Impact map', note: 'See where the work is.' },
+    { href: '/contact', label: 'Contact', note: 'Send us a message.' }
+  ];
+%>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B1E1B">
+  <meta name="color-scheme" content="light">
+  <title><%= pageTitle %> · SR&amp;C</title>
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <% if (siteMode === 'full') { %>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="<%- fontsHref %>">
   <% } %>
-  <%# A preview can land on a 403 (the previewed role can't open this page or
-      can't make changes). Always offer the way out. %>
-  <% if (locals.user && user.previewing) { %>
-    <form method="post" action="/admin/preview/stop">
-      <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
-      <button type="submit">Stop previewing <%= user.previewRoleName %></button>
-    </form>
-  <% } %>
-</div>
-<%- include('../layouts/fieldLogin-bottom') %>
+  <link rel="stylesheet" href="/css/tokens.css<%= assetQ %>">
+  <link rel="stylesheet" href="/css/break.css<%= assetQ %>">
+</head>
+<body class="break">
+  <a class="break-skip" href="#main">Skip to main content</a>
+  <header class="break-bar">
+    <div class="break-bar__inner">
+      <a class="break-brand" href="/">
+        <img src="/img/brand/logo-full.svg" alt="Solomon Rise and Care" width="210" height="64">
+      </a>
+      <nav class="break-nav" aria-label="Main">
+        <% ways.forEach(function (item) { %>
+          <a href="<%= item.href %>"><%= item.label %></a>
+        <% }) %>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="break-hero" aria-labelledby="break-title">
+      <div class="break-wrap">
+        <p class="break-pill"><span class="break-pill__dot" aria-hidden="true"></span> Solomon Rise &amp; Care</p>
+        <h1 id="break-title"><%= heading %></h1>
+        <p class="break-lead"><%= message %></p>
+        <% if (typeof link !== 'undefined' && link) { %>
+          <p class="break-actions">
+            <a class="break-btn" href="<%= link.href %>"><%= link.text %> <span class="break-btn__go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+          </p>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="break-next" aria-labelledby="break-next-title">
+      <div class="break-wrap">
+        <h2 id="break-next-title">Pages you can open</h2>
+        <ul class="break-cards">
+          <% ways.forEach(function (item) { %>
+            <li>
+              <a class="break-card" href="<%= item.href %>">
+                <span class="break-card__label"><%= item.label %></span>
+                <span class="break-card__note"><%= item.note %></span>
+              </a>
+            </li>
+          <% }) %>
+        </ul>
+        <% if (locals.user && user.previewing) { %>
+          <form class="break-stop" method="post" action="/admin/preview/stop">
+            <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+            <button type="submit">Stop previewing <%= user.previewRoleName %></button>
+          </form>
+        <% } %>
+      </div>
+    </section>
+  </main>
+
+  <footer class="break-foot">
+    <div class="break-wrap">
+      <img class="break-mark" src="/img/brand/logo-on-forest.svg" alt="Solomon Rise and Care Association" width="420" height="128">
+      <p>Honiara, Solomon Islands</p>
+      <p class="break-legal">&copy; <%= new Date().getFullYear() %> Solomon Rise &amp; Care Association · srca.life</p>
+    </div>
+  </footer>
+</body>
+</html>

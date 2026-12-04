@@ -222,7 +222,7 @@ html[data-mode="full"] .site-header { --m: var(--motion-slow); }
 .nav-link[aria-current="page"],
 .nav-link.is-current {
   background: var(--cur-bg);
-  border-color: currentColor;
+  border-color: transparent; /* no outline circle: the soft fill alone marks the current page */
 }
 .nav-chev {
   width: 12px;
@@ -2101,8 +2101,10 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
     display: flex;
     align-items: center;
     gap: var(--space-16);
-    margin-left: auto;
+    flex: 1 1 auto; /* fills the bar so the links can sit in the middle, like the home page */
+    margin-left: 0;
   }
+  .primary-nav__list { margin-inline: auto; }
   .site-header .header-donate { min-height: 44px; }
   .site-header .header-give { display: none; }
   .menu-link,
@@ -2429,28 +2431,7 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
   to { opacity: 1; transform: none; filter: blur(0); }
 }
 
-/* Header: a crisp underline glides in on hover and marks the current page (desktop bar only). */
-@media (min-width: 1100px) {
-  .primary-nav__list .nav-link { position: relative; }
-  .primary-nav__list .nav-link::after {
-    content: "";
-    position: absolute;
-    left: var(--space-12);
-    right: var(--space-12);
-    bottom: 6px;
-    height: 2px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: left center;
-  }
-  html.motion .primary-nav__list .nav-link::after {
-    transition: transform var(--motion-base, 200ms) var(--motion-ease, ease-out);
-  }
-  .primary-nav__list .nav-link:hover::after,
-  .primary-nav__list .nav-link:focus-visible::after,
-  .primary-nav__list .nav-link[aria-current="page"]::after,
-  .primary-nav__list .nav-link.is-current::after { transform: scaleX(1); }
-}
+/* Header: no underlines. Hover is a soft tint and the current page is a soft fill (see .nav-link above). */
 
 /* Footer: a large, faint wordmark under the links. Decorative. */
 .site-footer { overflow: hidden; }

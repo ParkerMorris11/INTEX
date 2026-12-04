@@ -1058,7 +1058,7 @@ body.field-app { background: var(--ink); min-height: 100dvh; }
 
 @media (max-width: 980px) {
   .involve-main { align-items: start; width: min(1120px, calc(100% - 32px)); padding-top: 96px; }
-  .involve-board, .involve-fields .field-row { grid-template-columns: 1fr; }
+  .involve-board, .involve-fields .field-row { grid-template-columns: minmax(0, 1fr); }
 }
 
 .hero-bg {

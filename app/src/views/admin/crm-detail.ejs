@@ -6,10 +6,13 @@
   Nothing on this page sends email automatically.
 %>
 <%
+  // Turns a date into words people can read.
   function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '–'; }
+  // Turns a code into a title with spaces.
   function titleWords(s) {
     return String(s || '').replace(/_/g, ' ').replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
   }
+  // Turns a short code into words a person can read.
   function label(t) {
     if (!t) return '';
     if (t === 'volunteer_mentor') return 'Volunteer / Mentor';

@@ -1,0 +1,56 @@
+<%# Private notes written on a field phone. Leaders can read them here. %>
+<%- include('../layouts/admin-top') %>
+<header class="page-head page-head-row">
+  <div>
+    <ol class="breadcrumb" aria-label="Breadcrumb">
+      <li><a href="/admin">Staff portal</a></li>
+      <li aria-current="page">Field notes</li>
+    </ol>
+    <div class="page-title-row">
+      <h1>Field notes</h1>
+      <%- include('_help', {
+        label: 'About field notes',
+        text: 'Notes are short messages field workers write in the app. They are not entries and never go on the public site.',
+        limit: 'Read-only. A worker can delete their own note; it then disappears here. Notes can name people, so do not copy them elsewhere.'
+      }) %>
+    </div>
+    <p class="page-lead">Newest first, up to 200. Times are Solomon Islands time (Pacific/Guadalcanal).</p>
+  </div>
+  <a class="btn btn-secondary" href="/admin/review">Back to review queue</a>
+</header>
+
+<form method="get" class="filters">
+  <div>
+    <label for="worker">Worker</label>
+    <select id="worker" name="worker">
+      <option value="">Everyone</option>
+      <% workers.forEach(function (w) { %><option value="<%= w.id %>" <%= worker === w.id ? 'selected' : '' %>><%= w.full_name %> (<%= w.notes %>)</option><% }) %>
+    </select>
+  </div>
+  <div class="filter-buttons">
+    <button type="submit" class="btn btn-primary">Apply filter</button>
+    <a class="btn btn-ghost" href="/admin/field-notes">Clear</a>
+  </div>
+</form>
+
+<% if (!notes.length) { %>
+  <div class="panel"><p class="empty">No field notes yet.</p></div>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">Field notes, newest first</caption>
+      <thead><tr><th scope="col">When</th><th scope="col">Worker</th><th scope="col">Note</th><th scope="col">Entry</th></tr></thead>
+      <tbody>
+        <% notes.forEach(function (n) { %>
+          <tr>
+            <td class="num"><%= new Date(n.recorded_at).toLocaleString('en-GB', { timeZone: 'Pacific/Guadalcanal', dateStyle: 'medium', timeStyle: 'short' }) %></td>
+            <td><%= n.worker_name %></td>
+            <td class="note-body"><%= n.body %></td>
+            <td><% if (n.entry_id) { %><a href="/admin/review#entry-<%= n.entry_id %>"><%= String(n.entry_type || '').replace(/_/g, ' ') %> #<%= n.entry_id %></a><% } else { %><span class="muted">None</span><% } %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('../layouts/admin-bottom') %>

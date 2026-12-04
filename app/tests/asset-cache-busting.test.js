@@ -59,16 +59,27 @@ test('public pages emit versioned CSS/JS URLs that return 200', async () => {
   const v = app.locals.assetVersion;
   const home = await anon.get('/');
   assert.equal(home.status, 200);
-  for (const asset of ['/css/tokens.css', '/css/public.css', '/js/site-nav.js', '/js/enhance.js', '/js/motion.js']) {
+  for (const asset of ['/css/home-preview.css', '/js/home-preview.js']) {
     const versioned = `${asset}?v=${v}`;
     assert.ok(home.text.includes(`"${versioned}"`), `home HTML should reference ${versioned}`);
+    const res = await anon.get(versioned);
+    assert.equal(res.status, 200, `${versioned} should return 200`);
+  }
+  assert.ok(!home.text.includes('/js/site-nav.js'), 'home does not load the unused header script');
+
+  const about = await anon.get('/about');
+  assert.equal(about.status, 200);
+  for (const asset of ['/css/tokens.css', '/css/public.css', '/js/site-nav.js', '/js/enhance.js', '/js/motion.js']) {
+    const versioned = `${asset}?v=${v}`;
+    assert.ok(about.text.includes(`"${versioned}"`), `about HTML should reference ${versioned}`);
     const res = await anon.get(versioned);
     assert.equal(res.status, 200, `${versioned} should return 200`);
   }
 
   const lite = await anon.get('/', { headers: { 'Save-Data': 'on' } });
   assert.equal(lite.status, 200);
-  assert.ok(lite.text.includes(`"/js/site-nav.js?v=${v}"`), 'lite mode keeps versioned site-nav.js');
+  assert.ok(lite.text.includes(`"/js/home-preview.js?v=${v}"`), 'lite mode keeps versioned home-preview.js');
+  assert.ok(!lite.text.includes('/js/site-nav.js'), 'home does not load site-nav.js');
   assert.ok(!lite.text.includes('/js/enhance.js') && !lite.text.includes('/js/motion.js'), 'lite mode omits enhance.js and motion.js');
 
   const map = await anon.get('/map');

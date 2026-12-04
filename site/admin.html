@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard — Solomon Rise &amp; Care</title>
+  <meta name="description" content="Preview of the Solomon Rise and Care staff dashboard: inquiries, field review, and the website." />
+  <link rel="icon" href="brand/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/site.css?v=logo" />
+</head>
+<body class="staff">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="topbar">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="index.html" aria-label="Solomon Rise and Care, home">
+        <img src="brand/logo-full.svg?v=full" alt="Solomon Rise and Care" />
+      </a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-label="Open menu">
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true"><path d="M0 1h18M0 6h18M0 11h18" stroke="#0b1e1b" stroke-width="1.6"/></svg>
+      </button>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a class="menu-only" href="field.html">Field app</a>
+        <a class="menu-only" href="login.html">Sign out</a>
+      </div>
+      <div class="nav-end">
+        <a class="nav-signin" href="field.html">Field app</a>
+        <a class="btn" href="index.html">Public site</a>
+      </div>
+    </nav>
+  </div>
+
+  <div class="staff-shell">
+    <aside class="staff-side" aria-label="Staff sections">
+      <p>Overview</p>
+      <a href="admin.html" aria-current="page">Dashboard</a>
+      <p>Relationships</p>
+      <a href="#queues">Inquiries</a>
+      <a href="#queues">My follow-ups</a>
+      <a href="#queues">University board</a>
+      <p>Field results</p>
+      <a href="#queues">Review queue</a>
+      <a href="#queues">Result corrections</a>
+      <a href="#queues">Donor updates</a>
+      <p>Website</p>
+      <a href="#queues">Page sections</a>
+      <a href="#queues">Businesses and projects</a>
+      <a href="#queues">Stories</a>
+      <p>Administration</p>
+      <a href="#queues">Users and roles</a>
+      <a href="#queues">Sync conflicts</a>
+      <a href="login.html">Sign out</a>
+    </aside>
+    <main id="main">
+      <span class="pill"><i class="dot"></i> Staff portal</span>
+      <h1>Dashboard</h1>
+      <p class="lede">Review what needs attention, then open the queue. Live counts stay in the staff database. This preview is not connected, so it does not invent them.</p>
+
+      <h2 id="queues">Needs attention</h2>
+      <div class="queue-grid">
+        <article>
+          <h3>Review queue</h3>
+          <p>Field entries waiting for a reviewer.</p>
+        </article>
+        <article>
+          <h3>Sync conflicts</h3>
+          <p>Two copies of the same field entry that need a person to choose.</p>
+        </article>
+        <article>
+          <h3>Open inquiries</h3>
+          <p>Donor, university, and business notes still in the queue.</p>
+        </article>
+        <article>
+          <h3>Overdue inquiries</h3>
+          <p>No reply in 5 business days.</p>
+        </article>
+      </div>
+
+      <h2>Verified impact</h2>
+      <p class="lede">Counted only from approved field entries.</p>
+      <div class="queue-grid">
+        <article>
+          <strong class="queue-num">977</strong>
+          <h3>Children and youth in school</h3>
+          <p>Reported by SR&amp;C. As of November 2026.</p>
+        </article>
+      </div>
+    </main>
+  </div>
+  <script src="js/site.js"></script>
+</body>
+</html>

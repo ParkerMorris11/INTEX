@@ -3,8 +3,10 @@ const db=require('../../config/db');
 const {id}=require('../../services/crmStaff');
 const {logAudit}=require('../../middleware/audit');
 const {problem}=require('../../services/ai/draftReplies');
+// Lets a staff person mark an inquiry as spam, or clear that mark.
 module.exports=function({canViewCrm,requireCrmEdit}) {
   const router=require('express').Router();
+  // Saves the spam yes-or-no. The old answer must still match, so two people do not overwrite each other.
   router.post('/crm/:id/spam',canViewCrm,requireCrmEdit,async(req,res,next)=>{
     if(!id(req.params.id))return res.sendStatus(404);
     if(!['true','false'].includes(req.body.previous) || !['true','false'].includes(req.body.spam))return res.sendStatus(400);

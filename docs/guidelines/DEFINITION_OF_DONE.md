@@ -46,6 +46,7 @@ Copy the boxes you need into the PR (the [PR template](../../.github/pull_reques
 
 - [ ] If behavior, setup, env var names, roles or the handoff story changed, the matching doc is updated in the **same PR** (`app/README.md`, `app/tests/README.md`, `docs/ai/`, `docs/guidelines/`).
 - [ ] New env var? Name added to `app/.env.example` with an empty or placeholder value, never the real one.
+- [ ] **Code is commented** (`403-12`): each new file has a short header saying what it is for, and non-obvious choices have a comment that explains **why**. No line-by-line narration.
 
 ## 6. Grade tag and scope
 

@@ -44,6 +44,7 @@ Real tree (keep it this way; reconcile `docs/REPO_STRUCTURE.md` against this, no
 AGENTS.md  CLAUDE.md  README.md  context.md
 .github/pull_request_template.md  .github/workflows/
 scripts/                      make-submission-zip.sh (IS 403 submission ZIP)
+brand/                        SR&C brand package for the IS 403 ZIP (logos svg/png/pdf, favicons, dev-kit, source); README inside
 app/                          the one Express app (Beanstalk deploys this folder)
   server.js  Procfile  package.json  .nvmrc  .env.example
   certs/                      public AWS RDS CA bundle (rds-ap-southeast-2-bundle.pem)

@@ -9,20 +9,23 @@
  *   entries  — one record per field entry (key: local_id = client_submission_id)
  *   photos   — compressed photo blobs + consent, uploaded one at a time (key: photo_uuid)
  *   meta     — small key/value things: signed-in user, reference data, settings
+ *   notes    — plain-text notes from the Notes tab (key: local_id = client_note_id)
  *
  * Nothing here is ever wiped automatically. Even if the session expires or a
  * different person signs in, saved entries stay until they reach the server.
  */
 
 const DB_NAME = 'srca-field';
-const DB_VERSION = 1;
+const DB_VERSION = 2; // 2: adds the notes store
 
 let dbPromise = null;
 
+// Opens the phone's saved box. The first time, it makes shelves for reports, photos, and notes.
 function open() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
+    // First open, or after an update: make any shelf that is missing. Do not wipe what is already saved.
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('entries')) {
@@ -34,6 +37,9 @@ function open() {
         photos.createIndex('by_entry', 'entry_local_id');
       }
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('notes')) {
+        db.createObjectStore('notes', { keyPath: 'local_id' }).createIndex('by_owner', 'owner_user_id');
+      }
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -71,6 +77,7 @@ async function withStores(names, mode, fn) {
   });
 }
 
+// Uses one shelf, with the same wait-until-saved rules as using several.
 function withStore(name, mode, fn) {
   return withStores(name, mode, fn);
 }
@@ -111,6 +118,61 @@ export const entries = {
       if (await done(s.get(entry.local_id))) return false;
       entry.updated_at = new Date().toISOString();
       await done(s.put(entry));
+      return true;
+    }),
+};
+
+export const notes = {
+  all: () => withStore('notes', 'readonly', (s) => done(s.getAll())),
+  get: (id) => withStore('notes', 'readonly', (s) => done(s.get(id))),
+  put: (note) => {
+    note.updated_at = new Date().toISOString();
+    return withStore('notes', 'readwrite', (s) => done(s.put(note)));
+  },
+  remove: (id) => withStore('notes', 'readwrite', (s) => done(s.delete(id))),
+  /** Marks a note sent only if it was not edited while the request was in flight. */
+  markSent: (id, updatedAt) =>
+    withStore('notes', 'readwrite', async (s) => {
+      const cur = await done(s.get(id));
+      if (!cur) return false;
+      cur.synced = true; // the office has a copy now, so a later delete must reach it
+      const unchanged = cur.updated_at === updatedAt;
+      if (unchanged) { cur.dirty = false; cur.last_error = null; }
+      await done(s.put(cur));
+      return unchanged;
+    }),
+  /** A refusal from the office: flag the note only if it was not edited while the request was in flight. */
+  markRejected: (id, updatedAt, message) =>
+    withStore('notes', 'readwrite', async (s) => {
+      const cur = await done(s.get(id));
+      if (!cur || cur.updated_at !== updatedAt) return false;
+      cur.dirty = false;
+      cur.last_error = message;
+      await done(s.put(cur));
+      return true;
+    }),
+  /** Takes the office's text for a note with no unsent change of its own. */
+  applyServer: (id, body) =>
+    withStore('notes', 'readwrite', async (s) => {
+      const cur = await done(s.get(id));
+      if (!cur || cur.dirty || cur.deleted || cur.last_error || cur.body === body) return false; // a flagged note keeps the worker's own text until they save again
+      cur.body = body;
+      await done(s.put(cur));
+      return true;
+    }),
+  /** Drops a sent note the office no longer has (deleted on another device), if it has no unsent change. */
+  removeIfClean: (id) =>
+    withStore('notes', 'readwrite', async (s) => {
+      const cur = await done(s.get(id));
+      if (!cur || cur.dirty || !cur.synced) return false;
+      await done(s.delete(id));
+      return true;
+    }),
+  /** Copies a note made on another device; never overwrites a local copy. */
+  addIfAbsent: (note) =>
+    withStore('notes', 'readwrite', async (s) => {
+      if (await done(s.get(note.local_id))) return false;
+      await done(s.put(note));
       return true;
     }),
 };

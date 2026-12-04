@@ -1,7 +1,11 @@
 'use strict';
 const { createHash } = require('crypto');
 const { problem, body } = require('./draftReplies');
+// Donor update drafts are built from database figures, not generated text. The only free text is the
+// staff-written introduction, and introduction() below refuses numbers in it.
 const INTRODUCTION = 'Thank you for supporting SR&C. Please review these approved program figures before sharing.';
+// Strict YYYY-MM-DD validation (the Date round trip rejects dates like 2026-02-31) and a cap of 365
+// days on the range.
 function interval(start, end) {
   for (const value of [start,end]) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')
@@ -22,6 +26,10 @@ function introduction(value) {
   }
   return text;
 }
+// Turns raw rows into the labelled totals shown to donors. Eligibility is applied a second time here,
+// in JavaScript, as a check on the SQL: approved, public and not withdrawn. People-served totals are
+// labelled "not deduplicated" because one person can appear in several entries. Employee counts use
+// the latest snapshot per project, not a sum over time.
 function facts(rows, start, end) {
   interval(start,end);
   const unique = new Map();
@@ -47,6 +55,7 @@ function facts(rows, start, end) {
     make('staff','Active local employees as of interval end','active_employees',[...latest.values()].sort((a,b)=>a.project_id-b.project_id),
       'Sum latest eligible snapshot per project on or before interval end, including before interval start')];
 }
+// Sorts object keys recursively so the hash doesn't depend on key order.
 function canonical(value) {
   if(Array.isArray(value)) return value.map(canonical);
   if(value && typeof value==='object') return Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])]));
@@ -54,6 +63,9 @@ function canonical(value) {
 }
 // PostgreSQL JSONB can reorder object keys. Identity must survive storage.
 function hash(snapshot) { return createHash('sha256').update(JSON.stringify(canonical(snapshot))).digest('hex'); }
+// A frozen copy of the source figures for one date range (and optional pillar). Its hash is stored
+// with the draft, so any later change to the underlying data shows up as "stale". Fetches 5001 rows to
+// detect overflow past the 5000-row cap.
 async function snapshot(runner, start, end, pillar) {
   interval(start,end);
   // No narrative, photos, revenue, contact data, or exact coordinates are selected.

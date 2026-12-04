@@ -15,10 +15,14 @@
 //   - Copy is plain English at about a Grade 5-7 reading level.
 
 const express = require('express');
+const path = require('path');
 const db = require('../../config/db');
 const stats = require('../../services/stats');
 const stripe = require('../../services/stripe');
 const { getPublishedStories } = require('../../services/storiesAndCorrections');
+// Office email and phones. The strings live under docs/branding/, which the
+// scrubber already allows. The home view prints orgContact; it does not load it.
+const orgContact = require(path.join(__dirname, '../../../../docs/branding/org-public-contact.js'));
 
 const router = express.Router();
 
@@ -126,6 +130,7 @@ const FALLBACK_SUPPORT_TYPES = [
   { key: 'mentoring', label: 'Mentoring or volunteering' },
   { key: 'in_kind', label: 'In-kind donation' },
 ];
+// The "how would you like to help" choices. If the database is down, use the saved list.
 async function formSupportTypes() {
   try {
     const { rows } = await db.query('SELECT support_key AS key, label FROM support_types ORDER BY display_order, label');
@@ -175,6 +180,7 @@ async function formLocals(query, extra, req = null) {
 // A CMS button link must be one of our own pages ("/get-involved") or a full
 // https:// address. Share the exact same validator as cmsSections.js.
 const { safeCtaUrl: validateCtaUrl } = require('../../services/cmsSections');
+// Keeps a button link only when it points at our site or a full https address.
 function safeCtaUrl(url) {
   return validateCtaUrl(url) || null;
 }
@@ -351,13 +357,14 @@ router.get('/', wrap(async (req, res) => {
     title: null,
     active: 'home',
     heroHeader: true, // the header may float over the hero (full mode only, see public-top.ejs)
-    // The mission quote is set in Fraunces italic. Lite visitors skip that font file
-    // (about 23 KB) and get the Georgia fallback from tokens.css.
-    quoteFont: res.locals.siteMode !== 'lite',
+    homePreview: true, // home uses the merged site/ preview, not the older public shell
+    // This page has no italic text, so it does not request the italic font file.
+    quoteFont: false,
     stats: homeStats,
     cms,
     pillarCopy: PILLAR_COPY,
     pillarStats,
+    orgContact,
   });
 }));
 
@@ -424,6 +431,7 @@ router.get('/businesses', wrap(async (req, res) => {
   });
 }));
 
+// One public business page. A bad link falls through to the normal not-found page.
 router.get('/businesses/:slug', wrap(async (req, res, next) => {
   const slug = String(req.params.slug || '').trim().toLowerCase();
   if (!/^[a-z0-9-]+$/.test(slug)) return next();
@@ -479,17 +487,25 @@ router.get('/accountability', wrap(async (req, res) => {
 // ---------------------------------------------------------------------------
 // Get Involved: overview + three pre-filled paths
 // ---------------------------------------------------------------------------
-router.get('/get-involved', (req, res) => {
-  res.render('public/get-involved', {
+router.get('/get-involved', wrap(async (req, res) => {
+  res.render('public/get-involved', await formLocals(req.query, {
     heroHeader: true,
     title: 'Get Involved',
-    description: 'Give, partner as a university, or partner as a business.',
+    description: 'Give, partner as a university, or partner as a business. This page does not take a payment.',
     active: 'involved',
     paths: INVOLVE_PATHS,
     giveDemo: stripe.isEnabled(), // links to /give only while the test-mode demo is switched on
-  });
-});
+    overview: true,
+    path: INVOLVE_PATHS.donor,
+    pathKey: 'donor',
+    inquiryType: 'donor',
+    showGiving: true,
+    sourcePage: '/get-involved',
+    boardSubmit: true,
+  }));
+}));
 
+// One way to help. The form starts with that choice already picked.
 router.get('/get-involved/:path', wrap(async (req, res, next) => {
   const path = INVOLVE_PATHS[req.params.path];
   if (!path) return next();
@@ -500,12 +516,14 @@ router.get('/get-involved/:path', wrap(async (req, res, next) => {
     title: path.title,
     description: path.intro,
     active: 'involved',
+    paths: INVOLVE_PATHS,
     path,
     pathKey: req.params.path,
     inquiryType: path.inquiryType,
     showGiving: path.showGiving,
     preselectPillar,
     sourcePage: '/get-involved/' + req.params.path,
+    boardSubmit: true,
   }, req));
 }));
 
@@ -554,6 +572,7 @@ router.get('/about', wrap(async (req, res) => {
   });
 }));
 
+// The privacy page. The words are on the page. No private data is loaded here.
 router.get('/privacy', (req, res) => {
   res.render('public/privacy', {
     title: 'Privacy',

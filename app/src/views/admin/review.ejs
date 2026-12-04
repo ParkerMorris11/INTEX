@@ -14,7 +14,9 @@
   website use. The server checks that again, this page only explains it.
 %>
 <%
+  // Turns a date into a short date people can read.
   function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; }
+  // Shows the value, or a dash when it is empty.
   function show(v) { return v === null || v === undefined || v === '' ? '–' : String(v); }
   // Rows for the side-by-side table. GPS is only "same" or "different" here:
   // the exact location of a home doesn't need to be on a review screen.
@@ -99,7 +101,7 @@
       </thead>
       <tbody>
         <% entries.forEach(function (e) { %>
-          <tr>
+          <tr id="entry-<%= e.id %>">
             <td>#<%= e.id %> <span class="muted"><%= String(e.entry_type || '').replace(/_/g, ' ') %></span><br><span class="muted"><%= fmtDate(e.entry_date) %></span></td>
             <td><%= e.pillar_name || '–' %><br><span class="muted"><%= e.project_name || '' %></span>
               <% if (e.notes) { %><p class="cell-note"><%= e.notes %></p><% } %>

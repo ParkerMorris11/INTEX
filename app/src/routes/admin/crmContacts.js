@@ -5,25 +5,35 @@ const db = require('../../config/db');
 const { hasPermission, forbidden } = require('../../middleware/permissions');
 const { logAudit } = require('../../middleware/audit');
 const { id } = require('../../services/crmStaff');
+// Expected, user-facing failures (validation, not found, version conflict). `route()` renders them
+// with the same HTTP status; anything else goes to the global error handler.
 class Problem extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
+// Extra contacts and note edits for one inquiry.
+// Trims a text box. Too long, or empty when required, is rejected.
 const text = (value, max, required = false) => {
   if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) {
     throw new Problem(400, 'Check the required fields and their lengths.');
   }
   return value.trim();
 };
+// Loads the inquiry and locks it so two saves cannot pass each other.
 async function inquiry(client, inquiryId) {
   const r = await client.query('SELECT id, contact_id FROM inquiries WHERE id = $1 FOR UPDATE', [inquiryId]);
   if (!r.rowCount) throw new Problem(404, 'Inquiry not found.');
   return r.rows[0];
 }
+// Who may edit a note: staff with crm:view_financials can edit any note; everyone else only their own
+// non-financial notes.
 const ownNote = (n, user) => hasPermission(user, 'crm:view_financials')
   || (!n.is_financial && n.author_user_id === user.id);
 
+// Builds the contact and note-edit routes.
 module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
   const router = express.Router();
+  // Wraps every handler. A non-numeric inquiry id is a 404 before any query runs, and a Postgres
+  // unique violation (23505, duplicate contact link or email) becomes a friendly 409 instead of a 500.
   function route(fn) {
     return async (req, res, next) => {
       try {
@@ -41,6 +51,7 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
       }
     };
   }
+  // Lists the other people on this inquiry.
   router.get('/crm/:id/contacts', canViewCrm, route(async (req, res) => {
     const caseRow = await db.query(`SELECT i.id, c.full_name, c.email FROM inquiries i
       JOIN contacts c ON c.id = i.contact_id WHERE i.id = $1`, [req.params.id]);
@@ -55,6 +66,9 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
     res.render('admin/crm-contacts', { title: 'Additional contacts', inquiry: caseRow.rows[0],
       people: people.rows.slice(0, 20), more: people.rowCount > 20, page });
   }));
+  // Attach an extra contact to an inquiry. Emails are lower-cased so one person is never stored twice.
+  // An existing contact is reused (FOR KEY SHARE stops it being deleted mid-transaction); a new one
+  // needs a full name. The inquiry row is locked first so concurrent edits are serialised.
   router.post('/crm/:id/contacts', canViewCrm, requireCrmEdit, route(async (req, res) => {
     const email = text(req.body.email, 255, true).toLowerCase();
     const name = text(req.body.full_name || '', 150);
@@ -78,6 +92,9 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
     });
     res.redirect(303, '/admin/crm/' + req.params.id + '/contacts');
   }));
+  // Change the relationship label or unlink. The WHERE clause requires both version_number and
+  // link_token to match, so a stale form (or a link that was removed and re-added) changes zero rows
+  // and returns 409 instead of silently overwriting.
   router.post('/crm/:id/contacts/:contactId', canViewCrm, requireCrmEdit, route(async (req, res) => {
     const contactId = id(req.params.contactId);
     const version = id(req.body.version_number);
@@ -101,6 +118,9 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
     });
     res.redirect(303, '/admin/crm/' + req.params.id + '/contacts');
   }));
+  // Edit the shared contact record. A contact can be linked to several inquiries, so this only works
+  // through a link that belongs to this inquiry (the EXISTS on link_token), and updated_at is the
+  // optimistic-lock token.
   router.post('/crm/:id/contacts/:contactId/details', canViewCrm, requireCrmEdit, route(async (req, res) => {
     const contactId = id(req.params.contactId);
     if (!contactId) throw new Problem(400, 'Invalid contact.');
@@ -126,6 +146,7 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
     });
     res.redirect(303, '/admin/crm/' + req.params.id + '/contacts');
   }));
+  // Loads a note (optionally locked) and enforces the ownership rule in ownNote.
   async function note(client, req, lock = false) {
     const noteId = id(req.params.noteId);
     if (!noteId) throw new Problem(404, 'Note not found.');
@@ -135,10 +156,13 @@ module.exports = function crmContacts({ canViewCrm, requireCrmEdit }) {
     if (!ownNote(r.rows[0], req.user)) throw new Problem(403, 'You can only edit notes you wrote.');
     return r.rows[0];
   }
+  // The edit page for one private note.
   router.get('/crm/:id/notes/:noteId/edit', canViewCrm, requireCrmEdit, route(async (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.render('admin/crm-note-edit', { title: 'Edit note', inquiryId: req.params.id, note: await note(db, req) });
   }));
+  // Edits are never destructive: the previous text is copied into inquiry_note_revisions first.
+  // version_number stops two people editing the same note at once.
   router.post('/crm/:id/notes/:noteId/edit', canViewCrm, requireCrmEdit, route(async (req, res) => {
     const body = text(req.body.note, 4000, true);
     const version = id(req.body.version_number);

@@ -17,21 +17,32 @@
 // v3: one-person-per-photo consent guidance in form.js.
 // v13: empty-state cards and photo dropzone styles.
 // v4: safe update (no unconditional skipWaiting), no-CSRF login offline fallback.
-// v16: NEXT-01 release-consistent cache-first navigation for the installed shell.
-const CACHE_VERSION = 'srca-field-v16';
+// v14: Notes tab (notes.js) and the Entries/Notes tabs.
+// v15: PERF-03 metadata-only photo reads in db.js, sync.js, app.js.
+// v17: forest header, sand page, and the lockup (ASSOCIATION in sand, not gold).
+// v20: field lite shell (system fonts, login CSS).
+// v21: field lite shell plus the forest and sand field styles.
+// v22: Notes tab on the forest shell (notes.js is in the precache list).
+// v23: Help tab (help.js) on the same forest shell.
+// v24: NEXT-01 release-consistent cache-first navigation for the installed shell.
+const CACHE_VERSION = 'srca-field-v24';
 const SHELL = [
   '/field/',
   '/field/css/field.css',
+  '/field/css/field-login.css',
   '/field/js/app.js',
   '/field/js/db.js',
   '/field/js/sync.js',
   '/field/js/form.js',
   '/field/js/photos.js',
   '/field/js/conflicts.js',
+  '/field/js/notes.js',
+  '/field/js/help.js',
   '/field/manifest.webmanifest',
   '/field/icons/icon.svg',
   '/field/icons/icon-192.png',
   '/field/icons/icon-512.png',
+  '/field/icons/lockup.svg',
 ];
 const REFERENCE_URL = '/api/field/reference-data';
 
@@ -68,6 +79,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Try the network first. If the phone is offline, use the saved copy. A bad answer does not replace that copy.
 async function networkFirst(request, cacheKey) {
   const cache = await caches.open(CACHE_VERSION);
   try {

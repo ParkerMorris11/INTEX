@@ -106,6 +106,7 @@ async function safeCount(sql, params = []) {
 // another name (and only a Master Admin can build such a role, see below).
 const MASTER_ROLE_NAME = 'Master / Super Admin';
 
+// True when this person is the top admin, or holds every permission.
 function isMasterAdmin(user) {
   if (!user) return false;
   const roles = Array.isArray(user.roles) ? user.roles : [];
@@ -113,6 +114,7 @@ function isMasterAdmin(user) {
   return names.includes(MASTER_ROLE_NAME) || PERMISSIONS.every((k) => hasPermission(user, k));
 }
 
+// Stops the page unless this person is a top admin.
 function requireMasterAdmin(req, res, next) {
   if (isMasterAdmin(req.user)) return next();
   return forbidden(req, res, 'Only a Master Admin can change the AI switch.');
@@ -218,6 +220,7 @@ function toId(value) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
+// A simple "we cannot find that" page.
 function notFound(res, what = 'That item') {
   return res.status(404).render('admin/message', { title: 'Not found', heading: 'Not found', message: `${what} could not be found.` });
 }
@@ -478,6 +481,7 @@ async function reviewPhotos({ filter = 'all', page = 1 } = {}) {
   };
 }
 
+// The queue of field reports a leader still needs to check.
 router.get('/review', requirePermission('field:review_all'), async (req, res, next) => {
   try {
     // Open conflicts come from field_entry_conflicts (resolved_at IS NULL),
@@ -539,12 +543,14 @@ async function hasOpenConflict(entryId) {
   return rowCount > 0;
 }
 
+// Reads the version the form sent, so we notice if someone else saved first.
 function parseExpectedVersion(body) {
   if (!body || body.expected_version === undefined || body.expected_version === '') return null;
   const n = Number(body.expected_version);
   return Number.isInteger(n) && n >= 1 ? n : NaN;
 }
 
+// Says yes to a field report, so its numbers can be used in public totals.
 router.post('/review/:id/approve', requirePermission('field:review_all'), async (req, res, next) => {
   const id = toId(req.params.id);
   if (!id) return notFound(res, 'That entry');
@@ -580,12 +586,14 @@ router.post('/review/:id/approve', requirePermission('field:review_all'), async 
           RETURNING fe.id, fe.is_public, fe.version_number`,
         [id, req.user.id]
       );
+      // Approving bumps version_number, but it does not change what the
+      // people on the entry agreed to. Move verified coverage to the new
+      // version so an approved, consented story is not hidden until someone
+      // re-verifies it. Only coverage that was current at the version being
+      // approved moves; coverage already stale from an edit stays stale.
       await client.query(
-        `UPDATE consent_items
-            SET covered_source_version = $2
-          WHERE field_entry_id = $1
-            AND coverage_verified
-            AND covered_source_version = $3`,
+        `UPDATE consent_items SET covered_source_version = $2
+          WHERE field_entry_id = $1 AND coverage_verified AND covered_source_version = $3`,
         [id, result.rows[0].version_number, row.version_number]
       );
       await logAudit(req, 'FIELD_ENTRY_APPROVED', 'field_entries', id, {
@@ -660,6 +668,7 @@ router.post('/review/:id/conflicts/keep-server', requirePermission('field:review
   }
 });
 
+// Sends a field report back to the worker to fix.
 router.post('/review/:id/return', requirePermission('field:review_all'), async (req, res, next) => {
   const id = toId(req.params.id);
   if (!id) return notFound(res, 'That entry');
@@ -737,6 +746,7 @@ function canPublishPhotos(user) {
     && (hasPermission(user, 'consent:manage') || hasPermission(user, 'cms:publish'));
 }
 
+// Only a reviewer who can also publish may put a photo on the website.
 function requirePhotoPublisher(req, res, next) {
   if (canPublishPhotos(req.user)) return next();
   return forbidden(req, res, 'Publishing photos needs review access plus consent or publish access.');
@@ -750,6 +760,7 @@ class Refusal extends Error {}
 // reviewers need to see a photo BEFORE that, to write its alt text.
 const LOCAL_UPLOAD_DIR = path.join(__dirname, '..', '..', '..', 'uploads');
 
+// Shows a private photo to a reviewer. The public site cannot see it yet.
 router.get('/review/photos/:mediaId/file', requirePermission('field:review_all'), async (req, res) => {
   const id = toId(req.params.mediaId);
   res.set('Cache-Control', 'no-store, max-age=0');
@@ -785,6 +796,7 @@ router.get('/review/photos/:mediaId/file', requirePermission('field:review_all')
   }
 });
 
+// Puts a photo on the website when permission and alt text are in place.
 router.post('/review/photos/:mediaId/publish', requirePermission('field:review_all'), requirePhotoPublisher, async (req, res, next) => {
   const id = toId(req.params.mediaId);
   if (!id) return notFound(res, 'That photo');
@@ -835,6 +847,7 @@ router.post('/review/photos/:mediaId/publish', requirePermission('field:review_a
   }
 });
 
+// Takes a photo off the website.
 router.post('/review/photos/:mediaId/unpublish', requirePermission('field:review_all'), requirePhotoPublisher, async (req, res, next) => {
   const id = toId(req.params.mediaId);
   if (!id) return notFound(res, 'That photo');
@@ -897,6 +910,7 @@ function canEditCrm(user) {
   return perms.some((k) => k !== 'crm:view_general' && k !== 'field:submit_own');
 }
 
+// Viewers may look. This stops them from changing an inquiry.
 function requireCrmEdit(req, res, next) {
   if (canEditCrm(req.user)) return next();
   return forbidden(req, res, 'Your role can view inquiries but not change them.');
@@ -909,6 +923,7 @@ const CRM_SORT_MAP = {
   name: 'LOWER(c.full_name) ASC, i.id DESC',
 };
 
+// Keeps a date only when it looks like 2026-12-03 and is a real day.
 function validDateYmd(value) {
   const s = typeof value === 'string' ? value.trim() : '';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
@@ -1073,17 +1088,25 @@ async function crmOwners() {
   return crmStaff.owners(db);
 }
 
+// The work areas, in display order.
 async function allPillars() {
   const { rows } = await db.query('SELECT id, slug, name FROM pillars ORDER BY display_order, name');
   return rows;
 }
 
+// Extra people linked to an inquiry.
 router.use(require('./crmContacts')({ canViewCrm, requireCrmEdit }));
+// Email send status for an inquiry.
 router.use(require('./crmEmail')({ canViewCrm, requireCrmEdit }));
+// First-reply drafts. A person must approve them.
 router.use(require('./draftReplies')({ canViewCrm, requireCrmEdit }));
+// Donor update drafts built from approved reports.
 router.use(require('./donorUpdates'));
+// The list of test gifts.
 router.use(require('./gifts'));
+// The spam yes-or-no on an inquiry.
 router.use(require('./triageSpam')({ canViewCrm, requireCrmEdit }));
+// Follow-up tasks for inquiries.
 router.use(require('./followUps')({ canViewCrm, requireCrmEdit }));
 // Team, reference data, email templates, university board, governance and
 // sync-conflict screens. Each route carries its own permission guard.
@@ -1096,6 +1119,7 @@ const CRM_FROM_SQL = `
   LEFT JOIN pillars pl ON pl.id = i.pillar_id
   LEFT JOIN users o ON o.id = i.owner_user_id`;
 
+// The inquiry list. Money amounts are hidden from people who cannot see them.
 router.get('/crm', canViewCrm, async (req, res, next) => {
   try {
     const { sql, params, orderSql, normalized } = crmFilters(req.query, req.user);
@@ -1238,6 +1262,7 @@ async function replyTemplate(inquiry, staffName) {
     .replace(/\{\{inquiry_type\}\}/g, String(inquiry.inquiry_type || 'general').replace(/_/g, ' / '));
 }
 
+// One inquiry, with its notes and status.
 router.get('/crm/:id', canViewCrm, async (req, res, next) => {
   const id = toId(req.params.id);
   if (!id) return notFound(res, 'That inquiry');
@@ -1301,6 +1326,7 @@ router.get('/crm/:id', canViewCrm, async (req, res, next) => {
   }
 });
 
+// Changes the inquiry status.
 router.post('/crm/:id/status', canViewCrm, requireCrmEdit, async (req, res, next) => {
   const id = toId(req.params.id);
   const status = String(req.body.status || '');
@@ -1334,6 +1360,7 @@ router.post('/crm/:id/status', canViewCrm, requireCrmEdit, async (req, res, next
   }
 });
 
+// Adds a private note. The note text is not copied into the audit log.
 router.post('/crm/:id/note', canViewCrm, requireCrmEdit, async (req, res, next) => {
   const id = toId(req.params.id);
   const body = String(req.body.note || '').trim().slice(0, 4000);
@@ -1367,6 +1394,7 @@ router.post('/crm/:id/note', canViewCrm, requireCrmEdit, async (req, res, next) 
   }
 });
 
+// Picks who owns this inquiry.
 router.post('/crm/:id/owner', canViewCrm, requireCrmEdit, async (req, res, next) => {
   const id = crmStaff.id(req.params.id);
   if (!id) return notFound(res, 'That inquiry');
@@ -1488,6 +1516,7 @@ router.post('/crm', canViewCrm, requireCrmEdit, async (req, res, next) => {
   // to be contacted and says how. Who attested and when is the audit row below.
   const consentAttested = b.consent_attested === 'on' || b.consent_attested === 'true';
   const consentMethod = Object.prototype.hasOwnProperty.call(CONSENT_METHODS, b.consent_method) ? b.consent_method : null;
+  // Keeps what the person typed, so a mistake does not wipe the form.
   const saveDraft = () => {
     if (!req.session) return;
     req.session.newInquiryDraft = {
@@ -1730,6 +1759,7 @@ router.get('/consent', requirePermission('consent:manage'), async (req, res, nex
   }
 });
 
+// Takes permission back. The story or photo leaves the public site right away.
 router.post('/consent/:id/withdraw', requirePermission('consent:manage'), async (req, res, next) => {
   const id = toId(req.params.id);
   if (!id) return notFound(res, 'That consent record');
@@ -1789,11 +1819,13 @@ function documentInput(body, hasFile = false) {
   return { values };
 }
 
+// Loads one public report file.
 async function loadDocument(id) {
   const { rows } = await db.query('SELECT * FROM accountability_documents WHERE id = $1', [id]);
   return rows[0] || null;
 }
 
+// The list of accountability files staff can publish.
 router.get('/documents', canEditDocs, async (req, res, next) => {
   try {
     const { rows } = await db.query(
@@ -1946,6 +1978,7 @@ router.get('/users', requirePermission('roles:manage'), async (req, res, next) =
   }
 });
 
+// Adds a staff user. They set up their sign-in code on the first login.
 router.post('/users', requirePermission('roles:manage'), async (req, res, next) => {
   const fullName = String(req.body.full_name || '').trim().slice(0, 150);
   const email = String(req.body.email || '').trim().toLowerCase().slice(0, 255);
@@ -1989,6 +2022,7 @@ router.post('/users', requirePermission('roles:manage'), async (req, res, next) 
   }
 });
 
+// Changes which roles a person has. Nobody can raise their own power.
 router.post('/users/:id/roles', requirePermission('roles:manage'), async (req, res, next) => {
   const userId = toId(req.params.id);
   const roleId = toId(req.body.role_id);
@@ -2079,6 +2113,7 @@ router.post('/users/:id/active', requirePermission('roles:manage'), async (req, 
   }
 });
 
+// Changes a person's name or email.
 router.post('/users/:id/profile', requirePermission('roles:manage'), async (req, res, next) => {
   const userId = toId(req.params.id);
   if (!userId) return notFound(res, 'That user');
@@ -2184,6 +2219,7 @@ router.post('/users/:id/sign-out', requirePermission('roles:manage'), async (req
   }
 });
 
+// The list of roles and what each one can do.
 router.get('/roles', requirePermission('roles:manage'), async (req, res, next) => {
   try {
     const [roles, permissions] = await Promise.all([
@@ -2268,6 +2304,7 @@ router.get('/settings/triage', requirePermission('roles:manage'), async (req, re
   }
 });
 
+// Saves who new inquiries go to. New messages use the new rule right away.
 router.post('/settings/triage', requirePermission('roles:manage'), async (req, res, next) => {
   try {
     if (req.body.action === 'delete') {

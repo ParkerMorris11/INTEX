@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in — Solomon Rise &amp; Care</title>
+  <meta name="description" content="Staff sign in for the Solomon Rise and Care dashboard." />
+  <link rel="icon" href="brand/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/site.css?v=logo" />
+</head>
+<body class="involve">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="topbar">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="index.html" aria-label="Solomon Rise and Care, home">
+        <img src="brand/logo-full.svg?v=full" alt="Solomon Rise and Care" />
+      </a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-label="Open menu">
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true"><path d="M0 1h18M0 6h18M0 11h18" stroke="#0b1e1b" stroke-width="1.6"/></svg>
+      </button>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="index.html#about">About</a>
+        <a href="index.html#programs">What we do</a>
+        <a href="index.html#need">The need</a>
+        <a href="give.html">Get involved</a>
+        <a href="index.html#contact">Contact</a>
+        <a class="menu-only" href="login.html" aria-current="page">Sign in</a>
+      </div>
+      <div class="nav-end">
+        <a class="nav-signin" href="login.html" aria-current="page">Sign in</a>
+        <a class="btn" href="give.html">Give <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+      </div>
+    </nav>
+  </div>
+
+  <main class="involve-main" id="main">
+    <form class="involve-board signin-form" data-signin>
+      <div class="involve-fields">
+        <h1>Staff sign in</h1>
+        <p class="lede">Use your SR&amp;C email and password.</p>
+        <label>Email<input type="email" name="email" required autocomplete="username" inputmode="email" autocapitalize="none" /></label>
+        <label>Password<input type="password" name="password" required autocomplete="current-password" /></label>
+        <p class="signin-note">This preview does not check a password. It opens the staff screen. Forgot your password? Ask an SR&amp;C admin to reset it.</p>
+        <p class="field-link"><a href="field.html">Field sign in</a></p>
+        <button class="btn" type="submit">Continue <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+      </div>
+    </form>
+  </main>
+
+  <footer class="signin-foot">
+    <div class="wrap">
+      <nav class="signin-foot-nav" aria-label="Footer">
+        <div>
+          <h2>Our work</h2>
+          <ul>
+            <li><a href="index.html#programs">What we do</a></li>
+            <li><a href="index.html#programs">Local Jobs</a></li>
+            <li><a href="index.html#need">The need</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>SR&amp;C</h2>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="index.html#about">About</a></li>
+            <li><a href="index.html#contact">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Get involved</h2>
+          <ul>
+            <li><a href="give.html">Get involved</a></li>
+            <li><a href="give.html">Give</a></li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+  </footer>
+  <script src="js/site.js"></script>
+</body>
+</html>

@@ -7,17 +7,22 @@
   edit rights only; the Viewer role never sees it and gets 403 if it posts).
 %>
 <%
+  // Turns a date into a short date people can read.
   function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : ''; }
+  // Turns a short code into words a person can read.
   function label(t) {
     if (!t) return '';
     if (t === 'volunteer_mentor') return 'Volunteer / Mentor';
     return String(t).replace(/_/g, ' ').replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
   }
+  // Picks the color chip for this status.
   function statusClass(s) { return s === 'Closed' ? 'badge-grey' : (s === 'New' ? 'badge-amber' : (s === 'Partner-Donor' ? 'badge-green' : 'badge-blue')); }
+  // The first letters of a name, for the small circle.
   function initials(n) {
     const parts = String(n || '?').trim().split(/\s+/).filter(Boolean);
     return ((parts[0] || '?').charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : '')).toUpperCase();
   }
+  // Says how long ago this was, in plain words.
   function relTime(d) {
     if (!d) return '';
     const mins = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000));
@@ -26,12 +31,15 @@
     const days = Math.round(mins / 1440);
     return days < 30 ? days + ' d ago' : fmtDate(d);
   }
+  // Picks the color for this kind of inquiry.
   function typePill(t) { return t === 'donor' || t === 'funder' ? 'type-donor' : (t === 'university' ? 'type-university' : (t === 'business' ? 'type-business' : 'type-other')); }
+  // Shortens a long note so the list stays easy to scan.
   function preview(m) { const t = String(m || '').replace(/\s+/g, ' ').trim(); return t.length > 140 ? t.slice(0, 137) + '…' : t; }
   const f = filters || {};
   const rc = locals.railCounts || null;
   const draft = newInquiryDraft || {};
 
+  // Builds the link that keeps the current filters.
   function buildQs(overrides) {
     const merged = {
       q: f.q || '',
@@ -56,6 +64,7 @@
       .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(merged[k]); })
       .join('&');
   }
+  // The same page link, with one filter changed.
   function urlWith(overrides) {
     const qs = buildQs(overrides);
     return '/admin/crm' + (qs ? '?' + qs : '');
@@ -92,11 +101,13 @@
   const startRow = total > 0 ? ((page - 1) * perPage) + 1 : 0;
   const endRow = total > 0 ? Math.min(page * perPage, total) : 0;
 
+  // Tells a screen reader which way this column is sorted.
   function ariaSortFor(col) {
     if (col === 'received') return f.sort === 'oldest' ? 'ascending' : (f.sort === 'newest' ? 'descending' : 'none');
     if (col === 'name') return f.sort === 'name' ? 'ascending' : 'none';
     return 'none';
   }
+  // The link that sorts the list by this column.
   function sortHref(col) {
     if (col === 'received') return urlWith({ sort: f.sort === 'newest' ? 'oldest' : 'newest', page: '' });
     if (col === 'name') return urlWith({ sort: 'name', page: '' });

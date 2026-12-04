@@ -1,3 +1,4 @@
+<%# Sign-in sessions and trusted phones. A leader can end a session or forget a trusted phone. %>
 <%- include('../layouts/admin-top') %>
 <header class="page-head page-head-row">
   <div>
@@ -48,9 +49,11 @@
     <% if (actionFilter) { %><a class="btn btn-small btn-ghost" href="/admin/governance">Clear</a><% } %>
   </form>
   <%
+    // The calendar day of a row, so we can group the list.
     const dayKey = function (d) { return new Date(d).toISOString().slice(0, 10); };
     const todayKey = dayKey(new Date());
     const yesterdayKey = dayKey(new Date(Date.now() - 86400000));
+    // Says Today, Yesterday, or the date.
     const dayLabel = function (k) {
       if (k === todayKey) return 'Today';
       if (k === yesterdayKey) return 'Yesterday';

@@ -32,13 +32,14 @@
     }
   ];
 %>
+  <% if (!locals.homePreview) { %>
   </main>
   <footer class="site-footer on-dark" id="site-footer">
     <div class="footer-flag" aria-hidden="true"></div>
     <div class="container footer-inner">
       <div class="footer-main">
         <div class="footer-contact">
-          <img class="footer-logo" src="/img/brand/srandc-short-horizontal-white.svg" alt="Solomon Rise &amp; Care Association" width="92" height="44" loading="lazy" decoding="async">
+          <img class="footer-logo" src="/img/brand/srandc-short-horizontal-color-reverse.svg" alt="Solomon Rise &amp; Care Association" width="92" height="44" loading="lazy" decoding="async">
           <div class="footer-address">
             <%# Only facts already on the site: the name, and the Honiara team (About page). %>
             <p>Solomon Rise &amp; Care Association (SR&amp;C)<br>Honiara, Solomon Islands</p>
@@ -82,14 +83,18 @@
     </div>
     <div class="footer-mark" aria-hidden="true">SR&amp;C</div>
   </footer>
+  <% } %>
   <%# The light version never upgrades and never moves, so it does not download the two scripts
-      that do that (enhance.js, motion.js). It keeps site-nav.js for the menus. %>
+      that do that (enhance.js, motion.js). It keeps site-nav.js for the menus.
+      The home preview paints its own header and menu (home-preview.js). site-nav.js
+      only looks for .site-header, which this page does not have, so it is not loaded. %>
   <% const liteOnly = !['auto', 'full'].includes(locals.siteMode); %>
   <% const assetQ = locals.assetVersion ? '?v=' + locals.assetVersion : ''; %>
-  <% if (!liteOnly) { %><script src="/js/enhance.js<%= assetQ %>" defer fetchpriority="low"></script><% } %>
-  <script src="/js/site-nav.js<%= assetQ %>" defer></script>
+  <% if (!locals.homePreview && !liteOnly) { %><script src="/js/enhance.js<%= assetQ %>" defer fetchpriority="low"></script><% } %>
+  <% if (!locals.homePreview) { %><script src="/js/site-nav.js<%= assetQ %>" defer></script><% } %>
+  <% if (locals.homePreview) { %><script src="/js/home-preview.js<%= assetQ %>" defer></script><% } %>
   <%# Scroll reveals, count-up, hero headline, hero video, late font loading. Acts in full mode only. %>
-  <% if (!liteOnly) { %><script src="/js/motion.js<%= assetQ %>" defer fetchpriority="low"></script><% } %>
+  <% if (!locals.homePreview && !liteOnly) { %><script src="/js/motion.js<%= assetQ %>" defer fetchpriority="low"></script><% } %>
   <% if (locals.loadMap) { %>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>

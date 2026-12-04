@@ -130,6 +130,8 @@ field-app/                the PWA served at /field
 
    The preflight checks the migration ledger through `public.applied_migrations()` (names and checksums only), so `srca_app` needs no read access to `schema_migrations`.
 
+   **Code-only production deploys ship 23 SQL files.** The live database already has `001_rbac.sql` through `023_demo_gifts.sql` (preflight on `b571037` logged 23 migrations). Preflight does not apply SQL. It fails the deploy when the zip contains a file the database lacks, including `024_field_notes.sql` on current `main`. Leave 024 out of a code-only zip. The public router must `require` contact details from inside `app/`. A path to `docs/branding/org-public-contact.js` is outside this zip, the public site does not mount, and `/` and `/about` answer 404. See [`docs/ops/GOING_LIVE.md`](../docs/ops/GOING_LIVE.md). Do not deploy without Parker's explicit OK.
+
    Bootstrap (`npm run db:bootstrap`, run outside EB) signs in as the RDS master and, each time it runs (nothing is dropped):
    - applies pending migrations;
    - creates `srca_app`, or sets its password **only when `DB_APP_PASSWORD` changed** (fingerprint in `srca_ops.bootstrap_state`). The password goes to RDS as a client-side SCRAM-SHA-256 verifier, never as plain text, so it cannot land in PostgreSQL statement/error logs; errors from that statement are reduced to the SQLSTATE. It then signs in as `srca_app` to prove the app will be able to (a hand-changed role password is repaired once). Neon, used only for dev/tests, refuses pre-hashed passwords, so there it falls back to plain text over TLS and says so in the log;

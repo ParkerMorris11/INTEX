@@ -37,8 +37,8 @@ test('brand assets, favicons, and nav script are served', async () => {
     '/favicon.ico',
     '/favicon.svg',
     '/apple-touch-icon.png',
-    '/img/brand/srca-logo-horizontal-solomon-flag.svg',
-    '/img/brand/srandc-short-horizontal-solomon-flag.svg',
+    '/img/brand/srca-logo-horizontal-color.svg',
+    '/img/brand/srandc-short-horizontal-color.svg',
     '/img/brand/srandc-short-horizontal-white.svg',
     '/js/site-nav.js',
     '/css/tokens.css',
@@ -51,10 +51,10 @@ test('brand assets, favicons, and nav script are served', async () => {
 });
 
 test('public layout renders brand logos, mobile panel, and data-mode', async () => {
-  const res = await anon.get('/');
+  const res = await anon.get('/about');
   assert.equal(res.status, 200);
   assert.match(res.text, /<html lang="en" data-mode="/);
-  assert.match(res.text, /srca-logo-horizontal-solomon-flag\.svg/);
+  assert.match(res.text, /srca-logo-horizontal-color\.svg/);
   assert.match(res.text, /srandc-short-horizontal-white\.svg/);
   assert.match(res.text, /id="mobile-panel"/);
   assert.match(res.text, /\/js\/site-nav\.js/);
@@ -160,4 +160,22 @@ test('/map renders filter controls, mobile card host, and safe server fallback r
   assert.match(page.text, new RegExp(`data-record-key="entry:${wash.id}"`));
   assert.doesNotMatch(page.text, /INTERNAL_WASH_NOTE_HIDDEN/);
   assert.doesNotMatch(page.text, /-8\.774321|160\.704321/);
+});
+
+test('public map uses the existing OpenStreetMap tile hosts and the forest palette', async () => {
+  const js = await anon.get('/js/map.js');
+  assert.equal(js.status, 200);
+  assert.match(js.text, /https:\/\/\{s\}\.tile\.openstreetmap\.org\/\{z\}\/\{x\}\/\{y\}\.png/);
+  assert.match(js.text, /subdomains:\s*'abc'/);
+  assert.doesNotMatch(js.text, /https:\/\/tile\.openstreetmap\.org\/\{z\}/);
+  assert.match(js.text, /#0B1E1B/);
+  assert.match(js.text, /#1F6B45/);
+  assert.match(js.text, /#F4F1E8/);
+  assert.match(js.text, /\/api\/public\/map/);
+
+  const css = await anon.get('/css/public.css');
+  assert.equal(css.status, 200);
+  assert.match(css.text, /\.map-box\s*\{[^}]*background:\s*#0B1E1B/);
+  assert.match(css.text, /\.map-marker-pill--water-shelter\s*\{[^}]*background:\s*#1F6B45/);
+  assert.match(css.text, /\.map-marker-pill--jobs\s*\{[^}]*background:\s*#F4F1E8/);
 });

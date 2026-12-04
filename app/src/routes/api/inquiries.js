@@ -41,6 +41,7 @@ const HONEYPOT_FIELDS = ['website', 'company_website'];
 // live in services/inquiryValidation.js, shared with staff intake in the CRM.
 const { conditionalRuleError } = require('../../services/inquiryValidation');
 
+// Trims text and cuts it if it is too long.
 function clean(value, max = 500) {
   return String(value == null ? '' : value).trim().slice(0, max);
 }
@@ -51,6 +52,7 @@ function toArray(value) {
   return (Array.isArray(value) ? value : [value]).map((v) => clean(v, 60).toLowerCase()).filter(Boolean);
 }
 
+// True when the sender wants a data answer, not a new web page.
 function wantsJson(req) {
   return req.is('application/json') || (req.get('accept') || '').includes('application/json');
 }

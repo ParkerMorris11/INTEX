@@ -1,25 +1,4 @@
+<%# The public Get Involved page. It shows the ways a person can help. %>
 <%- include('../layouts/public-top') %>
-<%- include('_page-hero', { heroKicker: 'Get involved', heroTitle: 'Help families in the Solomon Islands', heroLead: 'Pick the way that fits you. Each one takes about two minutes.' }) %>
-
-<div class="page-cover">
-<section class="band" aria-labelledby="ways-heading">
-  <div class="container">
-    <header class="band__head" data-reveal>
-      <h2 id="ways-heading" class="band__title">Ways to help</h2>
-    </header>
-    <div class="doors">
-      <% Object.keys(paths).forEach(function (key, i) { const p = paths[key]; %>
-        <article class="door" data-reveal data-reveal-step="<%= i % 4 %>">
-          <h3 class="door__title"><%= p.title %></h3>
-          <p><%= p.intro %></p>
-          <a class="btn btn-primary door__btn" href="/get-involved/<%= key %>">Start<span class="sr-only">: <%= p.title %></span></a>
-        </article>
-      <% }) %>
-    </div>
-    <% if (locals.giveDemo) { %><p class="band__cta" data-reveal>Curious what online giving could look like? <a href="/give">Try the demo</a> (test mode, no real money).</p><% } %>
-    <p class="band__cta" data-reveal>Have another question? <a href="/contact">Send us a message</a>.</p>
-  </div>
-</section>
-</div>
-
+<%- include('_involve-board') %>
 <%- include('../layouts/public-bottom') %>

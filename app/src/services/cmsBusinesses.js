@@ -155,6 +155,9 @@ async function assertPillarValid(client, pillarId) {
   if (!rows.length) throw new BusinessError(400, 'Chosen pillar does not exist.');
 }
 
+// Field entries point at projects_businesses through project_id. Deleting a profile that has entries
+// would orphan reported results, so deletion is refused (409) and staff are told to unpublish or mark
+// the profile inactive instead.
 async function hasFieldEntryReferences(client, id) {
   const { rows } = await client.query('SELECT 1 FROM field_entries WHERE project_id = $1 LIMIT 1', [id]);
   return rows.length > 0;
@@ -446,6 +449,8 @@ async function rollbackBusiness(req, idRaw, revisionIdRaw, body) {
   });
 }
 
+// Deleting a profile that is already public needs publish permission (the route passes canPublish).
+// The row is locked first so a concurrent publish can't race the delete.
 async function deleteBusiness(req, idRaw, canPublish) {
   const id = toId(idRaw);
   if (!id) throw new BusinessError(404, 'That business or project');

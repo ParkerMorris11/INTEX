@@ -5,9 +5,13 @@
   means the query failed and shows "Unavailable" rather than zero.
 %>
 <%
+  // True when we have a real number to show.
   function isAvail(n) { return n !== null && n !== undefined && !Number.isNaN(Number(n)); }
+  // Shows the number with commas, or the word Unavailable.
   function show(n) { return isAvail(n) ? Number(n).toLocaleString('en-US') : 'Unavailable'; }
+  // Turns a date into a short date people can read.
   function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'no approvals yet'; }
+  // Turns a date into a short date people can read.
   function fmtShortDate(d) { return d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'; }
 
   const inquiryStatusSummary = locals.inquiryStatusSummary;
@@ -23,14 +27,15 @@
   ].some(function (v) { return v !== undefined; });
 
   const STATUS_COLORS = {
-    'New': '#0051BA',
-    'Contacted': '#0A8FC7',
-    'In Conversation': '#B07A00',
-    'Partner-Donor': '#1B6B33',
-    'Closed': '#56636F',
-    'Other': '#8FA3C2',
+    'New': '#1F6B45',
+    'Contacted': '#5E9E78',
+    'In Conversation': '#5E9E78',
+    'Partner-Donor': '#0B1E1B',
+    'Closed': '#4F5F58',
+    'Other': '#9DB8A4',
   };
 
+  // Picks the color chip for this status.
   function statusBadgeClass(st) {
     if (st === 'New') return 'badge-blue';
     if (st === 'Contacted') return 'badge-amber';
@@ -45,7 +50,9 @@
   <div class="page-head-row">
     <div>
       <div class="page-title-row">
+        <p class="page-kicker"><i class="page-kicker__dot" aria-hidden="true"></i> Staff portal</p>
         <h1>Welcome back<%= user && user.name ? ', ' + user.name.split(' ')[0] : '' %></h1>
+        <p class="dashboard-lede">Review what needs attention, then open the queue. Every count on this page comes from the staff database.</p>
         <%- include('_help', {
           label: 'How to use this page',
           text: 'Each widget shows live work waiting for your role. Click any item under Needs attention to open that queue.',
@@ -58,7 +65,7 @@
         }) %>
       </div>
     </div>
-    <div class="btn-row">
+    <div class="btn-row dashboard-actions">
       <% if (locals.canEditCrm) { %>
         <a class="btn btn-primary btn-small" href="/admin/crm#new-inquiry">Log inquiry</a>
       <% } %>
@@ -84,34 +91,44 @@
   <div class="attention-strip">
     <% if (cards.pending !== undefined) { %>
       <a class="attention-chip" href="/admin/review">
+        <span class="attention-kicker">Field results</span>
         <span class="attention-value<%= isAvail(cards.pending) ? '' : ' stat-value-unavailable' %>"><%= show(cards.pending) %></span>
-        <span class="attention-label">field entries waiting for review</span>
+        <span class="attention-title">Review queue</span>
+        <span class="attention-label">Field entries waiting for a reviewer. Approved entries update the public numbers.</span>
       </a>
       <a class="attention-chip<%= cards.conflicts ? ' attention-chip--warn' : '' %>" href="/admin/conflicts">
+        <span class="attention-kicker">Field results</span>
         <span class="attention-value<%= isAvail(cards.conflicts) ? '' : ' stat-value-unavailable' %>"><%= show(cards.conflicts) %></span>
+        <span class="attention-title">Sync conflicts</span>
         <span class="attention-label">
           <% if (cards.conflicts > 0) { %><span class="stat-priority-tag stat-priority-tag--warn"><span aria-hidden="true">&#9888;</span> Needs resolution</span><% } %>
-          <%= cards.conflicts > 0 ? 'sync conflicts' : 'sync conflicts to resolve' %>
+          Two copies of the same entry. A person chooses which one to keep.
         </span>
       </a>
     <% } %>
     <% if (cards.openInquiries !== undefined) { %>
       <a class="attention-chip" href="/admin/crm">
+        <span class="attention-kicker">Relationships</span>
         <span class="attention-value<%= isAvail(cards.openInquiries) ? '' : ' stat-value-unavailable' %>"><%= show(cards.openInquiries) %></span>
-        <span class="attention-label">open inquiries</span>
+        <span class="attention-title">Open inquiries</span>
+        <span class="attention-label">Donor, university, and business notes still in the queue.</span>
       </a>
       <a class="attention-chip<%= cards.overdue ? ' attention-chip--alert' : '' %>" href="/admin/crm?overdue=1">
+        <span class="attention-kicker">Relationships</span>
         <span class="attention-value<%= isAvail(cards.overdue) ? '' : ' stat-value-unavailable' %>"><%= show(cards.overdue) %></span>
+        <span class="attention-title">Overdue inquiries</span>
         <span class="attention-label">
           <% if (cards.overdue > 0) { %><span class="stat-priority-tag stat-priority-tag--alert"><span aria-hidden="true">&#9650;</span> Overdue</span><% } %>
-          <%= cards.overdue > 0 ? 'inquiries, 5+ business days' : 'overdue inquiries (5+ business days)' %>
+          No reply in 5 business days.
         </span>
       </a>
     <% } %>
     <% if (cards.drafts !== undefined) { %>
       <a class="attention-chip" href="/admin/site?state=draft">
+        <span class="attention-kicker">Website</span>
         <span class="attention-value<%= isAvail(cards.drafts) ? '' : ' stat-value-unavailable' %>"><%= show(cards.drafts) %></span>
-        <span class="attention-label">website drafts not yet published</span>
+        <span class="attention-title">Website drafts</span>
+        <span class="attention-label">Page edits saved, not published yet.</span>
       </a>
     <% } %>
   </div>
@@ -151,7 +168,7 @@
           <p class="widget-scope">All inquiry statuses · <span class="num">0 total</span></p>
           <div class="donut-wrap">
             <svg class="donut-svg" viewBox="0 0 120 120" width="132" height="132" aria-hidden="true">
-              <circle cx="60" cy="60" r="42" fill="none" stroke="#E2E7EC" stroke-width="18" />
+              <circle cx="60" cy="60" r="42" fill="none" stroke="#D8D5C6" stroke-width="18" />
             </svg>
             <p class="muted">No inquiries yet.</p>
           </div>
@@ -159,7 +176,7 @@
           <p class="widget-scope">All inquiry statuses · <span class="num"><%= inquiryStatusSummary.total.toLocaleString('en-US') %> total</span></p>
           <div class="donut-wrap">
             <svg class="donut-svg" viewBox="0 0 120 120" width="132" height="132" aria-hidden="true">
-              <circle cx="60" cy="60" r="42" fill="none" stroke="#E2E7EC" stroke-width="18" />
+              <circle cx="60" cy="60" r="42" fill="none" stroke="#D8D5C6" stroke-width="18" />
               <%
                 let offset = 0;
                 inquiryStatusSummary.slices.forEach(function (slice) {
@@ -169,7 +186,7 @@
                   const dashArray = len.toFixed(2) + ' ' + CIRCUMFERENCE.toFixed(2);
                   const dashOffset = (-offset).toFixed(2);
                   offset += len;
-                  const color = STATUS_COLORS[slice.status] || '#8FA3C2';
+                  const color = STATUS_COLORS[slice.status] || '#9DB8A4';
               %>
                 <circle
                   cx="60" cy="60" r="42"
@@ -184,7 +201,7 @@
             </svg>
             <ul class="donut-legend">
               <% inquiryStatusSummary.slices.forEach(function (slice) {
-                const color = STATUS_COLORS[slice.status] || '#8FA3C2';
+                const color = STATUS_COLORS[slice.status] || '#9DB8A4';
               %>
                 <li>
                   <span class="legend-label-wrap">

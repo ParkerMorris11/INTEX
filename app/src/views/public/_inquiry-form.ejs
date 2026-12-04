@@ -157,7 +157,7 @@
   </label>
 
   <div>
-    <button class="btn btn-primary" type="submit">Send message</button>
+    <button class="btn <%= locals.boardSubmit ? 'btn--donate' : 'btn-primary' %>" type="submit"><%= locals.boardSubmit ? 'Send inquiry' : 'Send message' %><% if (locals.boardSubmit) { %> <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><% } %></button>
   </div>
 </form>
 <% if (showTypeSelect) { %>

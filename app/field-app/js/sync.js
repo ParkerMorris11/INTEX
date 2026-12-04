@@ -22,6 +22,7 @@
 
 import * as store from './db.js';
 import { uploadPhoto, AuthError, parseRetryAfterMs } from './photos.js';
+import { syncNotes } from './notes.js';
 
 const listeners = new Set();
 const state = {
@@ -36,8 +37,11 @@ let retryTimer = null;
 let fetchMeFailures = 0;
 let nextFetchMeRetryAt = null;
 
+// Call me when send status changes. The return function stops listening.
 export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+// Tells every listener the latest send status.
 function emit() { for (const fn of listeners) fn({ ...state }); }
+// A copy of the current send status.
 export function getState() { return { ...state }; }
 
 /** fetch with a timeout covering both headers and optional body consumption. */
@@ -53,6 +57,7 @@ export async function fetchWithTimeout(url, opts = {}, ms = 30000, consume = nul
   }
 }
 
+// Asks the server for JSON, and gives up if it takes too long.
 async function fetchJsonWithTimeout(url, opts = {}, ms = 30000) {
   return fetchWithTimeout(url, opts, ms, async (res) => {
     let json = null;
@@ -71,8 +76,10 @@ async function fetchJsonWithTimeout(url, opts = {}, ms = 30000) {
 // Android Chrome; where it's missing we can't tell, so we don't block.
 // ---------------------------------------------------------------------------
 export async function getWifiOnly() { return (await store.meta.get('wifi_only')) === true; }
+// Remembers "send photos on Wi-Fi only" and updates the screen.
 export async function setWifiOnly(on) { await store.meta.set('wifi_only', !!on); emit(); }
 
+// True when this phone says it is using mobile data, not Wi-Fi.
 function onMobileData() {
   const c = navigator.connection;
   if (!c || !c.type) return false;
@@ -88,6 +95,7 @@ function needsSend(e) {
   return e.sync_state !== 'conflict' && e.sync_state !== 'needs_fix' && e.sync_state !== 'locked' && (!e.server_id || e.dirty);
 }
 
+// Waits longer after each failed try, so we do not hammer a weak link.
 function backoffMs(attempts) {
   // 5s, 10s, 20s … capped at 10 minutes, plus jitter so phones don't stampede.
   return Math.min(600000, 5000 * 2 ** Math.min(attempts, 7)) + Math.floor(Math.random() * 2000);
@@ -161,6 +169,7 @@ export async function refreshReferenceData() {
   }
 }
 
+// Copies the office id and review result onto the phone's report.
 function applyServer(e, server) {
   e.server_id = server.id;
   e.version_number = server.version_number;
@@ -185,6 +194,7 @@ export function serverToData(s) {
   };
 }
 
+// Sends one saved report to the office.
 async function sendEntry(e) {
   const sentRevision = e.local_revision || 0;
   await store.entries.updateIfRevision(e.local_id, sentRevision, (cur) => {
@@ -305,6 +315,7 @@ async function sendEntry(e) {
   }
 }
 
+// Sends the photos that belong to that report.
 async function sendPhotos(e, me) {
   const allPhotos = await store.photos.forEntry(e.local_id);
   const retryable = allPhotos.filter((p) => p.status !== 'uploaded' && p.status !== 'error');
@@ -466,11 +477,13 @@ async function pullStatuses(me) {
 
 const MIN_RETRY_DELAY_MS = 1500;
 
+// Stops the wait-and-try-again clock.
 export function clearRetryTimer() {
   clearTimeout(retryTimer);
   retryTimer = null;
 }
 
+// Picks a later time to try sending again.
 function scheduleRetry(entries, photos, meId = null) {
   clearRetryTimer();
   if (state.signedOut || state.online === false) return;
@@ -480,6 +493,7 @@ function scheduleRetry(entries, photos, meId = null) {
   // or soon if it has none (e.g. Retry/Save tapped while a pass was already
   // running, so that pass's syncNow() returned early). Never sooner than 1.5 s.
   const times = [];
+  // Remembers a time to wake up. Never sooner than a second and a half.
   const wakeAt = (t) => times.push(Math.max(now + MIN_RETRY_DELAY_MS, t || now));
 
   for (const e of entries) {
@@ -542,6 +556,7 @@ export function runExclusive(fn) {
   return withCrossTabLock(fn);
 }
 
+// Only one open tab may send at a time, so two tabs do not send the same report twice.
 async function withCrossTabLock(fn) {
   if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
     return navigator.locks.request('srca-field-sync', { ifAvailable: true }, async (lock) => {
@@ -575,18 +590,18 @@ export async function syncNow({ force = false } = {}) {
   if (!state.online) {
     if (pendingLogoutPre) {
       state.signedOut = true;
-      state.message = 'Please sign in again to send your work.';
+      state.message = 'Please sign in again to send work.';
       await store.meta.set('me', null).catch(() => {});
       emit();
       return;
     }
-    state.message = 'No internet. Your work is safe on this phone.';
+    state.message = 'No net. Work stays safe on this phone.';
     emit();
     return;
   }
 
   state.wifiBlocked = !force && (await getWifiOnly()) && onMobileData();
-  if (state.wifiBlocked) { state.message = 'Waiting for Wi-Fi. Or tap "Send now".'; emit(); return; }
+  if (state.wifiBlocked) { state.message = 'Waiting for Wi Fi. Tap Send now.'; emit(); return; }
 
   return withCrossTabLock(async () => {
     if (state.running) return;
@@ -665,19 +680,20 @@ export async function syncNow({ force = false } = {}) {
         }
       }
 
+      await syncNotes(me, fetchWithTimeout, AuthError);
       await pullStatuses(me);
       state.lastSyncAt = new Date().toISOString();
       await store.meta.set('last_sync_at', state.lastSyncAt);
       const left = await pendingSummary(me.id);
       state.message = left.count || left.photoCount || left.failedPhotoCount
-        ? 'Some work is not sent yet. We will try again.'
+        ? 'Some work is not sent. We will try again.'
         : 'All caught up.';
     } catch (err) {
       if (err instanceof AuthError) {
         fetchMeFailures = 0;
         nextFetchMeRetryAt = null;
         state.signedOut = true;
-        state.message = 'Please sign in again to send your work.';
+        state.message = 'Please sign in again to send work.';
         // Lock the local UI immediately on a shared phone while keeping unsent work safe.
         await store.meta.set('me', null).catch(() => {});
         me = null;
@@ -707,7 +723,7 @@ export async function syncNow({ force = false } = {}) {
 /** Wires up all the automatic triggers. Called once from app.js. */
 export function startAutoSync() {
   window.addEventListener('online', () => { state.online = true; emit(); syncNow(); });
-  window.addEventListener('offline', () => { state.online = false; state.message = 'No internet. Your work is safe on this phone.'; emit(); });
+  window.addEventListener('offline', () => { state.online = false; state.message = 'No net. Work stays safe on this phone.'; emit(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
   if (navigator.connection && navigator.connection.addEventListener) {
     navigator.connection.addEventListener('change', () => syncNow());

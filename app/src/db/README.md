@@ -1,7 +1,7 @@
 # SR&C database (`src/db`)
 
 **TL;DR**
-- One PostgreSQL 16 schema, built by 18 numbered migration files on `main` (`migrations/001`–`016`, `020`, `021`; `017`–`019` are not on `main`). It merges the two copies of the schema in James's specs into one set.
+- One PostgreSQL 16 schema. `main` holds SQL files `001`–`024`. A **production deploy is code-only and ships 23 SQL files** (`001_rbac.sql` through `023_demo_gifts.sql`), which are already applied on `srca-db`. Leave `024_field_notes.sql` out of that zip. Preflight fails the deploy if the zip is ahead of the database. See [`docs/ops/GOING_LIVE.md`](../../../docs/ops/GOING_LIVE.md). Where a later section of this file still says 18 files, use this count.
 - `npm run db:migrate` (`node src/db/migrate.js`) applies only **new** migrations. Each one runs in its own transaction, behind an advisory lock, and is recorded in `schema_migrations`. Locally the seed (`node src/db/seeds/seed.js`) is run by hand; in AWS `npm run db:bootstrap` runs both, as the RDS master and **outside** Elastic Beanstalk, before deploying a release that adds migrations (existing rows are left alone). Each EB deploy only runs `npm run db:preflight` as `srca_app`, which reads the ledger through `public.applied_migrations()` (migration 012) and fails if the bundle has a migration the database lacks.
 - Public numbers come from the **`public_impact_stats` view**, which reads approved `field_entries` only. The seed reproduces the Nov 2026 baseline: **105** WASH stations / **450** people, **977** children in school, **65** widows & single mothers, **110** local staff.
 

@@ -56,7 +56,8 @@ test('light version: no web fonts, no hero picture; full version loads the fonts
   assert.ok(!/<link[^>]+fonts\.googleapis\.com/.test(lite), 'lite must not link the web fonts');
   assert.ok(!lite.includes('hero-poster-sm.jpg'), 'lite must not load the hero picture');
   assert.ok(!lite.includes('/js/motion.js') && !lite.includes('/js/enhance.js'), 'lite must not load the motion or upgrade scripts');
-  assert.ok(lite.includes('/js/site-nav.js'), 'lite keeps the menu script');
+  assert.ok(lite.includes('/js/home-preview.js'), 'lite keeps the home menu script');
+  assert.ok(!lite.includes('/js/site-nav.js'), 'home does not load the unused header script');
   assert.match(lite, /data-fonts="https:\/\/fonts\.googleapis\.com/, 'the fonts address is kept for a later upgrade');
   const full = (await h.client().get('/', { headers: { cookie: 'srca_mode=full' } })).text;
   assert.match(full, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com/);

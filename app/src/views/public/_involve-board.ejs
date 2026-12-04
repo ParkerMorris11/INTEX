@@ -1,0 +1,40 @@
+<%#
+  Two-column Get involved board (site/give.html). The path cards are real
+  links. The form still POSTs to /api/inquiries with the CSRF token.
+  Locals: paths, pathKey, and everything _inquiry-form.ejs reads.
+  overview: true on /get-involved (the donor form, no FAQ).
+%>
+<section class="hero hero--page involve-stage" aria-labelledby="page-title">
+  <div class="involve-board">
+    <div class="involve-copy">
+      <span class="pill"><i class="dot" aria-hidden="true"></i> Get involved</span>
+      <h1 id="page-title">Help families in the Solomon Islands</h1>
+      <p class="lede">Pick the way that fits you. A person on the team replies. We do not take payment on this page.</p>
+      <% if (pathKey === 'donor') { %>
+      <aside class="trust-callout" role="note">
+        <h2 id="trust-heading" class="trust-callout__title">Before you give: what to expect</h2>
+        <ul class="plain-list trust-callout__list">
+          <li><strong>We do not take online card gifts yet.</strong> This form starts a conversation, and we do not collect payment online.</li>
+          <li><strong>What happens next:</strong> a named SR&amp;C team member aims to reply within 5 business days with direct ways to give or partner.</li>
+          <li><strong>Check us first.</strong> See how SR&amp;C counts approved results and where reports are published on our <a href="/accountability">Accountability page</a>.</li>
+        </ul>
+        <p class="trust-callout__cta"><a class="btn btn-secondary" href="/accountability">See how SR&amp;C counts approved results</a></p>
+      </aside>
+      <% } %>
+      <nav class="paths" aria-label="How you want to help">
+        <% Object.keys(paths).forEach(function (key) { const p = paths[key]; const current = pathKey === key && !locals.overview; %>
+        <a class="path<%= pathKey === key ? ' is-current' : '' %>" href="/get-involved/<%= key %>"<% if (current) { %> aria-current="page"<% } %>>
+          <span>
+            <strong><%= key === 'donor' ? 'Give as a donor' : (key === 'university' ? 'Partner as a university' : 'Partner as a business') %></strong>
+            <small><%= p.intro %></small>
+          </span>
+        </a>
+        <% }) %>
+      </nav>
+      <% if (locals.giveDemo) { %><p class="band__cta">Curious what online giving could look like? <a href="/give">Try the demo</a> (test mode, no real money).</p><% } %>
+    </div>
+    <div class="involve-fields">
+      <%- include('_inquiry-form') %>
+    </div>
+  </div>
+</section>

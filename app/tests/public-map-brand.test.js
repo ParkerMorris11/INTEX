@@ -37,8 +37,8 @@ test('brand assets, favicons, and nav script are served', async () => {
     '/favicon.ico',
     '/favicon.svg',
     '/apple-touch-icon.png',
-    '/img/brand/srca-logo-horizontal-solomon-flag.svg',
-    '/img/brand/srandc-short-horizontal-solomon-flag.svg',
+    '/img/brand/srca-logo-horizontal-color.svg',
+    '/img/brand/srandc-short-horizontal-color.svg',
     '/img/brand/srandc-short-horizontal-white.svg',
     '/js/site-nav.js',
     '/css/tokens.css',
@@ -51,10 +51,10 @@ test('brand assets, favicons, and nav script are served', async () => {
 });
 
 test('public layout renders brand logos, mobile panel, and data-mode', async () => {
-  const res = await anon.get('/');
+  const res = await anon.get('/about');
   assert.equal(res.status, 200);
   assert.match(res.text, /<html lang="en" data-mode="/);
-  assert.match(res.text, /srca-logo-horizontal-solomon-flag\.svg/);
+  assert.match(res.text, /srca-logo-horizontal-color\.svg/);
   assert.match(res.text, /srandc-short-horizontal-white\.svg/);
   assert.match(res.text, /id="mobile-panel"/);
   assert.match(res.text, /\/js\/site-nav\.js/);

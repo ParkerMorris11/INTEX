@@ -26,9 +26,10 @@ test('lite home: 200, no video, no mp4, no media host, numbers and hero text pre
   assert.doesNotMatch(page.text, /\.mp4/i);
   assert.doesNotMatch(page.text, /media\.srca\.life/i);
   assert.doesNotMatch(page.text, /data-media-host/);
-  assert.match(page.text, /<h1[^>]*id="hero-title"[^>]*>[^<]+<\/h1>/);
-  assert.match(page.text, /class="figure__num/, 'the numbers panel renders its tiles');
-  assert.match(page.text, /Our mission/);
+  assert.match(page.text, /<h1[^>]*id="hero-title"/);
+  assert.match(page.text, /Clean water\./);
+  assert.match(page.text, /class="hero-stat"/, 'the live school count sits in the hero');
+  assert.match(page.text, /Need, then a real chance/);
 });
 
 test('header has the menu button with aria-expanded and aria-controls; skip link is first', async () => {
@@ -61,21 +62,21 @@ test('light version: no web fonts, no hero picture; full version loads the fonts
   assert.ok(!full.includes('data-fonts='));
 });
 
-test('home trust funnel: hero CTAs, three pillar cards with links, proof row, final band', async () => {
+test('home uses the merged preview: hero, about, programs, stories, founders, FAQ', async () => {
   const page = await anon.get('/');
   assert.equal(page.status, 200);
-  assert.match(page.text, /href="\/get-involved">Give or partner<\/a>/);
-  assert.match(page.text, /href="\/accountability">See our impact<\/a>/);
-  assert.match(page.text, /class="media-4x3"[\s\S]*water-tanks-donated-800\.jpg/);
-  for (const [slug, label] of [['education', 'Explore Education'], ['water-shelter', 'Explore Water &amp; Shelter'], ['jobs', 'Explore Job Creation']]) {
-    assert.ok(page.text.includes('href="/our-work/' + slug + '">' + label), 'pillar link ' + label);
-  }
-  assert.equal((page.text.match(/class="media-4x3 pillar-card__visual"/g) || []).length, 3);
-  for (const t of ['See accountability &amp; reports', 'Explore local businesses', 'Meet our local team']) assert.ok(page.text.includes(t), t);
-  assert.match(page.text, /Help create the next opportunity\./);
-  assert.match(page.text, /href="\/get-involved\/donor">Give or partner<\/a>/);
-  assert.match(page.text, />Become a partner<\/a>/);
-  assert.doesNotMatch(page.text, /pillar-band__index[^>]*>\s*0\d/, 'no 01/02/03 numbering on the pillars');
+  assert.match(page.text, /href="\/css\/home-preview\.css"/);
+  assert.match(page.text, /Open schools\./);
+  assert.match(page.text, /Steady jobs\./);
+  assert.match(page.text, /A Honiara team, close to the work/);
+  assert.match(page.text, /Three kinds of work/);
+  assert.match(page.text, /The work, up close/);
+  assert.match(page.text, /Corey and Janis Lindley/);
+  assert.match(page.text, /Before you write/);
+  assert.match(page.text, /Together, we rise with dignity\./);
+  assert.match(page.text, /href="\/get-involved\/donor">Give or partner/);
+  assert.match(page.text, /href="\/map">Impact map<\/a>/);
+  assert.doesNotMatch(page.text, /class="site-header"/, 'home does not also render the older public header');
 });
 
 test('home pillar cards show per-pillar as-of dates and distinguish unavailable vs zero reports', async () => {
@@ -100,7 +101,7 @@ test('home pillar cards show per-pillar as-of dates and distinguish unavailable 
       jobs: null,
     },
   });
-  assert.match(html, /href="\/contact">Custom CTA<\/a>/, 'published CMS hero CTA renders');
+  assert.match(html, /href="\/contact">Custom CTA/, 'published CMS hero CTA renders');
   assert.match(html, /55<\/span> students · as of <time datetime="2026-11-20">Nov 20, 2026<\/time>/);
   assert.match(html, /No approved reports yet\./);
   assert.match(html, /Counts temporarily unavailable\./);
@@ -115,6 +116,6 @@ test('home copy: plain stat label, no hard-coded month in the footnote, one Priv
   assert.equal((page.text.match(/>Privacy<\/a>/g) || []).length, 1, 'Privacy appears once in the footer');
   assert.match(page.text, />Impact map<\/a>/);
   assert.doesNotMatch(page.text, /<blockquote class="mission__quote"/, 'mission is a statement, not a quotation');
-  assert.match(page.text, />Give or partner<\/a>/);
+  assert.match(page.text, />Give or partner/);
   assert.doesNotMatch(page.text, />Impact Map<\/a>/);
 });

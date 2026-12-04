@@ -1,29 +1,4 @@
 <%- include('../layouts/public-top') %>
-<%- include('_page-hero', { heroKicker: 'Get involved', heroKickerHref: '/get-involved', heroTitle: path.title, heroLead: path.intro }) %>
-
-<div class="page-cover">
-<% if (pathKey === 'donor') { %>
-<section class="band trust-band" aria-labelledby="trust-heading">
-  <div class="container form-band__inner">
-    <aside class="trust-callout" role="note">
-      <h2 id="trust-heading" class="trust-callout__title">Before you give: what to expect</h2>
-      <ul class="plain-list trust-callout__list">
-        <li><strong>We do not take online card gifts yet.</strong> This form starts a conversation, and we do not collect payment online.</li>
-        <li><strong>What happens next:</strong> a named SR&amp;C team member aims to reply within 5 business days with direct ways to give or partner.</li>
-        <li><strong>Check us first.</strong> See how SR&amp;C counts approved results and where reports are published on our <a href="/accountability">Accountability page</a>.</li>
-      </ul>
-      <p class="trust-callout__cta"><a class="btn btn-secondary" href="/accountability">See how SR&amp;C counts approved results</a></p>
-    </aside>
-  </div>
-</section>
-<% } %>
-<section class="band band--sand form-band" aria-label="<%= path.title %> form">
-  <div class="container form-band__inner">
-    <%# The form is pre-filled with this path's inquiry type (donor / university / business) %>
-    <%- include('_inquiry-form') %>
-  </div>
-</section>
+<%- include('_involve-board') %>
 <% if (pathKey === 'donor') { %><%- include('_faq-section') %><% } %>
-</div>
-
 <%- include('../layouts/public-bottom') %>

@@ -311,8 +311,9 @@ router.get('/', wrap(async (req, res) => {
     title: null,
     active: 'home',
     heroHeader: true, // the header may float over the hero (full mode only, see public-top.ejs)
-    // The mission quote is set in Fraunces italic. Lite visitors skip that font file
-    // (about 23 KB) and get the Georgia fallback from tokens.css.
+    homePreview: true, // home uses the merged site/ preview, not the older public shell
+    // The mission quote is set in Montserrat italic. Lite visitors skip that font file
+    // and get the system fallback from tokens.css.
     quoteFont: res.locals.siteMode !== 'lite',
     stats: homeStats,
     cms,
@@ -441,16 +442,23 @@ router.get('/accountability', wrap(async (req, res) => {
 // ---------------------------------------------------------------------------
 // Get Involved: overview + three pre-filled paths
 // ---------------------------------------------------------------------------
-router.get('/get-involved', (req, res) => {
-  res.render('public/get-involved', {
+router.get('/get-involved', wrap(async (req, res) => {
+  res.render('public/get-involved', await formLocals(req.query, {
     heroHeader: true,
     title: 'Get Involved',
-    description: 'Give, partner as a university, or partner as a business.',
+    description: 'Give, partner as a university, or partner as a business. This page does not take a payment.',
     active: 'involved',
     paths: INVOLVE_PATHS,
     giveDemo: stripe.isEnabled(), // links to /give only while the test-mode demo is switched on
-  });
-});
+    overview: true,
+    path: INVOLVE_PATHS.donor,
+    pathKey: 'donor',
+    inquiryType: 'donor',
+    showGiving: true,
+    sourcePage: '/get-involved',
+    boardSubmit: true,
+  }));
+}));
 
 router.get('/get-involved/:path', wrap(async (req, res, next) => {
   const path = INVOLVE_PATHS[req.params.path];
@@ -462,12 +470,14 @@ router.get('/get-involved/:path', wrap(async (req, res, next) => {
     title: path.title,
     description: path.intro,
     active: 'involved',
+    paths: INVOLVE_PATHS,
     path,
     pathKey: req.params.path,
     inquiryType: path.inquiryType,
     showGiving: path.showGiving,
     preselectPillar,
     sourcePage: '/get-involved/' + req.params.path,
+    boardSubmit: true,
   }));
 }));
 

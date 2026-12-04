@@ -141,6 +141,8 @@ const ORG_CONTACT_PATHS = [
   'docs/client-photos/',
   'docs/design/mockup-bf/',
   'docs/branding/',
+  // The same public org contacts, loaded by the public routes from inside the app bundle.
+  'app/src/config/org-public-contact.js',
   'docs/build-plan/',
   'docs/neon-baseline/',
 ];

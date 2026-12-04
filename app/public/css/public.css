@@ -1265,6 +1265,20 @@ main .notice { display: block; }
   background: #0B1E1B;
   font-family: var(--font-body);
 }
+/* Drawn base (default): blue sea like the staff map. Streets keeps the forest background. */
+.impact-map-page .leaflet-container.map-box--drawn {
+  background: linear-gradient(180deg, #0F5E9E 0%, #082B5C 100%);
+}
+.impact-map-page .leaflet-control-layers {
+  border: 0;
+  border-radius: 10px;
+  background: #F4F1E8;
+  color: #0B1E1B;
+  box-shadow: 0 2px 10px rgba(11, 30, 27, 0.3);
+  font-size: 0.875rem;
+}
+.impact-map-page .leaflet-control-layers-expanded { padding: 0.5rem 0.75rem; }
+.impact-map-page .leaflet-control-layers-toggle { width: 40px; height: 40px; }
 .impact-map-page .leaflet-bar a {
   background: #F4F1E8;
   color: #0B1E1B;

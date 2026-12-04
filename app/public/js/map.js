@@ -712,20 +712,25 @@
       maxBoundsViscosity: 1.0
     }).setView(CENTER, ZOOM, { animate: false });
 
-    map.getContainer().style.background = BRAND.forest;
+    /* Two bases, same as the staff map: "Drawn" (default, our own island outlines on a blue sea, no
+       outside requests) and "Streets" (OpenStreetMap tiles, loaded only if chosen). If the tiles can't
+       load, the map goes back to Drawn by itself. */
+    var container = map.getContainer();
+    var landLayer = null;
+    var drawnBase = L.layerGroup();
+    var LAND_DRAWN = { color: '#DCCB9B', weight: 2, opacity: 1, fillColor: '#3E7B3C', fillOpacity: 1 };
+    var LAND_STREETS = { color: BRAND.sand, weight: 1.5, opacity: 0.9, fillColor: BRAND.leaf, fillOpacity: 0.16 };
 
-    /* One basemap only. The relief picture used to be drawn on top of the street tiles, which showed
-       two maps at once (a pale rectangle inside the real map). It is now only a fallback: it is added
-       below, if the tile host refuses the requests. */
-    var relief = L.imageOverlay(RELIEF_IMG, RELIEF_BOUNDS, {
-      opacity: 1,
-      interactive: false,
-      className: 'map-relief'
-    });
+    function setMode(mode) {
+      var drawn = mode === 'drawn';
+      container.classList.toggle('map-box--drawn', drawn);
+      container.style.background = drawn ? '' : BRAND.forest;
+      if (landLayer) landLayer.setStyle(drawn ? LAND_DRAWN : LAND_STREETS);
+    }
+    setMode('drawn');
 
-    /* a/b/c.tile.openstreetmap.org is the tile source this app already uses
-       and already allows in the image policy. The bare tile.openstreetmap.org
-       host is a different URL, and a blocked tile used to leave an empty box. */
+    /* a/b/c.tile.openstreetmap.org is the tile source this app already uses and already allows in the
+       image policy. */
     var tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       subdomains: 'abc',
       minZoom: MIN_ZOOM,
@@ -733,14 +738,22 @@
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     });
     var tileErrors = 0;
+    var layersControl = L.control.layers({ 'Drawn': drawnBase, 'Streets': tiles }, null, { position: 'topright', collapsed: true }).addTo(map);
+    drawnBase.addTo(map);
+    map.on('baselayerchange', function (ev) {
+      tileErrors = 0;
+      setMode(ev.layer === tiles ? 'streets' : 'drawn');
+    });
     tiles.on('tileerror', function () {
       tileErrors += 1;
       if (tileErrors >= 6 && map.hasLayer(tiles)) {
         map.removeLayer(tiles);
-        if (!map.hasLayer(relief)) relief.addTo(map);
+        drawnBase.addTo(map);
+        setMode('drawn');
+        if (layersControl && layersControl._update) layersControl._update();
+        setStatus('Street pictures could not load, so the drawn map is showing.');
       }
     });
-    tiles.addTo(map);
 
     fetch(geoUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(function (r) {
@@ -748,21 +761,14 @@
         return r.json();
       })
       .then(function (geojson) {
-        L.geoJSON(geojson, {
+        landLayer = L.geoJSON(geojson, {
           interactive: false,
-          style: function () {
-            return {
-              color: BRAND.sand,
-              weight: 1.5,
-              opacity: 0.9,
-              fillColor: BRAND.leaf,
-              fillOpacity: 0.16
-            };
-          }
+          style: function () { return container.classList.contains('map-box--drawn') ? LAND_DRAWN : LAND_STREETS; }
         }).addTo(map);
+        landLayer.bringToBack();
       })
       .catch(function () {
-        // Relief image still renders even if province outlines fail.
+        // The sea still shows even if the island outlines fail; the table below has every place.
       });
 
     /* Place names now come from the map tiles, so the old hand-placed province labels are gone. */

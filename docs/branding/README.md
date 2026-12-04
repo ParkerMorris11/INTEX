@@ -1,6 +1,12 @@
-# SR&C brand: single source of truth
+# SR&C brand
 
-**Use only `docs/branding/brand-kit-v2/`.** Every other brand folder, zip or concept is superseded. Decided by Parker, Tue Dec 1, 2026, 8:34 AM MT.
+**TL;DR:** The Express app uses **forest** `#0B1E1B`, **leaf** `#1F6B45`, and **sand** `#F4F1E8`. Those colors live in `app/public/css/tokens.css`, `app/public/css/staff-auth.css`, and `app/field-app/css/`. How the public site, admin, field app, and sign-in use them, and the code-only deploy rules, are in [`docs/ops/GOING_LIVE.md`](../ops/GOING_LIVE.md).
+
+Do not copy `brand-kit-v2/dev-kit/brand.css` over the app CSS. That file is the older flag-color kit.
+
+## History from Dec 1 (flag-color kit)
+
+**Recorded then:** use only `docs/branding/brand-kit-v2/`. Decided by Parker, Tue Dec 1, 2026, 8:34 AM MT. The live app has since moved to forest, leaf, and sand. The notes below stay so the old kit can still be opened.
 
 ## The kit
 | | |
@@ -10,7 +16,7 @@
 | Original zip | `docs/branding/SRandC_Brand_Kit_v2.zip` on Parker's Mac (10.1 MB, 275 files). Git ignores it (`docs/branding/*.zip`), so it isn't in the repo. |
 | Unzipped copy in the repo | `docs/branding/brand-kit-v2/`. Checked Dec 1: every file matches the zip byte for byte. The folder also has two working folders that the zip leaves out: `_decide/` (font test) and `_qa/` (QA screenshots). |
 | Start here | `brand-kit-v2/index.html` (the guide), then `brand-kit-v2/README.md` (developer steps) |
-| Website CSS | `brand-kit-v2/dev-kit/brand.css` replaces `app/public/css/tokens.css`. Follow the rename step in `brand-kit-v2/README.md`: in v1 `--space-4` meant 24 px, in v2 it means 4 px. |
+| Website CSS | History only. `brand-kit-v2/dev-kit/brand.css` is the flag-color file. The live site uses `app/public/css/tokens.css` (forest, leaf, sand). Do not replace it from this kit. |
 | Logos and favicons | `brand-kit-v2/assets/logo/{svg,pdf,png}` and `brand-kit-v2/assets/favicon/` |
 
 The kit wasn't unzipped a second time into a new `docs/brand/` folder. The repo already holds an identical copy, and a duplicate would add 12 MB and one more place to drift.
@@ -45,9 +51,9 @@ Both options were rendered on the live home page with the header and the real v2
 - C's bigger x-height and narrower letters stay clearer on low-resolution phones. At 390 px, the home h2 fits on one line with C but wraps to two lines with B.
 - C needs no token change and is the lightest option, which matters for in-country visitors.
 
-**Applying it:** nothing to change. `app/public/css/tokens.css` is the kit's `brand.css`, and its `--font-display` / `--font-body` tokens already give pairing C. If SR&C or Parker later wants B, change `--font-display` to `Fraunces, Georgia, serif` in the app's CSS and load `Fraunces:opsz,wght@72,700` in `public-top.ejs`. That is a token change plus one URL. Then note in this README that the kit's typography pages still show C.
+**Applying it (Dec 1 record):** at that time `app/public/css/tokens.css` matched this kit. The live file is now the forest / leaf / sand palette. Do not restore the flag-color `brand.css` over it. Headings on the public site and admin are still League Spartan, and body text is still Montserrat. If SR&C or Parker later wants B, change `--font-display` to `Fraunces, Georgia, serif` in the app's CSS and load `Fraunces:opsz,wght@72,700` in `public-top.ejs`. That is a token change plus one URL. Then note in this README that the kit's typography pages still show C.
 
 ## Rules for agents
-- Only the D4 owner (T3 thread "D4 · Public & Brand") changes brand assets or the app's public CSS.
-- Don't edit files inside `brand-kit-v2/`. Copy what you need into `app/public/` instead.
+- The live Express app uses forest, leaf, and sand. See [`docs/ops/GOING_LIVE.md`](../ops/GOING_LIVE.md). Leave the flag-color kit in this folder as history.
+- Don't edit files inside `brand-kit-v2/`.
 - Never redraw or recolor a logo.

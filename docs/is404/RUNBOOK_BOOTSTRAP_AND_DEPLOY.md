@@ -331,3 +331,13 @@ Parker approved ("go deploy"). Added migration `023_demo_gifts.sql` (`demo_gifts
 **What went live:** `/give` Stripe test-mode giving demo & `/admin/gifts` (#167, #170, #179), 1440p v2 hero video (#166), home page copy/layout polish (#171–#174), public spacing & 44px tap targets (#181, #182), OpenStreetMap impact map with pillar-shaped pins (#183), singular pillar labels (#169), field app step-by-step redesign + draft safety + honest conflict/consent copy + polish (#140–#142, #168, #175–#178), and updated repo/grader docs (#187–#190).
 
 **Way back:** version `srca-8e36c75-20261202172325` (additive migration 023 is backwards-compatible), or snapshot `srca-db-pre-023-202612022213`.
+
+## 15. Code-only deploys after `b571037` (23 SQL files)
+
+Production stays on the 23 SQL files applied in section 14: `001_rbac.sql` through `023_demo_gifts.sql`. A later production deploy is code-only. Beanstalk uploads `app/` and `npm run db:preflight` checks those files. It does not apply SQL.
+
+`main` also has `024_field_notes.sql`. Leave it out of a code-only zip. If the zip contains it, preflight fails with that file "not applied" and the new version never starts. Applying 024 needs Parker's OK, a snapshot, and `npm run db:bootstrap` outside Beanstalk. This runbook does not add that SQL.
+
+The public router must `require` office contact details from inside `app/`. `app/src/routes/public/index.js` currently loads `docs/branding/org-public-contact.js`, which is not in the `app/` zip. The public router then fails to mount, and `/` and `/about` answer 404. Sign-in, admin, and the field app still start.
+
+Plain-language map of the forest / leaf / sand brand, the public site, admin, the field app, and sign-in: [`docs/ops/GOING_LIVE.md`](../ops/GOING_LIVE.md). Do not deploy from this section without Parker's explicit OK.

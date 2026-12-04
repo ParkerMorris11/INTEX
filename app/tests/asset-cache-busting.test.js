@@ -59,9 +59,18 @@ test('public pages emit versioned CSS/JS URLs that return 200', async () => {
   const v = app.locals.assetVersion;
   const home = await anon.get('/');
   assert.equal(home.status, 200);
-  for (const asset of ['/css/tokens.css', '/css/public.css', '/js/site-nav.js', '/js/enhance.js', '/js/motion.js']) {
+  for (const asset of ['/css/home-preview.css', '/js/home-preview.js', '/js/site-nav.js']) {
     const versioned = `${asset}?v=${v}`;
     assert.ok(home.text.includes(`"${versioned}"`), `home HTML should reference ${versioned}`);
+    const res = await anon.get(versioned);
+    assert.equal(res.status, 200, `${versioned} should return 200`);
+  }
+
+  const about = await anon.get('/about');
+  assert.equal(about.status, 200);
+  for (const asset of ['/css/tokens.css', '/css/public.css', '/js/site-nav.js', '/js/enhance.js', '/js/motion.js']) {
+    const versioned = `${asset}?v=${v}`;
+    assert.ok(about.text.includes(`"${versioned}"`), `about HTML should reference ${versioned}`);
     const res = await anon.get(versioned);
     assert.equal(res.status, 200, `${versioned} should return 200`);
   }

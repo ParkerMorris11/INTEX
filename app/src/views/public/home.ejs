@@ -18,9 +18,19 @@
   const giveHref = (hero.cta_label && hero.cta_url) ? hero.cta_url : '/get-involved';
   const giveLabel = (hero.cta_label && hero.cta_url) ? hero.cta_label : 'Give';
   const peopleLabel = (slug, fallback) => (pillarCopy && pillarCopy[slug] && pillarCopy[slug].peopleLabel) || fallback;
+  const path = require('path');
+  const fs = require('fs');
+  const orgFile = ['../docs/branding/org-public-contact.js', 'docs/branding/org-public-contact.js']
+    .map((rel) => path.resolve(process.cwd(), rel))
+    .find((file) => fs.existsSync(file));
+  if (!orgFile) throw new Error('Missing docs/branding/org-public-contact.js');
+  const org = require(orgFile);
+  const customHero = Boolean(hero.media_id);
 %>
-<header class="hero">
-    <% if (locals.siteMode !== 'lite') { %>
+<header class="hero"<% if (customHero) { %> data-custom-hero="1"<% } %>>
+    <% if (customHero) { %>
+    <img class="hero-bg" src="/api/public/media/<%= hero.media_id %>" alt="<%= hero.media_alt || '' %>" />
+    <% } else if (locals.siteMode !== 'lite') { %>
     <video class="hero-bg" autoplay muted loop playsinline preload="auto" poster="/media/hero-poster.jpg" aria-hidden="true">
       <source src="/media/hero-1440.mp4" media="(min-width: 900px)" type="video/mp4" />
       <source src="/media/hero-1080.mp4" type="video/mp4" />
@@ -56,6 +66,7 @@
     <div class="hero-grid">
       <div data-reveal="left">
         <h1 id="hero-title"><span class="w-light">Clean water.</span><span class="w-mid">Open schools.</span><span class="w-heavy">Steady jobs.</span></h1>
+        <% if (hero.title) { %><p class="hero-cms-title"><%= hero.title %></p><% } %>
         <p class="hero-lead"><%= hero.body_text || 'A local team lifting families in the Solomon Islands.' %></p>
         <div class="hero-actions">
           <a class="btn" href="<%= giveHref %>"><%= giveLabel %> <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
@@ -344,7 +355,7 @@
         </details>
         <details>
           <summary>Where is the office? <span class="pm" aria-hidden="true">+</span></summary>
-          <p>Unit F, ACE Compound, Kukum Highway, Honiara. PO Box 739. +677 715 0132 and +677 756 6868. solomonriseandcare@gmail.com.</p>
+          <p>Unit F, ACE Compound, Kukum Highway, Honiara. PO Box 739. <%= org.phones[0].display %> and <%= org.phones[1].display %>. <%= org.email %>.</p>
         </details>
         <details>
           <summary>What does the team actually do? <span class="pm" aria-hidden="true">+</span></summary>
@@ -371,8 +382,8 @@
   </main>
 
   <nav class="socials" aria-label="Contact links">
-    <a href="mailto:solomonriseandcare@gmail.com">Email</a>
-    <a href="tel:+6777150132">Call</a>
+    <a href="mailto:<%= org.email %>">Email</a>
+    <a href="tel:<%= org.phones[0].tel %>">Call</a>
     <a href="#contact">Visit</a>
     <a href="/get-involved">Give</a>
     <a href="#about">About</a>
@@ -389,9 +400,9 @@
         <div>
           <h3>Visit</h3>
           <ul>
-            <li><a href="tel:+6777150132">+677 715 0132</a></li>
-            <li><a href="tel:+6777566868">+677 756 6868</a></li>
-            <li><a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a></li>
+            <li><a href="tel:<%= org.phones[0].tel %>"><%= org.phones[0].display %></a></li>
+            <li><a href="tel:<%= org.phones[1].tel %>"><%= org.phones[1].display %></a></li>
+            <li><a href="mailto:<%= org.email %>"><%= org.email %></a></li>
           </ul>
         </div>
         <div>
@@ -417,8 +428,8 @@
       <div class="legal">
         <span>© 2026 Solomon Rise &amp; Care Association · Honiara, Solomon Islands</span>
         <nav aria-label="Footer">
-          <a href="tel:+6777150132">+677 715 0132</a>
-          <a href="mailto:solomonriseandcare@gmail.com">Email</a>
+          <a href="tel:<%= org.phones[0].tel %>"><%= org.phones[0].display %></a>
+          <a href="mailto:<%= org.email %>">Email</a>
           <a href="/contact">Contact</a>
           <button type="button" data-top>Back to top</button>
         </nav>

@@ -202,6 +202,13 @@ h1, h2, h3, h4, h5 { font-family: var(--display); font-weight: 500; letter-spaci
 .hero h1 .w-light { font-weight: 300; }
 .hero h1 .w-mid { font-weight: 500; }
 .hero h1 .w-heavy { font-weight: 700; }
+.hero-cms-title {
+  margin: 0 0 10px;
+  color: #fff;
+  font-size: clamp(18px, 2vw, 22px);
+  font-weight: 500;
+  max-width: 28ch;
+}
 .values { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
 @media (min-width: 800px) {
   .proof__row { grid-template-columns: repeat(3, minmax(0, 1fr)); }

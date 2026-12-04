@@ -65,7 +65,7 @@ test('light version: no web fonts, no hero picture; full version loads the fonts
 test('home uses the merged preview: hero, about, programs, stories, founders, FAQ', async () => {
   const page = await anon.get('/');
   assert.equal(page.status, 200);
-  assert.match(page.text, /href="\/css\/home-preview\.css"/);
+  assert.match(page.text, /href="\/css\/home-preview\.css(?:\?v=[^"]*)?"/);
   assert.match(page.text, /Open schools\./);
   assert.match(page.text, /Steady jobs\./);
   assert.match(page.text, /A Honiara team, close to the work/);

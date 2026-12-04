@@ -24,7 +24,9 @@
 // v21: field lite shell plus the forest and sand field styles.
 // v22: Notes tab on the forest shell (notes.js is in the precache list).
 // v23: Help tab (help.js) on the same forest shell.
-const CACHE_VERSION = 'srca-field-v23';
+// v24: new entry asks which extras it needs: receipt photo, photos, note.
+const CACHE_VERSION = 'srca-field-v24';
+// shell-hash: d99f5ff2764e2ae9 (tests/field-sw-fresh.test.js says when this must change)
 const SHELL = [
   '/field/',
   '/field/css/field.css',

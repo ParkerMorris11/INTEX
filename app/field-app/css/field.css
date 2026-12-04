@@ -315,3 +315,10 @@ section.saved .saved-more { color: var(--slate); font-size: 18px; }
 /* Help tab */
 .help-q { margin: 8px 0; }
 .help-q .help-a p { margin: 6px 0; font-size: 18px; }
+
+/* "What do you want to add?" tick boxes on a new entry */
+.addons { margin-bottom: 14px; }
+.addons .check { align-items: flex-start; padding: 6px 0; }
+.addons .check > span { display: block; }
+.addons .check > span > .help { display: block; margin: 2px 0 0; font-weight: 400; }
+

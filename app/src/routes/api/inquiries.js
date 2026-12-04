@@ -97,9 +97,33 @@ router.post('/', async (req, res, next) => {
   const newsletter = body.newsletter_opt_in === 'on' || body.newsletter_opt_in === 'true' || body.newsletter_opt_in === true;
   const supportKeys = toArray(body.support_types).filter((k) => /^[a-z_]+$/.test(k)).slice(0, 10);
 
+  function saveDraftForRetry() {
+    if (!req.session) return;
+    const source = clean(body.source_page, 120);
+    req.session.inquiryDraft = {
+      values: {
+        full_name: name,
+        email: clean(body.email, 255),
+        phone: clean(body.phone, 50),
+        organization: organization || '',
+        organization_role: orgRole || '',
+        country_state: countryState || '',
+        inquiry_type: inquiryType,
+        pillars: pillarSlugs,
+        support_types: supportKeys,
+        giving_range: givingRaw,
+        university_program: universityProgram || '',
+        message,
+        newsletter_opt_in: newsletter,
+        source_page: /^\/[a-z0-9/-]*$/i.test(source) ? source : '/contact',
+      },
+    };
+  }
+
   const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddr);
   if (!name || !emailLooksValid || !message || !consent) {
     if (wantsJson(req)) return res.status(400).json({ error: 'missing_fields' });
+    saveDraftForRetry();
     return res.redirect(303, backTo(req, 'error=missing'));
   }
 
@@ -110,12 +134,14 @@ router.post('/', async (req, res, next) => {
         message: 'Country and state or province is required.',
       });
     }
+    saveDraftForRetry();
     return res.redirect(303, backTo(req, 'error=country_state'));
   }
 
   const ruleError = conditionalRuleError({ inquiryType, organization, givingRange: givingRaw, universityProgram });
   if (ruleError) {
     if (wantsJson(req)) return res.status(400).json({ error: ruleError.error, message: ruleError.message });
+    saveDraftForRetry();
     return res.redirect(303, backTo(req, `error=${ruleError.query}`));
   }
 

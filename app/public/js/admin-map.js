@@ -289,7 +289,7 @@
         var g = el('g', {}, labelsG);
         var plate = el('rect', { x: 5, y: -8, width: t[0].length * 7.2 + 8, height: 16, rx: 8, fill: '#FFFFFF', 'fill-opacity': '0.9' }, g);
         el('circle', { r: 3.2, fill: '#0B1E1B' }, g);
-        var tx = el('text', { x: 9, y: 4, fill: '#16202A', 'font-size': '11', 'font-weight': '600' }, g);
+        var tx = el('text', { x: 9, y: 4, fill: '#0B1E1B', 'font-size': '11', 'font-weight': '600' }, g);
         tx.textContent = t[0];
         scaled.push([g, px(t[2]), py(t[1])]);
       });

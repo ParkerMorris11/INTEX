@@ -259,6 +259,11 @@
 
     var onScreen = true;
     var userPaused = false;
+    var toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'btn btn--outline-light hero__video-toggle';
+    toggleBtn.setAttribute('aria-pressed', 'false');
+    toggleBtn.textContent = 'Pause video';
 
     function sync() {
       var shouldPlay = onScreen && !document.hidden && active && !userPaused;
@@ -270,9 +275,19 @@
       }
     }
 
+    function togglePause() {
+      if (!video.parentNode) return;
+      userPaused = !userPaused;
+      hero.classList.toggle('is-video-paused', userPaused);
+      toggleBtn.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
+      toggleBtn.textContent = userPaused ? 'Play video' : 'Pause video';
+      sync();
+    }
+
     function giveUp() {
       /* The video did not load: take it away and keep the poster. */
       if (video.parentNode) video.parentNode.removeChild(video);
+      if (toggleBtn.parentNode) toggleBtn.parentNode.removeChild(toggleBtn);
       hero.classList.remove('has-video');
     }
 
@@ -295,12 +310,13 @@
     }, { threshold: 0.05 }).observe(hero);
     document.addEventListener('visibilitychange', sync);
     hero.motionSync = sync;
+    toggleBtn.addEventListener('click', togglePause);
+    var actionsHost = hero.querySelector('.hero__actions') || hero.querySelector('.hero__inner') || hero;
+    actionsHost.appendChild(toggleBtn);
     /* Click the picture (not a link, button or the words) to pause or play it. */
     hero.addEventListener('click', function (e) {
       if (!video.parentNode || e.target.closest('a, button, h1, p')) return;
-      userPaused = !userPaused;
-      hero.classList.toggle('is-video-paused', userPaused);
-      sync();
+      togglePause();
     });
     hero.classList.add('has-video');
     sync();
@@ -402,6 +418,8 @@
     function set(paused) {
       box.classList.toggle('is-paused', paused);
       btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+      btn.setAttribute('aria-label', paused ? 'Resume partner logos' : 'Pause partner logos');
+      btn.textContent = paused ? 'Resume' : 'Pause';
     }
     set(calmQuery.matches); /* starts paused when the visitor asked for less motion */
     btn.addEventListener('click', function () { set(btn.getAttribute('aria-pressed') !== 'true'); });

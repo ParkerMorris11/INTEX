@@ -1,25 +1,15 @@
 # Brand logos
 
-These 5 SVG files are served at `/img/brand/<file>`. They are `svgo`-optimized copies (`-p 1 --multipass`) of the source SVGs in `docs/branding/brand-kit-v2/assets/logo/svg/`, with identical artwork. Never redraw or recolor them.
-
-## Files and where they are used
+SVG logos served at `/img/brand/<file>`. They come from the brand kit v3 in the top-level `brand/` folder (the `-color` and `-color-reverse` ones are byte-identical copies). Never redraw or recolor them. Old Solomon flag files were removed.
 
 | File | Use |
 |---|---|
-| `srca-logo-horizontal-solomon-flag.svg` | Desktop site header (full horizontal logo on white) |
-| `srandc-short-horizontal-solomon-flag.svg` | Phone site header (short SR&C horizontal logo on white) |
-| `srca-logo-horizontal-white.svg` | Navy footer on larger screens (full horizontal white logo) |
-| `srandc-short-horizontal-white.svg` | Navy footer on small screens (short SR&C white logo) |
-| `srca-logo-horizontal-solomon-flag-reverse.svg` | Staff portal sidebar on navy (copied unoptimized from the brand kit `logo/svg/`) |
+| `srca-logo-horizontal-color.svg` | Desktop site header on a light background |
+| `srandc-short-horizontal-color.svg` | Phone site header on a light background |
+| `srca-logo-horizontal-white.svg` | Header over the hero video, larger screens |
+| `srandc-short-horizontal-white.svg` | Header over the hero video, small screens |
+| `srandc-short-horizontal-color-reverse.svg` | Site footer on Forest |
+| `srca-logo-on-forest.svg`, `logo-on-forest.svg` | Admin sidebar, sign-in screens and the break page on Forest |
+| `logo-full.svg` | Full stacked logo on light backgrounds (sign-in, home) |
 
-## How to regenerate
-
-Run from the repository root with `svgo` installed (for example via `npx svgo`):
-
-```sh
-K=docs/branding/brand-kit-v2/assets
-for f in srca-logo-horizontal-solomon-flag srandc-short-horizontal-solomon-flag srca-logo-horizontal-white srandc-short-horizontal-white; do
-  svgo -q -p 1 --multipass -i "$K/logo/svg/$f.svg" -o "app/public/img/brand/$f.svg"
-done
-svgo -q -p 1 --multipass -i "$K/favicon/favicon.svg" -o app/public/favicon.svg
-```
+To change a logo, copy the new file from `brand/svg/` and keep the name.

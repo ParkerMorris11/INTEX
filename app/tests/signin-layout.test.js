@@ -108,5 +108,6 @@ test('shared auth pages still have one form and the field sign-in link', () => {
 
   const message = read('src/views/auth/message.ejs');
   assert.doesNotMatch(message, /current_password/);
-  assert.match(message, /fieldLogin-top/);
+  // The break pages (404, 500, expired form, no access) use their own forest page, not the sign-in card.
+  assert.match(message, /break\.css/);
 });

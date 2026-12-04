@@ -714,13 +714,14 @@
 
     map.getContainer().style.background = BRAND.forest;
 
-    /* The relief image is already in the app. It shows the islands at once,
-       and it remains if the tile host refuses the request. */
-    L.imageOverlay(RELIEF_IMG, RELIEF_BOUNDS, {
+    /* One basemap only. The relief picture used to be drawn on top of the street tiles, which showed
+       two maps at once (a pale rectangle inside the real map). It is now only a fallback: it is added
+       below, if the tile host refuses the requests. */
+    var relief = L.imageOverlay(RELIEF_IMG, RELIEF_BOUNDS, {
       opacity: 1,
       interactive: false,
       className: 'map-relief'
-    }).addTo(map);
+    });
 
     /* a/b/c.tile.openstreetmap.org is the tile source this app already uses
        and already allows in the image policy. The bare tile.openstreetmap.org
@@ -734,7 +735,10 @@
     var tileErrors = 0;
     tiles.on('tileerror', function () {
       tileErrors += 1;
-      if (tileErrors >= 6 && map.hasLayer(tiles)) map.removeLayer(tiles);
+      if (tileErrors >= 6 && map.hasLayer(tiles)) {
+        map.removeLayer(tiles);
+        if (!map.hasLayer(relief)) relief.addTo(map);
+      }
     });
     tiles.addTo(map);
 

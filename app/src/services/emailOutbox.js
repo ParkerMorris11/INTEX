@@ -1,4 +1,8 @@
 'use strict';
+// Transactional outbox for inquiry emails. enqueue() writes the email_outbox row in the same
+// transaction as the inquiry, and dispatch() sends it later. A crash or an SES outage can therefore
+// never lose a receipt or staff alert, and the contact form never waits on email. event_key is unique,
+// so queueing the same event twice is a no-op.
 const db = require('../config/db');
 const email = require('./email');
 const staff = require('./crmStaff');
@@ -20,11 +24,16 @@ async function enqueue(client, inquiryId, { receipt = true } = {}) {
     [i.id,i.owner_user_id,user.rows[0].email,'inquiry:' + i.id + ':owner:' + i.owner_assignment_version]);
   }
 }
+// When an inquiry is reassigned, unsent alerts addressed to the previous owner are cancelled so that
+// person isn't emailed about a case that is no longer theirs.
 async function cancelOldOwners(client, inquiryId) {
   await client.query(`UPDATE email_outbox SET state='cancelled',lease_until=NULL,lease_token=NULL,
     last_safe_error='ownership_changed' WHERE inquiry_id=$1 AND message_kind='owner_alert'
     AND state IN ('pending','failed','simulated','sending')`, [inquiryId]);
 }
+// Leases one due job. SKIP LOCKED lets several dispatchers run at once without blocking each other or
+// taking the same row. The 60-second lease means a crashed worker's job becomes claimable again, and
+// after 6 attempts an expired lease marks the job failed instead of retrying forever.
 async function claim(jobId) {
   return db.withTransaction(async client => {
     await client.query("SET LOCAL lock_timeout='3s'");
@@ -56,6 +65,9 @@ async function deliver(job, transport) {
       AND lease_token=$2 AND lease_until>clock_timestamp() FOR UPDATE`, [job.id,job.lease_token]);
     if (!row.rowCount || !inquiry.rowCount) return 'skipped';
     const i = inquiry.rows[0];
+    // Re-check just before sending: skip the email if the inquiry became suspected spam, the contact's
+    // email changed, or the owner changed or lost CRM access since the job was queued. Such jobs are
+    // cancelled, not sent.
     let stale = i.is_spam_suspected || (job.message_kind === 'receipt' && i.contact_email !== job.recipient_email);
     if (job.message_kind === 'owner_alert') {
       stale = stale || i.owner_user_id !== job.owner_user_id || !await staff.eligible(client,job.owner_user_id);
@@ -74,6 +86,9 @@ async function deliver(job, transport) {
     } catch {
       outcome = { sent:false,mode:'error' };
     }
+    // Only a real SES acceptance counts as accepted. mode "log" means SES isn't configured: it is
+    // recorded as simulated, which is safe in development and never retried. Anything else is failed
+    // and retried with backoff (30 seconds doubling per attempt, capped at an hour, up to 6 attempts).
     const accepted = outcome && outcome.sent === true && outcome.mode === 'ses';
     const simulated = outcome && outcome.mode === 'log';
     const state = accepted ? 'accepted' : simulated ? 'simulated' : 'failed';
@@ -91,6 +106,8 @@ async function deliver(job, transport) {
     return state;
   });
 }
+// Sends up to `limit` jobs (1 to 50, default 20) per call, or just one job when jobId is given, so a
+// single invocation stays short.
 async function dispatch({ limit = 20, jobId = null, transport = email } = {}) {
   const count = Math.min(50,Math.max(1,Number(limit) || 20));
   const outcomes = [];

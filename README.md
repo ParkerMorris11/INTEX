@@ -225,6 +225,7 @@ README.md  AGENTS.md  CLAUDE.md  context.md
 .github/                  PR template + CI workflow (check on PRs into main)
 scripts/
   make-submission-zip.sh  builds the IS 403 code ZIP from a committed ref
+brand/                    SR&C brand package (logos svg/png/pdf, favicons, dev-kit, source); lands in /brand/ of the ZIP
 app/                      the one Express app (Beanstalk deploys this folder)
   server.js  Procfile  package.json  .nvmrc  .env.example  README.md
   src/

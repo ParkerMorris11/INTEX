@@ -9,9 +9,13 @@ const cmsSections = require('../../services/cmsSections');
 // Staff pages for business profiles. A draft stays off the public site until someone publishes it.
 module.exports = function cmsBusinessesRouter({ flash, notFound }) {
   const router = express.Router();
+  // Two levels: cms:edit can create profiles and save drafts; cms:publish is also needed to publish,
+  // unpublish and roll back. Either permission opens the list, preview and history pages.
   const canAccessCms = requirePermission('cms:edit', 'cms:publish');
 
-  // Turns a known problem into a page the staff person can read.
+  // Turns the service layer's BusinessError into the right response: 404 page, 409 conflict page, 403
+  // page. Other validation errors flash a message and redirect back. Anything unexpected is re-thrown
+  // for the global error handler.
   function handleError(req, res, err, fallback = '/admin/businesses') {
     if (err instanceof cmsBusinesses.BusinessError) {
       if (err.status === 404) return notFound(res, err.message);
@@ -66,7 +70,8 @@ module.exports = function cmsBusinessesRouter({ flash, notFound }) {
     }
   });
 
-  // Shows the profile the way the public site would, before it is published.
+  // Preview renders the draft columns, which the public site never reads. no-store so a stale preview
+  // isn't cached.
   router.get('/businesses/:id/preview', canAccessCms, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
@@ -143,7 +148,8 @@ module.exports = function cmsBusinessesRouter({ flash, notFound }) {
     }
   });
 
-  // Removes the profile.
+  // Open to either CMS permission, but deleting a profile that is already public needs cms:publish.
+  // The route passes canPublish and the service enforces it.
   router.post('/businesses/:id/delete', canAccessCms, async (req, res, next) => {
     try {
       const canPublish = Boolean(res.locals.can && res.locals.can('cms:publish'));

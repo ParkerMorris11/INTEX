@@ -18,10 +18,11 @@
 // v13: empty-state cards and photo dropzone styles.
 // v4: safe update (no unconditional skipWaiting), no-CSRF login offline fallback.
 // v15: PERF-03 metadata-only photo reads in db.js, sync.js, app.js.
-const CACHE_VERSION = 'srca-field-v16';
+const CACHE_VERSION = 'srca-field-v20';
 const SHELL = [
   '/field/',
   '/field/css/field.css',
+  '/field/css/field-login.css',
   '/field/js/app.js',
   '/field/js/db.js',
   '/field/js/sync.js',

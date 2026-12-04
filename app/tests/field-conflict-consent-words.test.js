@@ -24,7 +24,7 @@ test('consent card: plain words, "they said yes" first and "not asked yet" last,
   const f = read('js/form.js');
   assert.doesNotMatch(f, /identifiable|\(UTC\)|upload privately|Permission was given just now/);
   assert.match(f, /Group photos stay private until staff check that everyone in the photo said yes\./);
-  const yes = f.indexOf('I asked, and they said yes');
+  const yes = f.indexOf('They said yes. SR&C may use this photo.');
   const notYet = f.indexOf('I have not asked yet');
   assert.ok(yes > 0 && notYet > yes, 'the escape hatch comes after the yes box');
   assert.match(f, /Date\.parse\(consentTime\.value\)/);

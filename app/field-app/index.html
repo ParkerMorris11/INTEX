@@ -10,8 +10,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SR&amp;C Field</title>
-  <meta name="theme-color" content="#0E3D28">
-  <meta name="description" content="SR&C field staff app: record WASH, school, household and business entries offline.">
+  <meta name="theme-color" content="#0B1E1B">
+  <meta name="description" content="SR&amp;C field app. Save WASH and school work on your phone.">
   <link rel="manifest" href="/field/manifest.webmanifest">
   <link rel="icon" href="/field/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/field/icons/icon-192.png">
@@ -29,7 +29,7 @@
       <button id="sync-btn" class="btn sync" type="button">Send now</button>
       <!-- Three-line menu: scrolls to the menu at the bottom. A button, not a #link,
            so it never changes screen (that would throw away a half-filled form). -->
-      <button id="menu-btn" class="menu-btn" type="button" aria-label="Menu" aria-controls="menu"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button id="menu-btn" class="menu-btn" type="button" aria-controls="menu"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="menu-label">Menu</span></button>
     </div>
   </header>
   <!-- "3 entries waiting" strip. Announced to screen readers. -->
@@ -46,14 +46,14 @@
     <h2>Menu</h2>
     <label class="check">
       <input id="wifi-only" type="checkbox">
-      <span>Only send on Wi-Fi (saves phone data)</span>
+      <span>Send on Wi Fi only. Saves data.</span>
     </label>
     <details class="help-box">
       <summary>Help</summary>
       <ol>
-        <li>Your work is saved on this phone first. You do not need internet to save.</li>
-        <li>When you have internet, tap "Send now".</li>
-        <li>"Please fix this one" means a leader sent it back. Tap it and read the note.</li>
+        <li>Work saves on your phone first. No net needed.</li>
+        <li>When you have net, tap "Send now".</li>
+        <li>Please fix this one means a leader sent it back. Read the note.</li>
         <li>Stuck? Ask your leader.</li>
       </ol>
     </details>

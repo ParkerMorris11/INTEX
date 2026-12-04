@@ -69,6 +69,24 @@ test('/field CSP stays strict', async () => {
 // /field/, so a page served at /field would not be controlled by it (no offline
 // reload, no background sync messages). Do not serve the shell at /field unless
 // the scope and every sign-in link move together (needs Parker's OK).
+test('/field/login uses field CSP and loads no Google Fonts', async () => {
+  const page = await anon.get('/field/login');
+  assert.equal(page.status, 200);
+  const csp = page.headers.get('content-security-policy') || '';
+  assert.equal(directive(csp, 'font-src'), "font-src 'none'");
+  assert.doesNotMatch(csp, /fonts\.googleapis|fonts\.gstatic/i);
+  assert.doesNotMatch(page.text, /fonts\.googleapis|fonts\.gstatic|@font-face/i);
+  assert.match(page.text, /\/field\/css\/field-login\.css/);
+  assert.match(page.text, /\/img\/brand\/srca-logo-on-forest\.svg/);
+});
+
+test('staff /login still uses the simple fieldLogin layout (no brand side panel)', async () => {
+  const page = await anon.get('/login');
+  assert.equal(page.status, 200);
+  assert.doesNotMatch(page.text, /login-brand-panel/);
+  assert.match(page.text, /Staff sign in/);
+});
+
 test('/field redirects to /field/ so the shell stays inside the service worker scope', async () => {
   const bare = await anon.get('/field');
   assert.equal(bare.status, 301);

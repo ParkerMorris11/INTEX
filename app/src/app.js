@@ -83,7 +83,7 @@ app.use(
         // removing it breaks these inline styles (inventory, AWS-12):
         //   - style="" attributes: public/businesses.ejs (1). home, about, get-involved,
         //     involve-form, contact and pillar have none now.
-        //   - <style> block: layouts/fieldLogin-top.ejs
+        //   - public/js/map.js legend style="" (field login uses /field/css/field-login.css)
         //   - public/js/map.js builds the map legend with style="" via innerHTML
         // Move those into /css files first, then drop 'unsafe-inline' in its own slice.
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdnjs.cloudflare.com'],
@@ -206,28 +206,10 @@ app.use('/public', express.static(publicDir, staticOptions));
 // The field PWA. The app shell is public on purpose: it must open offline.
 // Its data only comes from /api/field, which requires a login.
 //
-// The field files get their own, stricter CSP than the rest of the site: no
-// CDNs, no web fonts, no inline styles. The PWA has to stay under 300 KB on
-// prepaid phone data, and this makes it impossible to quietly add a heavy
-// library or font to it later. (The light /field/login page is an EJS page
-// from routes/auth and keeps the normal CSP.) The same header also governs the
-// service worker, since sw.js is served from here.
-const FIELD_CSP = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "font-src 'none'",
-  // data:/blob: = photo previews made on the phone; S3 = uploaded photos.
-  ["img-src 'self' data: blob: https://*.amazonaws.com", ...env.CSP_EXTRA_IMG_SRC].join(' '),
-  // S3 presigned uploads go straight from the phone to the bucket.
-  ["connect-src 'self' https://*.amazonaws.com", ...env.CSP_EXTRA_CONNECT_SRC].join(' '),
-  "worker-src 'self'",
-  "manifest-src 'self'",
-  "object-src 'none'",
-  "frame-ancestors 'none'",
-  "form-action 'self'",
-  "base-uri 'self'",
-].join('; ');
+// The field files get their own, stricter CSP (see middleware/fieldCsp.js): no
+// CDNs, no web fonts, no inline styles. /field/login uses the same CSP via the
+// auth router. The header also governs the service worker, since sw.js is served from here.
+const { FIELD_CSP } = require('./middleware/fieldCsp');
 
 app.use(
   '/field',

@@ -9,8 +9,59 @@
   }
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.querySelectorAll("video").forEach(function (video) {
-    if (reduced) video.pause();
+  document.querySelectorAll("video.hero-bg").forEach(function (video) {
+    if (reduced) {
+      video.pause();
+      return;
+    }
+    /* iOS ignores <source media>, so a phone keeps the desktop file and the
+       built-in play control does nothing. Choose one file, then start it from
+       a real tap: autoplay is often blocked on a phone. */
+    var sources = video.querySelectorAll("source");
+    var wide = window.matchMedia("(min-width: 900px)").matches;
+    var chosen = "";
+    for (var i = 0; i < sources.length; i++) {
+      var media = sources[i].getAttribute("media");
+      var src = sources[i].getAttribute("src");
+      if (!src) continue;
+      if (wide && media) chosen = src;
+      if (!wide && !media) chosen = src;
+    }
+    if (!chosen && sources.length) chosen = sources[sources.length - 1].getAttribute("src") || "";
+    if (chosen) {
+      while (video.firstChild) video.removeChild(video.firstChild);
+      video.src = chosen;
+    }
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
+
+    var btn = video.parentElement ? video.parentElement.querySelector(".hero-play") : null;
+    function showBtn() { if (btn) btn.hidden = false; }
+    function hideBtn() { if (btn) btn.hidden = true; }
+    function start() {
+      video.muted = true;
+      video.playsInline = true;
+      var pending = video.play();
+      if (pending && typeof pending.then === "function") {
+        pending.then(function () {
+          if (video.paused) showBtn();
+          else hideBtn();
+        }).catch(showBtn);
+        return;
+      }
+      if (video.paused) showBtn();
+      else hideBtn();
+    }
+    video.addEventListener("playing", hideBtn);
+    if (btn) btn.addEventListener("click", start);
+    start();
+    /* Some phones never reject play() and never start. Show the button anyway. */
+    window.setTimeout(function () {
+      if (video.paused) showBtn();
+    }, 800);
   });
 
   document.querySelectorAll("[data-reveal]").forEach(function (el) {

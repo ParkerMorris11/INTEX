@@ -7,11 +7,13 @@
   "any type", a specific pillar beats "any pillar", then lower priority wins.
 %>
 <%
+  // Turns a code into a title with spaces.
   function titleWords(s) {
     return String(s || '')
       .replace(/_/g, ' ')
       .replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
   }
+  // Turns a short code into words a person can read.
   function label(t) {
     if (!t) return 'Any';
     if (t === 'volunteer_mentor') return 'Volunteer / Mentor';

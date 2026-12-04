@@ -960,6 +960,58 @@ body.involve {
 }
 .consent input { margin-top: 3px; accent-color: var(--lime); }
 .signin-note { margin: 0; color: var(--muted-ink); font-size: 14px; font-weight: 400; }
+/* One staff form. Password is a solid white box, not sand on sand. */
+.signin-form {
+  grid-template-columns: minmax(0, 28rem);
+  justify-content: start;
+  width: min(28rem, 100%);
+  margin-right: auto;
+}
+.signin-form .involve-fields h1 { font-size: clamp(32px, 4vw, 44px); margin: 0 0 8px; }
+.signin-form .lede { margin: 0 0 4px; max-width: none; }
+.signin-form input[type="email"],
+.signin-form input[type="password"] {
+  background: #ffffff;
+  border: 2px solid #0b1e1b;
+  color: #0b1e1b;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.signin-form .field-link { margin: 4px 0 0; font-size: 15px; }
+.signin-form .field-link a { color: var(--lime); text-decoration: underline; text-underline-offset: 3px; }
+/* Footer columns grow or wrap. Labels are never cut off. */
+.signin-foot {
+  background: var(--ink);
+  color: #f4f1e8;
+  overflow: visible;
+}
+.signin-foot .wrap { width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding: 28px 0 36px; }
+.signin-foot-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 20px 32px;
+}
+.signin-foot h2 {
+  margin: 0 0 8px;
+  max-width: none;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #d7e8d4;
+}
+.signin-foot ul { list-style: none; margin: 0; padding: 0; }
+.signin-foot a {
+  display: inline-block;
+  max-width: 100%;
+  padding: 6px 0;
+  color: #f4f1e8;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.signin-foot a:hover { color: #fff; }
 .access-note { grid-column: 1 / -1; margin: 4px 0 0; color: var(--muted-ink); font-size: 14px; }
 .involve-foot { padding: 0; }
 
@@ -1049,6 +1101,17 @@ body.field-app { background: var(--ink); min-height: 100dvh; }
 @media (max-width: 980px) {
   .involve-main { align-items: start; width: min(1120px, calc(100% - 32px)); padding-top: 96px; }
   .involve-board, .involve-fields .field-row { grid-template-columns: 1fr; }
+}
+/* Staff preview: the form sits in the vertical middle of the left half. */
+body.involve:has(.signin-form) .involve-main {
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  margin: 0;
+  padding: 32px 24px 32px max(24px, 6vw);
+}
+@media (min-width: 900px) {
+  body.involve:has(.signin-form) .signin-form { width: min(28rem, 42vw); }
 }
 
 .hero-bg {

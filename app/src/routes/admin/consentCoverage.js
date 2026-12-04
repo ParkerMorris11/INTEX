@@ -1,4 +1,5 @@
 'use strict';
+// Pages that record permission before a story or photo can be public. A child needs a grown-up's yes.
 const express=require('express');
 const {randomUUID,createHash}=require('crypto');
 const db=require('../../config/db');
@@ -16,10 +17,12 @@ const wrap=fn=>async(req,res,next)=>{try{res.set('Cache-Control','no-store');awa
 }};
 const uses=['website_and_donor_reports','donor_reports_only','internal_only'];
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
+// Checks a text box and trims it. Too long, or empty when required, is rejected.
 function text(value,max,required=false){
  if(typeof value!=='string'||value.trim().length>max||required&&!value.trim())throw new Problem(400,'Check required fields and their lengths.');
  return value.trim()||null;
 }
+// Checks the time permission was given. It must be a real time, and not in the future.
 function givenAt(value){
  if(typeof value!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d{1,3})?)?Z?$/.test(value))throw new Problem(400,'Enter when consent was given, in UTC.');
  const stamp=Date.parse(value.endsWith('Z')?value:value+'Z');
@@ -27,6 +30,7 @@ function givenAt(value){
    ||new Date(stamp).toISOString().slice(0,10)!==value.slice(0,10))throw new Problem(400,'Consent time must be a valid date, not in the future.');
  return new Date(stamp).toISOString();
 }
+// Loads the story or photo this page is about.
 async function target(client,kind,value,lock=false){
  const targetId=id(value);if(!targetId||!['media','stories'].includes(kind))throw new Problem(404,'Story or media not found.');
  let r;
@@ -36,9 +40,11 @@ async function target(client,kind,value,lock=false){
  if(!r.rowCount)throw new Problem(404,'Story or media not found.');
  return {...r.rows[0],entryId:kind==='stories'?targetId:null,mediaId:kind==='media'?targetId:null,kind};
 }
+// Loads the coverage row for that story or photo, if we have one.
 async function loadItem(client,t,lock=false){
  return(await client.query('SELECT * FROM consent_items WHERE field_entry_id IS NOT DISTINCT FROM $1::int AND media_id IS NOT DISTINCT FROM $2::int'+(lock?' FOR UPDATE':''),[t.entryId,t.mediaId])).rows[0]||null;
 }
+// Lists permission records that belong to this story or photo.
 async function privateRecords(client,t,{ids=null,page=1}={}){
  return(await client.query(`SELECT cr.*,u.full_name AS recorder FROM consent_records cr JOIN users u ON u.id=cr.recorded_by
    WHERE (($1::int IS NOT NULL AND (cr.media_id=$1 OR cr.media_id IS NULL AND cr.field_entry_id=$2))
@@ -46,15 +52,18 @@ async function privateRecords(client,t,{ids=null,page=1}={}){
      AND ($3::int[] IS NULL OR cr.id=ANY($3))
    ORDER BY cr.recorded_at DESC,cr.id DESC LIMIT $4 OFFSET $5`,[t.mediaId,t.source_entry_id,ids,ids?501:21,ids?0:(page-1)*20])).rows;
 }
+// Takes the story or photo off the public site until coverage is checked again.
 async function hide(client,t){
  if(t.mediaId)await client.query('UPDATE media_assets SET is_public=FALSE,public_url=NULL WHERE id=$1',[t.mediaId]);
  else await client.query('UPDATE field_entries SET is_public=FALSE WHERE id=$1',[t.entryId]);
 }
+// The start page. A search jumps to one story or photo.
 router.get('/consent/coverage',requirePermission('consent:manage'),wrap(async(req,res)=>{
  if(req.query.id||req.query.kind){if(!id(req.query.id)||!['media','stories'].includes(req.query.kind))throw new Problem(400,'Choose a photo/media ID or story entry ID.');
  return res.redirect(303,'/admin/consent/coverage/'+req.query.kind+'/'+req.query.id);}
  res.render('admin/consent-coverage',{title:'Consent coverage',target:null});
 }));
+// One story or photo, with its permission records.
 router.get('/consent/coverage/:kind/:id',requirePermission('consent:manage'),wrap(async(req,res)=>{
  const t=await target(db,req.params.kind,req.params.id);
  const ci=await loadItem(db,t);
@@ -70,11 +79,13 @@ router.get('/consent/coverage/:kind/:id',requirePermission('consent:manage'),wra
    moreRecords:records.length>20,recordPage,selected,selectedElsewhere:selected.filter(cid=>!records.slice(0,20).some(cr=>cr.id===cid)),
    history:history.slice(0,20),moreHistory:history.length>20,historyPage,ready,eventKey:randomUUID(),uses});
 }));
+// One saved permission record.
 router.get('/consent/records/:id',requirePermission('consent:manage'),wrap(async(req,res)=>{
  const r=await db.query(`SELECT cr.*,u.full_name AS recorder FROM consent_records cr JOIN users u ON u.id=cr.recorded_by WHERE cr.id=$1`,[id(req.params.id)||null]);
  if(!r.rowCount)throw new Problem(404,'Consent record not found.');
  res.render('admin/consent-record',{title:'Consent record',record:r.rows[0]});
 }));
+// Saves a new permission. The same form cannot be saved twice.
 router.post('/consent/coverage/:kind/:id/record',requirePermission('consent:manage'),wrap(async(req,res)=>{
  const b=req.body,name=text(b.person_name,150,true),method=text(b.consent_method,100,true);
  const minor=b.is_minor==='on',guardian=text(b.guardian_name||'',150),relationship=text(b.guardian_relationship||'',80);
@@ -104,6 +115,7 @@ router.post('/consent/coverage/:kind/:id/record',requirePermission('consent:mana
  });
  res.redirect(303,'/admin/consent/coverage/'+req.params.kind+'/'+req.params.id);
 }));
+// A person confirms who is in the photo or story. It stays private until that check passes.
 router.post('/consent/coverage/:kind/:id/verify',requirePermission('consent:manage'),wrap(async(req,res)=>{
  const b=req.body,classification=b.classification;
  if(!['person','non_person'].includes(classification)||b.all_people_covered!=='on')throw new Problem(400,'Classify the item and explicitly confirm complete coverage.');

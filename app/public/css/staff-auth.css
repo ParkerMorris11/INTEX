@@ -36,12 +36,27 @@
 }
 .skip:focus { transform: none; }
 
-.auth { min-height: 100vh; display: flex; flex-direction: column; background: var(--sand); }
+/* Logo, title, fields, and button are one block in the middle of the page.
+   The photo is only a thin edge, so it does not shove the block left.
+   Tall MFA pages can still scroll. */
+.auth {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--sand);
+}
 
 .auth-panel {
-  position: relative;
-  flex: 0 0 180px;
-  height: 180px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 72px;
+  height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
   overflow: hidden;
   background: var(--forest);
 }
@@ -55,17 +70,23 @@
 }
 
 .auth-form {
-  flex: 1 1 auto;
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: safe center;
+  align-items: center;
   gap: 28px;
-  width: 100%;
-  padding: 28px 20px 36px;
+  width: min(560px, calc(100% - 48px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: 32px 0 40px;
 }
 
-.brand { display: block; align-self: flex-start; text-decoration: none; }
-.brand img { display: block; width: min(280px, 78vw); height: auto; }
+/* The lockup stays large and is centered with the form under it. */
+.brand { display: block; align-self: center; width: min(560px, 100%); text-decoration: none; }
+.brand img { display: block; width: 100%; height: auto; }
 
 .auth-main { width: 100%; max-width: 440px; }
 
@@ -89,10 +110,14 @@ input[type="text"] {
   padding: 12px;
   font: inherit;
   font-size: 17px;
-  color: var(--ink);
-  background: var(--white);
-  border: 1px solid var(--line);
+  color: #0B1E1B;
+  -webkit-text-fill-color: #0B1E1B;
+  background: #ffffff;
+  border: 2px solid #0B1E1B;
   border-radius: 12px;
+  opacity: 1;
+  -webkit-appearance: none;
+  appearance: none;
 }
 input:focus {
   outline: 3px solid var(--leaf);
@@ -157,8 +182,27 @@ code {
 details { margin-top: 8px; font-size: 0.9rem; }
 summary { cursor: pointer; font-weight: 650; color: var(--forest); }
 
-.pw-wrap { position: relative; }
-.pw-wrap input { padding-right: 76px; }
+/* One solid box. The Show control sits inside it and does not wash the field out. */
+.pw-wrap {
+  position: relative;
+  background: #ffffff;
+  border: 2px solid #0B1E1B;
+  border-radius: 12px;
+}
+.pw-wrap input {
+  padding-right: 76px;
+  border: 0;
+  background: #ffffff;
+  color: #0B1E1B;
+  -webkit-text-fill-color: #0B1E1B;
+  box-shadow: none;
+}
+.pw-wrap:focus-within {
+  outline: 3px solid var(--leaf);
+  outline-offset: 1px;
+  border-color: var(--leaf);
+}
+.pw-wrap input:focus { outline: none; }
 .reveal {
   position: absolute;
   top: 4px;
@@ -223,11 +267,12 @@ summary { cursor: pointer; font-weight: 650; color: var(--forest); }
   pointer-events: none;
 }
 
-@media (min-width: 900px) {
-  .auth { flex-direction: row; }
-  .auth-panel { flex: 0 0 46%; height: auto; min-height: 100vh; }
-  .auth-form { justify-content: center; padding: 48px 64px; }
-  .brand img { width: 320px; }
+@media (max-width: 899px) {
+  /* A left rail would cover a centered block on a phone. */
+  .auth-panel { display: none; }
+}
+
+@media (min-width: 800px) {
   h1 { font-size: 2.15rem; }
 }
 
@@ -240,3 +285,37 @@ summary { cursor: pointer; font-weight: 650; color: var(--forest); }
 @media (prefers-reduced-motion: reduce) {
   .skip { transition: none; }
 }
+
+/* Forest footer. auto-fit keeps each label on its own line width, so nothing is clipped. */
+.staff-foot {
+  background: var(--forest);
+  color: var(--sand);
+  padding: 32px 20px 40px;
+}
+.staff-foot-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 24px 32px;
+  width: min(960px, 100%);
+  margin: 0 auto;
+}
+.staff-foot h2 {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pale);
+}
+.staff-foot ul { list-style: none; margin: 0; padding: 0; }
+.staff-foot a {
+  display: inline-block;
+  max-width: 100%;
+  padding: 6px 0;
+  color: var(--sand);
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.staff-foot a:hover { color: #ffffff; }

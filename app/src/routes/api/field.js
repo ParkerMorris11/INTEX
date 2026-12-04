@@ -14,6 +14,7 @@
  *   PUT  /entries/:id                 update — optimistic lock on version_number. On a clash the
  *                                     server keeps both versions in field_entry_conflicts and
  *                                     answers 409 with its copy
+ *   GET  /notes, PUT/DELETE /notes/:clientNoteId   private text notes (Notes tab); PUT is idempotent by the phone-made id
  *   POST /entries/:id/photos/presign  S3 presigned PUT, or tells the phone to upload directly
  *   POST /entries/:id/photos/complete record a photo the phone already PUT to S3
  *   POST /entries/:id/photos          direct multipart upload when there is no S3 bucket
@@ -107,6 +108,7 @@ const METRIC_COLUMNS = ['units_count', 'active_employees', 'hours_worked', 'mont
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+// Keeps only the numbers that belong to this kind of report.
 function cleanMetrics(type, raw) {
   const out = {};
   const src = raw && typeof raw === 'object' ? raw : {};
@@ -189,6 +191,7 @@ function cleanEntryInput(body, { requireConsent = true } = {}) {
   }
 
   if (errors.length) return { errors };
+  // Trims a text box and cuts it if it is too long.
   const text = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
   return {
     value: {
@@ -238,8 +241,10 @@ function isoDate(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+// Turns a database value into a number, or leaves it empty.
 const num = (v) => (v === null || v === undefined ? null : Number(v));
 
+// Shapes one saved report the way the phone expects it.
 function toApiEntry(row) {
   // Rebuild the phone's `details` object from the metric columns this type uses.
   const spec = ENTRY_TYPES[row.entry_type];
@@ -285,6 +290,7 @@ async function projectPillar(projectId) {
   return rows[0] ? rows[0].pillar_id : undefined;
 }
 
+// Loads one field report.
 async function loadEntry(id) {
   const { rows } = await db.query('SELECT * FROM field_entries WHERE id = $1', [id]);
   return rows[0] || null;
@@ -295,6 +301,7 @@ function canAccess(req, row) {
   return Number(row.recorded_by) === Number(req.user.id) || hasPermission(req.user, 'field:review_all');
 }
 
+// Turns a link id into a whole number, or nothing.
 function parseId(raw) {
   const id = Number(raw);
   return Number.isInteger(id) && id > 0 ? id : null;
@@ -314,6 +321,7 @@ router.get('/me', (req, res) => {
   });
 });
 
+// Lists for the phone's dropdowns. The phone keeps a copy for when it is offline.
 router.get('/reference-data', async (req, res, next) => {
   try {
     const [pillars, projects] = await Promise.all([
@@ -340,6 +348,7 @@ router.get('/reference-data', async (req, res, next) => {
   }
 });
 
+// This person's reports. A reviewer can ask for everyone's.
 router.get('/entries', async (req, res, next) => {
   try {
     // Field workers: always their own. Reviewers: everyone's, unless the phone asks ?mine=1.
@@ -417,13 +426,17 @@ router.get('/entries', async (req, res, next) => {
 // belongs to someone else (another tab signed in mid-sync on a shared phone),
 // refuse rather than file the entry under the wrong person.
 function wrongUser(req, res) {
-  const expected = req.body && req.body.expected_user_id;
-  if (expected === undefined || expected === null) return false;
-  if (Number(expected) === Number(req.user.id)) return false;
+  // The id can also come in a header (X-Expected-User-Id), because some phone
+  // networks strip the body of a DELETE. Both are checked when both are sent.
+  const sent = [req.body && req.body.expected_user_id, req.get('x-expected-user-id')]
+    .filter((v) => v !== undefined && v !== null && v !== '');
+  if (!sent.length) return false;
+  if (sent.every((v) => Number(v) === Number(req.user.id))) return false;
   res.status(409).json({ error: 'wrong_user', message: 'Signed in as a different user. Sign in again to send this entry.' });
   return true;
 }
 
+// Saves a new report. Sending the same one again does not make a second copy.
 router.post('/entries', requirePermission('field:submit_own'), async (req, res, next) => {
   try {
     if (wrongUser(req, res)) return undefined;
@@ -508,6 +521,7 @@ function phonePayload(body) {
  */
 function entryChanges(before, after) {
   const changes = {};
+  // True when two values read the same, even if one was empty.
   const same = (a, b) => String(a ?? '') === String(b ?? '');
   for (const k of ['entry_type', 'project_id', 'entry_date', 'people_served']) {
     if (!same(before[k], after[k])) changes[k] = { from: before[k], to: after[k] };
@@ -532,6 +546,7 @@ async function resolveOpenConflicts(runner, entryId, userId, resolution) {
   return rowCount;
 }
 
+// Updates a report. If the office copy changed too, both copies are kept.
 router.put('/entries/:id', requirePermission('field:submit_own'), async (req, res, next) => {
   let client = null;
   try {
@@ -717,8 +732,122 @@ async function photoPreflight(req, res) {
   return { id, photoUuid: b.photo_uuid, contentType };
 }
 
+// A short photo caption, or nothing.
 const caption = (b) => (b && typeof b.caption === 'string' && b.caption.trim() ? b.caption.trim().slice(0, 300) : null);
 
+// ---------------------------------------------------------------------------
+// Notes (the Notes tab). Plain text, private to the worker who wrote them.
+// The phone makes client_note_id, so PUT is a safe retry: same id = same row.
+// A delete keeps a blank row so a late retry cannot bring the note back.
+// The text of a note is never written to the audit log (it can name people).
+// ---------------------------------------------------------------------------
+const NOTE_MAX = 2000;
+
+// Shapes one note the way the phone expects it.
+function toApiNote(r) {
+  return {
+    client_note_id: r.client_note_id,
+    body: r.body,
+    entry_id: r.entry_id,
+    recorded_at: r.recorded_at,
+    updated_at: r.updated_at,
+  };
+}
+
+// This person's private notes.
+router.get('/notes', requirePermission('field:submit_own'), async (req, res, next) => {
+  try {
+    const { rows } = await db.query(
+      `SELECT * FROM field_notes
+        WHERE recorded_by = $1 AND deleted_at IS NULL
+        ORDER BY recorded_at DESC LIMIT 300`,
+      [req.user.id]
+    );
+    // user_id lets the phone refuse a list that belongs to a different account than the one it synced for.
+    res.json({ user_id: req.user.id, notes: rows.map(toApiNote) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Saves a note. The same phone id updates the same note.
+router.put('/notes/:clientNoteId', requirePermission('field:submit_own'), async (req, res, next) => {
+  try {
+    if (wrongUser(req, res)) return undefined;
+    const csid = req.params.clientNoteId;
+    if (!UUID_RE.test(csid)) return res.status(400).json({ error: 'validation', messages: ['Bad note id.'] });
+    const body = typeof (req.body && req.body.body) === 'string' ? req.body.body.trim() : '';
+    if (!body) return res.status(400).json({ error: 'validation', messages: ['Write something first.'] });
+    if (body.length > NOTE_MAX) {
+      return res.status(400).json({ error: 'validation', messages: [`Notes can be ${NOTE_MAX} letters at most.`] });
+    }
+    let entryId = null;
+    const rawEntry = req.body.entry_id;
+    if (rawEntry !== undefined && rawEntry !== null) {
+      entryId = parseId(rawEntry);
+      const entry = entryId && (await db.query('SELECT id, recorded_by FROM field_entries WHERE id = $1', [entryId])).rows[0];
+      if (!entry || !canAccess(req, entry)) {
+        return res.status(400).json({ error: 'validation', messages: ['That entry was not found.'] });
+      }
+    }
+    const when = Date.parse(req.body.recorded_at);
+    const recordedAt = Number.isFinite(when) && when <= Date.now() + 86400000 ? new Date(when).toISOString() : new Date().toISOString();
+
+    const ct = Date.parse(req.body.client_updated_at);
+    const clientAt = Number.isFinite(ct) && ct <= Date.now() + 86400000 ? new Date(ct).toISOString() : new Date().toISOString();
+
+    // An older queued write (smaller client_updated_at) never replaces a newer one.
+    const { rows } = await db.query(
+      `INSERT INTO field_notes (client_note_id, recorded_by, entry_id, body, recorded_at, client_updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (client_note_id) DO UPDATE
+          SET body = EXCLUDED.body, entry_id = EXCLUDED.entry_id,
+              client_updated_at = EXCLUDED.client_updated_at, updated_at = NOW()
+        WHERE field_notes.recorded_by = $2 AND field_notes.deleted_at IS NULL
+          AND (field_notes.client_updated_at IS NULL OR EXCLUDED.client_updated_at >= field_notes.client_updated_at)
+       RETURNING *, (xmax = 0) AS inserted`,
+      [csid, req.user.id, entryId, body, recordedAt, clientAt]
+    );
+    if (!rows[0]) {
+      const cur = (await db.query('SELECT recorded_by, deleted_at FROM field_notes WHERE client_note_id = $1', [csid])).rows[0];
+      if (cur && Number(cur.recorded_by) !== Number(req.user.id)) {
+        return res.status(403).json({ error: 'not_owner', message: 'This note belongs to another user.' });
+      }
+      if (cur && cur.deleted_at) return res.status(200).json({ deleted: true }); // deleted earlier: the retry is done
+      return res.status(200).json({ stale: true }); // a newer edit is already saved: this older retry is done
+    }
+    return res.status(rows[0].inserted ? 201 : 200).json({ note: toApiNote(rows[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Hides a note. A late retry cannot bring the words back.
+router.delete('/notes/:clientNoteId', requirePermission('field:submit_own'), async (req, res, next) => {
+  try {
+    if (wrongUser(req, res)) return undefined;
+    const csid = req.params.clientNoteId;
+    if (!UUID_RE.test(csid)) return res.status(400).json({ error: 'validation', messages: ['Bad note id.'] });
+    // Also writes a blank row when the server never saw the note, so a create
+    // that is still queued on a phone cannot bring it back after this delete.
+    const { rows } = await db.query(
+      `INSERT INTO field_notes (client_note_id, recorded_by, body, deleted_at)
+       VALUES ($1, $2, '', NOW())
+       ON CONFLICT (client_note_id) DO UPDATE
+          SET body = '', entry_id = NULL, deleted_at = COALESCE(field_notes.deleted_at, NOW()), updated_at = NOW()
+        WHERE field_notes.recorded_by = $2
+       RETURNING id`,
+      [csid, req.user.id]
+    );
+    if (!rows[0]) return res.status(403).json({ error: 'not_owner', message: 'This note belongs to another user.' });
+    await logAudit(req, 'FIELD_NOTE_DELETED', 'field_notes', rows[0].id, {});
+    res.json({ deleted: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Asks where to put a photo, or says to send the file straight to us.
 router.post('/entries/:id/photos/presign', requirePermission('field:submit_own'), async (req, res, next) => {
   try {
     const pre = await photoPreflight(req, res);
@@ -768,6 +897,7 @@ router.post('/entries/:id/photos/presign', requirePermission('field:submit_own')
   }
 });
 
+// Records a photo the phone already stored.
 router.post('/entries/:id/photos/complete', requirePermission('field:submit_own'), async (req, res, next) => {
   try {
     if (photos.storageMode() !== 's3') return res.status(400).json({ error: 'not_s3' });
@@ -813,6 +943,7 @@ router.post('/entries/:id/photos/complete', requirePermission('field:submit_own'
 
 // Direct upload (no S3 bucket). Multer is created lazily so S3 deployments never load it.
 let directUpload = null;
+// Takes a photo straight from the phone when we are not using outside storage.
 router.post(
   '/entries/:id/photos',
   requirePermission('field:submit_own'),

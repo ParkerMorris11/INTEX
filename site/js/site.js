@@ -120,8 +120,8 @@
   if (signin) {
     signin.addEventListener("submit", function (event) {
       event.preventDefault();
-      var picked = signin.querySelector("input[name=entry]:checked");
-      window.location.href = picked && picked.value === "field" ? "field.html" : "admin.html";
+      // Field staff use the plain link. This form only opens the staff screen.
+      window.location.href = "admin.html";
     });
   }
 

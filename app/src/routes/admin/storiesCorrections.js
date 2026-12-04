@@ -6,11 +6,13 @@ const { requirePermission } = require('../../middleware/permissions');
 const sc = require('../../services/storiesAndCorrections');
 const cmsSections = require('../../services/cmsSections');
 
+// Story drafts, and fixes to numbers that were already approved.
 module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
   const router = express.Router();
   const canAccessCms = requirePermission('cms:edit', 'cms:publish');
   const canProposeCorrection = requirePermission('field:review_all', 'cms:edit');
 
+  // Turns a known problem into a page the staff person can read.
   function handleError(req, res, err, fallback = '/admin/stories') {
     if (err instanceof sc.StoryCorrectionError) {
       if (err.status === 404) return notFound(res, err.message);
@@ -27,6 +29,7 @@ module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
     throw err;
   }
 
+  // The list of story drafts.
   router.get('/stories', canAccessCms, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
@@ -46,6 +49,7 @@ module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Saves story edits. The live site does not change yet.
   router.post('/stories/:entryId/draft', requirePermission('cms:edit'), async (req, res, next) => {
     try {
       await sc.saveStoryDraft(req, req.params.entryId, req.body);
@@ -56,6 +60,7 @@ module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Shows the story the way the public site would.
   router.get('/stories/:entryId/preview', canAccessCms, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
@@ -67,6 +72,7 @@ module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Older saved copies of this story.
   router.get('/stories/:entryId/history', canAccessCms, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
@@ -84,6 +90,7 @@ module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Puts the story on the public site.
   router.post('/stories/:entryId/publish', requirePermission('cms:publish'), async (req, res, next) => {
     try {
       await sc.publishStory(req, req.params.entryId, req.body);
@@ -94,6 +101,7 @@ module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Takes the story off the public site.
   router.post('/stories/:entryId/unpublish', requirePermission('cms:publish'), async (req, res, next) => {
     try {
       await sc.unpublishStory(req, req.params.entryId, req.body);
@@ -104,6 +112,7 @@ module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Puts an older story copy back.
   router.post('/stories/:entryId/rollback/:revisionId', requirePermission('cms:publish'), async (req, res, next) => {
     try {
       await sc.rollbackStory(req, req.params.entryId, req.params.revisionId, req.body);
@@ -129,6 +138,7 @@ module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Asks a leader to fix numbers on an approved report. The public numbers stay until they say yes.
   router.post('/review/:entryId/corrections', canProposeCorrection, async (req, res, next) => {
     try {
       await sc.proposeCorrection(req, req.params.entryId, req.body);
@@ -139,6 +149,7 @@ module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Accepts the fix. Public totals use the new numbers.
   router.post('/review/corrections/:correctionId/approve', requirePermission('field:review_all'), async (req, res, next) => {
     try {
       await sc.approveCorrection(req, req.params.correctionId);
@@ -149,6 +160,7 @@ module.exports = function storiesCorrectionsRouter({ flash, notFound }) {
     }
   });
 
+  // Sends the fix back. The live numbers stay as they were.
   router.post('/review/corrections/:correctionId/reject', requirePermission('field:review_all'), async (req, res, next) => {
     try {
       await sc.rejectCorrection(req, req.params.correctionId, req.body);

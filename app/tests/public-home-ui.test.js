@@ -24,6 +24,7 @@ test('lite home: 200, no video, no mp4, no media host, numbers and hero text pre
   assert.match(page.text, /<html[^>]*data-mode="lite"/);
   assert.doesNotMatch(page.text, /<video/i);
   assert.doesNotMatch(page.text, /\.mp4/i);
+  assert.doesNotMatch(page.text, /hero-play/, 'lite has no play control');
   assert.doesNotMatch(page.text, /media\.srca\.life/i);
   assert.doesNotMatch(page.text, /data-media-host/);
   assert.match(page.text, /<h1[^>]*id="hero-title"/);
@@ -60,6 +61,8 @@ test('light version: no web fonts, no hero picture; full version loads the fonts
   const full = (await h.client().get('/', { headers: { cookie: 'srca_mode=full' } })).text;
   assert.match(full, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com/);
   assert.ok(!full.includes('data-fonts='));
+  assert.match(full, /<button type="button" class="hero-play" hidden aria-label="Play video"><\/button>/);
+  assert.match(full, /hero-1080\.mp4/);
 });
 
 test('home uses the merged preview: hero, about, programs, stories, founders, FAQ', async () => {

@@ -28,10 +28,11 @@
     <% if (customHero) { %>
     <img class="hero-bg" src="/api/public/media/<%= hero.media_id %>" alt="<%= hero.media_alt || '' %>" />
     <% } else if (locals.siteMode !== 'lite') { %>
-    <video class="hero-bg" autoplay muted loop playsinline preload="auto" poster="/media/hero-poster.jpg" aria-hidden="true">
+    <video class="hero-bg" autoplay muted loop playsinline preload="metadata" poster="/media/hero-poster.jpg" aria-hidden="true">
       <source src="/media/hero-1440.mp4" media="(min-width: 900px)" type="video/mp4" />
       <source src="/media/hero-1080.mp4" type="video/mp4" />
     </video>
+    <button type="button" class="hero-play" hidden aria-label="Play video"></button>
     <% } else { %>
     <img class="hero-bg" src="/media/hero-poster.jpg" alt="" />
     <% } %>

@@ -18,14 +18,11 @@
        built-in play control does nothing. Choose one file, then start it from
        a real tap: autoplay is often blocked on a phone. */
     var sources = video.querySelectorAll("source");
-    var wide = window.matchMedia("(min-width: 900px)").matches;
     var chosen = "";
-    for (var i = 0; i < sources.length; i++) {
+    for (var i = 0; i < sources.length && !chosen; i++) {
       var media = sources[i].getAttribute("media");
       var src = sources[i].getAttribute("src");
-      if (!src) continue;
-      if (wide && media) chosen = src;
-      if (!wide && !media) chosen = src;
+      if (src && (!media || window.matchMedia(media).matches)) chosen = src;
     }
     if (!chosen && sources.length) chosen = sources[sources.length - 1].getAttribute("src") || "";
     if (chosen) {

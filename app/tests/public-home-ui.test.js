@@ -26,7 +26,7 @@ test('lite home: no big photo grid, no hero mp4, motion still included', async (
   assert.equal(lite.status, 200);
   assert.equal(full.status, 200);
   assert.match(lite.text, /data-mode="lite"/);
-  assert.match(full.text, /hero-1440\.mp4/, 'the full home still has the hero video');
+  assert.match(full.text, /hero-1440\.v2\.mp4/, 'the full home still has the hero video');
 
   const storyAt = lite.text.indexOf('class="story-row"');
   const afterGrid = lite.text.indexOf('id="need"');
@@ -97,10 +97,13 @@ test('light version: no web fonts, one small hero still; full version loads the 
   assert.match(full, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com/);
   assert.ok(!full.includes('data-fonts='));
   assert.match(full, /<button type="button" class="hero-play" hidden aria-label="Play video"><\/button>/);
-  assert.match(full, /hero-1080\.mp4/);
+  assert.match(full, /media\.srca\.life\/hero\/hero-1080\.v2\.mp4/);
+  assert.match(full, /media\.srca\.life\/hero\/hero-720\.v2\.mp4/);
+  assert.match(full, /poster="https:\/\/media\.srca\.life\/hero\/hero-poster\.v2\.jpg"/);
+  assert.match(full, /preload="metadata"/);
   assert.match(full, /\/js\/home-preview\.js/, 'full home keeps the same motion');
   assert.match(full, /\/photos\/hands-on\.webp/, 'full home keeps the photos');
-  assert.match(full, /hero-1440\.mp4/, 'full home keeps the hero video');
+  assert.match(full, /hero-1440\.v2\.mp4/, 'full home keeps the hero video');
 });
 
 test('home uses the merged preview: hero, about, programs, stories, founders, FAQ', async () => {

@@ -30,9 +30,10 @@
     <% if (customHero) { %>
     <img class="hero-bg" src="/api/public/media/<%= hero.media_id %>" alt="<%= hero.media_alt || '' %>" />
     <% } else if (locals.siteMode !== 'lite') { %>
-    <video class="hero-bg" autoplay muted loop playsinline preload="metadata" poster="/media/hero-poster.jpg" aria-hidden="true">
-      <source src="/media/hero-1440.mp4" media="(min-width: 900px)" type="video/mp4" />
-      <source src="/media/hero-1080.mp4" type="video/mp4" />
+    <video class="hero-bg" autoplay muted loop playsinline preload="metadata" poster="<%= locals.mediaHost || "https://media.srca.life" %>/hero/hero-poster.v2.jpg" aria-hidden="true">
+      <source src="<%= locals.mediaHost || "https://media.srca.life" %>/hero/hero-1440.v2.mp4" media="(min-width: 1600px)" type="video/mp4" />
+      <source src="<%= locals.mediaHost || "https://media.srca.life" %>/hero/hero-1080.v2.mp4" media="(min-width: 900px)" type="video/mp4" />
+      <source src="<%= locals.mediaHost || "https://media.srca.life" %>/hero/hero-720.v2.mp4" type="video/mp4" />
     </video>
     <button type="button" class="hero-play" hidden aria-label="Play video"></button>
     <% } else { %>

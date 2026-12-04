@@ -58,6 +58,9 @@ test('staff sign-in centers the logo and form in the left half', () => {
 
   assert.match(css, /background:\s*#ffffff/);
   assert.match(block(css, '.auth-form button:not(.reveal)'), /background:\s*var\(--leaf\)/);
+  assert.match(block(css, '.brand'), /width:\s*min\(560px,\s*100%\)/);
+  assert.match(block(css, '.brand img'), /width:\s*100%/);
+  assert.doesNotMatch(wide, /\.brand img\s*\{[^}]*width:\s*320px/);
 });
 
 test('field sign-in uses two even halves and centers the card with the lockup', () => {
@@ -73,6 +76,8 @@ test('field sign-in uses two even halves and centers the card with the lockup', 
   assert.match(wide, /\.login-form-wrap\s*\{[^}]*align-items:\s*center/);
   assert.doesNotMatch(wide, /order:\s*-1/);
   assert.doesNotMatch(wide, /max-width:\s*560px/);
+  assert.match(block(css, '.login-brand-logo'), /width:\s*min\(520px,\s*68%\)/);
+  assert.doesNotMatch(block(css, '.login-brand-logo'), /176px/);
 
   const password = block(css, 'body:has(#current_password) main');
   assert.match(password, /justify-content:\s*safe center/);

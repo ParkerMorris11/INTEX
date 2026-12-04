@@ -11,8 +11,9 @@ main { width:100%; max-width:400px; padding:24px 16px 40px; }
 .field-staff-login header { border-bottom:4px solid var(--leaf); }
 .login-shell { width:100%; flex:1; display:flex; flex-direction:column; align-items:stretch; min-height:calc(100dvh - 56px); }
 .login-brand-panel { display:none; background:var(--forest); color:var(--sand); padding:32px 24px; align-items:center; justify-content:center; text-align:center; gap:16px; }
-.login-brand-logo { width:min(176px, 80vw); height:auto; }
-.login-brand-lead { margin:0; font-size:18px; font-weight:600; max-width:22ch; color:var(--sand); }
+/* Large lockup so the forest half is not mostly empty around a small mark. */
+.login-brand-logo { width:min(520px, 68%); height:auto; }
+.login-brand-lead { margin:0; font-size:22px; font-weight:600; max-width:22ch; color:var(--sand); }
 .login-form-wrap { width:100%; flex:1; display:flex; flex-direction:column; align-items:flex-start; justify-content:safe center; padding:24px 16px 40px; min-height:calc(100dvh - 56px); }
 .login-form-wrap .card { width:min(400px, 100%); max-width:400px; }
 /* Change-password shares this file, not the 404 message page. */

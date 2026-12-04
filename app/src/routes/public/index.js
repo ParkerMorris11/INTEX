@@ -15,14 +15,12 @@
 //   - Copy is plain English at about a Grade 5-7 reading level.
 
 const express = require('express');
-const path = require('path');
 const db = require('../../config/db');
 const stats = require('../../services/stats');
 const stripe = require('../../services/stripe');
 const { getPublishedStories } = require('../../services/storiesAndCorrections');
-// Office email and phones. The strings live under docs/branding/, which the
-// scrubber already allows. The home view prints orgContact; it does not load it.
-const orgContact = require(path.join(__dirname, '../../../../docs/branding/org-public-contact.js'));
+// Office email and phones. Required from inside app/ so the deploy zip includes it.
+const orgContact = require('../../config/org-public-contact');
 
 const router = express.Router();
 

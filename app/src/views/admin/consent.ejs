@@ -3,6 +3,7 @@
   Consent records. Withdrawing is one click plus a confirm tick box (no
   JavaScript confirm dialog).
 %>
+<%# Turns a date into words people can read. %>
 <% function fmt(d) { return d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '–'; } %>
 <header class="page-head page-head-row">
   <div>

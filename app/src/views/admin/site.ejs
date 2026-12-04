@@ -7,7 +7,9 @@
     - "Unpublish" (cms:publish) removes live copy while keeping the draft.
     - "History" shows paginated snapshots with readable previews and restore.
 %>
+<%# Turns a date into words people can read. %>
 <% function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never'; }
+   // Turns a code into a title with spaces.
    function capWords(str) {
      return String(str || '').replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
    }

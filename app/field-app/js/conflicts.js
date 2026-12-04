@@ -20,6 +20,7 @@
 import { h, TYPES } from './form.js';
 import { serverToData } from './sync.js';
 
+// Turns a stored value into words for the compare table.
 function label(ref, key, value, data) {
   if (value === null || value === undefined || value === '') return '—';
   if (key === 'entry_type') return TYPES[value]?.label || value;
@@ -45,12 +46,14 @@ function rows(mine, theirs) {
   return [...base, ...detailRows];
 }
 
+// The value to compare for one row.
 function valueOf(data, key) {
   if (key === 'location') return `${data.latitude}|${data.longitude}|${data.location_note || ''}`;
   if (key.startsWith('details.')) return (data.details || {})[key.slice(8)];
   return data[key];
 }
 
+// Draws both copies. Rows that differ come first. The worker taps which one to keep.
 export function renderConflict(root, { entry, ref, onKeepMine, onUseServer, onBack }) {
   const mine = entry.data;
   const theirs = serverToData(entry.server_copy);

@@ -19,6 +19,7 @@ const FACTS = `SELECT p.slug AS pillar, ARRAY(SELECT s.support_key FROM inquiry_
 // Where the current text came from: the latest generate or discard event.
 const ORIGIN = `SELECT action_type, metadata_json AS meta FROM audit_logs WHERE target_table='inquiries' AND target_id=$1
  AND action_type IN ('AI_DRAFT_REPLY_GENERATED','AI_DRAFT_REPLY_DISCARDED') ORDER BY id DESC LIMIT 1`;
+// Stops the page if the inquiry is gone, or if the draft talks about money and this person cannot see money.
 function guard(row, req) {
   if (!row) throw drafts.problem(404, 'This inquiry no longer exists.');
   if (row.ai_draft_financial && !hasPermission(req.user, 'crm:view_financials')) {
@@ -48,11 +49,14 @@ async function aiNote(row) {
   if (meta.source === 'model') return 'suggestion';
   return meta.source === 'template' && meta.version === row.ai_draft_version ? 'fallback' : null;
 }
+// The first-reply draft. A person edits and approves it. It is never sent by itself.
 module.exports = function ({ canViewCrm, requireCrmEdit }) {
   const router = routerFactory();
+  // Draws the draft page, including whether the computer helped write the words.
   const render = async (res, row, edit, error) => res.render('admin/reply-draft', {
     title: 'First reply draft', draft: row, edit: edit === undefined ? row.ai_draft_reply || '' : edit, error,
     aiOn: await model.enabled(), aiNote: await aiNote(row) });
+  // Opens the draft. Nothing is sent.
   router.get('/crm/:id/draft-reply', canViewCrm, requireCrmEdit, async (req,res,next) => {
     if (!id(req.params.id)) return res.sendStatus(404);
     res.set('Cache-Control', 'no-store');
@@ -62,6 +66,7 @@ module.exports = function ({ canViewCrm, requireCrmEdit }) {
     } catch(err) { if (err.status) return res.status(err.status).render('admin/message', {
       title:'Draft unavailable',heading:'Draft unavailable',message:err.message }); next(err); }
   });
+  // Saves, approves, or throws away the draft. Two people cannot overwrite each other.
   router.post('/crm/:id/draft-reply', canViewCrm, requireCrmEdit, async (req,res,next) => {
     if (!id(req.params.id)) return res.sendStatus(404);
     res.set('Cache-Control', 'no-store');

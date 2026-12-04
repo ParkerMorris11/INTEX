@@ -15,6 +15,7 @@ const stats = require('../../services/stats');
 
 const router = express.Router();
 
+// Live home numbers from approved field reports only.
 router.get('/stats', async (req, res) => {
   try {
     const data = await stats.getHomeStats();
@@ -34,6 +35,7 @@ router.get('/stats', async (req, res) => {
   }
 });
 
+// Map pins for approved work. Family spots are rounded.
 router.get('/map', async (req, res) => {
   try {
     const pins = await stats.getMapPins();
@@ -59,6 +61,7 @@ router.get('/map', async (req, res) => {
 // ---------------------------------------------------------------------------
 const LOCAL_UPLOAD_DIR = path.join(__dirname, '..', '..', '..', 'uploads');
 
+// One public photo. Permission is checked again on every request.
 router.get('/media/:id', async (req, res) => {
   const id = Number.parseInt(req.params.id, 10);
   res.set('Cache-Control', 'no-store, max-age=0');

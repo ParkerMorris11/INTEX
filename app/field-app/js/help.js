@@ -44,6 +44,7 @@ export const HELP = [
     'Ask your leader. Tell them what you tapped and what you saw.']],
 ];
 
+// Draws the Help tab. The answers are on the phone, so they work with no internet.
 export function renderHelp(main) {
   main.replaceChildren(
     h('h2', {}, 'Help'),

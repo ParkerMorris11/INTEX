@@ -78,6 +78,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Try the network first. If the phone is offline, use the saved copy. A bad answer does not replace that copy.
 async function networkFirst(request, cacheKey) {
   const cache = await caches.open(CACHE_VERSION);
   try {

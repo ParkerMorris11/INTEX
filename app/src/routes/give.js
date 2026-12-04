@@ -19,6 +19,7 @@ const stats = require('../services/stats');
 const gifts = require('../services/gifts');
 
 const router = express.Router();
+// Sends a page error to the normal error handler instead of crashing.
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 // What a gift can be for. Keys come from the three pillars, plus "where it is needed most".
@@ -34,12 +35,15 @@ const PILLAR_BLURBS = {
   jobs: 'Creating steady work for local people, so families can earn a living close to home.',
 };
 
+// If the demo is off, these pages act like they are not here.
 router.use((req, res, next) => (stripe.isEnabled() ? next() : next('router')));
 
+// The site address Stripe should send the visitor back to.
 function baseUrl(req) {
   return (env.APP_BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
 }
 
+// The shared bits every demo gift page needs. The page says no real money moves.
 function pageLocals(extra) {
   return {
     heroHeader: true,
@@ -72,6 +76,7 @@ async function impactStrip() {
   }
 }
 
+// The demo gift page.
 router.get('/', wrap(async (req, res) => {
   const fund = Object.prototype.hasOwnProperty.call(FUNDS, req.query.fund) ? req.query.fund : 'general';
   res.set('X-Robots-Tag', 'noindex');
@@ -82,6 +87,7 @@ router.get('/', wrap(async (req, res) => {
   }));
 }));
 
+// Starts a test checkout and sends the visitor to Stripe's test page.
 router.post('/checkout', wrap(async (req, res) => {
   const body = req.body || {};
   const amountChoice = String(body.amount || '');
@@ -95,6 +101,7 @@ router.post('/checkout', wrap(async (req, res) => {
     ? stripe.parseDollars(custom)
     : (stripe.PRESETS.includes(Number(amountChoice)) ? Number(amountChoice) : null);
 
+  // Shows the form again with a plain error. Nothing was charged.
   const fail = (status, error) => {
     res.status(status).set('X-Robots-Tag', 'noindex');
     return res.render('public/give', pageLocals({ values, error }));
@@ -115,6 +122,7 @@ router.post('/checkout', wrap(async (req, res) => {
   return res.redirect(303, session.url);
 }));
 
+// Stripe sends the visitor back here. We show a thank-you and keep the test gift for staff.
 router.get('/thanks', wrap(async (req, res) => {
   let gift = null;
   try {

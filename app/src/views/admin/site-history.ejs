@@ -1,4 +1,6 @@
+<%# Older saved copies of one page section. Staff can put an old copy back. %>
 <%- include('../layouts/admin-top') %>
+<%# Turns a date into words people can read. %>
 <% function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'never'; } %>
 <header class="page-head page-head-row">
   <div>

@@ -4,8 +4,10 @@ const db = require('../../config/db');
 const { id } = require('../../services/crmStaff');
 const outbox = require('../../services/emailOutbox');
 const { logAudit } = require('../../middleware/audit');
+// Email status for one inquiry, and a way to try a failed send again.
 module.exports = function crmEmail({ canViewCrm,requireCrmEdit }) {
   const router=express.Router();
+  // Lists the emails we tried to send for this inquiry.
   router.get('/crm/:id/email',canViewCrm,async(req,res,next)=>{
     if (!id(req.params.id)) return res.sendStatus(404);
     try {
@@ -19,6 +21,7 @@ module.exports = function crmEmail({ canViewCrm,requireCrmEdit }) {
       res.render('admin/crm-email',{title:'Email status',inquiryId:req.params.id,jobs:r.rows.slice(0,20),more:r.rowCount>20,page});
     } catch(err){next(err);}
   });
+  // Tries a failed email again. Wait one minute between tries.
   router.post('/crm/:id/email/:jobId/retry',canViewCrm,requireCrmEdit,async(req,res,next)=>{
     if (!id(req.params.id) || !/^[1-9]\d{0,17}$/.test(req.params.jobId)) return res.sendStatus(404);
     try {

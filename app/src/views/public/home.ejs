@@ -1,13 +1,16 @@
+<%# The public home page. The big numbers come from approved field reports, with the date they were counted. %>
 <%- include('../layouts/public-top') %>
 <%
   const cmsData = (typeof cms !== 'undefined' && cms) || {};
   const hero = cmsData.hero || {};
+  // Turns a count into a number with commas.
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
   const tiles = (stats && stats.tiles) ? stats.tiles : [];
   const tile = (key) => tiles.find((t) => t && t.key === key) || null;
   const schoolTile = tile('school');
   const washTile = tile('wash');
   const ps = (typeof pillarStats !== 'undefined' && pillarStats) || {};
+  // One line of approved counts for a kind of work, plus the date they were counted.
   function pillarLine(slug, peopleLabel) {
     const row = ps[slug];
     if (row === null || row === undefined) return 'Counts temporarily unavailable.';

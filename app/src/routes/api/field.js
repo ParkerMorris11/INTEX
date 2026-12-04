@@ -108,6 +108,7 @@ const METRIC_COLUMNS = ['units_count', 'active_employees', 'hours_worked', 'mont
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+// Keeps only the numbers that belong to this kind of report.
 function cleanMetrics(type, raw) {
   const out = {};
   const src = raw && typeof raw === 'object' ? raw : {};
@@ -190,6 +191,7 @@ function cleanEntryInput(body, { requireConsent = true } = {}) {
   }
 
   if (errors.length) return { errors };
+  // Trims a text box and cuts it if it is too long.
   const text = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
   return {
     value: {
@@ -239,8 +241,10 @@ function isoDate(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+// Turns a database value into a number, or leaves it empty.
 const num = (v) => (v === null || v === undefined ? null : Number(v));
 
+// Shapes one saved report the way the phone expects it.
 function toApiEntry(row) {
   // Rebuild the phone's `details` object from the metric columns this type uses.
   const spec = ENTRY_TYPES[row.entry_type];
@@ -286,6 +290,7 @@ async function projectPillar(projectId) {
   return rows[0] ? rows[0].pillar_id : undefined;
 }
 
+// Loads one field report.
 async function loadEntry(id) {
   const { rows } = await db.query('SELECT * FROM field_entries WHERE id = $1', [id]);
   return rows[0] || null;
@@ -296,6 +301,7 @@ function canAccess(req, row) {
   return Number(row.recorded_by) === Number(req.user.id) || hasPermission(req.user, 'field:review_all');
 }
 
+// Turns a link id into a whole number, or nothing.
 function parseId(raw) {
   const id = Number(raw);
   return Number.isInteger(id) && id > 0 ? id : null;
@@ -315,6 +321,7 @@ router.get('/me', (req, res) => {
   });
 });
 
+// Lists for the phone's dropdowns. The phone keeps a copy for when it is offline.
 router.get('/reference-data', async (req, res, next) => {
   try {
     const [pillars, projects] = await Promise.all([
@@ -341,6 +348,7 @@ router.get('/reference-data', async (req, res, next) => {
   }
 });
 
+// This person's reports. A reviewer can ask for everyone's.
 router.get('/entries', async (req, res, next) => {
   try {
     // Field workers: always their own. Reviewers: everyone's, unless the phone asks ?mine=1.
@@ -428,6 +436,7 @@ function wrongUser(req, res) {
   return true;
 }
 
+// Saves a new report. Sending the same one again does not make a second copy.
 router.post('/entries', requirePermission('field:submit_own'), async (req, res, next) => {
   try {
     if (wrongUser(req, res)) return undefined;
@@ -512,6 +521,7 @@ function phonePayload(body) {
  */
 function entryChanges(before, after) {
   const changes = {};
+  // True when two values read the same, even if one was empty.
   const same = (a, b) => String(a ?? '') === String(b ?? '');
   for (const k of ['entry_type', 'project_id', 'entry_date', 'people_served']) {
     if (!same(before[k], after[k])) changes[k] = { from: before[k], to: after[k] };
@@ -536,6 +546,7 @@ async function resolveOpenConflicts(runner, entryId, userId, resolution) {
   return rowCount;
 }
 
+// Updates a report. If the office copy changed too, both copies are kept.
 router.put('/entries/:id', requirePermission('field:submit_own'), async (req, res, next) => {
   let client = null;
   try {
@@ -721,6 +732,7 @@ async function photoPreflight(req, res) {
   return { id, photoUuid: b.photo_uuid, contentType };
 }
 
+// A short photo caption, or nothing.
 const caption = (b) => (b && typeof b.caption === 'string' && b.caption.trim() ? b.caption.trim().slice(0, 300) : null);
 
 // ---------------------------------------------------------------------------
@@ -731,6 +743,7 @@ const caption = (b) => (b && typeof b.caption === 'string' && b.caption.trim() ?
 // ---------------------------------------------------------------------------
 const NOTE_MAX = 2000;
 
+// Shapes one note the way the phone expects it.
 function toApiNote(r) {
   return {
     client_note_id: r.client_note_id,
@@ -741,6 +754,7 @@ function toApiNote(r) {
   };
 }
 
+// This person's private notes.
 router.get('/notes', requirePermission('field:submit_own'), async (req, res, next) => {
   try {
     const { rows } = await db.query(
@@ -756,6 +770,7 @@ router.get('/notes', requirePermission('field:submit_own'), async (req, res, nex
   }
 });
 
+// Saves a note. The same phone id updates the same note.
 router.put('/notes/:clientNoteId', requirePermission('field:submit_own'), async (req, res, next) => {
   try {
     if (wrongUser(req, res)) return undefined;
@@ -807,6 +822,7 @@ router.put('/notes/:clientNoteId', requirePermission('field:submit_own'), async 
   }
 });
 
+// Hides a note. A late retry cannot bring the words back.
 router.delete('/notes/:clientNoteId', requirePermission('field:submit_own'), async (req, res, next) => {
   try {
     if (wrongUser(req, res)) return undefined;
@@ -831,6 +847,7 @@ router.delete('/notes/:clientNoteId', requirePermission('field:submit_own'), asy
   }
 });
 
+// Asks where to put a photo, or says to send the file straight to us.
 router.post('/entries/:id/photos/presign', requirePermission('field:submit_own'), async (req, res, next) => {
   try {
     const pre = await photoPreflight(req, res);
@@ -880,6 +897,7 @@ router.post('/entries/:id/photos/presign', requirePermission('field:submit_own')
   }
 });
 
+// Records a photo the phone already stored.
 router.post('/entries/:id/photos/complete', requirePermission('field:submit_own'), async (req, res, next) => {
   try {
     if (photos.storageMode() !== 's3') return res.status(400).json({ error: 'not_s3' });
@@ -925,6 +943,7 @@ router.post('/entries/:id/photos/complete', requirePermission('field:submit_own'
 
 // Direct upload (no S3 bucket). Multer is created lazily so S3 deployments never load it.
 let directUpload = null;
+// Takes a photo straight from the phone when we are not using outside storage.
 router.post(
   '/entries/:id/photos',
   requirePermission('field:submit_own'),

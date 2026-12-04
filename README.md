@@ -3,8 +3,9 @@
 **Team 4-07 · INTEX Fall 2026 · live at [srca.life](https://srca.life)**
 
 **TL;DR**
-- One Node 22 + Express 4 app with three surfaces: a **public impact site** (`/`), an **admin portal** (`/admin`) and an **offline-first field app** (`/field`). They share one PostgreSQL database.
+- One Node 22 + Express 4 app with three surfaces: a **public impact site** (`/`), an **admin portal** (`/admin`) and an **offline-first field app** (`/field`). They share one PostgreSQL database. The live look is **forest, leaf, and sand**.
 - Every public number is counted live from field entries that staff have approved. No made-up stats.
+- A production deploy is code-only and ships the **23 SQL files** already on the database (`001`–`023`). Read [`docs/ops/GOING_LIVE.md`](docs/ops/GOING_LIVE.md) before a deploy. The public router must load contact details from inside `app/`, or `/` and `/about` answer 404.
 - It runs on AWS in Sydney (`ap-southeast-2`): Elastic Beanstalk `srca-prod`, RDS PostgreSQL `srca-db`, S3, CloudFront, SES, Secrets Manager and Bedrock.
 - Graders: start with [Grade map](#grade-map-where-each-deliverable-lives). Rules for anyone changing the repo: [`AGENTS.md`](AGENTS.md).
 
@@ -38,7 +39,9 @@ One Express app, three route groups. Code for each lives in `app/src/routes/<sur
 
 ### 1. Public impact site (`/`)
 
-For donors, partners and the public. Server-rendered EJS, plain language, works on slow connections. A **lite / full** site mode (`?lite=1`, `?full=1`, remembered in a cookie) trims heavy media for low bandwidth.
+For donors, partners and the public. Server-rendered EJS, plain language, forest / leaf / sand (public pages also use tan). Works on slow connections. A **lite / full** site mode (`?lite=1`, `?full=1`, remembered in a cookie) trims heavy media for low bandwidth.
+
+The public router in `app/src/routes/public/index.js` must `require` office contact details from inside `app/`. A path into `docs/branding/` is outside the Beanstalk zip, the public router does not mount, and `/` and `/about` answer 404. See [`docs/ops/GOING_LIVE.md`](docs/ops/GOING_LIVE.md).
 
 | Route | What it shows |
 |---|---|
@@ -57,7 +60,7 @@ Public JSON API: `GET /api/public/stats`, `GET /api/public/map`, `GET /api/publi
 
 ### 2. Admin portal (`/admin`)
 
-For SR&C staff. Sign in at `/login` with password + authenticator app (TOTP MFA). Every route checks a specific permission on the server.
+For SR&C staff. Sign in at `/login` with password + authenticator app (TOTP MFA). The sign-in page is forest and sand. Every route checks a specific permission on the server. The admin rail is forest.
 
 | Area | Route(s) | What staff do |
 |---|---|---|
@@ -78,7 +81,7 @@ Admins can **preview as another role** (`/admin/preview/start`) to check what th
 
 ### 3. Offline-first field app (`/field`)
 
-For SR&C field staff on cheap Android phones with patchy signal. Vanilla JS PWA in `app/field-app/`, sign in at `/field/login`.
+For SR&C field staff on cheap Android phones with patchy signal. Vanilla JS PWA in `app/field-app/`, sign in at `/field/login` (forest / leaf / sand, system font). Tabs are Entries, Notes, and Help. Notes need the `field_notes` table from `024_field_notes.sql`, which a code-only production deploy does not create.
 
 - **Service worker** (`sw.js`) caches the app so it opens with no signal.
 - **IndexedDB outbox** (`js/db.js`, `js/sync.js`) saves every entry on the phone first. Sync is idempotent (`client_submission_id`), so a retry never makes a duplicate.
@@ -97,7 +100,7 @@ For SR&C field staff on cheap Android phones with patchy signal. Vanilla JS PWA 
 | Server | Express 4, **plain JavaScript (CommonJS)** |
 | Views | EJS, server-rendered; small vanilla JS in `app/public/js/` |
 | Field app | Vanilla JS PWA: service worker + IndexedDB |
-| Database | PostgreSQL 16 via `pg`, hand-written parameterized SQL, **23 migrations** in `app/src/db/migrations/` (`001_rbac` … `023_demo_gifts`) |
+| Database | PostgreSQL 16 via `pg`, hand-written parameterized SQL. Production deploys are code-only and ship the **23 SQL files** already applied (`001_rbac` … `023_demo_gifts`). `024_field_notes.sql` is on `main` and stays out of that zip |
 | Auth | `express-session` + `connect-pg-simple`, `bcrypt`, `otplib` (TOTP), own CSRF middleware |
 | Hardening | `helmet` (CSP), `express-rate-limit`, `compression`, `multer` |
 | Tests | Node's built-in `node --test` (no extra test framework) |
@@ -241,8 +244,8 @@ app/                      the one Express app (Beanstalk deploys this folder)
                           gifts, stripe, cms, CRM follow-ups, ai/ (bedrock, piiScrubber,
                           draftReplies, donorUpdates, overrideReport)
     views/                EJS: public/, admin/, auth/, layouts/
-    db/                   migrations/ (001–023), seeds/, migrate.js, bootstrap.js,
-                          preflight.js
+    db/                   migrations/ (production zip: 001–023 only), seeds/,
+                          migrate.js, bootstrap.js, preflight.js
   public/                 static CSS, JS, images, map data, icons
   field-app/              offline PWA: index.html, sw.js, manifest, js/, css/, icons/
   tests/                  *.test.js + helpers/ + fixtures/ (see tests/README.md)
@@ -270,6 +273,7 @@ docs/
 
 | Start here | Why |
 |---|---|
+| [`docs/ops/GOING_LIVE.md`](docs/ops/GOING_LIVE.md) | Forest / leaf / sand, the three surfaces, sign-in, and the code-only deploy (23 SQL files) |
 | [`docs/README.md`](docs/README.md) | Which docs are current, which go into a hand-in, which are history |
 | [`docs/STRATEGY.md`](docs/STRATEGY.md) | Mission and strategy on one page |
 | [`context.md`](context.md) | Source of truth for progress numbers |

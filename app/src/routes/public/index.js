@@ -130,6 +130,7 @@ const FALLBACK_SUPPORT_TYPES = [
   { key: 'mentoring', label: 'Mentoring or volunteering' },
   { key: 'in_kind', label: 'In-kind donation' },
 ];
+// The "how would you like to help" choices. If the database is down, use the saved list.
 async function formSupportTypes() {
   try {
     const { rows } = await db.query('SELECT support_key AS key, label FROM support_types ORDER BY display_order, label');
@@ -170,6 +171,7 @@ async function formLocals(query, extra) {
 // A CMS button link must be one of our own pages ("/get-involved") or a full
 // https:// address. Share the exact same validator as cmsSections.js.
 const { safeCtaUrl: validateCtaUrl } = require('../../services/cmsSections');
+// Keeps a button link only when it points at our site or a full https address.
 function safeCtaUrl(url) {
   return validateCtaUrl(url) || null;
 }
@@ -316,9 +318,8 @@ router.get('/', wrap(async (req, res) => {
     active: 'home',
     heroHeader: true, // the header may float over the hero (full mode only, see public-top.ejs)
     homePreview: true, // home uses the merged site/ preview, not the older public shell
-    // The mission quote is set in Montserrat italic. Lite visitors skip that font file
-    // and get the system fallback from tokens.css.
-    quoteFont: res.locals.siteMode !== 'lite',
+    // This page has no italic text, so it does not request the italic font file.
+    quoteFont: false,
     stats: homeStats,
     cms,
     pillarCopy: PILLAR_COPY,
@@ -390,6 +391,7 @@ router.get('/businesses', wrap(async (req, res) => {
   });
 }));
 
+// One public business page. A bad link falls through to the normal not-found page.
 router.get('/businesses/:slug', wrap(async (req, res, next) => {
   const slug = String(req.params.slug || '').trim().toLowerCase();
   if (!/^[a-z0-9-]+$/.test(slug)) return next();
@@ -465,6 +467,7 @@ router.get('/get-involved', wrap(async (req, res) => {
   }));
 }));
 
+// One way to help. The form starts with that choice already picked.
 router.get('/get-involved/:path', wrap(async (req, res, next) => {
   const path = INVOLVE_PATHS[req.params.path];
   if (!path) return next();
@@ -531,6 +534,7 @@ router.get('/about', wrap(async (req, res) => {
   });
 }));
 
+// The privacy page. The words are on the page. No private data is loaded here.
 router.get('/privacy', (req, res) => {
   res.render('public/privacy', {
     title: 'Privacy',

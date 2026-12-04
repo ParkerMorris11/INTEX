@@ -37,8 +37,11 @@ let retryTimer = null;
 let fetchMeFailures = 0;
 let nextFetchMeRetryAt = null;
 
+// Call me when send status changes. The return function stops listening.
 export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+// Tells every listener the latest send status.
 function emit() { for (const fn of listeners) fn({ ...state }); }
+// A copy of the current send status.
 export function getState() { return { ...state }; }
 
 /** fetch with a timeout covering both headers and optional body consumption. */
@@ -54,6 +57,7 @@ export async function fetchWithTimeout(url, opts = {}, ms = 30000, consume = nul
   }
 }
 
+// Asks the server for JSON, and gives up if it takes too long.
 async function fetchJsonWithTimeout(url, opts = {}, ms = 30000) {
   return fetchWithTimeout(url, opts, ms, async (res) => {
     let json = null;
@@ -72,8 +76,10 @@ async function fetchJsonWithTimeout(url, opts = {}, ms = 30000) {
 // Android Chrome; where it's missing we can't tell, so we don't block.
 // ---------------------------------------------------------------------------
 export async function getWifiOnly() { return (await store.meta.get('wifi_only')) === true; }
+// Remembers "send photos on Wi-Fi only" and updates the screen.
 export async function setWifiOnly(on) { await store.meta.set('wifi_only', !!on); emit(); }
 
+// True when this phone says it is using mobile data, not Wi-Fi.
 function onMobileData() {
   const c = navigator.connection;
   if (!c || !c.type) return false;
@@ -89,6 +95,7 @@ function needsSend(e) {
   return e.sync_state !== 'conflict' && e.sync_state !== 'needs_fix' && e.sync_state !== 'locked' && (!e.server_id || e.dirty);
 }
 
+// Waits longer after each failed try, so we do not hammer a weak link.
 function backoffMs(attempts) {
   // 5s, 10s, 20s … capped at 10 minutes, plus jitter so phones don't stampede.
   return Math.min(600000, 5000 * 2 ** Math.min(attempts, 7)) + Math.floor(Math.random() * 2000);
@@ -162,6 +169,7 @@ export async function refreshReferenceData() {
   }
 }
 
+// Copies the office id and review result onto the phone's report.
 function applyServer(e, server) {
   e.server_id = server.id;
   e.version_number = server.version_number;
@@ -186,6 +194,7 @@ export function serverToData(s) {
   };
 }
 
+// Sends one saved report to the office.
 async function sendEntry(e) {
   const sentRevision = e.local_revision || 0;
   await store.entries.updateIfRevision(e.local_id, sentRevision, (cur) => {
@@ -306,6 +315,7 @@ async function sendEntry(e) {
   }
 }
 
+// Sends the photos that belong to that report.
 async function sendPhotos(e, me) {
   const allPhotos = await store.photos.forEntry(e.local_id);
   const retryable = allPhotos.filter((p) => p.status !== 'uploaded' && p.status !== 'error');
@@ -467,11 +477,13 @@ async function pullStatuses(me) {
 
 const MIN_RETRY_DELAY_MS = 1500;
 
+// Stops the wait-and-try-again clock.
 export function clearRetryTimer() {
   clearTimeout(retryTimer);
   retryTimer = null;
 }
 
+// Picks a later time to try sending again.
 function scheduleRetry(entries, photos, meId = null) {
   clearRetryTimer();
   if (state.signedOut || state.online === false) return;
@@ -481,6 +493,7 @@ function scheduleRetry(entries, photos, meId = null) {
   // or soon if it has none (e.g. Retry/Save tapped while a pass was already
   // running, so that pass's syncNow() returned early). Never sooner than 1.5 s.
   const times = [];
+  // Remembers a time to wake up. Never sooner than a second and a half.
   const wakeAt = (t) => times.push(Math.max(now + MIN_RETRY_DELAY_MS, t || now));
 
   for (const e of entries) {
@@ -543,6 +556,7 @@ export function runExclusive(fn) {
   return withCrossTabLock(fn);
 }
 
+// Only one open tab may send at a time, so two tabs do not send the same report twice.
 async function withCrossTabLock(fn) {
   if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
     return navigator.locks.request('srca-field-sync', { ifAvailable: true }, async (lock) => {

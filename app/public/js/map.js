@@ -5,8 +5,11 @@
   Solomon Islands vector coastline layer (Natural Earth, public domain).
 
   Flow:
-    1. Draw the Solomon Islands on a warm cream background, bounded to the
+    1. Draw the Solomon Islands on a forest background, bounded to the
        archipelago so visitors can zoom/pan only within the Solomon Islands.
+       Street tiles come from the OpenStreetMap hosts this app already allows.
+       The self-hosted relief image stays underneath so a blocked tile does
+       not leave an empty box.
     2. Fetch /api/public/map. Every record is an approved public field entry or
        an active public local business with server-rounded coordinates.
     3. Render color-coded pill markers (grouped when coordinates match) and keep
@@ -37,6 +40,7 @@
   var RELIEF_BOUNDS = [[-12.554564, 154.6875], [-4.214943, 168.75]];
   var SOLOMON_BOUNDS = RELIEF_BOUNDS;
   var RELIEF_IMG = '/img/solomon-islands-relief.png';
+  var BRAND = { forest: '#0B1E1B', leaf: '#1F6B45', sand: '#F4F1E8' };
   var DENSE_THRESHOLD = -1; /* every pin is a plain pin; its words show on hover, focus or select */
 
   var PROVINCES = [
@@ -708,12 +712,31 @@
       maxBoundsViscosity: 1.0
     }).setView(CENTER, ZOOM, { animate: false });
 
-    /* Real map tiles (OpenStreetMap). If they cannot load, the pale blue sea colour and the province outlines remain. */
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    map.getContainer().style.background = BRAND.forest;
+
+    /* The relief image is already in the app. It shows the islands at once,
+       and it remains if the tile host refuses the request. */
+    L.imageOverlay(RELIEF_IMG, RELIEF_BOUNDS, {
+      opacity: 1,
+      interactive: false,
+      className: 'map-relief'
+    }).addTo(map);
+
+    /* a/b/c.tile.openstreetmap.org is the tile source this app already uses
+       and already allows in the image policy. The bare tile.openstreetmap.org
+       host is a different URL, and a blocked tile used to leave an empty box. */
+    var tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      subdomains: 'abc',
       minZoom: MIN_ZOOM,
       maxZoom: MAX_ZOOM,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(map);
+    });
+    var tileErrors = 0;
+    tiles.on('tileerror', function () {
+      tileErrors += 1;
+      if (tileErrors >= 6 && map.hasLayer(tiles)) map.removeLayer(tiles);
+    });
+    tiles.addTo(map);
 
     fetch(geoUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(function (r) {
@@ -725,11 +748,11 @@
           interactive: false,
           style: function () {
             return {
-              color: '#2F5B2F',
-              weight: 1,
-              opacity: 0.35,
-              dashArray: '3 4',
-              fillOpacity: 0
+              color: BRAND.sand,
+              weight: 1.5,
+              opacity: 0.9,
+              fillColor: BRAND.leaf,
+              fillOpacity: 0.16
             };
           }
         }).addTo(map);

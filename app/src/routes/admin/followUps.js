@@ -30,6 +30,7 @@ function fields(body,user) {
   if(financial&&!hasPermission(user,'crm:view_financials'))throw new Problem(403,'Financial access is required.');
   return {title:title.trim(),note:note.trim()||null,date,assigned,financial};
 }
+// Follow-up tasks. Staff can see their list and add new ones.
 module.exports=function followUps({canViewCrm,requireCrmEdit}) {
  const router=express.Router();
  const wrap=fn=>async(req,res,next)=>{try{await fn(req,res);}catch(err){
@@ -43,6 +44,7 @@ module.exports=function followUps({canViewCrm,requireCrmEdit}) {
    const r=await client.query('SELECT id FROM inquiries WHERE id=$1 FOR UPDATE',[id]);
    if(!r.rowCount)throw new Problem(404,'Inquiry not found.');return id;
  }
+ // Builds the task list. Money tasks stay hidden from people who cannot see money.
  async function list(req,res) {
    const inquiryId=req.params.id?staff.id(req.params.id):null;
    if(req.params.id&&!inquiryId)throw new Problem(404,'Inquiry not found.');
@@ -73,7 +75,9 @@ module.exports=function followUps({canViewCrm,requireCrmEdit}) {
    res.render('admin/follow-ups',{title:'Follow-ups',inquiryId,tasks:result.rows.slice(0,20),
      more:result.rowCount>20,page,state,mine,overdue,owners,requestToken:randomUUID()});
  }
+ // Every follow-up this person is allowed to see.
  router.get('/follow-ups',canViewCrm,wrap(list));
+ // Follow-ups for one inquiry.
  router.get('/crm/:id/tasks',canViewCrm,wrap(list));
  // Create a task. Safe to retry: request_token is unique, and a fingerprint of the submitted content
  // is stored with it. The same token with the same content replays silently (double-click, flaky

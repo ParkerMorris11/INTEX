@@ -29,6 +29,7 @@ function sniffImageMime(buf) {
   return null;
 }
 
+// Turns a link id into a whole number. Anything else becomes nothing.
 function toId(raw) {
   const n = Number.parseInt(String(raw || ''), 10);
   return Number.isInteger(n) && n > 0 && String(n) === String(raw).trim() ? n : null;
@@ -42,6 +43,7 @@ function safeHttpUrl(raw) {
   return /^https?:\/\/[^\s]+$/i.test(s) ? s.slice(0, 255) : undefined;
 }
 
+// Staff pages for team, shared lists, email wording, university board, and sign-in safety.
 module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requireCrmEdit }) {
   const router = express.Router();
   const canCms = requirePermission('cms:edit', 'cms:publish');
@@ -79,6 +81,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Saves a team photo. A picture of a person stays private until permission is recorded. A logo can be public if a publisher uploaded it.
   router.post('/team/upload-photo', requirePermission('cms:edit'), (req, res, next) => {
     uploadTeamPhoto(req, res, async (uploadErr) => {
       if (uploadErr) {
@@ -207,6 +210,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Takes a team image off the public site.
   router.post('/media/:mediaId/unpublish', requirePermission('cms:publish'), async (req, res, next) => {
     const id = toId(req.params.mediaId);
     if (!id) return notFound(res, 'That image');
@@ -229,6 +233,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Adds a person or partner group.
   router.post('/team', requirePermission('cms:edit'), async (req, res, next) => {
     try {
       const b = req.body || {};
@@ -268,6 +273,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Saves edits to a person or partner.
   router.post('/team/:id', canCms, async (req, res, next) => {
     try {
       const id = toId(req.params.id);
@@ -327,6 +333,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Removes a person or partner from the list.
   router.post('/team/:id/delete', canCms, async (req, res, next) => {
     try {
       const id = toId(req.params.id);
@@ -364,6 +371,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Renames a work area or changes its order.
   router.post('/reference-data/pillars/:id', requirePermission('roles:manage'), async (req, res, next) => {
     try {
       const id = toId(req.params.id);
@@ -388,6 +396,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Adds a way people can help, for the public form.
   router.post('/reference-data/support-types', requirePermission('roles:manage'), async (req, res, next) => {
     try {
       const key = String((req.body && req.body.support_key) || '').trim().toLowerCase().slice(0, 40);
@@ -414,6 +423,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Edits one help choice.
   router.post('/reference-data/support-types/:id', requirePermission('roles:manage'), async (req, res, next) => {
     try {
       const id = toId(req.params.id);
@@ -437,6 +447,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Removes a help choice that is not in use.
   router.post('/reference-data/support-types/:id/delete', requirePermission('roles:manage'), async (req, res, next) => {
     try {
       const id = toId(req.params.id);
@@ -459,6 +470,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Saves a money rate. Amounts in the app use these rates.
   router.post('/reference-data/currency-rates', requirePermission('roles:manage'), async (req, res, next) => {
     try {
       const b = req.body || {};
@@ -504,6 +516,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Saves email wording. It is not sent from this page.
   router.post('/email-templates/:id', requirePermission('roles:manage'), async (req, res, next) => {
     try {
       const id = toId(req.params.id);
@@ -561,6 +574,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Adds a university project idea.
   router.post('/university/challenges', canViewCrm, requireCrmEdit, async (req, res, next) => {
     try {
       const b = req.body || {};
@@ -590,6 +604,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Edits a university project idea.
   router.post('/university/challenges/:id', canViewCrm, requireCrmEdit, async (req, res, next) => {
     try {
       const id = toId(req.params.id);
@@ -616,6 +631,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Removes a university project idea.
   router.post('/university/challenges/:id/delete', canViewCrm, requireCrmEdit, async (req, res, next) => {
     try {
       const id = toId(req.params.id);
@@ -638,6 +654,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Updates a school's application status.
   router.post('/university/applications/:id', canViewCrm, requireCrmEdit, async (req, res, next) => {
     try {
       const id = toId(req.params.id);
@@ -712,6 +729,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Forgets a trusted phone, so the next sign-in asks for the code again.
   router.post('/governance/trusted-devices/:id/revoke', requirePermission('roles:manage'), async (req, res, next) => {
     try {
       const id = toId(req.params.id);
@@ -726,6 +744,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Clears sign-in sessions that have already ended.
   router.post('/governance/sessions/purge-expired', requirePermission('roles:manage'), async (req, res, next) => {
     try {
       const { rowCount } = await db.query('DELETE FROM "session" WHERE expire <= NOW()');
@@ -737,6 +756,7 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Field reports where the phone copy and the office copy disagree.
   router.get('/conflicts', requirePermission('field:review_all'), async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');

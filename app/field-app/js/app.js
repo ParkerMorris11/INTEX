@@ -56,6 +56,7 @@ function syncBadge(e) {
   return ['Saved on phone', 'saved'];
 }
 
+// What a leader decided, once the report has reached the office.
 function reviewBadge(e) {
   if (!e.server_id) return null;
   if (e.review_status === 'approved') return ['Approved', 'approved'];
@@ -74,6 +75,7 @@ function needsFix(e) {
   return e.review_status === 'returned' && !e.dirty;
 }
 
+// Opens the fix screen when two copies disagree. Otherwise opens the report.
 function entryHref(e) {
   return e.sync_state === 'conflict' ? `#/conflict/${e.local_id}` : `#/entry/${e.local_id}`;
 }
@@ -86,6 +88,7 @@ function fixReason(e) {
   return e.last_error || 'Open it and check it.';
 }
 
+// The project name for a saved id, or the word Project.
 function projectName(id) {
   return (ref?.projects || []).find((p) => p.id === Number(id))?.name || 'Project';
 }
@@ -102,6 +105,7 @@ function whenText(iso) {
   return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
 }
 
+// Fills the top bar: who is signed in, and how much is still waiting to send.
 async function renderHeader(s = sync.getState()) {
   const { count, photoCount, failedPhotoCount, bytes } = await sync.pendingSummary(me ? me.id : null);
   const parts = [];
@@ -166,6 +170,7 @@ function emptyState(kind, title, text, action) {
     action ? h('a', { class: 'btn primary', href: '#/new' }, action) : null);
 }
 
+// The list of this person's reports on the phone.
 async function showList() {
   const [allEntries, photos] = await Promise.all([store.entries.all(), store.photos.allMeta()]);
   const photosByEntry = new Map();
@@ -251,6 +256,7 @@ async function showList() {
   ].filter(Boolean));
 }
 
+// The new-report form, or an old report. An approved report can be read but not changed.
 async function showForm(localId) {
   if (!me) {
     // Every entry must be tagged with a real user id, so the first sign-in must happen online.
@@ -329,6 +335,7 @@ function showSaved() {
   main.querySelector('#saved-title')?.focus();
 }
 
+// Shows the phone copy and the office copy, and lets the worker pick one.
 async function showConflict(localId) {
   const entry = await store.entries.get(localId);
   // Same rule as the form: only the signed-in owner may see or settle it.
@@ -344,6 +351,7 @@ async function showConflict(localId) {
   });
 }
 
+// Looks at the link after the # and draws that screen.
 async function route() {
   const [, screen, id] = (location.hash || '#/').split('/');
   if (screen === 'new') await showForm(null);

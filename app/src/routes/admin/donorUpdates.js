@@ -10,7 +10,9 @@ const donor = require('../../services/ai/donorUpdates');
 router.use('/donor-updates', requirePermission('field:review_all'), requirePermission('crm:view_financials'),
   (req,res,next)=>{res.set('Cache-Control','no-store');next();});
 const SELECT = `SELECT *,start_date::text AS start,end_date::text AS end FROM donor_update_drafts WHERE id=$1`;
+// Turns the id in the link into a real number, or says the record is missing.
 function validId(value) { const n=id(value); if (!n) throw problem(404,'Record not found.'); return n; }
+// Loads one donor-update draft.
 async function load(runner, value, lock=false) {
   const row = (await runner.query(SELECT+(lock?' FOR UPDATE':''),[validId(value)])).rows[0];
   if (!row) throw problem(404,'Draft not found.');
@@ -19,12 +21,15 @@ async function load(runner, value, lock=false) {
 // True while the source figures in the database still hash to what the draft was built from. If not,
 // the draft is stale and can't be approved until regenerated.
 async function current(runner,row) { return donor.hash(await donor.snapshot(runner,row.start,row.end,row.pillar_id)) === row.source_hash; }
+// Draws the draft page.
 function render(res,row,{error=null,edit=row.introduction,stale=false,external=false,submittedVersion=row.version_number}={}) {
   return res.render('admin/donor-update',{title:'Donor update draft',report:row,error,edit,stale,external,submittedVersion,shareIntroduction:donor.INTRODUCTION});
 }
+// A short page when the draft cannot be shown.
 function failure(res,err) {
   return res.status(err.status).render('admin/message',{title:'Donor update unavailable',heading:'Donor update unavailable',message:err.message});
 }
+// The list of donor-update drafts.
 router.get('/donor-updates',async(req,res,next)=>{
   try {
     const [pillars,reports]=await Promise.all([db.query('SELECT id,name FROM pillars ORDER BY display_order'),
@@ -69,6 +74,7 @@ router.get('/donor-updates/source/:id',async(req,res,next)=>{
     res.render('admin/donor-source',{title:'Donor source record',source:rows.rows[0]});
   } catch(err){if(err.status)return failure(res,err);next(err);}
 });
+// Opens one draft, and warns if the source reports changed.
 router.get('/donor-updates/:id',async(req,res,next)=>{
   try { const row=await load(db,req.params.id); render(res,row,{stale:!await current(db,row)}); }
   catch(err){if(err.status)return failure(res,err);next(err);}

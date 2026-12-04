@@ -6,6 +6,7 @@ const { requirePermission } = require('../../middleware/permissions');
 const cmsBusinesses = require('../../services/cmsBusinesses');
 const cmsSections = require('../../services/cmsSections');
 
+// Staff pages for business profiles. A draft stays off the public site until someone publishes it.
 module.exports = function cmsBusinessesRouter({ flash, notFound }) {
   const router = express.Router();
   // Two levels: cms:edit can create profiles and save drafts; cms:publish is also needed to publish,
@@ -38,6 +39,7 @@ module.exports = function cmsBusinessesRouter({ flash, notFound }) {
     throw err;
   }
 
+  // The list of business and project profiles.
   router.get('/businesses', canAccessCms, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
@@ -57,6 +59,7 @@ module.exports = function cmsBusinessesRouter({ flash, notFound }) {
     }
   });
 
+  // Saves a new profile as a draft. It is not public yet.
   router.post('/businesses', requirePermission('cms:edit'), async (req, res, next) => {
     try {
       const created = await cmsBusinesses.createBusiness(req, req.body);
@@ -83,6 +86,7 @@ module.exports = function cmsBusinessesRouter({ flash, notFound }) {
     }
   });
 
+  // Older saved copies, so staff can put one back.
   router.get('/businesses/:id/history', canAccessCms, async (req, res, next) => {
     try {
       res.set('Cache-Control', 'no-store');
@@ -100,6 +104,7 @@ module.exports = function cmsBusinessesRouter({ flash, notFound }) {
     }
   });
 
+  // Saves edits on the draft. The live site does not change.
   router.post('/businesses/:id/draft', requirePermission('cms:edit'), async (req, res, next) => {
     try {
       const updated = await cmsBusinesses.saveDraft(req, req.params.id, req.body);
@@ -110,6 +115,7 @@ module.exports = function cmsBusinessesRouter({ flash, notFound }) {
     }
   });
 
+  // Puts the draft on the public site.
   router.post('/businesses/:id/publish', requirePermission('cms:publish'), async (req, res, next) => {
     try {
       const updated = await cmsBusinesses.publishBusiness(req, req.params.id, req.body);
@@ -120,6 +126,7 @@ module.exports = function cmsBusinessesRouter({ flash, notFound }) {
     }
   });
 
+  // Takes the profile off the public site. The draft stays.
   router.post('/businesses/:id/unpublish', requirePermission('cms:publish'), async (req, res, next) => {
     try {
       const updated = await cmsBusinesses.unpublishBusiness(req, req.params.id, req.body);
@@ -130,6 +137,7 @@ module.exports = function cmsBusinessesRouter({ flash, notFound }) {
     }
   });
 
+  // Puts an older saved copy back in place of the current one.
   router.post('/businesses/:id/rollback/:revisionId', requirePermission('cms:publish'), async (req, res, next) => {
     try {
       const updated = await cmsBusinesses.rollbackBusiness(req, req.params.id, req.params.revisionId, req.body);

@@ -1,6 +1,6 @@
-# SR&C brand v3 (new palette), applied to the app and the site/ preview
+# SR&C brand v3 (forest, leaf, and sand), applied to the Express app
 
-TL;DR: Forest, Leaf, Tan, Pale leaf and Fern replace the old Solomon flag colors. Ochre and flag yellow are out. Fonts are League Spartan (headings) and Montserrat (body). Logo shapes did not change. The kit lives outside the repo; the files used here are copied from it.
+TL;DR: Forest, Leaf, and Sand are the live look. Tan, Pale leaf, and Fern sit beside them on public pages. Ochre and flag yellow are out. Fonts on the public site and admin are League Spartan (headings) and Montserrat (body). The field app and sign-in pages use the system font. How each surface uses the colors, and the code-only deploy rules, are in [`docs/ops/GOING_LIVE.md`](../ops/GOING_LIVE.md).
 
 | Name | Hex | Use |
 |---|---|---|

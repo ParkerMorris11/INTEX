@@ -43,7 +43,11 @@
     <div class="topbar">
       <nav class="nav" aria-label="Primary">
         <a class="brand" href="/" aria-label="Solomon Rise and Care, home">
-          <img src="/img/brand/logo-full.svg" alt="Solomon Rise and Care" />
+          <%# Same logo files as every other page: full lockup on wide screens, short SR&C mark on phones. %>
+          <picture>
+            <source media="(min-width: 1100px)" srcset="/img/brand/srca-logo-horizontal-color.svg" width="210" height="64">
+            <img src="/img/brand/srandc-short-horizontal-color.svg" alt="Solomon Rise &amp; Care Association home" width="92" height="44">
+          </picture>
         </a>
         <button class="menu-btn" type="button" aria-expanded="false" aria-label="Open menu">
           <svg width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true"><path d="M0 1h18M0 6h18M0 11h18" stroke="#0b1e1b" stroke-width="1.6"/></svg>
@@ -58,12 +62,13 @@
             </div>
           </div>
           <% siteNav.desktopLinks.forEach(function (link) { %><a href="<%= link.href %>"><%= link.label %></a><% }) %>
-          <a href="/get-involved">Get involved</a>
-          <a href="/contact">Contact</a>
+          <%# Get involved and Contact live in the phone menu only, as on every other page. %>
+          <a class="menu-only" href="/get-involved">Get involved</a>
+          <a class="menu-only" href="/contact">Contact</a>
           <a class="menu-only" href="/login">Staff sign in</a>
         </div>
         <div class="nav-end">
-          <a class="btn" href="<%= siteNav.giveHref %>">Give<span class="nav-end__more"> or partner</span> <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+          <a class="btn" href="<%= siteNav.giveHref %>"><span>Give<span class="nav-end__more"> or partner</span></span> <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
         </div>
       </nav>
     </div>

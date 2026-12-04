@@ -22,6 +22,7 @@
 
 import * as store from './db.js';
 import { uploadPhoto, AuthError, parseRetryAfterMs } from './photos.js';
+import { syncNotes } from './notes.js';
 
 const listeners = new Set();
 const state = {
@@ -665,6 +666,7 @@ export async function syncNow({ force = false } = {}) {
         }
       }
 
+      await syncNotes(me, fetchWithTimeout, AuthError);
       await pullStatuses(me);
       state.lastSyncAt = new Date().toISOString();
       await store.meta.set('last_sync_at', state.lastSyncAt);

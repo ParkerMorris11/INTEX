@@ -6,6 +6,7 @@
  *   #/new           new entry form
  *   #/entry/<id>    edit (or view, once approved)
  *   #/conflict/<id> choose between phone and server versions
+ *   #/notes, #/note/new, #/note/<id>   the Notes tab (notes.js)
  */
 
 import * as store from './db.js';
@@ -13,6 +14,7 @@ import * as sync from './sync.js';
 import { renderForm, h, TYPES, taskIcon } from './form.js';
 import { renderConflict, keepMine, useServer } from './conflicts.js';
 import { formatBytes } from './photos.js';
+import { renderNotes } from './notes.js';
 
 const main = document.getElementById('main');
 const banner = document.getElementById('banner');
@@ -101,8 +103,13 @@ function whenText(iso) {
 async function renderHeader(s = sync.getState()) {
   const { count, photoCount, failedPhotoCount, bytes } = await sync.pendingSummary(me ? me.id : null);
   const parts = [];
+  const myNotes = me ? (await store.notes.all()).filter((n) => n.owner_user_id === me.id && n.dirty) : [];
+  const unsentNotes = myNotes.filter((n) => !n.deleted).length;
+  const unsentDeletes = myNotes.length - unsentNotes; // deleted here, not yet told to the office
   if (count) parts.push(`${count} ${count === 1 ? 'entry' : 'entries'}`);
   if (photoCount) parts.push(`${photoCount} photo${photoCount === 1 ? '' : 's'}`);
+  if (unsentNotes) parts.push(`${unsentNotes} note${unsentNotes === 1 ? '' : 's'}`);
+  if (unsentDeletes) parts.push(`${unsentDeletes} deleted note${unsentDeletes === 1 ? '' : 's'}`);
   if (parts.length) {
     pendingEl.textContent = `${parts.join(' + ')} not sent yet · ${formatBytes(bytes)}` +
       (failedPhotoCount ? ` (${failedPhotoCount} photo${failedPhotoCount === 1 ? '' : 's'} need attention)` : '');
@@ -168,7 +175,7 @@ async function showList() {
   }
   // A live refresh can finish after the worker already opened another screen
   // (e.g. tapped "+ New entry" just as the signal dropped). Don't draw over it.
-  if (['new', 'entry', 'conflict', 'saved'].includes((location.hash || '#/').split('/')[1])) return;
+  if (['new', 'entry', 'conflict', 'saved', 'notes', 'note'].includes((location.hash || '#/').split('/')[1])) return;
   const entries = me ? allEntries.filter((e) => e.owner_user_id === me.id) : [];
   const otherCount = me ? allEntries.length - entries.length : 0;
   // Newest first, but anything that needs fixing goes to the very top.
@@ -341,8 +348,15 @@ async function route() {
   else if (screen === 'entry' && id) await showForm(id);
   else if (screen === 'conflict' && id) await showConflict(id);
   else if (screen === 'saved') showSaved(id);
+  else if (screen === 'notes') await renderNotes(main, { me, id: null });
+  else if (screen === 'note' && id) await renderNotes(main, { me, id });
   else await showList();
   window.scrollTo(0, 0);
+  const onNotes = screen === 'notes' || screen === 'note';
+  for (const a of document.querySelectorAll('.tabs a')) {
+    const on = (a.getAttribute('href') === '#/notes') === onNotes;
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
   renderHeader();
 }
 
@@ -351,8 +365,10 @@ async function route() {
 // ---------------------------------------------------------------------------
 signOutBtn.addEventListener('click', async () => {
   const { count, photoCount } = await sync.pendingSummary(me ? me.id : null);
-  if (count || photoCount) {
-    const ok = confirm(`${count} ${count === 1 ? 'entry' : 'entries'} and ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'} not sent yet. ` +
+  const unsentNotes = me ? (await store.notes.all()).filter((n) => n.owner_user_id === me.id && n.dirty).length : 0;
+  if (count || photoCount || unsentNotes) {
+    const ok = confirm(`${count} ${count === 1 ? 'entry' : 'entries'} and ${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}` +
+      `${unsentNotes ? ` and ${unsentNotes} ${unsentNotes === 1 ? 'note' : 'notes'}` : ''} not sent yet. ` +
       'They stay safe on this phone and send after you sign in again. Sign out anyway?');
     if (!ok) return;
   } else if (!confirm('You need internet to sign in again. Sign out?')) {
@@ -414,9 +430,24 @@ async function start() {
     const screen = (location.hash || '#/').split('/')[1];
     if (userChanged && screen) location.hash = '#/';
     else if (!screen || userChanged) showList();
+    else if (screen === 'notes') route(); // list only: refresh the Sent badges, never an open editor
   });
 
   window.addEventListener('hashchange', route);
+  // Another tab may have signed a different worker in. Look again when this tab is shown,
+  // so the old worker's list or notes are never left on the screen.
+  async function checkAccount() {
+    const pendingLogout = await store.meta.get('pending_logout').catch(() => null);
+    const fresh = pendingLogout ? null : await store.meta.get('me').catch(() => null);
+    if ((me ? me.id : null) === (fresh ? fresh.id : null)) return;
+    me = fresh || null;
+    renderHeader();
+    location.hash = '#/';
+    await route();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAccount(); });
+  window.addEventListener('focus', checkAccount);
+  document.addEventListener('srca-notes-saved', () => { sync.requestBackgroundSync(); sync.syncNow(); });
   window.addEventListener('online', () => renderHeader());
   window.addEventListener('offline', () => renderHeader());
 

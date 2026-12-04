@@ -38,6 +38,7 @@
         { href: '/admin/corrections', label: 'Result corrections', icon: 'edit', show: can('field:review_all') || can('cms:edit') },
         { href: '/admin/donor-updates', label: 'Donor updates', icon: 'heart', show: can('field:review_all') && can('crm:view_financials') },
         { href: '/admin/gifts', label: 'Demo gifts', icon: 'heart', show: can('crm:view_financials') },
+        { href: '/admin/field-notes', label: 'Field notes', icon: 'list', show: can('field:review_all') },
         { href: '/admin/conflicts', label: 'Sync conflicts', icon: 'alert', show: can('field:review_all') },
       ],
     },

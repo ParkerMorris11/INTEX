@@ -750,5 +750,37 @@ module.exports = function crudTablesRouter({ flash, notFound, canViewCrm, requir
     }
   });
 
+  // Field notes: read-only list for leaders. Notes are written on the phone or
+  // Chromebook (see /api/field/notes); text is shown escaped and never logged.
+  router.get('/field-notes', requirePermission('field:review_all'), async (req, res, next) => {
+    try {
+      res.set('Cache-Control', 'no-store');
+      const w = Number(req.query.worker);
+      const worker = Number.isInteger(w) && w > 0 && w <= 2147483647 ? w : null;
+      const { rows: notes } = await db.query(
+        `SELECT n.id, n.body, n.recorded_at, n.entry_id, u.id AS worker_id, u.full_name AS worker_name,
+                fe.entry_type, fe.entry_date
+           FROM field_notes n
+           JOIN users u ON u.id = n.recorded_by
+           LEFT JOIN field_entries fe ON fe.id = n.entry_id
+          WHERE n.deleted_at IS NULL AND ($1::int IS NULL OR n.recorded_by = $1)
+          ORDER BY n.recorded_at DESC
+          LIMIT 200`,
+        [worker]
+      );
+      const { rows: workers } = await db.query(
+        `SELECT u.id, u.full_name, COUNT(*)::int AS notes
+           FROM field_notes n JOIN users u ON u.id = n.recorded_by
+          WHERE n.deleted_at IS NULL GROUP BY u.id, u.full_name ORDER BY u.full_name`
+      );
+      // Passing db as the runner makes a failed audit write throw, so the notes are
+      // never shown without a durable audit record (the default helper only logs the error).
+      await logAudit(req, 'FIELD_NOTES_VIEWED', 'field_notes', null, { worker_filter: worker, shown: notes.length }, db);
+      res.render('admin/field-notes', { title: 'Field notes', notes, workers, worker });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   return router;
 };

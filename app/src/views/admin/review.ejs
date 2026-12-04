@@ -99,7 +99,7 @@
       </thead>
       <tbody>
         <% entries.forEach(function (e) { %>
-          <tr>
+          <tr id="entry-<%= e.id %>">
             <td>#<%= e.id %> <span class="muted"><%= String(e.entry_type || '').replace(/_/g, ' ') %></span><br><span class="muted"><%= fmtDate(e.entry_date) %></span></td>
             <td><%= e.pillar_name || '–' %><br><span class="muted"><%= e.project_name || '' %></span>
               <% if (e.notes) { %><p class="cell-note"><%= e.notes %></p><% } %>

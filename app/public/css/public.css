@@ -14,7 +14,7 @@ html.menu-open { overflow: hidden; }
 
 body {
   margin: 0;
-  background: var(--white);
+  background: var(--tan);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 1rem;
@@ -690,7 +690,7 @@ html[data-mode="full"] .mobile-panel.is-open .mobile-nav__list > li:nth-child(7)
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgb(7 42 92 / 0.8);
+  background: rgb(6 18 16 / 0.8);
 }
 .hero__inner {
   position: relative;
@@ -729,12 +729,12 @@ html[data-mode="full"] .hero--video .hero__scrim {
   /* Wash only where words sit (header band, bottom text block); the picture above stays clear.
      The wash holds 66% or more behind text, which keeps white at AA. */
   background:
-    linear-gradient(180deg, rgb(7 42 92 / 0.8) 0, rgb(7 42 92 / 0.66) 4.5rem, rgb(7 42 92 / 0) 10rem),
-    linear-gradient(0deg, rgb(7 42 92 / 0.9) 0, rgb(7 42 92 / 0.7) 50%, rgb(7 42 92 / 0.22) 78%, rgb(7 42 92 / 0) 100%);
+    linear-gradient(180deg, rgb(6 18 16 / 0.8) 0, rgb(6 18 16 / 0.66) 4.5rem, rgb(6 18 16 / 0) 10rem),
+    linear-gradient(0deg, rgb(6 18 16 / 0.9) 0, rgb(6 18 16 / 0.7) 50%, rgb(6 18 16 / 0.22) 78%, rgb(6 18 16 / 0) 100%);
 }
 .hero--video.has-video { cursor: pointer; }
 .hero--video.has-video a, .hero--video.has-video button { cursor: pointer; }
-.hero--video .hero__copy { text-shadow: 0 1px 14px rgb(7 42 92 / 0.55); }
+.hero--video .hero__copy { text-shadow: 0 1px 14px rgb(6 18 16 / 0.55); }
 /* A header floating over the hero: keep the copy clear of the bar */
 .site-header.is-hero ~ main .hero__inner { padding-top: calc(4.5rem + var(--space-48)); }
 
@@ -756,7 +756,7 @@ html[data-mode="full"] .hero--video .hero__scrim {
     position: sticky;
     top: 0;
   }
-  html[data-mode="full"] .page-cover { box-shadow: 0 -24px 64px rgb(7 42 92 / 0.28); }
+  html[data-mode="full"] .page-cover { box-shadow: 0 -24px 64px rgb(6 18 16 / 0.28); }
 }
 
 /* Hero headline, letter by letter (motion.js splits it; 80ms a letter, 30ms apart) */
@@ -1238,11 +1238,11 @@ main .notice { display: block; }
   height: clamp(360px, 55vh, 440px);
   border-radius: var(--radius-lg);
   border: 1px solid var(--rule);
-  background: #CBE7F8;
+  background: #D7E8D4;
   overflow: hidden;
 }
 .impact-map-page .leaflet-container {
-  background: #CBE7F8;
+  background: #D7E8D4;
   font-family: var(--font-body);
 }
 
@@ -1307,7 +1307,7 @@ main .notice { display: block; }
   background: var(--navy-deep);
   color: var(--white);
   border: 2px solid rgba(255, 255, 255, 0.94);
-  box-shadow: 0 3px 10px rgba(7, 42, 92, 0.25);
+  box-shadow: 0 3px 10px rgba(6, 18, 16, 0.25);
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 700;
@@ -1319,10 +1319,10 @@ main .notice { display: block; }
   background: var(--blue);
 }
 .map-marker-pill--water-shelter {
-  background: var(--lagoon-700);
+  background: var(--lagoon-600);
 }
 .map-marker-pill--jobs {
-  background: var(--green-700);
+  background: var(--pillar-jobs-text);
 }
 .map-marker-pill--group {
   background: var(--navy-deep);
@@ -1334,7 +1334,7 @@ main .notice { display: block; }
 .impact-map-page .map-div-icon:focus-visible .map-marker-pill,
 .map-marker-hit.is-selected .map-marker-pill {
   border-color: var(--sun);
-  box-shadow: 0 0 0 3px rgba(252, 209, 22, 0.55), 0 4px 12px rgba(7, 42, 92, 0.36);
+  box-shadow: 0 0 0 3px rgba(200, 150, 62, 0.55), 0 4px 12px rgba(6, 18, 16, 0.36);
 }
 .map-marker-pin {
   display: inline-flex;
@@ -1403,7 +1403,7 @@ main .notice { display: block; }
   border-radius: 50%;
   border: 2px solid var(--white);
   transform: translateY(-21px);
-  box-shadow: 0 2px 6px rgba(7, 42, 92, 0.4);
+  box-shadow: 0 2px 6px rgba(6, 18, 16, 0.4);
 }
 .map-marker-pill::after {
   content: "";
@@ -1416,11 +1416,11 @@ main .notice { display: block; }
   border-left: 6px solid transparent;
   border-right: 6px solid transparent;
   border-top: 10px solid var(--pin, var(--navy-deep));
-  filter: drop-shadow(0 2px 1px rgba(7, 42, 92, 0.3));
+  filter: drop-shadow(0 2px 1px rgba(6, 18, 16, 0.3));
 }
 .map-marker-pill--education { --pin: var(--blue); }
-.map-marker-pill--water-shelter { --pin: var(--lagoon-700); }
-.map-marker-pill--jobs { --pin: var(--green-700); }
+.map-marker-pill--water-shelter { --pin: var(--lagoon-600); }
+.map-marker-pill--jobs { --pin: var(--pillar-jobs-text); }
 .map-marker-pill--group { --pin: var(--navy-deep); }
 .map-marker-pin { color: var(--white); }
 .map-marker-pill .map-marker-cue {
@@ -1445,7 +1445,7 @@ main .notice { display: block; }
   font-size: 12px;
   font-weight: 700;
   max-width: 190px;
-  box-shadow: 0 3px 10px rgba(7, 42, 92, 0.3);
+  box-shadow: 0 3px 10px rgba(6, 18, 16, 0.3);
   z-index: 2;
 }
 /* Bridge the 12px gap between pin and label so moving the pointer onto the label keeps hover active. */
@@ -1490,7 +1490,7 @@ main .notice { display: block; }
   padding: 10px 14px;
   border-radius: var(--radius);
   border: 1px solid var(--rule);
-  box-shadow: 0 2px 10px rgba(7, 42, 92, 0.12);
+  box-shadow: 0 2px 10px rgba(6, 18, 16, 0.12);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -1516,18 +1516,18 @@ main .notice { display: block; }
   width: 12px;
   height: 12px;
   flex-shrink: 0;
-  border: 1px solid rgba(7, 42, 92, 0.18);
+  border: 1px solid rgba(6, 18, 16, 0.18);
 }
 .map-legend__cue--education {
   background: var(--blue);
   border-radius: 3px;
 }
 .map-legend__cue--water-shelter {
-  background: var(--lagoon-700);
+  background: var(--lagoon-600);
   border-radius: 50%;
 }
 .map-legend__cue--jobs {
-  background: var(--green-700);
+  background: var(--pillar-jobs-text);
   transform: rotate(45deg) scale(0.88);
   border-radius: 2px;
 }
@@ -1542,7 +1542,7 @@ main .notice { display: block; }
   color: var(--text-on-dark);
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 16px 36px rgba(7, 42, 92, 0.38);
+  box-shadow: 0 16px 36px rgba(6, 18, 16, 0.38);
   padding: 0;
 }
 .impact-map-page .map-popup-shell .leaflet-popup-content {
@@ -1749,7 +1749,7 @@ main .notice { display: block; }
   color: var(--text-on-dark);
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 12px 28px rgba(7, 42, 92, 0.25);
+  box-shadow: 0 12px 28px rgba(6, 18, 16, 0.25);
 }
 
 .map-table__details-btn {
@@ -2032,7 +2032,7 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
     max-width: 16rem;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: repeating-radial-gradient(circle, transparent 0 31px, rgb(11 58 126 / 0.22) 31px 32px);
+    background: repeating-radial-gradient(circle, transparent 0 31px, rgb(11 30 27 / 0.22) 31px 32px);
   }
   .map-teaser__rings span {
     width: 14px;
@@ -2077,7 +2077,7 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
     right: 0;
     background: var(--navy-deep);
     color: var(--white);
-    box-shadow: 0 24px 48px rgb(7 42 92 / 0.25);
+    box-shadow: 0 24px 48px rgb(6 18 16 / 0.25);
     visibility: hidden;
     opacity: 0;
     transform: translateY(-8px);
@@ -2160,9 +2160,9 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
   .hero__copy { max-width: min(44rem, 48vw); }
   html[data-mode="full"] .hero--video .hero__scrim {
     background:
-      linear-gradient(180deg, rgb(7 42 92 / 0.84) 0, rgb(7 42 92 / 0.72) 6rem, rgb(7 42 92 / 0) 13rem),
-      linear-gradient(90deg, rgb(7 42 92 / 0.8) 0, rgb(7 42 92 / 0.68) 50%, rgb(7 42 92 / 0.1) 82%, rgb(7 42 92 / 0) 100%),
-      linear-gradient(0deg, rgb(7 42 92 / 0.45) 0, rgb(7 42 92 / 0) 34%);
+      linear-gradient(180deg, rgb(6 18 16 / 0.84) 0, rgb(6 18 16 / 0.72) 6rem, rgb(6 18 16 / 0) 13rem),
+      linear-gradient(90deg, rgb(6 18 16 / 0.8) 0, rgb(6 18 16 / 0.68) 50%, rgb(6 18 16 / 0.1) 82%, rgb(6 18 16 / 0) 100%),
+      linear-gradient(0deg, rgb(6 18 16 / 0.45) 0, rgb(6 18 16 / 0) 34%);
   }
 }
 
@@ -2198,7 +2198,7 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
 .give__amount { min-height: 56px; padding: var(--space-12); }
 .give__amount-num { display: block; font-family: var(--font-display, inherit); font-size: 1.5rem; font-weight: 700; color: var(--navy); line-height: 1.2; }
 .give__segment input:checked + span,
-.give__amount:has(input:checked) { border-color: var(--navy); background: #EAF1FA; }
+.give__amount:has(input:checked) { border-color: var(--navy); background: #E7F0E3; }
 .give__segment input:focus-visible + span,
 .give__amount:has(input:focus-visible) { outline: 3px solid var(--sun); outline-offset: 2px; }
 .give__custom { margin-top: var(--space-12); }

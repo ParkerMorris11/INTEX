@@ -8,7 +8,7 @@
     description - short summary for search engines
     active      - which nav section is current ('home', 'work', 'businesses', 'map', 'accountability', 'about', 'involved', 'contact')
     loadMap     - true on pages that show the Leaflet map (adds its CSS)
-    quoteFont   - true on pages with a pull quote (adds Fraunces italic 600)
+    quoteFont   - true on pages with a pull quote (adds Montserrat italic 600)
     stats       - live stats object (Home and Accountability pass this today)
     proofStats  - live stats object for the phone menu proof strip (optional)
     heroHeader  - true on a page whose first block is a dark hero (Home). In full mode the
@@ -24,9 +24,9 @@
   const isPage = (href) => currentPath === href;
   const isWorkSection = active === 'work' || active === 'businesses';
 
-  // Fonts follow brand kit v2 "decision C". Fraunces italic is only for pull quotes,
-  // so pages without one skip it (about 23 KB less). A page sets quoteFont: true to load it.
-  const fontFamilies = 'family=League+Spartan:wght@700&family=Montserrat:wght@400..700' + (locals.quoteFont ? '&family=Fraunces:ital,opsz,wght@1,36,600' : '');
+  // Fonts follow brand kit v3: League Spartan (headings) and Montserrat (body). The pull quote uses
+  // Montserrat italic 600, so pages without one skip that file. A page sets quoteFont: true to load it.
+  const fontFamilies = 'family=League+Spartan:wght@700&family=Montserrat:' + (locals.quoteFont ? 'ital,wght@0,400..700;1,600' : 'wght@400..700');
 
   const workLinks = [
     { href: '/our-work/education', label: 'Education', swatch: 'edu' },
@@ -76,7 +76,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= pageTitle %></title>
   <meta name="description" content="<%= pageDesc %>">
-  <meta name="theme-color" content="#0B3A7E">
+  <meta name="theme-color" content="#0B1E1B">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -104,8 +104,8 @@
       <a class="brand" href="/"<% if (isPage('/')) { %> aria-current="page"<% } %>>
         <span class="brand__img brand__img--color">
           <picture>
-            <source media="(min-width: 1100px)" srcset="/img/brand/srca-logo-horizontal-solomon-flag.svg" width="210" height="64">
-            <img src="/img/brand/srandc-short-horizontal-solomon-flag.svg" alt="Solomon Rise &amp; Care Association home" width="92" height="44">
+            <source media="(min-width: 1100px)" srcset="/img/brand/srca-logo-horizontal-color.svg" width="210" height="64">
+            <img src="/img/brand/srandc-short-horizontal-color.svg" alt="Solomon Rise &amp; Care Association home" width="92" height="44">
           </picture>
         </span>
         <%# White copy of the logo for the dark looks (over the hero, open menus). Decorative: the colour one carries the name. %>

@@ -311,8 +311,8 @@ router.get('/', wrap(async (req, res) => {
     title: null,
     active: 'home',
     heroHeader: true, // the header may float over the hero (full mode only, see public-top.ejs)
-    // The mission quote is set in Fraunces italic. Lite visitors skip that font file
-    // (about 23 KB) and get the Georgia fallback from tokens.css.
+    // The mission quote is set in Montserrat italic. Lite visitors skip that font file
+    // and get the system fallback from tokens.css.
     quoteFont: res.locals.siteMode !== 'lite',
     stats: homeStats,
     cms,

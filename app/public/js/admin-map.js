@@ -24,9 +24,9 @@
 
   // Same pillar colors as the rest of the portal.
   var PILLARS = {
-    'education': { color: '#0051BA', label: 'Education' },
-    'water-shelter': { color: '#0A8FC7', label: 'Water & Shelter' },
-    'jobs': { color: '#1B6B33', label: 'Local jobs' },
+    'education': { color: '#1F6B45', label: 'Education' },
+    'water-shelter': { color: '#5E9E78', label: 'Water & Shelter' },
+    'jobs': { color: '#1F6B45', label: 'Local jobs' },
   };
 
   // Map frame: longitude / latitude box around the islands, with a margin.
@@ -288,8 +288,8 @@
       [['Honiara', -9.43, 159.95], ['Gizo', -8.10, 156.84], ['Auki', -8.76, 160.70], ['Kirakira', -10.45, 161.92], ['Lata', -10.72, 165.80]].forEach(function (t) {
         var g = el('g', {}, labelsG);
         var plate = el('rect', { x: 5, y: -8, width: t[0].length * 7.2 + 8, height: 16, rx: 8, fill: '#FFFFFF', 'fill-opacity': '0.9' }, g);
-        el('circle', { r: 3.2, fill: '#0B3A7E' }, g);
-        var tx = el('text', { x: 9, y: 4, fill: '#16202A', 'font-size': '11', 'font-weight': '600' }, g);
+        el('circle', { r: 3.2, fill: '#0B1E1B' }, g);
+        var tx = el('text', { x: 9, y: 4, fill: '#0B1E1B', 'font-size': '11', 'font-weight': '600' }, g);
         tx.textContent = t[0];
         scaled.push([g, px(t[2]), py(t[1])]);
       });
@@ -311,7 +311,7 @@
         pins.forEach(function (pin) {
           if (typeof pin.lat !== 'number' || typeof pin.lng !== 'number') return;
           if (!isFinite(pin.lat) || !isFinite(pin.lng)) return;
-          var p = PILLARS[pin.pillar] || { color: '#0B3A7E', label: 'SR&C project' };
+          var p = PILLARS[pin.pillar] || { color: '#0B1E1B', label: 'SR&C project' };
           var label = pin.pillar_name || p.label;
           var title = pin.title || label;
           var cx = px(pin.lng), cy = py(pin.lat);

@@ -14,10 +14,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0B3A7E">
+  <meta name="theme-color" content="#0B1E1B">
   <title><%= typeof title !== 'undefined' ? title : 'Sign in' %> · SR&amp;C</title>
   <style>
-    :root { --navy:#0B3A7E; --blue:#0051BA; --green:#1B6B33; --sun:#FCD116; --ink:#14181F; --slate:#5A6472; --mist:#F4F6F8; --red:#A4262C; }
+    :root { --navy:#0B1E1B; --blue:#1F6B45; --green:#1F6B45; --sun:#C8963E; --ink:#0B1E1B; --slate:#4F5F58; --mist:#F4F1E8; --red:#A4262C; }
     * { box-sizing: border-box; }
     body { margin:0; min-height:100vh; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--mist); display:flex; flex-direction:column; align-items:center; }
     header { width:100%; background:var(--navy); color:#fff; padding:14px 16px; border-bottom:4px solid var(--sun); }
@@ -29,13 +29,13 @@
     p { margin:0 0 14px; }
     .muted { color:var(--slate); font-size:14px; }
     label { display:block; font-weight:600; margin:14px 0 6px; }
-    input[type=email], input[type=password], input[type=text] { width:100%; font-size:17px; padding:12px; border:1px solid #B9C0C9; border-radius:8px; background:#fff; color:var(--ink); }
+    input[type=email], input[type=password], input[type=text] { width:100%; font-size:17px; padding:12px; border:1px solid #B8BFB6; border-radius:8px; background:#fff; color:var(--ink); }
     input:focus { outline:3px solid var(--sun); outline-offset:1px; border-color:var(--blue); }
     .code { letter-spacing:.3em; font-size:24px; text-align:center; }
     .check { display:flex; gap:10px; align-items:flex-start; font-weight:400; }
     .check input { width:22px; height:22px; margin:2px 0 0; }
     button { width:100%; margin-top:18px; padding:13px; font-size:17px; font-weight:600; color:#fff; background:var(--green); border:0; border-radius:8px; cursor:pointer; }
-    button:hover { background:#1E7B3A; }
+    button:hover { background:#164D32; }
     .error { background:#FDECEC; color:var(--red); border-left:4px solid var(--red); padding:10px 12px; border-radius:6px; margin-bottom:12px; }
     .notice { background:#E8F4EC; color:var(--green); border-left:4px solid var(--green); padding:10px 12px; border-radius:6px; margin-bottom:12px; }
     a { color:var(--blue); }
@@ -50,12 +50,12 @@
     .reveal:focus-visible, .otp-box:focus-visible { outline:3px solid var(--sun); outline-offset:1px; }
     .sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
     .otp-boxes { display:flex; gap:8px; justify-content:center; }
-    .otp-boxes .otp-box { flex:1 1 0; min-width:0; max-width:52px; padding:10px 0; font-size:24px; font-weight:600; text-align:center; letter-spacing:0; border:1px solid #B9C0C9; border-radius:8px; background:#fff; color:var(--ink); }
+    .otp-boxes .otp-box { flex:1 1 0; min-width:0; max-width:52px; padding:10px 0; font-size:24px; font-weight:600; text-align:center; letter-spacing:0; border:1px solid #B8BFB6; border-radius:8px; background:#fff; color:var(--ink); }
     .otp-boxes .otp-box:focus { outline:3px solid var(--sun); outline-offset:1px; border-color:var(--blue); }
     .is-enhanced .otp-real { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; pointer-events:none; }
     .pw-strength { margin-top:10px; }
     .pw-meter { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; }
-    .pw-meter span { height:6px; border-radius:3px; background:#D5DAE0; transition:background-color .2s; }
+    .pw-meter span { height:6px; border-radius:3px; background:#D8D5C6; transition:background-color .2s; }
     .pw-meter[data-level="1"] span:nth-child(-n+1) { background:var(--red); }
     .pw-meter[data-level="2"] span:nth-child(-n+2) { background:#B7791F; }
     .pw-meter[data-level="3"] span:nth-child(-n+3) { background:var(--blue); }

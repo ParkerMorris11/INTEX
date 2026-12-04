@@ -2541,7 +2541,7 @@ html.motion .figure__num::after { transition: width var(--motion-base, 200ms) va
   background: var(--leaf, #1F6B45);
   color: var(--pale-leaf, #D7E8D4);
   border-radius: 14px;
-  padding: 8px 8px 8px 18px;
+  padding: 12px 16px 12px 18px;
   border: 0;
 }
 .btn--donate:hover,
@@ -2551,14 +2551,11 @@ html.motion .figure__num::after { transition: width var(--motion-base, 200ms) va
   color: var(--pale-leaf, #D7E8D4);
 }
 .btn--donate .go {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--forest, #0B1E1B);
-  color: var(--pale-leaf, #D7E8D4);
   display: grid;
   place-items: center;
   flex: none;
+  background: transparent;
+  color: inherit;
   transition: transform 0.35s ease;
 }
 .btn--donate .go svg { width: 16px; height: 16px; }
@@ -2661,14 +2658,14 @@ html[data-mode="full"] .hero--video .hero__scrim {
 .home-about .btn-primary:hover { background: #164D32; color: #f4f1e8; }
 .home-about .btn-primary .go,
 .involve-fields .btn--donate .go {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--forest, #0B1E1B);
-  color: var(--pale-leaf, #D7E8D4);
   display: grid;
   place-items: center;
+  background: transparent;
+  color: inherit;
+  transition: transform 0.35s ease;
 }
+.home-about .btn-primary:hover .go,
+.involve-fields .btn--donate:hover .go { transform: translateX(4px); }
 .home-about .btn-primary .go svg,
 .involve-fields .btn--donate .go svg { width: 16px; height: 16px; }
 .home-programs .pillar-card__tagline { color: var(--ink); }

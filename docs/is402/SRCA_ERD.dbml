@@ -987,7 +987,7 @@ Ref: field_entry_corrections.field_entry_id > field_entries.id // mandatory (1..
 Ref: field_entry_corrections.proposed_by > users.id // mandatory (1..1), on delete restrict
 Ref: field_entry_corrections.reviewed_by > users.id // optional (0..1), on delete restrict
 Ref: field_entry_photos.entry_id > field_entries.id // mandatory (1..1), on delete cascade
-Ref: field_entry_photos.media_id - media_assets.id // mandatory (1..1), one-to-one, on delete restrict
+Ref: media_assets.id - field_entry_photos.media_id // mandatory (1..1), one-to-one, on delete restrict
 Ref: field_entry_versions.entry_id > field_entries.id // mandatory (1..1), on delete cascade
 Ref: field_notes.entry_id > field_entries.id // optional (0..1), on delete set null
 Ref: field_notes.recorded_by > users.id // mandatory (1..1), on delete restrict
@@ -1026,7 +1026,7 @@ Ref: role_permissions.permission_id > permissions.id // mandatory (1..1), on del
 Ref: role_permissions.role_id > roles.id // mandatory (1..1), on delete cascade
 Ref: roles.created_by > users.id // optional (0..1), on delete restrict
 Ref: story_editions.draft_media_id > media_assets.id // optional (0..1), on delete set null
-Ref: story_editions.field_entry_id - field_entries.id // mandatory (1..1), one-to-one, on delete cascade
+Ref: field_entries.id - story_editions.field_entry_id // mandatory (1..1), one-to-one, on delete cascade
 Ref: story_editions.pillar_id > pillars.id // mandatory (1..1), on delete restrict
 Ref: story_editions.project_id > projects_businesses.id // optional (0..1), on delete set null
 Ref: story_editions.published_by > users.id // optional (0..1), on delete restrict

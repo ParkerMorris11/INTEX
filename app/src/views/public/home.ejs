@@ -18,13 +18,7 @@
   const giveHref = (hero.cta_label && hero.cta_url) ? hero.cta_url : '/get-involved';
   const giveLabel = (hero.cta_label && hero.cta_url) ? hero.cta_label : 'Give';
   const peopleLabel = (slug, fallback) => (pillarCopy && pillarCopy[slug] && pillarCopy[slug].peopleLabel) || fallback;
-  const path = require('path');
-  const fs = require('fs');
-  const orgFile = ['../docs/branding/org-public-contact.js', 'docs/branding/org-public-contact.js']
-    .map((rel) => path.resolve(process.cwd(), rel))
-    .find((file) => fs.existsSync(file));
-  if (!orgFile) throw new Error('Missing docs/branding/org-public-contact.js');
-  const org = require(orgFile);
+  const org = (typeof orgContact !== 'undefined' && orgContact) ? orgContact : { email: '', phones: [{ display: '', tel: '' }, { display: '', tel: '' }] };
   const customHero = Boolean(hero.media_id);
 %>
 <header class="hero"<% if (customHero) { %> data-custom-hero="1"<% } %>>

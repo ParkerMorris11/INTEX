@@ -3106,3 +3106,17 @@ html, body { overscroll-behavior-x: none; overflow-x: clip; }
   .primary-nav__list { grid-column: 2; margin: 0; }
   .header-actions { grid-column: 3; justify-self: end; }
 }
+
+/* Get involved: room under the header, both columns start on the same line, and form rows line up evenly. */
+.involve-stage { margin: clamp(32px, 5vw, 64px) auto 64px; }
+.involve-copy h1 { margin-top: 0; }
+.involve-copy > :first-child { margin-top: 0; }
+.involve-fields { padding: clamp(18px, 2.5vw, 28px); }
+.inquiry-form .field label .hint,
+.inquiry-form .field legend .hint,
+.inquiry-form label.check .hint { display: inline; margin-left: 0.25rem; }
+.inquiry-form .field > label,
+.inquiry-form .field > legend { display: block; margin-bottom: var(--space-8); }
+.inquiry-form fieldset.field { padding: var(--space-16) var(--space-16) var(--space-8); margin: 0; }
+.inquiry-form fieldset.field legend { padding: 0 var(--space-8); margin-bottom: 0; float: none; width: auto; }
+.inquiry-form { row-gap: var(--space-16); }

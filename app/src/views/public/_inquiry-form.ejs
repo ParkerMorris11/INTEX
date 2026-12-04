@@ -37,6 +37,7 @@
 <% } %>
 <% const fv = (typeof formValues !== 'undefined' && formValues) || {}; %>
 <form class="form inquiry-form" method="post" action="/api/inquiries">
+  <p class="form-note">Fields marked <span class="req">(required)</span> must be filled in. Everything else is optional.</p>
   <input type="hidden" name="source_page" value="<%= sourcePage %>">
   <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -46,12 +47,12 @@
   <% } %>
 
   <div class="field">
-    <label for="full_name">Your name</label>
+    <label for="full_name">Your name <span class="req">(required)</span></label>
     <input type="text" id="full_name" name="full_name" autocomplete="name" required maxlength="150" value="<%= fv.full_name || '' %>">
   </div>
 
   <div class="field">
-    <label for="email">Email</label>
+    <label for="email">Email <span class="req">(required)</span></label>
     <input type="email" id="email" name="email" autocomplete="email" required maxlength="255" value="<%= fv.email || '' %>">
   </div>
 
@@ -72,7 +73,7 @@
   </div>
 
   <div class="field">
-    <label for="country_state">Country and state or province</label>
+    <label for="country_state">Country and state or province <span class="req">(required)</span></label>
     <input type="text" id="country_state" name="country_state" autocomplete="country-name" required maxlength="100" aria-describedby="country_state_hint" value="<%= fv.country_state || '' %>">
     <p class="hint" id="country_state_hint">For example "Utah, USA" or "Guadalcanal, Solomon Islands".</p>
   </div>
@@ -136,7 +137,7 @@
   <% } %>
 
   <div class="field">
-    <label for="message">Your message</label>
+    <label for="message">Your message <span class="req">(required)</span></label>
     <textarea id="message" name="message" required maxlength="4000"><%= fv.message || '' %></textarea>
   </div>
 
@@ -153,7 +154,7 @@
 
   <label class="check">
     <input type="checkbox" name="consent_to_contact" value="on" required>
-    <span>Yes, SR&amp;C may contact me about this message. We never sell your data. See our <a href="/privacy">privacy page</a>.</span>
+    <span><span class="req">(required)</span> Yes, SR&amp;C may contact me about this message. We never sell your data. See our <a href="/privacy">privacy page</a>.</span>
   </label>
 
   <div>

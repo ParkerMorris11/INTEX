@@ -798,7 +798,8 @@ h1, h2, h3, h4, h5 { font-family: var(--display); font-weight: 500; letter-spaci
   .nav { grid-template-columns: 1fr auto auto; justify-content: space-between; }
   .nav-end { grid-column: 2; grid-row: 1; }
   .menu-btn { grid-column: 3; grid-row: 1; width: auto; padding: 0 14px; display: inline-flex; gap: 8px; align-items: center; font: 600 15px/1 inherit; font-family: inherit; color: var(--ink); }
-  .nav-links .menu-sub { padding-left: 28px; font-size: 14px; }
+  .nav-drop__menu { display: flex; flex-direction: column; }
+  .nav-drop__menu a { padding-left: 28px; font-size: 14px; }
   .nav-links {
     display: none;
     position: absolute;
@@ -1227,3 +1228,30 @@ html[data-mode="lite"] .news { background: var(--ink); }
 }
 
 @media (max-width: 520px) { .nav-end__more { display: none; } }
+
+/* "Our Work" dropdown, same four pages as the other pages' Our Work band. Desktop: opens on hover or keyboard focus. Phone: always listed inside the open menu. */
+.nav-drop { position: relative; }
+@media (min-width: 981px) {
+  .nav-drop__menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: -14px;
+    min-width: 13rem;
+    padding: 18px 8px 8px;
+    flex-direction: column;
+    z-index: 30;
+  }
+  .nav-drop__menu::before {
+    content: "";
+    position: absolute;
+    inset: 8px 0 0 0;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+    z-index: -1;
+  }
+  .nav-drop:hover .nav-drop__menu,
+  .nav-drop:focus-within .nav-drop__menu { display: flex; }
+  .nav-drop__menu a { padding: 10px 14px; white-space: nowrap; opacity: 0.9; }
+}

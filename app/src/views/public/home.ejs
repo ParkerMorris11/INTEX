@@ -51,8 +51,12 @@
         </button>
         <div class="nav-links">
           <%# Same links as every other public page (config/siteNav.js). %>
-          <a href="<%= siteNav.ourWorkHref %>">Our Work</a>
-          <% siteNav.workLinks.forEach(function (item) { %><a class="menu-only menu-sub" href="<%= item.href %>"><%= item.label %></a><% }) %>
+          <div class="nav-drop">
+            <a href="<%= siteNav.ourWorkHref %>">Our Work</a>
+            <div class="nav-drop__menu">
+              <% siteNav.workLinks.forEach(function (item) { %><a href="<%= item.href %>"><%= item.label %></a><% }) %>
+            </div>
+          </div>
           <% siteNav.desktopLinks.forEach(function (link) { %><a href="<%= link.href %>"><%= link.label %></a><% }) %>
           <a href="/get-involved">Get involved</a>
           <a href="/contact">Contact</a>

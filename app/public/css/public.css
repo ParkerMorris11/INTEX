@@ -2343,7 +2343,7 @@ main:has(.page-cover) + .site-footer { margin-top: 0; }
 .reach-chart { margin: 0 0 var(--space-40); max-width: 46rem; }
 .reach-chart__title { margin-bottom: var(--space-12); }
 .reach-chart__list { list-style: none; margin: 0 0 var(--space-8); padding: 0; display: grid; gap: var(--space-16); }
-.reach-chart__row { display: grid; gap: var(--space-6); }
+.reach-chart__row { display: grid; gap: var(--space-8); } /* was --space-6, which tokens.css maps to 4rem: the big label-to-bar gap */
 .reach-chart__meta { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-12); }
 .reach-chart__name { font-weight: 600; color: var(--ink); }
 .reach-chart__value { font-family: var(--font-head); font-weight: 700; font-size: 1.15rem; color: var(--navy); }
@@ -2976,3 +2976,103 @@ main:has(.auth-board) {
   line-height: 44px;
   font-size: 18px;
 }
+
+
+/* ---------- Accountability: from the field photo strip ---------- */
+.photo-strip { display: grid; gap: var(--space-24); grid-template-columns: 1fr; margin: 0; padding: 0; list-style: none; }
+.photo-strip > li { max-width: none; margin: 0; }
+.photo-strip .field__img { aspect-ratio: 4 / 3; box-shadow: 0 1px 2px rgb(11 30 27 / 0.12); }
+@media (min-width: 48rem) { .photo-strip { grid-template-columns: repeat(3, 1fr); } }
+
+
+/* ---------- Inquiry form polish (Contact and Get involved) ----------
+   Clear boxes, a visible required mark, a strong focus ring, and status messages that look like messages.
+   Colours are brand v3 only: Forest, Leaf, Sand, Pale leaf. Form behaviour and field names are untouched. */
+.inquiry-form { gap: var(--space-24); }
+.inquiry-form .form-note { margin: 0; color: var(--slate); font-size: 0.95rem; }
+.inquiry-form .req { font-weight: 600; font-size: 0.85rem; color: var(--leaf, #1F6B45); }
+.inquiry-form .field label,
+.inquiry-form .field legend { font-size: 1rem; color: var(--forest, #0B1E1B); margin-bottom: var(--space-8); }
+.inquiry-form .field .hint { font-weight: 400; color: var(--slate); }
+.inquiry-form .field input[type="text"],
+.inquiry-form .field input[type="email"],
+.inquiry-form .field input[type="tel"],
+.inquiry-form .field select,
+.inquiry-form .field textarea {
+  background: var(--white, #fff);
+  border: 2px solid var(--border-strong, #6F7E77);
+  border-radius: 12px;
+  padding: 0.7rem 0.85rem;
+  min-height: 48px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.inquiry-form .field input:hover,
+.inquiry-form .field select:hover,
+.inquiry-form .field textarea:hover { border-color: var(--forest, #0B1E1B); }
+.inquiry-form .field input:focus-visible,
+.inquiry-form .field select:focus-visible,
+.inquiry-form .field textarea:focus-visible {
+  outline: 3px solid var(--focus-ring, #1F6B45);
+  outline-offset: 2px;
+  border-color: var(--leaf, #1F6B45);
+}
+.inquiry-form .field input:user-invalid,
+.inquiry-form .field textarea:user-invalid { border-color: #991B1B; }
+.inquiry-form fieldset.field { border: 2px solid var(--rule); border-radius: 12px; padding: var(--space-16) var(--space-16) var(--space-8); background: var(--white, #fff); }
+.inquiry-form fieldset.field legend { padding: 0 var(--space-8); }
+.inquiry-form label.check { justify-content: flex-start; align-items: flex-start; gap: var(--space-12); }
+.inquiry-form .check input { accent-color: var(--leaf, #1F6B45); margin-top: 0.15rem; }
+.inquiry-form .check input:focus-visible { outline: 3px solid var(--focus-ring, #1F6B45); outline-offset: 2px; }
+.inquiry-form .btn { min-height: 48px; }
+@media (max-width: 40rem) { .inquiry-form .btn { width: 100%; justify-content: center; } }
+
+.form-status {
+  margin: 0 0 var(--space-16);
+  padding: var(--space-12) var(--space-16);
+  border-radius: 12px;
+  border-left: 6px solid currentColor;
+}
+.form-status.ok { background: var(--pale-leaf, #D7E8D4); color: var(--forest, #0B1E1B); border-left-color: var(--leaf, #1F6B45); }
+.form-status.err { background: #FDECEC; color: #7F1D1D; border-left-color: #991B1B; }
+
+
+/* ---------- Inquiry form: compact two-column layout ----------
+   On a tablet or desktop the fields sit two to a row, the checkbox groups run across the width and the
+   message box is shorter, so the whole form fits in about one screen and a half instead of four. */
+.inquiry-form { gap: var(--space-16); }
+.inquiry-form label.check { min-height: 40px; margin: 0; }
+.inquiry-form .field textarea { min-height: 96px; }
+.inquiry-form fieldset.field { padding-block: var(--space-12) var(--space-8); }
+.inquiry-form fieldset.field > label.check,
+.inquiry-form fieldset.field > legend { grid-column: auto; }
+@media (min-width: 48rem) {
+  .inquiry-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-24);
+    row-gap: var(--space-16);
+    align-items: start;
+    max-width: none;
+  }
+  .inquiry-form > .form-note,
+  .inquiry-form > fieldset.field,
+  .inquiry-form > .field:has(textarea),
+  .inquiry-form > label.check,
+  .inquiry-form > div:last-child { grid-column: 1 / -1; }
+  .inquiry-form > fieldset.field { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); column-gap: var(--space-16); }
+  .inquiry-form > fieldset.field > legend { grid-column: 1 / -1; }
+  .inquiry-form .field .hint { font-size: 0.85rem; margin-bottom: 0; }
+}
+/* Get involved: give the form the wider column, since it now holds two columns of fields. */
+@media (min-width: 64rem) {
+  .involve-board { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr); }
+  .involve-copy h1 { font-size: clamp(2rem, 3vw, 2.6rem); }
+}
+.inquiry-form .field:not(fieldset) { display: grid; gap: 6px; align-content: start; }
+.inquiry-form .field:not(fieldset) > label { margin: 0; }
+.inquiry-form .field:not(fieldset) > .hint { margin: 0; }
+
+/* Phone: let the board's columns shrink so the form and the callout button never push past the screen edge. */
+.involve-board > *, .involve-fields, .inquiry-form, .inquiry-form fieldset { min-width: 0; }
+.involve-board { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 64rem) { .involve-board { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr); } }
+.trust-callout__cta .btn { white-space: normal; text-align: center; }

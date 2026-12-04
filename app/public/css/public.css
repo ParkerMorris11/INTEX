@@ -2969,3 +2969,135 @@ main:has(.auth-board) {
   line-height: 44px;
   font-size: 18px;
 }
+
+/* ---------- Get involved inquiry page polish (only .involve-stage; /contact and other pages are untouched) ---------- */
+.hero.involve-stage {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: clamp(32px, 5vw, 64px) 0 clamp(48px, 7vw, 80px);
+  overflow-x: clip;
+}
+/* In full mode the header is fixed over the page (is-hero), so clear its height. */
+html[data-mode="full"] .hero.involve-stage { padding-top: calc(76px + clamp(28px, 4vw, 56px)); }
+.involve-board {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(24px, 4vw, 48px);
+  align-items: start;
+}
+.involve-copy,
+.involve-fields { min-width: 0; overflow-wrap: anywhere; }
+.involve-copy h1 { max-width: none; }
+.involve-copy .pill { margin: 0; }
+.involve-fields {
+  padding: clamp(18px, 3vw, 32px);
+  border: 2px solid var(--forest);
+  box-shadow: 0 1px 0 rgb(11 30 27 / 0.04);
+}
+.involve-fields .form { max-width: none; gap: 20px; }
+.involve-fields .field { margin: 0; min-width: 0; }
+.involve-fields .field label,
+.involve-fields .field legend { margin: 0 0 6px; color: var(--ink); }
+/* Optional notes sit on the label line instead of a second line. */
+.involve-fields .field .hint { display: inline; margin: 0; font-weight: 400; }
+.involve-fields .field > .hint { display: block; margin: 6px 0 0; }
+/* Required marker, only where the field is really required. */
+.involve-fields .field:has(:required) > label::after,
+.involve-fields .field:has(:required) > legend::after {
+  content: " (required)";
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--error);
+}
+.involve-fields .field input[type="text"],
+.involve-fields .field input[type="email"],
+.involve-fields .field input[type="tel"],
+.involve-fields .field select,
+.involve-fields .field textarea {
+  background: var(--white);
+  border: 2px solid var(--forest);
+  border-radius: 12px;
+  min-height: 48px;
+  padding: 0.7rem 0.85rem;
+}
+.involve-fields .field textarea { min-height: 150px; }
+.involve-fields .field input::placeholder { color: var(--slate); opacity: 0.8; }
+.involve-fields .field input:focus-visible,
+.involve-fields .field select:focus-visible,
+.involve-fields .field textarea:focus-visible {
+  outline: 3px solid var(--leaf);
+  outline-offset: 2px;
+  border-color: var(--leaf);
+}
+.involve-fields .field input:user-invalid,
+.involve-fields .field select:user-invalid,
+.involve-fields .field textarea:user-invalid {
+  border-color: var(--error);
+  background: var(--error-surface);
+}
+.involve-fields fieldset.field {
+  border: 2px solid var(--forest);
+  border-radius: 12px;
+  padding: 16px 16px 8px;
+}
+.involve-fields fieldset.field > legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 8px;
+}
+.involve-fields fieldset.field > legend + * { clear: both; }
+.involve-fields label.check {
+  display: flex;
+  place-content: normal;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-weight: 400;
+  cursor: pointer;
+}
+.involve-fields label.check input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--leaf);
+}
+.involve-fields .form > label.check { padding: 4px 0; }
+.involve-fields .form-status {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2px solid;
+  font-weight: 600;
+}
+.involve-fields .form-status.ok { color: var(--forest); background: var(--pale-leaf); border-color: var(--leaf); }
+.involve-fields .form-status.err { color: var(--error); background: var(--error-surface); border-color: var(--error); }
+.involve-fields .btn { width: 100%; justify-content: center; min-height: 52px; }
+.involve-copy .path { min-width: 0; }
+@media (max-width: 800px) {
+  .hero.involve-stage { width: calc(100% - 32px); }
+  .involve-board { grid-template-columns: minmax(0, 1fr); }
+  .involve-fields { border-width: 2px; }
+}
+.involve-fields label.check:has(input:required)::after {
+  content: "(required)";
+  flex: none;
+  align-self: flex-start;
+  font-size: 0.9rem;
+  color: var(--error);
+}
+.involve-stage .trust-callout__cta .btn {
+  white-space: normal;
+  max-width: 100%;
+  text-align: center;
+}
+.involve-fields .field input,
+.involve-fields .field select,
+.involve-fields .field textarea,
+.involve-fields fieldset.field { scroll-margin-top: 110px; }

@@ -23,6 +23,8 @@
   const peopleLabel = (slug, fallback) => (pillarCopy && pillarCopy[slug] && pillarCopy[slug].peopleLabel) || fallback;
   const org = (typeof orgContact !== 'undefined' && orgContact) ? orgContact : { email: '', phones: [{ display: '', tel: '' }, { display: '', tel: '' }] };
   const customHero = Boolean(hero.media_id);
+  // Lite uses the same home motion as the full home. It skips the large photos and the hero video.
+  const liteHome = locals.siteMode === 'lite';
 %>
 <header class="hero"<% if (customHero) { %> data-custom-hero="1"<% } %>>
     <% if (customHero) { %>
@@ -34,7 +36,7 @@
     </video>
     <button type="button" class="hero-play" hidden aria-label="Play video"></button>
     <% } else { %>
-    <img class="hero-bg" src="/media/hero-poster.jpg" alt="" />
+    <img class="hero-bg" src="/img/hero-poster-sm.jpg" alt="" width="960" height="506" />
     <% } %>
     <div class="hero-shade"></div>
     <div class="topbar">
@@ -82,10 +84,12 @@
   <main id="main">
   <section class="about" id="about">
     <div class="wrap about-grid">
+      <% if (!liteHome) { %>
       <figure data-reveal="left">
-        <img src="/photos/office-team.webp" alt="The Honiara team together in the office, with a founder" />
+        <img loading="lazy" decoding="async" src="/photos/office-team.webp" alt="The Honiara team together in the office, with a founder" />
         <figcaption>The Honiara team, with a founder.</figcaption>
       </figure>
+      <% } %>
       <div class="about-copy" data-reveal>
         <span class="pill eyebrow"><i class="dot"></i> About us</span>
         <h2>A Honiara team, close to the work</h2>
@@ -142,7 +146,7 @@
             <p>Needs are assessed through local Church leaders. A committee decides, with donors and partners. Spending is reviewed before it goes out, and reports go out monthly.</p>
           </article>
         </div>
-        <img data-reveal src="/photos/home-repair.webp" alt="A repaired home raised on posts, with a water tank beside it" />
+        <% if (!liteHome) { %><img data-reveal loading="lazy" decoding="async" src="/photos/home-repair.webp" alt="A repaired home raised on posts, with a water tank beside it" /><% } %>
       </div>
     </div>
   </section>
@@ -153,7 +157,7 @@
       <h2 data-reveal>Water, a class, a safer house</h2>
       <p class="lede" data-reveal>Tank, toilet, shower, and sink at the home. A class before a job. A house a family can keep.</p>
       <div class="bento">
-        <figure class="tall" data-reveal="left"><img src="/photos/home-construction.webp" alt="A timber house frame going up among banana trees" /></figure>
+        <% if (!liteHome) { %><figure class="tall" data-reveal="left"><img loading="lazy" decoding="async" src="/photos/home-construction.webp" alt="A timber house frame going up among banana trees" /></figure><% } %>
         <article class="light" data-reveal>
           <div class="num"<% if (washTile) { %> data-count="<%= washTile.value %>"<% } %>><%= washTile ? fmt(washTile.value) : '—' %></div>
           <h3>Water and hygiene stations built</h3>
@@ -170,7 +174,7 @@
           <h3><%= staffTile ? staffTile.label : 'local staff with jobs' %></h3>
           <p>Counted from field reports that SR&amp;C reviewers have approved.</p>
         </article>
-        <figure data-reveal><img src="/photos/classes.webp" alt="Adults in a small-business class around a table" /></figure>
+        <% if (!liteHome) { %><figure data-reveal><img loading="lazy" decoding="async" src="/photos/classes.webp" alt="Adults in a small-business class around a table" /></figure><% } %>
       </div>
     </div>
   </section>
@@ -185,7 +189,7 @@
       <button class="arrow prev" type="button" aria-label="Previous">‹</button>
       <div class="track">
         <article class="program">
-          <img src="/photos/field-officers.webp" alt="Field officers" />
+          <% if (!liteHome) { %><img loading="lazy" decoding="async" src="/photos/field-officers.webp" alt="Field officers" /><% } %>
           <div class="body">
             <div class="meta"><% if (stats && stats.asOfLabel) { %>As of <%= stats.asOfLabel %><% } else { %>Reported by SR&amp;C<% } %></div>
             <h3>Education</h3>
@@ -195,7 +199,7 @@
           </div>
         </article>
         <article class="program">
-          <img src="/photos/hands-on.webp" alt="A crew setting concrete blocks" />
+          <% if (!liteHome) { %><img loading="lazy" decoding="async" src="/photos/hands-on.webp" alt="A crew setting concrete blocks" /><% } %>
           <div class="body">
             <div class="meta"><% if (stats && stats.asOfLabel) { %>As of <%= stats.asOfLabel %><% } else { %>Reported by SR&amp;C<% } %></div>
             <h3>Water and shelter</h3>
@@ -205,7 +209,7 @@
           </div>
         </article>
         <article class="program">
-          <img src="/photos/local-jobs.webp" alt="A local crew beside a new wash house" />
+          <% if (!liteHome) { %><img loading="lazy" decoding="async" src="/photos/local-jobs.webp" alt="A local crew beside a new wash house" /><% } %>
           <div class="body">
             <div class="meta"><% if (stats && stats.asOfLabel) { %>As of <%= stats.asOfLabel %><% } else { %>Reported by SR&amp;C<% } %></div>
             <h3>A job first, then a business.</h3>
@@ -228,47 +232,47 @@
       </header>
       <div class="story-row">
         <button class="story" type="button" aria-expanded="false">
-          <img src="/photos/classes.webp" alt="" />
+          <% if (!liteHome) { %><img loading="lazy" decoding="async" src="/photos/classes.webp" alt="" /><% } %>
           <h3>A class, then a job</h3>
           <div class="story-body" aria-hidden="true"><p>More than 600 small loans mostly did not hold. The people taking them had never had a job, so there was nothing to build a business on. The class comes first. Adults learn the work. A job follows. A business of their own can come after that.</p></div>
         </button>
         <button class="story" type="button" aria-expanded="false">
-          <img src="/photos/home-construction.webp" alt="" />
+          <% if (!liteHome) { %><img loading="lazy" decoding="async" src="/photos/home-construction.webp" alt="" /><% } %>
           <h3>A house going up</h3>
           <div class="story-body" aria-hidden="true"><p>A local crew raises the frame among the banana trees. The houses are for widows, older people, and single parents, and they are built to stand through a cyclone. The point is a home a family can keep.</p></div>
         </button>
         <button class="story" type="button" aria-expanded="false">
-          <img src="/photos/hands-on.webp" alt="" />
+          <% if (!liteHome) { %><img loading="lazy" decoding="async" src="/photos/hands-on.webp" alt="" /><% } %>
           <h3>Hands on the block</h3>
           <div class="story-body" aria-hidden="true"><p>The wash station is built at the house, not delivered from far away. Tank, toilet, shower, and sink. Local crews do the work.</p></div>
         </button>
         <button class="story" type="button" aria-expanded="false">
-          <img class="tank-carry" src="/photos/tank-carry.webp?v=2" alt="" />
+          <% if (!liteHome) { %><img class="tank-carry" loading="lazy" decoding="async" src="/photos/tank-carry.webp?v=2" alt="" /><% } %>
           <h3>The tank up the hill</h3>
           <div class="story-body" aria-hidden="true"><p>A local crew carries the water tank up to the house. The station is built where the family lives.</p></div>
         </button>
         <button class="story" type="button" aria-expanded="false">
-          <img class="tank-base" src="/photos/tank-base.webp" alt="" />
+          <% if (!liteHome) { %><img class="tank-base" loading="lazy" decoding="async" src="/photos/tank-base.webp" alt="" /><% } %>
           <h3>A tank at the house</h3>
           <div class="story-body" aria-hidden="true"><p>The tank sits on a block base beside the home, with a tap for water at the house.</p></div>
         </button>
         <button class="story" type="button" aria-expanded="false">
-          <img class="tap" src="/photos/tap-water.webp" alt="" />
+          <% if (!liteHome) { %><img class="tap" loading="lazy" decoding="async" src="/photos/tap-water.webp" alt="" /><% } %>
           <h3>Water at the tap</h3>
           <div class="story-body" aria-hidden="true"><p>The tap is at the tank, beside the house. People come to it for water.</p></div>
         </button>
         <button class="story" type="button" aria-expanded="false">
-          <img class="tanks" src="/photos/tanks-row.webp" alt="" />
+          <% if (!liteHome) { %><img class="tanks" loading="lazy" decoding="async" src="/photos/tanks-row.webp" alt="" /><% } %>
           <h3>Tanks in a row</h3>
           <div class="story-body" aria-hidden="true"><p>Blue water tanks, lined up and ready to go to a home.</p></div>
         </button>
         <button class="story" type="button" aria-expanded="false">
-          <img class="way" src="/photos/on-the-way.webp" alt="" />
+          <% if (!liteHome) { %><img class="way" loading="lazy" decoding="async" src="/photos/on-the-way.webp" alt="" /><% } %>
           <h3>On the way</h3>
           <div class="story-body" aria-hidden="true"><p>Along a covered walk, on an ordinary day.</p></div>
         </button>
         <button class="story" type="button" aria-expanded="false">
-          <img src="/photos/office-team.webp" alt="" />
+          <% if (!liteHome) { %><img loading="lazy" decoding="async" src="/photos/office-team.webp" alt="" /><% } %>
           <h3>The Honiara office</h3>
           <div class="story-body" aria-hidden="true"><p>The day-to-day runs from Honiara. Needs are heard through local Church leaders. A committee decides, spending is checked before it goes out, and a report goes to donors each month.</p></div>
         </button>
@@ -313,19 +317,19 @@
       </div>
       <div class="team-grid">
         <article class="person" data-reveal="left">
-          <img src="/photos/local-jobs.webp" alt="A local crew beside a wash house and tank" />
+          <% if (!liteHome) { %><img loading="lazy" decoding="async" src="/photos/local-jobs.webp" alt="A local crew beside a wash house and tank" /><% } %>
           <div class="person-meta"><div><h3>Local crews</h3><span>Jobs on the build</span></div></div>
         </article>
         <article class="person" data-reveal>
-          <img src="/photos/field-officers.webp" alt="Field officers" />
+          <% if (!liteHome) { %><img loading="lazy" decoding="async" src="/photos/field-officers.webp" alt="Field officers" /><% } %>
           <div class="person-meta"><div><h3>Field officers</h3><span>Close to families</span></div></div>
         </article>
         <article class="person" data-reveal>
-          <img src="/photos/hands-on.webp" alt="Crew setting blocks" />
+          <% if (!liteHome) { %><img loading="lazy" decoding="async" src="/photos/hands-on.webp" alt="Crew setting blocks" /><% } %>
           <div class="person-meta"><div><h3>The build</h3><span>Tanks, sinks, houses</span></div></div>
         </article>
         <article class="person" data-reveal>
-          <img src="/photos/office-team.webp" alt="Office team" />
+          <% if (!liteHome) { %><img loading="lazy" decoding="async" src="/photos/office-team.webp" alt="Office team" /><% } %>
           <div class="person-meta"><div><h3>Honiara office</h3><span>The local team</span></div></div>
         </article>
       </div>
@@ -368,7 +372,7 @@
   </section>
 
   <section class="news">
-    <img class="bg" src="/photos/home-construction.webp" alt="" />
+    <% if (!liteHome) { %><img class="bg" loading="lazy" decoding="async" src="/photos/home-construction.webp" alt="" /><% } %>
     <div class="shade"></div>
     <div class="inner" data-reveal>
       <span class="pill"><i class="dot"></i> Join the work</span>
@@ -422,7 +426,7 @@
           </ul>
         </div>
       </div>
-      <div class="wordmark"><img src="/img/brand/logo-on-forest.svg" alt="Solomon Rise and Care Association" /></div>
+      <div class="wordmark"><img src="/img/brand/logo-on-forest.svg" alt="Solomon Rise and Care Association" loading="lazy" decoding="async" /></div>
       <div class="legal">
         <span>© 2026 Solomon Rise &amp; Care Association · Honiara, Solomon Islands</span>
         <nav aria-label="Footer">

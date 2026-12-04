@@ -318,9 +318,8 @@ router.get('/', wrap(async (req, res) => {
     active: 'home',
     heroHeader: true, // the header may float over the hero (full mode only, see public-top.ejs)
     homePreview: true, // home uses the merged site/ preview, not the older public shell
-    // The mission quote is set in Montserrat italic. Lite visitors skip that font file
-    // and get the system fallback from tokens.css.
-    quoteFont: res.locals.siteMode !== 'lite',
+    // This page has no italic text, so it does not request the italic font file.
+    quoteFont: false,
     stats: homeStats,
     cms,
     pillarCopy: PILLAR_COPY,

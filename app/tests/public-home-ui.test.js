@@ -18,6 +18,34 @@ before(async () => {
 });
 after(() => h.stop());
 
+test('lite home: no big photo grid, no hero mp4, motion still included', async () => {
+  // A fresh client each time. A shared client keeps the session cookie and
+  // would replace the mode cookie on the next request.
+  const lite = await h.client().get('/', { headers: { cookie: 'srca_mode=lite' } });
+  const full = await h.client().get('/', { headers: { cookie: 'srca_mode=full' } });
+  assert.equal(lite.status, 200);
+  assert.equal(full.status, 200);
+  assert.match(lite.text, /data-mode="lite"/);
+  assert.match(full.text, /hero-1440\.mp4/, 'the full home still has the hero video');
+
+  const storyAt = lite.text.indexOf('class="story-row"');
+  const afterGrid = lite.text.indexOf('id="need"');
+  assert.ok(storyAt > -1 && afterGrid > storyAt, 'the story row is still on the page');
+  const grid = lite.text.slice(storyAt, afterGrid);
+  assert.doesNotMatch(grid, /<img/i, 'lite story row has no photo grid');
+  assert.doesNotMatch(lite.text, /\/photos\//, 'lite does not request the large photos');
+  assert.match(grid, /The tank up the hill/, 'the story text stays');
+
+  assert.doesNotMatch(lite.text, /\.mp4/i, 'lite does not request a hero video');
+  assert.doesNotMatch(lite.text, /<video/i, 'lite does not include the hero video');
+
+  const liteMotion = lite.text.match(/src="(\/js\/home-preview\.js[^"]*)"/);
+  const fullMotion = full.text.match(/src="(\/js\/home-preview\.js[^"]*)"/);
+  assert.ok(liteMotion && fullMotion, 'home motion script is included');
+  assert.equal(liteMotion[1], fullMotion[1], 'lite uses the same motion script as the full home');
+  assert.match(lite.text, /data-reveal/, 'the motion hooks are still in the page');
+});
+
 test('lite home: 200, no video, no mp4, no media host, numbers and hero text present', async () => {
   const page = await anon.get('/', { headers: { cookie: 'srca_mode=lite' } });
   assert.equal(page.status, 200);
@@ -25,6 +53,10 @@ test('lite home: 200, no video, no mp4, no media host, numbers and hero text pre
   assert.doesNotMatch(page.text, /<video/i);
   assert.doesNotMatch(page.text, /\.mp4/i);
   assert.doesNotMatch(page.text, /hero-play/, 'lite has no play control');
+  assert.match(page.text, /\/img\/hero-poster-sm\.jpg/, 'lite keeps one small hero still');
+  assert.doesNotMatch(page.text, /\/media\/hero-poster\.jpg/, 'lite does not load the large hero still');
+  assert.doesNotMatch(page.text, /\/photos\//, 'lite does not load the large photos');
+  assert.match(page.text, /\/js\/home-preview\.js/, 'lite keeps the home motion');
   assert.doesNotMatch(page.text, /media\.srca\.life/i);
   assert.doesNotMatch(page.text, /data-media-host/);
   assert.match(page.text, /<h1[^>]*id="hero-title"/);
@@ -51,18 +83,24 @@ test('footer renders with its nav, legal row and the mode-link marker is only a 
   assert.doesNotMatch(page.text, /MODE LINKS GO HERE/, 'EJS comments never reach the page');
 });
 
-test('light version: no web fonts, no hero picture; full version loads the fonts up front', async () => {
+test('light version: no web fonts, one small hero still; full version loads the fonts up front', async () => {
   const lite = (await h.client().get('/', { headers: { cookie: 'srca_mode=lite' } })).text;
   assert.ok(!/<link[^>]+fonts\.googleapis\.com/.test(lite), 'lite must not link the web fonts');
-  assert.ok(!lite.includes('hero-poster-sm.jpg'), 'lite must not load the hero picture');
-  assert.ok(!lite.includes('/js/motion.js') && !lite.includes('/js/enhance.js'), 'lite must not load the motion or upgrade scripts');
-  assert.ok(lite.includes('/js/site-nav.js'), 'lite keeps the menu script');
+  assert.ok(lite.includes('/img/hero-poster-sm.jpg'), 'lite keeps the small hero still');
+  assert.ok(!lite.includes('/media/hero-poster.jpg'), 'lite does not load the large hero still');
+  assert.ok(!lite.includes('/photos/'), 'lite does not load the photo files');
+  assert.ok(!lite.includes('/js/enhance.js'), 'lite does not load the upgrade script');
+  assert.ok(lite.includes('/js/home-preview.js'), 'lite keeps the same home motion as the full home');
+  assert.ok(!lite.includes('/js/site-nav.js'), 'home does not load the unused header script');
   assert.match(lite, /data-fonts="https:\/\/fonts\.googleapis\.com/, 'the fonts address is kept for a later upgrade');
   const full = (await h.client().get('/', { headers: { cookie: 'srca_mode=full' } })).text;
   assert.match(full, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com/);
   assert.ok(!full.includes('data-fonts='));
   assert.match(full, /<button type="button" class="hero-play" hidden aria-label="Play video"><\/button>/);
   assert.match(full, /hero-1080\.mp4/);
+  assert.match(full, /\/js\/home-preview\.js/, 'full home keeps the same motion');
+  assert.match(full, /\/photos\/hands-on\.webp/, 'full home keeps the photos');
+  assert.match(full, /hero-1440\.mp4/, 'full home keeps the hero video');
 });
 
 test('home uses the merged preview: hero, about, programs, stories, founders, FAQ', async () => {

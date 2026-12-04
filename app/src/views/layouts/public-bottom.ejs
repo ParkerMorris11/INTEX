@@ -85,11 +85,13 @@
   </footer>
   <% } %>
   <%# The light version never upgrades and never moves, so it does not download the two scripts
-      that do that (enhance.js, motion.js). It keeps site-nav.js for the menus. %>
+      that do that (enhance.js, motion.js). It keeps site-nav.js for the menus.
+      The home preview paints its own header and menu (home-preview.js). site-nav.js
+      only looks for .site-header, which this page does not have, so it is not loaded. %>
   <% const liteOnly = !['auto', 'full'].includes(locals.siteMode); %>
   <% const assetQ = locals.assetVersion ? '?v=' + locals.assetVersion : ''; %>
   <% if (!locals.homePreview && !liteOnly) { %><script src="/js/enhance.js<%= assetQ %>" defer fetchpriority="low"></script><% } %>
-  <script src="/js/site-nav.js<%= assetQ %>" defer></script>
+  <% if (!locals.homePreview) { %><script src="/js/site-nav.js<%= assetQ %>" defer></script><% } %>
   <% if (locals.homePreview) { %><script src="/js/home-preview.js<%= assetQ %>" defer></script><% } %>
   <%# Scroll reveals, count-up, hero headline, hero video, late font loading. Acts in full mode only. %>
   <% if (!locals.homePreview && !liteOnly) { %><script src="/js/motion.js<%= assetQ %>" defer fetchpriority="low"></script><% } %>

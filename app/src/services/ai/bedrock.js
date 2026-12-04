@@ -136,13 +136,25 @@ async function finishCall(logId, { status, latencyMs, inputTokens = 0, outputTok
   }
 }
 
-// Race a promise against a timer.
-function withTimeout(promise, ms) {
+// Race a promise against a timer and abort the underlying SDK call on timeout.
+function withTimeout(run, ms) {
+  const ctrl = new AbortController();
   let timer;
+  let timedOut = false;
   return Promise.race([
-    promise,
-    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('AI timeout')), ms); }),
-  ]).finally(() => clearTimeout(timer));
+    run(ctrl.signal),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        const err = new Error('AI timeout');
+        ctrl.abort(err);
+        reject(err);
+      }, ms);
+    }),
+  ]).catch((err) => {
+    if (timedOut) throw new Error('AI timeout');
+    throw err;
+  }).finally(() => clearTimeout(timer));
 }
 
 // The one place a model is called. Shared by every workflow: reserve a call
@@ -169,11 +181,11 @@ async function invokeModel(settings, { workflowType, inquiryId = null, triggered
 
   const started = Date.now();
   try {
-    const res = await withTimeout(client.send(new sdk.ConverseCommand({
+    const res = await withTimeout((abortSignal) => client.send(new sdk.ConverseCommand({
       modelId: settings.model_id,
       messages: [{ role: 'user', content: [{ text: prompt }] }],
       inferenceConfig: { maxTokens, temperature },
-    })), timeoutMs);
+    }), { abortSignal }), timeoutMs);
 
     // Bedrock's Converse API returns output.message.content as an array of blocks.
     const blocks = (res.output && res.output.message && res.output.message.content) || [];

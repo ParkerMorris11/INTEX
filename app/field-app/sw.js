@@ -24,7 +24,9 @@
 // v21: field lite shell plus the forest and sand field styles.
 // v22: Notes tab on the forest shell (notes.js is in the precache list).
 // v23: Help tab (help.js) on the same forest shell.
-const CACHE_VERSION = 'srca-field-v24';
+// v24: NEXT-01 release-consistent cache-first navigation for the installed shell.
+// v25: SR&C brand v3 icons (field PWA icons and lockup).
+const CACHE_VERSION = 'srca-field-v25';
 const SHELL = [
   '/field/',
   '/field/css/field.css',
@@ -122,25 +124,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Page navigations inside the app all get the one cached shell (hash routing).
+  // Page navigations inside the app all get the installed release's cached
+  // shell (hash routing), keeping HTML and cached JS modules from one release.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          // A redirect to /field/login means signed out — still fine, let it through.
-          // Only the app's own start page refreshes the cached shell; any other
-          // page under /field must not be saved as "/field/".
+      caches.open(CACHE_VERSION).then((c) => c.match('/field/')).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
           const isShell = url.pathname === '/field' || url.pathname === '/field/';
           if (isShell && response.ok && !response.redirected) {
-            // Clone NOW, before we hand the response to the browser. Cloning later
-            // (inside the caches.open callback) fails once the browser has
-            // started reading the body, and the shell would silently go stale.
             const copy = response.clone();
-            caches.open(CACHE_VERSION).then((c) => c.put('/field/', copy));
+            event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.put('/field/', copy)));
           }
           return response;
-        })
-        .catch(() => caches.open(CACHE_VERSION).then((c) => c.match('/field/')))
+        });
+      })
     );
     return;
   }
@@ -152,7 +150,7 @@ self.addEventListener('fetch', (event) => {
     caches.open(CACHE_VERSION).then((c) => c.match(request)).then((cached) => cached || fetch(request).then((response) => {
       if (response.ok) {
         const copy = response.clone();
-        caches.open(CACHE_VERSION).then((c) => c.put(request, copy));
+        event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.put(request, copy)));
       }
       return response;
     }))

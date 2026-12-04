@@ -59,6 +59,20 @@ function runInstall(listeners) {
   return pending;
 }
 
+async function runFetch(listeners, request) {
+  let responsePromise;
+  const lifetimePromises = [];
+  listeners.fetch({
+    request,
+    respondWith: (p) => { responsePromise = Promise.resolve(p); },
+    waitUntil: (p) => { lifetimePromises.push(Promise.resolve(p)); },
+  });
+  assert.ok(responsePromise, 'worker must handle this request');
+  const res = await responsePromise;
+  await Promise.all(lifetimePromises);
+  return res;
+}
+
 test('install succeeds when every shell file is cached', async () => {
   const { listeners, cacheStore } = loadWorker();
   await runInstall(listeners);
@@ -81,11 +95,6 @@ test('static files are read from this version\'s cache only, not a waiting worke
     ['srca-field-v0-other', new Map([['/field/js/form.js', new Response('from another version')]])],
   ]);
   const { listeners } = loadWorker({ cacheStore });
-  let responded;
-  listeners.fetch({
-    request: new Request('https://srca.test/field/js/form.js'),
-    respondWith: (p) => { responded = p; },
-  });
-  const res = await responded;
+  const res = await runFetch(listeners, new Request('https://srca.test/field/js/form.js'));
   assert.equal(await res.text(), 'body of /field/js/form.js', 'must fetch, not serve the other cache');
 });

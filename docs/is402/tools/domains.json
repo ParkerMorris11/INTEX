@@ -1,0 +1,9 @@
+{
+ "auth":  ["Admin & Auth", "Admin & Auth", ["users","roles","user_roles","permissions","role_permissions","user_sessions","trusted_devices","session"]],
+ "ops":   ["Audit, AI & Email", "Audit, AI & Email", ["audit_logs","ai_settings","ai_call_logs","email_outbox","email_templates","demo_gifts"]],
+ "field": ["Programs & Field Entries", "Programs & Field", ["pillars","currency_rates","countries","locations","projects_businesses","project_business_revisions","field_entries","field_entry_versions","field_entry_conflicts","field_entry_corrections","field_notes"]],
+ "media": ["Media & Consent", "Media & Consent", ["media_assets","field_entry_photos","consent_records","consent_items","consent_item_subjects","consent_item_revisions"]],
+ "crm":   ["People & Inquiries (CRM)", "People & CRM", ["organizations","contacts","support_types","triage_rules","inquiries","inquiry_pillars","inquiry_support_types","inquiry_notes","inquiry_note_revisions","inquiry_contacts","crm_followups"]],
+ "uni":   ["University Board & Donor Updates", "University & Donors", ["university_challenges","university_applications","application_members","rubric_criteria","application_scores","funding_milestones","progress_reports","donor_update_drafts","donor_updates","donor_update_figures","donor_update_figure_sources"]],
+ "cms":   ["Website CMS & Stories", "Website CMS", ["cms_sections","cms_revisions","team_and_partners","accountability_documents","story_editions","story_revisions"]]
+}

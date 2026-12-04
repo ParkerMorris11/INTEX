@@ -13,40 +13,41 @@
 
 const OVERDUE_BUSINESS_DAYS = 5;
 
-// True for Saturday (6) and Sunday (0).
+// True for Saturday (6) and Sunday (0) in UTC.
 function isWeekend(date) {
-  const day = date.getDay();
+  const day = date.getUTCDay();
   return day === 0 || day === 6;
 }
 
 // Count whole business days that have passed between `start` and `end`
-// (same rule as the SQL function business_days_between: weekdays after the
-// start day, up to and including the end day). We walk day by day;
-// inquiry ages are at most a few months, so the loop is tiny.
+// using UTC calendar dates (matching SQL business_days_between: weekdays
+// after the start UTC date, up to and including the end UTC date).
 function businessDaysBetween(start, end) {
   if (!start || !end) return 0;
   const from = new Date(start);
   const to = new Date(end);
-  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to <= from) return 0;
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return 0;
+  const startUtc = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate());
+  const endUtc = Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), to.getUTCDate());
+  if (endUtc <= startUtc) return 0;
 
   let count = 0;
-  const cursor = new Date(from);
-  // Step forward one calendar day at a time; each weekday we land on counts as
-  // one full business day that has passed.
-  cursor.setDate(cursor.getDate() + 1);
-  while (cursor <= to) {
+  const cursor = new Date(startUtc);
+  cursor.setUTCDate(cursor.getUTCDate() + 1);
+  while (cursor.getTime() <= endUtc) {
     if (!isWeekend(cursor)) count += 1;
-    cursor.setDate(cursor.getDate() + 1);
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   return count;
 }
 
-// Add N business days to a date (used to show "reply due by" on the CRM page).
+// Add N business days to a date in UTC (used to show "reply due by" on the CRM page).
 function addBusinessDays(date, days) {
-  const result = new Date(date);
+  const d = new Date(date);
+  const result = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   let added = 0;
   while (added < days) {
-    result.setDate(result.getDate() + 1);
+    result.setUTCDate(result.getUTCDate() + 1);
     if (!isWeekend(result)) added += 1;
   }
   return result;

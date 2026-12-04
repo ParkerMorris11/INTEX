@@ -136,92 +136,102 @@
     });
   }
 
-  /* ---------- Desktop "Our Work" band ---------- */
-  var dropdownWrap = header.querySelector('.nav-dropdown');
-  var workBtn = dropdownWrap ? dropdownWrap.querySelector('.nav-work-btn') : null;
-  var workMenu = document.getElementById('ourwork-menu');
+  /* ---------- Desktop dropdowns (Our Work, Impact) ---------- */
+  var drops = [];
+  Array.prototype.forEach.call(header.querySelectorAll('.nav-dropdown'), function (wrap) {
+    var btn = wrap.querySelector('.nav-work-btn');
+    var menu = wrap.querySelector('.mega');
+    if (btn && menu) drops.push({ wrap: wrap, btn: btn, menu: menu, open: false, hoverOpenedAt: 0 });
+  });
 
-  function isDropdownOpen() {
-    return state.mega;
+  function anyDropOpen() {
+    return drops.some(function (d) { return d.open; });
   }
 
-  /* The band sits outside the button's list item, so both count as "inside". */
-  function inDropdown(node) {
-    return Boolean(node && ((dropdownWrap && dropdownWrap.contains(node)) || (workMenu && workMenu.contains(node))));
+  function dropOf(node) {
+    for (var i = 0; i < drops.length; i += 1) {
+      if (node && drops[i].wrap.contains(node)) return drops[i];
+    }
+    return null;
   }
 
-  function setDropdown(open, returnFocus) {
-    if (!workBtn || !workMenu) return;
-    if (open) workMenu.setAttribute('data-open', '');
-    else workMenu.removeAttribute('data-open');
-    state.mega = open;
-    workBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  function setDrop(d, open, returnFocus) {
+    if (open) d.menu.setAttribute('data-open', '');
+    else d.menu.removeAttribute('data-open');
+    d.open = open;
+    d.btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     paint();
-    if (!open && returnFocus) workBtn.focus();
+    if (!open && returnFocus) d.btn.focus();
   }
 
-  if (dropdownWrap && workBtn && workMenu) {
-    /* A mouse opens the band on hover, so a click right after must not close it again. */
-    var hoverOpenedAt = 0;
+  function closeAllDrops(except) {
+    drops.forEach(function (d) { if (d !== except && d.open) setDrop(d, false, false); });
+  }
 
-    workBtn.addEventListener('click', function () {
-      if (isDropdownOpen() && Date.now() - hoverOpenedAt < 400) return;
-      setDropdown(!isDropdownOpen(), false);
+  var mouse = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  drops.forEach(function (d) {
+    /* A mouse opens the menu on hover, so a click right after must not close it again. */
+    d.btn.addEventListener('click', function () {
+      if (d.open && Date.now() - d.hoverOpenedAt < 400) return;
+      closeAllDrops(d);
+      setDrop(d, !d.open, false);
     });
 
-    /* Keyboard: the band sits after the nav in the page, so Tab from the button goes into it,
-       and Tab past its last link carries on to the next item in the nav. */
-    function menuLinks() { return workMenu.querySelectorAll('a[href]'); }
-    workBtn.addEventListener('keydown', function (e) {
-      if (e.key !== 'Tab' || e.shiftKey || !isDropdownOpen()) return;
+    /* Keyboard: Tab from the button goes into its menu, and Tab past the last link carries on. */
+    function menuLinks() { return d.menu.querySelectorAll('a[href]'); }
+    d.btn.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || e.shiftKey || !d.open) return;
       var links = menuLinks();
       if (links.length) { e.preventDefault(); links[0].focus(); }
     });
-    workMenu.addEventListener('keydown', function (e) {
+    d.menu.addEventListener('keydown', function (e) {
       if (e.key !== 'Tab') return;
       var links = menuLinks();
       if (!links.length) return;
       if (e.shiftKey && e.target === links[0]) {
         e.preventDefault();
-        workBtn.focus();
+        d.btn.focus();
       } else if (!e.shiftKey && e.target === links[links.length - 1]) {
-        var next = dropdownWrap.nextElementSibling && dropdownWrap.nextElementSibling.querySelector('a[href], button');
-        if (next) { e.preventDefault(); setDropdown(false, false); next.focus(); }
+        var next = d.wrap.nextElementSibling && d.wrap.nextElementSibling.querySelector('a[href], button');
+        if (next) { e.preventDefault(); setDrop(d, false, false); next.focus(); }
       }
     });
 
     /* Close after choosing a link */
-    workMenu.addEventListener('click', function (e) {
-      if (e.target.closest && e.target.closest('a[href]')) setDropdown(false, false);
+    d.menu.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('a[href]')) setDrop(d, false, false);
     });
 
-    /* Close when keyboard focus leaves the button and the band */
-    header.addEventListener('focusout', function (e) {
-      if (!isDropdownOpen() || !inDropdown(e.target)) return;
-      if (!inDropdown(e.relatedTarget)) setDropdown(false, false);
-    });
-
-    /* Close when clicking anywhere outside the button and the band */
-    document.addEventListener('click', function (e) {
-      if (isDropdownOpen() && !inDropdown(e.target)) setDropdown(false, false);
-    });
-
-    /* Mouse only: open on hover, close on leaving the header or reaching another link */
-    var mouse = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    /* Mouse only: open on hover */
     if (mouse) {
-      dropdownWrap.addEventListener('mouseenter', function () {
-        if (!isDropdownOpen()) {
-          hoverOpenedAt = Date.now();
-          setDropdown(true, false);
+      d.wrap.addEventListener('mouseenter', function () {
+        closeAllDrops(d);
+        if (!d.open) {
+          d.hoverOpenedAt = Date.now();
+          setDrop(d, true, false);
         }
       });
-      header.addEventListener('mouseleave', function () {
-        if (isDropdownOpen()) setDropdown(false, false);
-      });
+    }
+  });
+
+  if (drops.length) {
+    /* Close when keyboard focus leaves a menu */
+    header.addEventListener('focusout', function (e) {
+      var d = dropOf(e.target);
+      if (!d || !d.open) return;
+      if (dropOf(e.relatedTarget) !== d) setDrop(d, false, false);
+    });
+
+    /* Close when clicking anywhere outside */
+    document.addEventListener('click', function (e) {
+      closeAllDrops(dropOf(e.target));
+    });
+
+    if (mouse) {
+      header.addEventListener('mouseleave', function () { closeAllDrops(null); });
       header.querySelectorAll('.primary-nav__list > li:not(.nav-dropdown) .nav-link, .header-donate, .brand').forEach(function (a) {
-        a.addEventListener('mouseenter', function () {
-          if (isDropdownOpen()) setDropdown(false, false);
-        });
+        a.addEventListener('mouseenter', function () { closeAllDrops(null); });
       });
     }
   }
@@ -234,9 +244,10 @@
       closeMenu(true);
       return;
     }
-    if (isDropdownOpen()) {
+    if (anyDropOpen()) {
       e.preventDefault();
-      setDropdown(false, inDropdown(document.activeElement));
+      var focused = dropOf(document.activeElement);
+      drops.forEach(function (d) { if (d.open) setDrop(d, false, d === focused); });
     }
   });
 
@@ -245,8 +256,8 @@
     if (e.matches && isMenuOpen()) {
       closeMenu(false);
     }
-    if (!e.matches && isDropdownOpen()) {
-      setDropdown(false, false);
+    if (!e.matches && anyDropOpen()) {
+      closeAllDrops(null);
     }
   }
 

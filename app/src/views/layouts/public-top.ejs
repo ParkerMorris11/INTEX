@@ -29,7 +29,7 @@
   const fontFamilies = 'family=League+Spartan:wght@500;700&family=Montserrat:' + (locals.quoteFont ? 'ital,wght@0,400..700;1,600' : 'wght@400..700');
 
   // One menu for every public page, from config/siteNav.js (the home page reads the same list).
-  const { workLinks, desktopLinks, mobileLinks } = locals.siteNav;
+  const { workLinks, impactLinks, navItems } = locals.siteNav;
 
   // Home and Accountability pass `stats` today; other pages will show the phone menu
   // proof strip automatically once the server adds `res.locals.proofStats`.
@@ -105,32 +105,36 @@
 
       <nav class="primary-nav" aria-label="Main">
         <ul class="primary-nav__list">
-          <li class="nav-dropdown">
-            <%# Without JavaScript "Our Work" is a plain link. With it, the button opens the band below. %>
-            <a class="nav-link nav-work-link<%= isWorkSection ? ' is-current' : '' %>" href="/our-work/education"<% if (isPage('/our-work/education')) { %> aria-current="page"<% } %>>Our Work</a>
-            <button type="button" class="nav-link nav-work-btn<%= isWorkSection ? ' is-current' : '' %>" aria-expanded="false" aria-controls="ourwork-menu">
-              Our Work
-              <svg class="nav-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-            <%# Compact "Our Work" dropdown (desktop, needs JavaScript). Anchored under the button. %>
-            <div id="ourwork-menu" class="mega" role="region" aria-label="Our Work">
-              <ul class="mega__list">
-                <% workLinks.forEach(function (item) { %>
-                  <li>
-                    <a class="mega__link" href="<%= item.href %>"<% if (isPage(item.href)) { %> aria-current="page"<% } %>>
-                      <span class="pillar-swatch pillar-swatch--<%= item.swatch %>" aria-hidden="true"></span><%= item.label %>
-                    </a>
-                  </li>
-                <% }) %>
-              </ul>
-            </div>
-          </li>
-          <% desktopLinks.forEach(function (link) { %>
+          <% navItems.forEach(function (item) { %>
+            <% if (item.kind === 'link') { %>
             <li>
-              <a class="nav-link<%= active === link.key ? ' is-current' : '' %>" href="<%= link.href %>"<% if (isPage(link.href)) { %> aria-current="page"<% } %>><%= link.label %></a>
+              <a class="nav-link<%= (active === item.key) ? ' is-current' : '' %>" href="<%= item.href %>"<% if (isPage(item.href)) { %> aria-current="page"<% } %>><%= item.label %></a>
             </li>
+            <% } else { %>
+            <% const dropCurrent = item.keys.includes(active); %>
+            <li class="nav-dropdown">
+              <%# Without JavaScript the label is a plain link. With it, the button opens the small menu below it. %>
+              <a class="nav-link nav-work-link<%= dropCurrent ? ' is-current' : '' %>" href="<%= item.href %>"<% if (isPage(item.href)) { %> aria-current="page"<% } %>><%= item.label %></a>
+              <button type="button" class="nav-link nav-work-btn<%= dropCurrent ? ' is-current' : '' %>" aria-expanded="false" aria-controls="menu-<%= item.id %>">
+                <%= item.label %>
+                <svg class="nav-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div id="menu-<%= item.id %>" class="mega" role="region" aria-label="<%= item.label %>">
+                <ul class="mega__list">
+                  <% item.links.forEach(function (l) { %>
+                    <li>
+                      <a class="mega__link" href="<%= l.href %>"<% if (isPage(l.href)) { %> aria-current="page"<% } %>>
+                        <% if (l.swatch) { %><span class="pillar-swatch pillar-swatch--<%= l.swatch %>" aria-hidden="true"></span><% } %><%= l.label %>
+                      </a>
+                    </li>
+                  <% }) %>
+                </ul>
+              </div>
+            </li>
+            <% } %>
           <% }) %>
         </ul>
+        <a class="nav-link nav-signin" href="/login"<% if (isPage('/login')) { %> aria-current="page"<% } %>>Sign in</a>
         <a class="btn btn--donate header-donate" href="/get-involved"<% if (isPage('/get-involved')) { %> aria-current="page"<% } %>>Get involved <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
       </nav>
 
@@ -152,30 +156,27 @@
     <div class="mobile-panel__inner">
       <nav class="mobile-nav" aria-label="Menu">
         <ul class="mobile-nav__list">
+          <li><a class="mobile-nav__link<%= active === 'home' ? ' is-current' : '' %>" href="/"<% if (isPage('/')) { %> aria-current="page"<% } %>><span>Home</span><span class="mobile-nav__idx" aria-hidden="true">01</span></a></li>
+          <li><a class="mobile-nav__link<%= active === 'about' ? ' is-current' : '' %>" href="/about"<% if (isPage('/about')) { %> aria-current="page"<% } %>><span>About</span><span class="mobile-nav__idx" aria-hidden="true">02</span></a></li>
+          <% navItems.filter(function (i) { return i.kind === 'drop'; }).forEach(function (item, n) { %>
           <li class="mobile-nav__group">
-            <span class="mobile-nav__heading<%= isWorkSection ? ' is-current' : '' %>">
-              <span>Our Work</span>
-              <span class="mobile-nav__idx" aria-hidden="true">01</span>
+            <span class="mobile-nav__heading<%= item.keys.includes(active) ? ' is-current' : '' %>">
+              <span><%= item.label %></span>
+              <span class="mobile-nav__idx" aria-hidden="true">0<%= n + 3 %></span>
             </span>
             <ul class="mobile-nav__sub">
-              <% workLinks.forEach(function (item) { %>
+              <% item.links.forEach(function (l) { %>
                 <li>
-                  <a class="mobile-nav__sublink" href="<%= item.href %>"<% if (isPage(item.href)) { %> aria-current="page"<% } %>>
-                    <span class="pillar-swatch pillar-swatch--<%= item.swatch %>" aria-hidden="true"></span>
-                    <span><%= item.label %></span>
+                  <a class="mobile-nav__sublink" href="<%= l.href %>"<% if (isPage(l.href)) { %> aria-current="page"<% } %>>
+                    <% if (l.swatch) { %><span class="pillar-swatch pillar-swatch--<%= l.swatch %>" aria-hidden="true"></span><% } %>
+                    <span><%= l.label %></span>
                   </a>
                 </li>
               <% }) %>
             </ul>
           </li>
-          <% mobileLinks.forEach(function (link) { %>
-            <li>
-              <a class="mobile-nav__link<%= active === link.key ? ' is-current' : '' %>" href="<%= link.href %>"<% if (isPage(link.href)) { %> aria-current="page"<% } %>>
-                <span><%= link.label %></span>
-                <span class="mobile-nav__idx" aria-hidden="true"><%= link.idx %></span>
-              </a>
-            </li>
           <% }) %>
+          <li><a class="mobile-nav__link<%= active === 'contact' ? ' is-current' : '' %>" href="/contact"<% if (isPage('/contact')) { %> aria-current="page"<% } %>><span>Contact</span><span class="mobile-nav__idx" aria-hidden="true">05</span></a></li>
         </ul>
       </nav>
 
@@ -196,7 +197,7 @@
           </div>
         <% } %>
         <a class="btn btn--donate btn--block" href="/get-involved"<% if (isPage('/get-involved')) { %> aria-current="page"<% } %>>Get involved <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
-        <p class="mobile-panel__staff"><a href="/login"<% if (isPage('/login')) { %> aria-current="page"<% } %>>Staff sign in</a></p>
+        <p class="mobile-panel__staff"><a href="/login"<% if (isPage('/login')) { %> aria-current="page"<% } %>>Sign in</a></p>
       </div>
     </div>
   </div>

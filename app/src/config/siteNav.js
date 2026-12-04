@@ -2,6 +2,8 @@
  * siteNav.js: the one list of main-menu links for every public page.
  * public-top.ejs (inner pages) and home.ejs (home page) both read it through
  * app.locals.siteNav, so the two menus can never drift apart again.
+ *
+ * Bar: Home | About | Our Work (menu) | Impact (menu) | Contact | [Get involved]
  */
 const workLinks = [
   { href: '/our-work/education', label: 'Education', swatch: 'edu' },
@@ -10,26 +12,24 @@ const workLinks = [
   { href: '/businesses', label: 'Local businesses', swatch: 'jobs' },
 ];
 
-// Shown in the desktop bar after "Our Work".
-const desktopLinks = [
-  { key: 'map', href: '/map', label: 'Impact map' },
-  { key: 'accountability', href: '/accountability', label: 'Accountability' },
-  { key: 'about', href: '/about', label: 'About' },
+const impactLinks = [
+  { href: '/map', label: 'Impact map', key: 'map' },
+  { href: '/accountability', label: 'Accountability', key: 'accountability' },
 ];
 
-// Shown in the phone/tablet menu after "Our Work".
-const mobileLinks = [
-  { key: 'map', href: '/map', label: 'Impact map', idx: '02' },
-  { key: 'accountability', href: '/accountability', label: 'Accountability', idx: '03' },
-  { key: 'about', href: '/about', label: 'About', idx: '04' },
-  { key: 'involved', href: '/get-involved', label: 'Get involved', idx: '05' },
-  { key: 'contact', href: '/contact', label: 'Contact', idx: '06' },
+// Items in the desktop bar, in order. A "drop" opens a small menu of links.
+const navItems = [
+  { kind: 'link', key: 'home', href: '/', label: 'Home' },
+  { kind: 'link', key: 'about', href: '/about', label: 'About' },
+  { kind: 'drop', id: 'work', label: 'Our Work', href: '/our-work/education', keys: ['work', 'businesses'], links: workLinks },
+  { kind: 'drop', id: 'impact', label: 'Impact', href: '/map', keys: ['map', 'accountability'], links: impactLinks },
+  { kind: 'link', key: 'contact', href: '/contact', label: 'Contact' },
 ];
 
 module.exports = {
   workLinks,
-  desktopLinks,
-  mobileLinks,
+  impactLinks,
+  navItems,
   ourWorkHref: '/our-work/education',
   giveLabel: 'Get involved',
   giveHref: '/get-involved',

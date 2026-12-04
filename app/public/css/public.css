@@ -3092,3 +3092,7 @@ html, body { overscroll-behavior-x: none; overflow-x: clip; }
 
 /* Keyboard focus ring only. A mouse click or a closed menu never leaves a ring on Our Work. */
 .nav-link:focus:not(:focus-visible), .nav-work-btn:focus:not(:focus-visible) { outline: none; }
+
+/* Sign in sits in the bar next to Get involved on wide screens; the phone Menu has its own copy. */
+.nav-signin { display: none; }
+@media (min-width: 1100px) { .nav-signin { display: inline-flex; } }
